@@ -4,7 +4,7 @@
 
 This document specifies the implementation-agnostic architecture and the technology-specific realisation for a modular system that turns one or more photographs of an object into a solid, 3D-printable model (organic meshes and/or parametric mechanical parts) across desktop browsers, mobile browsers, and native installed applications. It is a design document only: no application source code, package installation, model weight download, or model execution is part of this artefact.
 
-Normative requirements are written as uniquely identified, single-statement, falsifiable claims (`A-001` through `A-032`). Claims `A-001` through `A-024` belong strictly to the implementation-agnostic core architecture and name no programming languages, libraries, operating systems, browser APIs, file-format brands, model product names, or cloud vendors. Claims `A-025` through `A-032` belong to the dedicated technology-specific realisation section. A companion DAG implementation plan (`PLAN.md`) pins this file's SHA-256 digest and traces every claim to a verifiable vertical-slice task.
+Normative requirements are written as uniquely identified, single-statement, falsifiable claims (`A-001` through `A-036`). Claims `A-001` through `A-024` belong strictly to the implementation-agnostic core architecture and name no programming languages, libraries, operating systems, browser APIs, file-format brands, model product names, or cloud vendors. Claims `A-025` through `A-032` belong to the dedicated technology-specific realisation section. A companion DAG implementation plan (`PLAN.md`) pins this file's SHA-256 digest and traces every claim to a verifiable vertical-slice task.
 
 ## Requirements and Constraints
 
@@ -84,6 +84,12 @@ This section defines core behavioural invariants, architectural decisions, and f
   - fallback: If winding-number or flood-fill re-voxelisation loses sub-voxel thin features or fails to produce a closed two-manifold solid, block export as printable and present the topological defect report with an explicit thickened-shell rebuild option.
 - A-013: Every exported solid is accompanied by a deterministic geometric printability report evaluating minimum wall thickness, unsupported overhang zones, disconnected components, and static base-contact stability against user-configured printer thresholds.
   - evidence: `updated-notes/Printable Watertight Mesh Production.md` establishes that watertightness alone does not guarantee printability and that wall thickness (inward ray casting), overhangs (normal angle against build direction), stray components, and static equilibrium (centre of mass over contact hull) require only deterministic geometry with no neural model.
+
+- A-033: The job dispatcher routes every one-or-more-image job to organic, parametric, or hybrid reconstruction, forwarding all supplied views to condition the selected route.
+  - rejected-alternatives: Restricting parametric reconstruction to a single front-view contour; handling hybrid parts only by manually exporting and re-importing separate models outside the pipeline.
+  - rationale: The system requirement covers organic and parametric solids from one or more images, so multi-view conditioning and combined routing must be first-class dispatcher contracts.
+  - reopen-trigger: Never for the one-or-more-image requirement; revisit internal fusion rules only when a joint organic-parametric model replaces separate sub-routes.
+  - evidence: User requirement in this thread and `updated-notes/Image-to-CAD and Parametric Reconstruction in the Browser.md`.
 
 ### Licensing and Compliance Boundaries
 
@@ -186,7 +192,7 @@ This section maps the implementation-agnostic claims above onto concrete languag
   - reopen-trigger: If upstream licence clarifications resolve EU/UK provenance on excluded checkpoints, or if `BiRefNet_lite` training-dataset commercial provenance requires switching the default masker strictly to `ormbg` (Apache-2.0) or a custom-trained clean masker.
   - evidence: `updated-notes/Image-to-3D Printing in the Browser.md`, `updated-notes/Browser and On-Device 3D Models.md` (noting `BiRefNet` December 2026 README non-commercial dataset caveat and `TRELLIS-webgpu` sizes), and `updated-notes/Non-Photogrammetric Alternatives for 3D Printing.md` (`LINO-UniPS` MIT `353.7 MB`).
   - fallback: Default matting to `ormbg` (Apache-2.0) or click-guided `SAM 2.1 tiny` (Apache-2.0) if `BiRefNet_lite` dataset provenance is rejected by legal review; omit `MDT-dist` on mobile memory tiers and run `TripoSR` or deterministic routes instead.
-- A-031: Phases 2 and 3 replace Phase 1 open neural modules behind identical stage contracts with custom-trained, commercially clean compact models (targeting sub-250 MB INT4 mobile tiers and higher-fidelity desktop/native tiers) for sparse-view grounded organic SDF reconstruction and real-photo grammar-constrained parametric CAD decoding.
+- A-031: Phases 2 and 3 replace Phase 1 open neural modules behind identical stage contracts with custom-trained, commercially clean compact models (targeting sub-250 MB INT4 mobile tiers and higher-fidelity desktop/native tiers) for sparse-view grounded organic SDF reconstruction and single- or multi-view real-photo grammar-constrained parametric CAD decoding.
   - rejected-alternatives: Permanently depending on Phase 1 open models that lack a sub-1 GB UK/EU-clean sparse-view generator and lack a commercially clean real-photo Image-to-CAD checkpoint; retraining 7B+ vision encoders unusable in browsers.
   - rationale: Small-scale vision-language and non-LLM wireframe-transformer designs fit mobile memory when quantised to 4 bits, while training on permissive datasets (such as `ADSKAILab/Zero-To-CAD` Apache-2.0 plus captured real-photo datasets) with execution-feedback reinforcement learning closes the real-photo CAD invalidity gap.
   - reopen-trigger: If an open UK/EU-clean sub-250 MB sparse-view generator or real-photo parametric CAD model ships before Phase 2 training begins.
