@@ -1,10 +1,10 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: 4aa114abe2e202d8f03198182e5df5e6092a2fcfcd38ddf4d3c37e67b3f44e8d
+architecture-sha256: 7ac734ee1e2fee62ce4269413b344672f95fd909422319e9740514646ad91409
 
 This plan decomposes every normative claim (`A-001` through `A-036`) from `ARCHITECTURE.md` into 10 independently verifiable vertical-slice tasks arranged in a cycle-free directed acyclic graph (DAG). It is a planning document only; executing these tasks happens outside this documentation-only goal.
 
-Expected parallel waves (`arch_plan.py order PLAN.md`): Wave 1 (`T-001 T-002`), Wave 2 (`T-003 T-004 T-005 T-006`), Wave 3 (`T-007`), Wave 4 (`T-008`), Wave 5 (`T-009 T-010`). Critical paths (4 tied paths, 5 waves): `T-001 -> T-006 -> T-007` and `T-002 -> T-006 -> T-007`, each followed by `-> T-008 -> T-009` or `-> T-008 -> T-010`.
+Expected parallel waves (`arch_plan.py order PLAN.md`): Wave 1 (`T-001 T-002`), Wave 2 (`T-003 T-004 T-005 T-006`), Wave 3 (`T-007`), Wave 4 (`T-008`), Wave 5 (`T-009 T-010`). Critical paths (6 tied paths, 5 waves): `T-001 -> T-006 -> T-007`, `T-002 -> T-006 -> T-007`, and `T-001 -> T-004 -> T-007`, each followed by `-> T-008 -> T-009` or `-> T-008 -> T-010`.
 
 ## Dependency Edge Rationale
 
@@ -14,7 +14,7 @@ Every `depends:` edge consumes a concrete output, interface, or gate from its up
 - `T-004` depends on `T-001` to host versioned stage contracts inside disposable workers, step down the shared `MemoryTier`/`QualityTier` contract on OOM, and persist content-addressed artefacts via the atomic digest-verified store contract.
 - `T-005` depends on `T-001` (stage contracts and diagnostic artefact types).
 - `T-006` depends on `T-001` (artefact bus and mesh/SDF types) and `T-002` (approved permissive kernel manifest excluding GPL/AGPL repair libraries).
-- `T-007` depends on `T-001` (parametric IR contract types), `T-002` (weak-copyleft external-module licence gate), and `T-006` (default `manifold-3d` fallback compiler and watertight gate).
+- `T-007` depends on `T-001` (parametric IR contract types), `T-002` (weak-copyleft external-module licence gate), `T-004` (disposable worker cancellation, timeout, and fencing harness for the isolated B-rep CAD worker), and `T-006` (default `manifold-3d` fallback compiler and watertight gate).
 - `T-008` depends on `T-001` (stage bus), `T-002` (approved UK/EU-clean model manifest), `T-003` (`ComputeBackend` and governor), `T-004` (disposable stage runner and offline store), `T-005` (calibrated input and masking stage), `T-006` (solidifying and printability stage), and `T-007` (deterministic 2D contour-to-CAD IR route).
 - `T-009` depends on `T-001` (versioned stage contracts for drop-in replacement), `T-002` (training-dataset and weight UK/EU licence gate), `T-007` (grammar-constrained CAD IR compiler for execution-feedback RL rewards), and `T-008` (Phase 1 open modules retained as fallback).
 - `T-010` depends on `T-003` (hardware-acceleration override trait and `wgpu`/CPU backends), `T-004` (OPFS/Web Worker and `mmap`/OS thread adapters), `T-007` (optional isolated B-rep CAD worker packaging), and `T-008` (complete Phase 1 pipeline wired end-to-end).
@@ -44,7 +44,7 @@ Implement the `ComputeBackend` trait with a portable `wgpu`/WGSL backend (explic
 
 ### T-004 Disposable stage runtime and persistent storage adapters
 depends: T-001
-implements: A-006 A-017 A-019 A-021 A-027
+implements: A-006 A-017 A-019 A-021 A-027 A-035
 verify: Automated desktop and physical iOS/Android mobile-browser Playwright plus native Rust fault-injection tests confirm worker termination reclaims heap memory between sequential stages, interrupted-write and un-flushed-crash tests on the OPFS, chunked IndexedDB (single-transaction manifest swap plus orphan-chunk cleanup), and native adapters reject torn writes and verify digests on read, quota-rejection preserves prior committed artefacts and enters storage-exhausted state, simulated worker OOM plus whole-process/tab kill-and-relaunch against an unfinished persisted marker steps the tier down from the last checkpoint, and minimum-tier exhaustion halts cleanly without a crash loop, and user cancellation or heartbeat timeout destroys the active worker (or cooperates and taints an un-terminable fallback thread under `A-006`) and clears uncommitted scratch files
 
 Implement the stage execution harness and storage adapters satisfying `T-001` contracts: Origin Private File System (OPFS) synchronous access handles (with chunked IndexedDB fallback) plus disposable Web Workers terminated between stages for browsers, and memory-mapped (`mmap`) local files plus disposable helper subprocesses wherever the OS permits them (using in-process worker threads with cooperative cancellation only as the `A-006` degraded fallback on sandboxed mobile OSes). Wire deterministic recovery handlers for storage quota exhaustion/eviction, unexpected worker OOM crashes (stepping down governor tiers until minimum CPU tier), and cancellation or heartbeat timeouts (reclaiming uncommitted buffers before setting `cancelled` or `timed-out`).
@@ -64,9 +64,9 @@ verify: cargo test -p solid-engine and node tests/manifold-wasm.test.mjs verify 
 Integrate `manifold-3d` (Apache-2.0, `0.57 MiB` WASM / native `manifold`), `clipper2-wasm` (BSL-1.0, `0.20 MiB` WASM / native `Clipper2` or `countertype/clipper2-ts`), and `@jscad/3mf-serializer` plus `@jscad/stl-serializer` (MIT) behind the `T-001` solid-kernel contract. Implement canonical closed volumetric SDF/occupancy extraction to watertight two-manifold meshes, generalised/fast winding-number or flood-fill solidifying repair for open/non-manifold inputs, the mandatory pre-export watertight two-manifold topological gate (blocking printable export on unresolved defects and offering thickened-shell rebuild), and the deterministic printability report (minimum wall thickness, overhangs, stray components, and static base-contact stability).
 
 ### T-007 Grammar-constrained parametric CAD IR and isolated optional B-rep worker
-depends: T-001 T-002 T-006
+depends: T-001 T-002 T-004 T-006
 implements: A-010 A-023 A-029
-verify: cargo test -p cad-ir passes fuzz/rejection tests proving arbitrary script text cannot execute, executes deterministic 2D contour-to-IR extrusion via imagetracerjs/clipper2-wasm/manifold-3d, verifies bounded grammar repair triggers explicit organic watertight fallback without emitting broken solids, confirms scripts/check_licences.py passes with replicad-opencascadejs dynamically isolated outside the main bundle, and verifies fallback to 3MF/STL when the B-rep worker is disabled
+verify: cargo test -p cad-ir passes fuzz/rejection tests proving arbitrary script text cannot execute, executes deterministic 2D contour-to-IR extrusion via imagetracerjs/clipper2-wasm/manifold-3d, verifies bounded grammar repair triggers explicit organic watertight fallback without emitting broken solids, confirms scripts/check_licences.py passes with replicad-opencascadejs dynamically isolated outside the main bundle, exercises CAD worker cancellation, timeout, lost-reply manifest reconciliation, and stale-commit fencing rejection, and verifies fallback to 3MF/STL when the B-rep worker is disabled
 
 Design and implement the typed, grammar-constrained CAD intermediate representation (sketch profiles, Boolean operations, feature dimensions, zero arbitrary script `eval`/`exec`) plus the deterministic 2D contour vectoriser (`imagetracerjs` Unlicense or clean-room Marching Squares feeding `clipper2-wasm` and `manifold-3d`). Implement bounded grammar-constrained repair retries that surface failing feature diagnostics and hand off calibrated inputs to the organic watertight path on exhaustion (requiring explicit user confirmation before accepting organic fallback). Package `replicad` (MIT) plus `replicad-opencascadejs` (LGPL-2.1, `21.88 MiB` single-threaded WASM) or dynamically linked native OCCT as a lazily loaded, replaceable external worker carrying LGPL-2.1 and OCCT Exception 1.0 notices.
 
