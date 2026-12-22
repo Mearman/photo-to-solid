@@ -1,6 +1,6 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: e09d1d94f74b386930ff2feaff0f25e1faaa0c663a06980cc5d711d45f9ae5e2
+architecture-sha256: 8da40581d8b446f09bedcbdbe6427de831b6c61b5a540720fc0c61e388c45afd
 
 This plan decomposes every normative claim (`A-001` through `A-032`) from `ARCHITECTURE.md` into 10 independently verifiable vertical-slice tasks arranged in a cycle-free directed acyclic graph (DAG). It is a planning document only; executing these tasks happens outside this documentation-only goal.
 
@@ -38,9 +38,9 @@ Define the machine-readable licence and territory provenance manifest covering c
 ### T-003 ComputeBackend abstraction, performance governor, and device-loss fallback
 depends: T-001
 implements: A-002 A-003 A-004 A-020 A-026
-verify: cargo test -p compute-backend passes adapter-limit negotiation tests (128 MiB storage binding, missing shader-f16 FP32 widening), native hardware-override parity tests, dynamic quality-tier downgrade tests with zero disabled capabilities, and fault-injected GPU device-loss fallback to deterministic CPU execution from the last committed checkpoint
+verify: cargo test -p compute-backend passes adapter-limit negotiation tests (128 MiB storage binding, missing shader-f16 FP32 widening), real-hardware dispatch checks confirming at least one concrete native accelerator backend per supported platform family and multi-core CPU work-stealing scheduling actually execute kernels with identical output parity, dynamic quality-tier downgrade tests with zero disabled capabilities, and fault-injected GPU/accelerator device-loss fallback to deterministic CPU execution from the last committed checkpoint
 
-Implement the `ComputeBackend` trait with a portable `wgpu`/WGSL backend (explicitly negotiating `maxBufferSize`, `maxStorageBufferBindingSize`, and `shader-f16`, with chunked tensor tiling below 64 MiB), a deterministic CPU SIMD fallback backend, and an optional native acceleration override slot (Metal/MPS/CoreML, CUDA/TensorRT, Vulkan/DirectML) sharing identical stage semantics. Implement the dynamic performance governor that scales grid resolution, precision, step count, tile size, and weight tier continuously against measured memory and compute budgets without hiding any capability, plus single-retry GPU device re-acquisition followed by CPU fallback on context loss.
+Implement the `ComputeBackend` trait with a portable `wgpu`/WGSL backend (explicitly negotiating `maxBufferSize`, `maxStorageBufferBindingSize`, and `shader-f16`, with chunked tensor tiling below 64 MiB), a deterministic CPU SIMD fallback backend, a multi-core CPU work-stealing scheduler, and at least one concrete native acceleration backend per supported platform family (Metal/MPS/CoreML on Apple, CUDA or Vulkan on desktop Linux/Windows, Vulkan on Android) behind the override trait sharing identical stage semantics. Implement the dynamic performance governor that scales grid resolution, precision, step count, tile size, and weight tier continuously against measured memory and compute budgets without hiding any capability, plus single-retry GPU device re-acquisition followed by CPU fallback on context loss.
 
 ### T-004 Disposable stage runtime and persistent storage adapters
 depends: T-001
