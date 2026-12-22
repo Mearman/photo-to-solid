@@ -1,6 +1,6 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: 2c3051f62544c2a0afbc2620858ed6746bab7db6f3243b2b56d670962c137463
+architecture-sha256: 3c735368545cc9e44121e2bbf022556e1f521cb7aebaa25be612fb77dffcbd67
 
 This plan decomposes every normative claim (`A-001` through `A-036`) from `ARCHITECTURE.md` into 10 independently verifiable vertical-slice tasks arranged in a cycle-free directed acyclic graph (DAG). It is a planning document only; executing these tasks happens outside this documentation-only goal.
 
