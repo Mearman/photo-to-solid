@@ -1,6 +1,6 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: c81b6d732b58ae0bf325b5ba4f5879d4c117e699ef1fcc09c3a8767ef815281e
+architecture-sha256: d000b774f26a8df2b01b775d11a0c581e20f3d240d75d3bcb7637c14beeb9ace
 
 This plan decomposes every normative claim (`A-001` through `A-036`) from `ARCHITECTURE.md` into 10 independently verifiable vertical-slice tasks arranged in a cycle-free directed acyclic graph (DAG). It is a planning document only; executing these tasks happens outside this documentation-only goal.
 
@@ -66,7 +66,7 @@ Integrate `manifold-3d` (Apache-2.0, `0.57 MiB` WASM / native `manifold`), `clip
 ### T-007 Grammar-constrained parametric CAD IR and isolated optional B-rep worker
 depends: T-001 T-002 T-004 T-006
 implements: A-010 A-023 A-029
-verify: cargo test -p cad-ir passes fuzz/rejection tests proving arbitrary script text cannot execute, executes deterministic 2D contour-to-IR extrusion via imagetracerjs/clipper2-wasm/manifold-3d, verifies bounded grammar repair triggers explicit organic watertight fallback without emitting broken solids, confirms scripts/check_licences.py passes with replicad-opencascadejs dynamically isolated outside the main bundle, exercises CAD worker cancellation, timeout, lost-reply manifest reconciliation, and stale-commit fencing rejection, and verifies fallback to 3MF/STL when the B-rep worker is disabled or its WASM fetch fails offline
+verify: cargo test -p cad-ir passes fuzz/rejection tests proving arbitrary script text cannot execute, executes deterministic 2D contour-to-IR extrusion via imagetracerjs/clipper2-wasm/manifold-3d, verifies bounded grammar repair handles degenerate IR and runtime OCCT crashes by surfacing failing-feature diagnostics and requiring explicit user selection before any organic watertight fallback, confirms scripts/check_licences.py passes with replicad-opencascadejs dynamically isolated outside the main bundle, exercises CAD worker cancellation, timeout, lost-reply manifest reconciliation, and stale-commit fencing rejection, and verifies fallback to 3MF/STL when the B-rep worker is disabled or its WASM fetch fails offline
 
 Design and implement the typed, grammar-constrained CAD intermediate representation (sketch profiles, Boolean operations, feature dimensions, zero arbitrary script `eval`/`exec`) plus the deterministic 2D contour vectoriser (`imagetracerjs` Unlicense or clean-room Marching Squares feeding `clipper2-wasm` and `manifold-3d`). Implement bounded grammar-constrained repair retries that surface failing feature diagnostics and hand off calibrated inputs to the organic watertight path on exhaustion (requiring explicit user confirmation before accepting organic fallback). Package `replicad` (MIT) plus `replicad-opencascadejs` (LGPL-2.1, `21.88 MiB` single-threaded WASM) or dynamically linked native OCCT as a lazily loaded, replaceable external worker carrying LGPL-2.1 and OCCT Exception 1.0 notices.
 
