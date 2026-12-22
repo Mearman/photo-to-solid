@@ -1,6 +1,6 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: 84f30cb8753e21e41f590f81c8d274fac5c437b97b1f3549966be6a4edb44db0
+architecture-sha256: c81b6d732b58ae0bf325b5ba4f5879d4c117e699ef1fcc09c3a8767ef815281e
 
 This plan decomposes every normative claim (`A-001` through `A-036`) from `ARCHITECTURE.md` into 10 independently verifiable vertical-slice tasks arranged in a cycle-free directed acyclic graph (DAG). It is a planning document only; executing these tasks happens outside this documentation-only goal.
 
@@ -51,8 +51,8 @@ Implement the stage execution harness and storage adapters satisfying `T-001` co
 
 ### T-005 Input ingestion diagnostics, masking harness, and explicit scale calibration
 depends: T-001
-implements: A-011 A-022
-verify: cargo test -p ingestion-calibration passes mixed corrupt/valid image batch tests producing per-image rejected and uncalibrated diagnostics without aborting valid images, confirms uncalibrated monocular depth never sets exported millimetre scale, and proves linear-measurement, ArUco/AprilTag fiducial scale bar, and native depth-prior ingest each hit under 1% error on synthetic calibrated fixtures
+implements: A-011 A-022 A-036
+verify: cargo test -p ingestion-calibration passes mixed corrupt/valid image batch tests producing per-image rejected and uncalibrated diagnostics without aborting valid images, confirms uncalibrated monocular depth never sets exported millimetre scale, rejects oversized decompression-bomb inputs and zero-valid-image batches, refuses invalid or conflicting calibration signals, blocks millimetre-labelled export and millimetre wall-thickness checks on uncalibrated jobs, and proves linear-measurement, ArUco/AprilTag fiducial scale bar, and native depth-prior ingest each hit under 1% error on synthetic calibrated fixtures
 
 Implement image decoding and metadata ingestion producing structured per-image diagnostics (`rejected` for unreadable/corrupt inputs, `uncalibrated` for missing lens/scale metadata) while isolating bad files from healthy batch members. Implement the pluggable masking stage harness and explicit metric-scale solvers (user linear measurement along a major axis, ArUco/AprilTag `tag36h11` printed fiducial scale bar, and optional native calibrated depth-prior ingest contract), explicitly disallowing silent uncalibrated monocular depth from overriding exported millimetre dimensions.
 
