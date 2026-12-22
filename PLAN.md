@@ -4,7 +4,7 @@ architecture-sha256: 8da40581d8b446f09bedcbdbe6427de831b6c61b5a540720fc0c61e388c
 
 This plan decomposes every normative claim (`A-001` through `A-032`) from `ARCHITECTURE.md` into 10 independently verifiable vertical-slice tasks arranged in a cycle-free directed acyclic graph (DAG). It is a planning document only; executing these tasks happens outside this documentation-only goal.
 
-Expected parallel waves (`arch_plan.py order PLAN.md`): Wave 1 (`T-001 T-002`), Wave 2 (`T-003 T-004 T-006`), Wave 3 (`T-005 T-007`), Wave 4 (`T-008`), Wave 5 (`T-009 T-010`). Critical path (5 waves): `T-001 -> T-006 -> T-007 -> T-008 -> T-009` (or `T-010`).
+Expected parallel waves (`arch_plan.py order PLAN.md`): Wave 1 (`T-001 T-002`), Wave 2 (`T-003 T-004 T-005 T-006`), Wave 3 (`T-007`), Wave 4 (`T-008`), Wave 5 (`T-009 T-010`). Critical path (5 waves): `T-001 -> T-006 -> T-007 -> T-008 -> T-009` (or `T-010`).
 
 ## Dependency Edge Rationale
 
@@ -12,7 +12,7 @@ Every `depends:` edge consumes a concrete output, interface, or gate from its up
 
 - `T-003` depends on `T-001` to implement `ComputeBackend` and performance-governor types against the versioned core stage contracts and Rust workspace.
 - `T-004` depends on `T-001` to host versioned stage contracts inside disposable workers and persist content-addressed artefacts via the atomic digest-verified store contract.
-- `T-005` depends on `T-001` (stage contracts, diagnostic artefact types) and `T-003` (segmenter execution via `ComputeBackend` and fallback handling).
+- `T-005` depends on `T-001` (stage contracts and diagnostic artefact types).
 - `T-006` depends on `T-001` (artefact bus and mesh/SDF types) and `T-002` (approved permissive kernel manifest excluding GPL/AGPL repair libraries).
 - `T-007` depends on `T-001` (parametric IR contract types), `T-002` (weak-copyleft external-module licence gate), and `T-006` (default `manifold-3d` fallback compiler and watertight gate).
 - `T-008` depends on `T-001` (stage bus), `T-002` (approved UK/EU-clean model manifest), `T-003` (`ComputeBackend` and governor), `T-004` (disposable stage runner and offline store), `T-005` (calibrated input and masking stage), `T-006` (solidifying and printability stage), and `T-007` (deterministic 2D contour-to-CAD IR route).
@@ -50,7 +50,7 @@ verify: Automated browser Playwright and native Rust fault-injection tests confi
 Implement the stage execution harness and storage adapters satisfying `T-001` contracts: Origin Private File System (OPFS) synchronous access handles (with chunked IndexedDB fallback) plus disposable Web Workers terminated between stages for browsers, and memory-mapped (`mmap`) local files plus bounded OS worker threads or helper subprocesses for native hosts. Wire deterministic recovery handlers for storage quota exhaustion/eviction, unexpected worker OOM crashes (stepping down governor tiers until minimum CPU tier), and cancellation or heartbeat timeouts (reclaiming uncommitted buffers before setting `cancelled` or `timed-out`).
 
 ### T-005 Input ingestion diagnostics, masking harness, and explicit scale calibration
-depends: T-001 T-003
+depends: T-001
 implements: A-011 A-022
 verify: cargo test -p ingestion-calibration passes mixed corrupt/valid image batch tests producing per-image rejected and uncalibrated diagnostics without aborting valid images, confirms uncalibrated monocular depth never sets exported millimetre scale, and proves linear-measurement, ArUco/AprilTag fiducial scale bar, and native depth-prior ingest each hit under 1% error on synthetic calibrated fixtures
 
