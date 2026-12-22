@@ -25,7 +25,7 @@ This section defines core behavioural invariants, architectural decisions, and f
 
 ### Capability Parity, Compute Backends, and Resource Governor
 
-- A-001: Desktop browser, mobile browser, and native installed deployment targets expose the identical set of user-visible reconstruction, editing, calibration, printability-verification, and export capabilities.
+- A-001: Desktop browser, mobile browser, and native installed deployment targets expose the identical set of user-visible reconstruction, calibration, printability-verification, and export capabilities.
   - evidence: User constraint ("desktop and mobile in-browser", "performance should gate speed vs quality not capability", and "also be a native installed application").
 - A-002: Every deployment target executes the complete reconstruction pipeline on a deterministic CPU fallback backend whenever GPU compute is unavailable or unusable.
   - evidence: Real-world browser photogrammetry and generation ports already document device-loss and missing-operator CPU fallbacks in `updated-notes/Multi-View Object Reconstruction for 3D Printing.md` (WebSfM `v1.1.0` CPU depth fallback) and `updated-notes/Browser and On-Device 3D Models.md` (single-stage CPU execution when GPU ops are absent).
