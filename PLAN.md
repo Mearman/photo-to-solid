@@ -1,6 +1,6 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: 3c735368545cc9e44121e2bbf022556e1f521cb7aebaa25be612fb77dffcbd67
+architecture-sha256: 6f7671e1b6d4ec65dd326a743946c7df0389a4d90b3038e3114b8a3c95e99913
 
 This plan decomposes every normative claim (`A-001` through `A-036`) from `ARCHITECTURE.md` into 10 independently verifiable vertical-slice tasks arranged in a cycle-free directed acyclic graph (DAG). It is a planning document only; executing these tasks happens outside this documentation-only goal.
 
@@ -38,14 +38,14 @@ Define the machine-readable licence and territory provenance manifest covering c
 ### T-003 ComputeBackend abstraction, performance governor, and device-loss fallback
 depends: T-001
 implements: A-002 A-003 A-004 A-020 A-026
-verify: cargo test -p compute-backend passes adapter-limit negotiation tests (128 MiB storage binding, missing shader-f16 FP32 widening), real-hardware dispatch checks confirming at least one concrete native accelerator backend per supported platform family and multi-core CPU work-stealing scheduling actually execute kernels with identical output parity, dynamic quality-tier downgrade tests with zero disabled capabilities, and fault-injected GPU/accelerator device-loss fallback to deterministic CPU execution from the last committed checkpoint
+verify: cargo test -p compute-backend passes adapter-limit negotiation tests (128 MiB storage binding, missing shader-f16 FP32 widening) including physical iOS and Android mobile-browser runs, real-hardware dispatch checks confirming at least one concrete native accelerator backend per supported platform family and multi-core CPU work-stealing scheduling actually execute kernels with identical output parity, dynamic quality-tier downgrade tests with zero disabled capabilities, and fault-injected GPU/accelerator device-loss fallback to deterministic CPU execution from the last committed checkpoint
 
 Implement the `ComputeBackend` trait with a portable `wgpu`/WGSL backend (explicitly negotiating `maxBufferSize`, `maxStorageBufferBindingSize`, and `shader-f16`, with chunked tensor tiling below 64 MiB), a deterministic CPU SIMD fallback backend, a multi-core CPU work-stealing scheduler, and at least one concrete native acceleration backend per supported platform family (Metal/MPS/CoreML on Apple, CUDA or Vulkan on desktop Linux/Windows, Vulkan on Android) behind the override trait sharing identical stage semantics. Implement the dynamic performance governor that scales grid resolution, precision, step count, tile size, and weight tier continuously against measured memory and compute budgets without hiding any capability, plus single-retry GPU device re-acquisition followed by CPU fallback on context loss.
 
 ### T-004 Disposable stage runtime and persistent storage adapters
 depends: T-001
 implements: A-006 A-017 A-019 A-021 A-027
-verify: Automated browser Playwright and native Rust fault-injection tests confirm worker termination reclaims heap memory between sequential stages, interrupted-write and un-flushed-crash tests on the OPFS, chunked IndexedDB (single-transaction manifest swap plus orphan-chunk cleanup), and native adapters reject torn writes and verify digests on read, quota-rejection preserves prior committed artefacts and enters storage-exhausted state, simulated worker OOM triggers tier downgrade from the last checkpoint, and user cancellation or heartbeat timeout destroys the active worker and clears uncommitted scratch files
+verify: Automated desktop and physical iOS/Android mobile-browser Playwright plus native Rust fault-injection tests confirm worker termination reclaims heap memory between sequential stages, interrupted-write and un-flushed-crash tests on the OPFS, chunked IndexedDB (single-transaction manifest swap plus orphan-chunk cleanup), and native adapters reject torn writes and verify digests on read, quota-rejection preserves prior committed artefacts and enters storage-exhausted state, simulated worker OOM triggers tier downgrade from the last checkpoint, and user cancellation or heartbeat timeout destroys the active worker and clears uncommitted scratch files
 
 Implement the stage execution harness and storage adapters satisfying `T-001` contracts: Origin Private File System (OPFS) synchronous access handles (with chunked IndexedDB fallback) plus disposable Web Workers terminated between stages for browsers, and memory-mapped (`mmap`) local files plus bounded OS worker threads or helper subprocesses for native hosts. Wire deterministic recovery handlers for storage quota exhaustion/eviction, unexpected worker OOM crashes (stepping down governor tiers until minimum CPU tier), and cancellation or heartbeat timeouts (reclaiming uncommitted buffers before setting `cancelled` or `timed-out`).
 
@@ -87,6 +87,6 @@ Build the reproducible clean-data training, distillation, execution-feedback rei
 ### T-010 Thin PWA, Tauri v2, and UniFFI host shells with capability-parity suite
 depends: T-003 T-004 T-007 T-008
 implements: A-001 A-032
-verify: Automated end-to-end parity suite running the identical job fixture matrix across desktop browser PWA, mobile browser viewport/device (including CPU fallback), Tauri v2 desktop build, and UniFFI Swift/Kotlin mobile harness asserts identical user-visible capability availability, export gating, printability report schema, and offline diagnostic behaviour, plus zero core-logic duplication outside the Rust workspace
+verify: Automated end-to-end parity suite running the identical job fixture matrix across desktop browser PWA, mobile browsers on physical iOS and Android devices (including CPU fallback), Tauri v2 desktop build, and UniFFI Swift/Kotlin mobile harness asserts identical user-visible capability availability, export gating, printability report schema, and offline diagnostic behaviour, plus zero core-logic duplication outside the Rust workspace
 
 Wrap the compiled Rust core with thin platform shells: a Progressive Web App (TypeScript/PWA) for desktop and mobile browsers, a Tauri v2 shell for desktop OSes, and UniFFI-generated Swift and Kotlin bindings for iOS and Android exposing optional ARKit/ARCore depth/pose priors and native filesystem/accelerator hooks. Verify cross-target capability parity across desktop browser, mobile browser, and native builds so constrained hosts adjust only speed and quality parameters via `T-003`, never hiding or removing capabilities, with PWA delivery remaining usable independently of native app-store packaging.
