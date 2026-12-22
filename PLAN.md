@@ -4,7 +4,7 @@ architecture-sha256: 8da40581d8b446f09bedcbdbe6427de831b6c61b5a540720fc0c61e388c
 
 This plan decomposes every normative claim (`A-001` through `A-032`) from `ARCHITECTURE.md` into 10 independently verifiable vertical-slice tasks arranged in a cycle-free directed acyclic graph (DAG). It is a planning document only; executing these tasks happens outside this documentation-only goal.
 
-Expected parallel waves (`arch_plan.py order PLAN.md`): Wave 1 (`T-001 T-002`), Wave 2 (`T-003 T-004 T-005 T-006`), Wave 3 (`T-007`), Wave 4 (`T-008`), Wave 5 (`T-009 T-010`). Critical path (5 waves): `T-001 -> T-006 -> T-007 -> T-008 -> T-009` (or `T-010`).
+Expected parallel waves (`arch_plan.py order PLAN.md`): Wave 1 (`T-001 T-002`), Wave 2 (`T-003 T-004 T-005 T-006`), Wave 3 (`T-007`), Wave 4 (`T-008`), Wave 5 (`T-009 T-010`). Critical paths (4 tied paths, 5 waves): `T-001 -> T-006 -> T-007` and `T-002 -> T-006 -> T-007`, each followed by `-> T-008 -> T-009` or `-> T-008 -> T-010`.
 
 ## Dependency Edge Rationale
 
