@@ -1,6 +1,6 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: bc51deeb6024ac828024171d6bae969b3a28b1cff0306170666931bd5cbd1337
+architecture-sha256: fd6baaa84852f60c8605aa1321be52443d775a1c3015e3075289ce8f6f8c0811
 
 This plan decomposes every normative claim (`A-001` through `A-036`) from `ARCHITECTURE.md` into 10 independently verifiable vertical-slice tasks arranged in a cycle-free directed acyclic graph (DAG). It is a planning document only; executing these tasks happens outside this documentation-only goal.
 
@@ -30,7 +30,7 @@ Create the modular Rust workspace (`crates/core-contracts`, `crates/artefact-sto
 
 ### T-002 UK/EU licence compliance gate and provenance manifest
 depends: -
-implements: A-014 A-015 A-016
+implements: A-014 A-015 A-016 A-034
 verify: python3 scripts/check_licences.py --manifest manifests/deps.json --bundle dist/ exits 0 on approved permissive fixtures and exits non-zero when injected with a UK/EU-excluded weight, a GPL/AGPL binary, or a statically merged LGPL-2.1 kernel
 
 Define the machine-readable licence and territory provenance manifest covering code crates, JavaScript/WASM packages, model weights, and training datasets. Build an automated checker that rejects UK/EU territory exclusions (including output/derivative restrictions), non-commercial default weights, any strong-copyleft component (GPL/AGPL) in default or optional bundles, and any weak-copyleft component (LGPL-2.1) lacking separate dynamic module isolation and required notice files (including LGPL-2.1 text and Open CASCADE Exception 1.0 prominent attribution).

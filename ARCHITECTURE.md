@@ -93,11 +93,16 @@ This section defines core behavioural invariants, architectural decisions, and f
 
 ### Licensing and Compliance Boundaries
 
-- A-014: Every default bundled code module, model weight, and training dataset carries a commercially usable licence with zero UK or EU territory exclusions.
+- A-014: Every code module, model weight, and training dataset that is bundled, optional, or fetched on demand carries zero UK or EU territory exclusions.
   - rejected-alternatives: Bundling territory-excluded models behind runtime geolocation flags; shipping non-commercial research weights as defaults.
   - rationale: The user is likely in the UK or EU, and territory-excluded licences (including output restrictions and derivative clauses) create unacceptable legal exposure in default builds.
   - reopen-trigger: Only if the user explicitly opts into a non-UK/EU build target or purchases a commercial licence grant removing territory and non-commercial restrictions.
   - evidence: `updated-notes/Image-to-3D Printing in the Browser.md` enumerates UK/EU-excluded licences (including outputs/derivatives) and non-commercial checkpoints audited across all 115 papers.
+- A-034: Every default code module, model weight, and training dataset carries a commercially usable licence.
+  - rejected-alternatives: Shipping non-commercial research weights or datasets as default components.
+  - rationale: Commercial usability of default components preserves open distribution and downstream manufacturing use without per-user non-commercial restrictions.
+  - reopen-trigger: Only if the user explicitly selects a non-commercial research-only build profile.
+  - evidence: `updated-notes/Image-to-3D Printing in the Browser.md` enumerates non-commercial checkpoints excluded from default builds.
 - A-015: Strong-copyleft components are excluded from every default and optional distribution bundle.
   - rejected-alternatives: Bundling strong-copyleft mesh repair, normal integration, or contour-tracing binaries inside client distributions.
   - rationale: Client-side delivery distributes executable code directly to end users, triggering strong-copyleft source-disclosure obligations across combined proprietary or permissively licensed distributions.
