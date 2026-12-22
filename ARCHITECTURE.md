@@ -137,7 +137,7 @@ This section defines core behavioural invariants, architectural decisions, and f
 - A-023: When parametric compilation fails after bounded grammar-constrained repair retries, the parametric stage surfaces the failing feature diagnostic and hands off calibrated inputs to the organic watertight reconstruction path.
   - evidence: `audit/arxiv-2410.03417.md` (34.7% real-photo invalidity), `audit/arxiv-2608.30617.md` (48.72% real-photo invalidity), and `audit/arxiv-2609.34494.md` (23% invalidity even on synthetic Zero2CAD-100K after RL) prove parametric compilation cannot be assumed to succeed on every object photo.
   - fallback: Never silently export a broken or partial parametric solid; require explicit user selection before accepting an organic fallback mesh in place of a parametric part.
-- A-024: When remote model registries are unreachable, the runtime executes all cached neural stages and deterministic non-neural routes offline while surfacing exact missing weight identifiers for uncached stages.
+- A-024: When remote model registries are unreachable or return errors, unexpected content types, or digest-mismatched downloads, the runtime rejects bad payloads without caching them and executes cached neural stages and deterministic routes offline while surfacing exact missing weight identifiers.
   - evidence: Offline workshops, captive networks, or registry outages occur frequently in consumer and fabrication environments; deterministic contour-to-solid and cached geometry stages need zero network connectivity.
   - fallback: Queue uncached neural weight downloads for manual retry and route supported tasks to already-cached tiers or deterministic photogrammetry/profile reconstruction.
 
