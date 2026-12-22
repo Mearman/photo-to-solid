@@ -1,6 +1,6 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: 9f8f3240e745cfaac640ac09c4e3687029141359c6449bdae4e047894cb78171
+architecture-sha256: 234da4e794b8b692f1e2ad5cdad974c33f6f090ee280a1af5f5b660132ceefeb
 
 This plan decomposes every normative claim (`A-001` through `A-036`) from `ARCHITECTURE.md` into 10 independently verifiable vertical-slice tasks arranged in a cycle-free directed acyclic graph (DAG). It is a planning document only; executing these tasks happens outside this documentation-only goal.
 
@@ -75,7 +75,7 @@ depends: T-001 T-002 T-003 T-004 T-005 T-006 T-007
 implements: A-008 A-024 A-030 A-033
 verify: End-to-end integration tests with network disabled and local mock fixtures verify 1-image, sparse-view, dense overlapping, multi-view parametric, and hybrid organic-plus-parametric routing with accurate measured-vs-inferred surface tags, confirm offline execution of cached neural and deterministic routes with exact missing-weight IDs surfaced for uncached stages, confirm licence gate rejects Hunyuan/FlashVDM/TripoSG/Llama-3.2-Vision/RMBG/DUSt3R/MASt3R/CAD-Recode/cadrille/Pixal3D, and smoke-test clean-licence adapters for ormbg/BiRefNet_lite, WebSfM, TripoSR, TRELLIS v1 (+ optional MDT-dist), and optional LINO-UniPS
 
-Build the unified `1..N`-image geometry dispatcher routing dense overlapping photos to measurement-first reconstruction (`WebSfM` MIT), small photo sets to sparse-view conditioned generation (or documented calibrated fallback while Phase 2 custom weights are pending), and single photos to organic generation (`TripoSR` MIT `485 MB` int8, `TRELLIS v1` MIT `2.10 GB` plus optional `MDT-dist` Apache-2.0 `1.42 GB`), deterministic 2D contour CAD, or optional `LINO-UniPS` MIT relief photometric stereo, attaching measured-versus-inferred provenance labels to every surface region. Wire `ormbg` (Apache-2.0 `44 MB` int8) as zero-caveat default matting alongside legally reviewed `BiRefNet_lite` (MIT `114.5 MB` fp16) and click-guided `SAM 2.1 tiny` (Apache-2.0), plus full offline registry-outage resilience executing cached weights and deterministic routes while reporting exact missing weight identifiers.
+Build the unified `1..N`-image geometry dispatcher routing dense overlapping photos to measurement-first reconstruction (`WebSfM` MIT), small photo sets to sparse-view conditioned generation (Phase 1 interim fallback: calibrated visual-hull silhouette carving or primary-view `TripoSR`/`TRELLIS v1` with secondary-view silhouette/scale check and explicit `inferred` tags until Phase 2 custom weights land), and single photos to organic generation (`TripoSR` MIT `485 MB` int8, `TRELLIS v1` MIT `2.10 GB` plus optional `MDT-dist` Apache-2.0 `1.42 GB`), deterministic 2D contour CAD, or optional `LINO-UniPS` MIT relief photometric stereo, attaching measured-versus-inferred provenance labels to every surface region. Wire `ormbg` (Apache-2.0 `44 MB` int8) as zero-caveat default matting alongside legally reviewed `BiRefNet_lite` (MIT `114.5 MB` fp16) and click-guided `SAM 2.1 tiny` (Apache-2.0), plus full offline registry-outage resilience executing cached weights and deterministic routes while reporting exact missing weight identifiers.
 
 ### T-009 Custom compact sparse-view and real-photo CAD model pipeline
 depends: T-001 T-002 T-007 T-008
