@@ -1,6 +1,6 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: 736e30aeae678297c72eb944058097c1421dfdcc3fa2ffa7843127b9203b8c89
+architecture-sha256: 4aa114abe2e202d8f03198182e5df5e6092a2fcfcd38ddf4d3c37e67b3f44e8d
 
 This plan decomposes every normative claim (`A-001` through `A-036`) from `ARCHITECTURE.md` into 10 independently verifiable vertical-slice tasks arranged in a cycle-free directed acyclic graph (DAG). It is a planning document only; executing these tasks happens outside this documentation-only goal.
 
@@ -45,7 +45,7 @@ Implement the `ComputeBackend` trait with a portable `wgpu`/WGSL backend (explic
 ### T-004 Disposable stage runtime and persistent storage adapters
 depends: T-001
 implements: A-006 A-017 A-019 A-021 A-027
-verify: Automated desktop and physical iOS/Android mobile-browser Playwright plus native Rust fault-injection tests confirm worker termination reclaims heap memory between sequential stages, interrupted-write and un-flushed-crash tests on the OPFS, chunked IndexedDB (single-transaction manifest swap plus orphan-chunk cleanup), and native adapters reject torn writes and verify digests on read, quota-rejection preserves prior committed artefacts and enters storage-exhausted state, simulated worker OOM triggers tier downgrade from the last checkpoint, and user cancellation or heartbeat timeout destroys the active worker (or cooperates and taints an un-terminable fallback thread under `A-006`) and clears uncommitted scratch files
+verify: Automated desktop and physical iOS/Android mobile-browser Playwright plus native Rust fault-injection tests confirm worker termination reclaims heap memory between sequential stages, interrupted-write and un-flushed-crash tests on the OPFS, chunked IndexedDB (single-transaction manifest swap plus orphan-chunk cleanup), and native adapters reject torn writes and verify digests on read, quota-rejection preserves prior committed artefacts and enters storage-exhausted state, simulated worker OOM plus whole-process/tab kill-and-relaunch against an unfinished persisted marker steps the tier down from the last checkpoint, and minimum-tier exhaustion halts cleanly without a crash loop, and user cancellation or heartbeat timeout destroys the active worker (or cooperates and taints an un-terminable fallback thread under `A-006`) and clears uncommitted scratch files
 
 Implement the stage execution harness and storage adapters satisfying `T-001` contracts: Origin Private File System (OPFS) synchronous access handles (with chunked IndexedDB fallback) plus disposable Web Workers terminated between stages for browsers, and memory-mapped (`mmap`) local files plus disposable helper subprocesses wherever the OS permits them (using in-process worker threads with cooperative cancellation only as the `A-006` degraded fallback on sandboxed mobile OSes). Wire deterministic recovery handlers for storage quota exhaustion/eviction, unexpected worker OOM crashes (stepping down governor tiers until minimum CPU tier), and cancellation or heartbeat timeouts (reclaiming uncommitted buffers before setting `cancelled` or `timed-out`).
 
