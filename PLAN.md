@@ -11,7 +11,7 @@ Expected parallel waves (`arch_plan.py order PLAN.md`): Wave 1 (`T-001 T-002`), 
 Every `depends:` edge consumes a concrete output, interface, or gate from its upstream task:
 
 - `T-003` depends on `T-001` to implement `ComputeBackend` and performance-governor types against the versioned core stage contracts and Rust workspace.
-- `T-004` depends on `T-001` to host versioned stage contracts inside disposable workers and persist content-addressed artefacts via the atomic digest-verified store contract.
+- `T-004` depends on `T-001` to host versioned stage contracts inside disposable workers, step down the shared `MemoryTier`/`QualityTier` contract on OOM, and persist content-addressed artefacts via the atomic digest-verified store contract.
 - `T-005` depends on `T-001` (stage contracts and diagnostic artefact types).
 - `T-006` depends on `T-001` (artefact bus and mesh/SDF types) and `T-002` (approved permissive kernel manifest excluding GPL/AGPL repair libraries).
 - `T-007` depends on `T-001` (parametric IR contract types), `T-002` (weak-copyleft external-module licence gate), and `T-006` (default `manifold-3d` fallback compiler and watertight gate).
@@ -26,7 +26,7 @@ depends: -
 implements: A-005 A-007 A-018 A-025
 verify: cargo test --workspace --all-targets passes contract serialisation, pluggable stage-swap tests, and interrupted-write digest rejection tests, and cargo check --target wasm32-unknown-unknown succeeds for all core crates with zero browser-only or OS-only imports
 
-Create the modular Rust workspace (`crates/core-contracts`, `crates/artefact-store`, `crates/orchestrator`) defining the five discrete pipeline stage traits (ingestion and masking, camera and scale calibration, geometry reconstruction, solidifying and printability verification, and export), immutable content-addressed artefact manifests with SHA-256 verification, and temporary-write-then-replace atomic commit logic. Verify pure compilation to both native host and `wasm32-unknown-unknown` targets with a mock stage-swap integration test proving a custom stage replaces a default stage with zero edits to neighbouring crates.
+Create the modular Rust workspace (`crates/core-contracts`, `crates/artefact-store`, `crates/orchestrator`) defining the five discrete pipeline stage traits (ingestion and masking, camera and scale calibration, geometry reconstruction, solidifying and printability verification, and export), the shared `MemoryTier`/`QualityTier` step-down enum contract (including the minimum CPU tier sentinel), immutable content-addressed artefact manifests with SHA-256 verification, and temporary-write-then-replace atomic commit logic. Verify pure compilation to both native host and `wasm32-unknown-unknown` targets with a mock stage-swap integration test proving a custom stage replaces a default stage with zero edits to neighbouring crates.
 
 ### T-002 UK/EU licence compliance gate and provenance manifest
 depends: -
