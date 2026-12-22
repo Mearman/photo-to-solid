@@ -16,7 +16,7 @@ Every `depends:` edge consumes a concrete output, interface, or gate from its up
 - `T-006` depends on `T-001` (artefact bus and mesh/SDF types) and `T-002` (approved permissive kernel manifest excluding GPL/AGPL repair libraries).
 - `T-007` depends on `T-001` (parametric IR contract types), `T-002` (weak-copyleft external-module licence gate), and `T-006` (default `manifold-3d` fallback compiler and watertight gate).
 - `T-008` depends on `T-001` (stage bus), `T-002` (approved UK/EU-clean model manifest), `T-003` (`ComputeBackend` and governor), `T-004` (disposable stage runner and offline store), `T-005` (calibrated input and masking stage), `T-006` (solidifying and printability stage), and `T-007` (deterministic 2D contour-to-CAD IR route).
-- `T-009` depends on `T-001` (versioned stage contracts for drop-in replacement), `T-002` (training-dataset and weight UK/EU licence gate), `T-007` (grammar-constrained CAD IR compiler for execution-feedback RL rewards), and `T-008` (Phase 1 baseline benchmarks and evaluation harnesses).
+- `T-009` depends on `T-001` (versioned stage contracts for drop-in replacement), `T-002` (training-dataset and weight UK/EU licence gate), `T-007` (grammar-constrained CAD IR compiler for execution-feedback RL rewards), and `T-008` (Phase 1 open modules retained as fallback).
 - `T-010` depends on `T-003` (hardware-acceleration override trait and `wgpu`/CPU backends), `T-004` (OPFS/Web Worker and `mmap`/OS thread adapters), `T-007` (optional isolated B-rep CAD worker packaging), and `T-008` (complete Phase 1 pipeline wired end-to-end).
 
 ## Tasks
