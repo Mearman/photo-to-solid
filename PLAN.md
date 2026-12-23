@@ -1,6 +1,6 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: 09419db2e0f53e65620b29f58e2a88f54e0acb575f087dc7062f6a3ebfd4245b
+architecture-sha256: cdd46c511ebbc183549aaf260d40728c83c4b9ebe430f5d2c8fba3590c599f3d
 
 This plan decomposes every normative claim (`A-001` through `A-036`) from `ARCHITECTURE.md` into 10 independently verifiable vertical-slice tasks arranged in a cycle-free directed acyclic graph (DAG). It is a planning document only; executing these tasks happens outside this documentation-only goal.
 
@@ -13,10 +13,10 @@ Every `depends:` edge consumes a concrete output, interface, or gate from its up
 - `T-003` depends on `T-001` to implement `ComputeBackend` and performance-governor types against the versioned core stage contracts and Rust workspace.
 - `T-004` depends on `T-001` to host versioned stage contracts inside disposable workers, step down the shared `MemoryTier`/`QualityTier` contract on OOM, and persist content-addressed artefacts via the atomic digest-verified store contract.
 - `T-005` depends on `T-001` (stage contracts and diagnostic artefact types).
-- `T-006` depends on `T-001` (artefact bus and mesh/SDF types) and `T-002` (approved permissive kernel manifest excluding GPL/AGPL repair libraries).
+- `T-006` depends on `T-001` (artefact bus and mesh/SDF types) and `T-002` (territory, commercial-use, and copyleft licence gate).
 - `T-007` depends on `T-001` (parametric IR contract types), `T-002` (weak-copyleft external-module licence gate), `T-004` (disposable worker cancellation, timeout, and fencing harness for the isolated B-rep CAD worker), and `T-006` (default `manifold-3d` fallback compiler and watertight gate).
-- `T-008` depends on `T-001` (stage bus), `T-002` (approved UK/EU-clean model manifest), `T-003` (`ComputeBackend` and governor), `T-004` (disposable stage runner and offline store), `T-005` (calibrated input and masking stage), `T-006` (solidifying and printability stage), and `T-007` (deterministic 2D contour-to-CAD IR route).
-- `T-009` depends on `T-001` (versioned stage contracts for drop-in replacement), `T-002` (training-dataset and weight UK/EU licence gate), `T-007` (grammar-constrained CAD IR compiler for execution-feedback RL rewards), and `T-008` (Phase 1 open modules retained as fallback).
+- `T-008` depends on `T-001` (stage bus), `T-002` (territory, commercial-use, and copyleft licence gate), `T-003` (`ComputeBackend` and governor), `T-004` (disposable stage runner and offline store), `T-005` (calibrated input and masking stage), `T-006` (solidifying and printability stage), and `T-007` (deterministic 2D contour-to-CAD IR route).
+- `T-009` depends on `T-001` (versioned stage contracts for drop-in replacement), `T-002` (territory, commercial-use, and copyleft licence gate covering training datasets and weights), `T-007` (grammar-constrained CAD IR compiler for execution-feedback RL rewards), and `T-008` (Phase 1 open modules retained as fallback).
 - `T-010` depends on `T-003` (hardware-acceleration override trait and `wgpu`/CPU backends), `T-004` (OPFS/Web Worker and `mmap`/OS thread adapters), `T-007` (optional isolated B-rep CAD worker packaging), and `T-008` (complete Phase 1 pipeline wired end-to-end).
 
 ## Tasks
@@ -31,7 +31,7 @@ Create the modular Rust workspace (`crates/core-contracts`, `crates/artefact-sto
 ### T-002 UK/EU licence compliance gate and provenance manifest
 depends: -
 implements: A-014 A-015 A-016 A-034
-verify: python3 scripts/check_licences.py --manifest manifests/deps.json --bundle dist/ exits 0 on approved permissive fixtures and exits non-zero when injected with a UK/EU-excluded weight, a GPL/AGPL binary, or a statically merged LGPL-2.1 kernel
+verify: python3 -m unittest tests.test_check_licences runs `scripts/check_licences.py` over one manifest-and-bundle directory per case under `tests/fixtures/licences/` (notices included), with a non-empty manifest covering all four asset classes (code crates, JS/WASM packages, model weights, training datasets), fails on any bundle file or lockfile dependency the manifest does not declare, exits 0 on approved permissive fixtures and on an isolated, lazily loaded, replaceable LGPL-2.1 module with its notices, and exits non-zero when injected with a UK/EU-excluded code module, weight, or training dataset (including optional and on-demand entries absent from `dist/`, and output/derivative-only exclusions), a non-commercial default code module, weight, or training dataset, a GPL/AGPL binary, source crate, or JavaScript package in either the default or an optional bundle, a statically merged LGPL-2.1 kernel, or an LGPL-2.1 module that is eager, non-replaceable, or missing its licence text or (for OCCT-derived modules) its Open CASCADE Exception 1.0 attribution
 
 Define the machine-readable licence and territory provenance manifest covering code crates, JavaScript/WASM packages, model weights, and training datasets. Build an automated checker that rejects UK/EU territory exclusions (including output/derivative restrictions), non-commercial default code modules, model weights, or training datasets, any strong-copyleft component (GPL/AGPL) in default or optional bundles, and any weak-copyleft component (for example LGPL-2.1, LGPL-3.0, MPL-2.0) in a default bundle, or optional and lacking separate dynamic module isolation and required notice files (each component's licence text, plus Open CASCADE Exception 1.0 attribution for OCCT-derived modules).
 
@@ -59,7 +59,7 @@ Implement image decoding and metadata ingestion producing structured per-image d
 ### T-006 Permissive solid geometry engine, watertight gate, and printability analyser
 depends: T-001 T-002
 implements: A-007 A-009 A-012 A-013 A-025 A-028
-verify: cargo test -p solid-engine and node tests/manifold-wasm.test.mjs verify closed SDF extraction, winding-number repair of intentionally open/non-manifold meshes, export blocking when repair fails or drops sub-voxel shells, accurate wall-thickness/overhang/component/stability reporting against known geometric test solids, 3MF/STL export via @jscad serializers, and clean pass of scripts/check_licences.py with zero GPL/AGPL deps; new components bind behind versioned contracts and core crates pass the wasm32 and native checks
+verify: cargo test -p solid-engine and node tests/manifold-wasm.test.mjs verify closed SDF extraction, winding-number repair of intentionally open/non-manifold meshes, export blocking when repair fails or drops sub-voxel shells, accurate wall-thickness/overhang/component/stability reporting against known geometric test solids, 3MF/STL export via @jscad serializers, and clean pass of scripts/check_licences.py with zero GPL/AGPL, non-commercial, or unisolated weak-copyleft deps; new components bind behind versioned contracts and core crates pass the wasm32 and native checks
 
 Integrate `manifold-3d` (Apache-2.0, `0.57 MiB` WASM / native `manifold`), `clipper2-wasm` (BSL-1.0, `0.20 MiB` WASM / native `Clipper2` or `countertype/clipper2-ts`), and `@jscad/3mf-serializer` plus `@jscad/stl-serializer` (MIT) behind the `T-001` solid-kernel contract. Implement canonical closed volumetric SDF/occupancy extraction to watertight two-manifold meshes, generalised/fast winding-number or flood-fill solidifying repair for open/non-manifold inputs, the mandatory pre-export watertight two-manifold topological gate (blocking printable export on unresolved defects and offering thickened-shell rebuild), and the deterministic printability report (minimum wall thickness, overhangs, stray components, and static base-contact stability).
 
