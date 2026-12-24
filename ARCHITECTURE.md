@@ -124,11 +124,12 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
 | 6 | Parametric compilation times out or loses its worker | Cleared | `A-023` diagnostic |
 | 7 | Storage rejects or loses data | Cleared | Job enters `storage-exhausted`, `storage-error`, or `artefact-evicted` and later resumes at the same tier (`A-017`, `A-101`, `A-045`) |
 | 8 | The GPU or accelerator context is lost | Kept | Same attempt continues under `A-020` |
-| 9 | The host reports an allocation failure, except in row 5 | Cleared | New attempt one memory tier lower (`A-106`) |
-| 10 | Worker, tab, or process dies during any other step | Left unfinished | Resumes one memory tier lower (`A-106`) |
+| 9 | The host reports an allocation failure, except in rows 5 and 14 | Cleared | New attempt one memory tier lower (`A-106`); at the minimum tier, one CPU retry (`A-107`) and then the clean halt (`A-108`) |
+| 10 | Worker, tab, or process dies during a step not covered by rows 5, 6, and 11 to 14 | Left unfinished | Resumes one memory tier lower (`A-106`); at the minimum tier, one CPU retry (`A-107`) and then the clean halt (`A-108`) |
 | 11 | Process dies during parametric compilation | Left unfinished | `A-023` diagnostic naming the last attempted step, with a retry only if the user confirms it (`A-109`) |
 | 12 | Process dies during image decoding | Left unfinished, naming the image digest | That image alone is retried at the lowest tier and marked `rejected` if the process dies again (`A-109`) |
 | 13 | Process dies during exact boundary-representation export | Left unfinished | Stage and job await the user's choice under `A-064` (`A-109`) |
+| 14 | An isolated image decoder traps, dies, or exhausts its memory while the orchestrator survives | Cleared | That image is `rejected`, the decoder restarts, and the batch continues at the same tier (`A-114`) |
 
 ## Implementation-Agnostic Architecture
 
@@ -146,7 +147,7 @@ This section defines behavioural invariants, architectural decisions, and failur
   - reopen-trigger: If emulated results are shown to predict device results for a class.
   - fallback: Without a record the class is labelled `unverified` in the application and release notes, its capabilities remain in the build, a depth sensor's signal is refused as a scale source (`A-090`), and a store-signed distribution is not published.
 - A-002: Every deployment target completes the reconstruction pipeline on a CPU fallback backend whenever GPU compute is unavailable or unusable.
-  - definition: Unusable means initialisation failure, a missing required operator, shader or pipeline creation failure, adapter buffer or binding limits below `tile_min`, or context loss that `A-020` does not recover.
+  - definition: Unusable means initialisation failure, a missing required operator, shader or pipeline creation failure, a device validation error, adapter buffer or binding limits below `tile_min`, or context loss that `A-020` does not recover.
   - evidence: `notes/Multi-View Object Reconstruction for 3D Printing.md` (WebSfM CPU depth fallback) and `notes/Browser and On-Device 3D Models.md` (single-stage CPU execution when GPU operators are absent) show CPU fallback for individual stages. Neither shows a complete neural pipeline on CPU, CPU fallback on mobile or native hosts, or fallback on the other triggers; `T-003` and `T-010` test those.
   - fallback: If the minimum tier exhausts host memory on the CPU backend, the job ends in the `A-108` clean halt. The baseline single-photo organic job in `configs/benchmark.json` must complete without that halt on every target at its named minimum memory.
 - A-071: For identical inputs, build, and host, the CPU fallback backend produces byte-identical canonically serialised stage artefacts whatever the worker count or scheduling order.
@@ -546,7 +547,7 @@ This section defines behavioural invariants, architectural decisions, and failur
   - evidence: User photo sets mix corrupt files, unsupported encodings, and oversized images, and headers state dimensions before decoding.
 - A-114: No rejected, crashing, or metadata-poor image causes another valid image in its batch to be dropped.
   - evidence: Decoder isolation is unverified until `T-005`.
-  - fallback: Each image is decoded in an isolated decoder that is restarted after a fault. Where the host cannot isolate a decoder, row 12 of the attempt-outcome table retries the suspect image alone and rejects it only if the process dies again.
+  - fallback: Each image is decoded in an isolated decoder that is restarted after a fault, as row 14 of the attempt-outcome table states. Where the host cannot isolate a decoder, row 12 of the attempt-outcome table retries the suspect image alone and rejects it only if the process dies again.
 - A-046: The ingestion stage marks an accepted image that lacks lens or scale metadata `uncalibrated`.
   - evidence: Messaging and social applications routinely strip lens metadata from usable photographs.
 - A-047: A batch with no valid image ends in a diagnosed failure that names every submitted input with its own rejection reason.
@@ -900,7 +901,7 @@ Phase 1 uses existing open components and deterministic geometry. Phase 2 and Ph
   - rationale: The audits found no open sparse-view generator that is both compact and clean in the UK and EU. Conditional replacement means Phase 1 never regresses, and distillation from a cleared teacher makes better use of limited clean data.
   - reopen-trigger: If an open, cleared generator within `mobile_weight_max` passes the same gate, if no candidate converges, or if an undistilled candidate matches the distilled one.
   - evidence: The capability gap is described in `notes/Multi-View Object Reconstruction for 3D Printing.md`. Phase 2 has no named base checkpoint, dataset, or size proxy yet; `T-009` selects them and clears them through `T-002`.
-  - fallback: The `A-066` route stays active.
+  - fallback: The `A-066` route stays active, including when no base checkpoint, teacher, or dataset can be cleared.
 - A-068: A custom real-photo parametric decoder replaces the `A-065` and `A-151` parametric routes behind the same contracts only after it passes the Phase 3 promotion gate.
   - definition: The replacement also serves the parametric part of hybrid jobs, whose composition stays with `A-152`. The gate, fixed in `configs/eval.json` before training starts, is judged separately on single-view and multi-view held-out splits of real photographs, each with at least `split_objects_min` objects that share none with training. The two splits may use the same objects. On each split, first-decode compilation failures through the default mesh compiler with no repair retries stay within `cad_invalid_max`, mean solid overlap reaches `cad_iou_min`, and both beat the Phase 1 route and the checkpoint before reinforcement learning.
   - rejected-alternatives: Supervised fine-tuning without execution feedback; synthetic training data only; unconstrained decoding; depending permanently on contour extrusion; training without a teacher (as for `A-031`).
