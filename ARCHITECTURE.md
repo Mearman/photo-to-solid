@@ -720,43 +720,119 @@ This section maps the claims above onto concrete languages, runtimes, kernels, p
 
 ### Solid Geometry, Parametric Kernels, and Export
 
-- A-028: Default solid Booleans and 2D contour offsetting use permissively licensed `manifold-3d` (`4.0.0`, Apache-2.0, `0.57 MiB` WASM / native `manifold` C++ FFI) and `Clipper2` (`BSL-1.0`, `0.20 MiB` `clipper2-wasm` `0.4.0` / native `Clipper2` C++ FFI) bound behind Rust traits inside adapter crates outside the pure core.
-  - rejected-alternatives: TypeScript `countertype/clipper2-ts` (`3.0.1`, BSL-1.0, duplicates geometry logic outside Rust under `A-025`).
-  - rationale: The permissive Boolean and 2D-offset kernels stay under roughly 1 MB uncompressed in browsers and share one Rust trait interface across `wasm32` (JS-host bridge) and native builds (C++ FFI adapters).
-  - reopen-trigger: If a zero-copyleft pure-Rust replacement (such as `manifold-rust` or a clean-room offsetter) passes the same geometry fixtures at no larger bundle size.
-  - evidence: `audit/browser-cad-kernels-n2.md`, [`elalish/manifold`](https://github.com/elalish/manifold) ([snapshot](http://web.archive.org/web/20261222154920/https://github.com/elalish/manifold)), [`manifold-3d` npm](https://www.npmjs.com/package/manifold-3d) ([snapshot](http://web.archive.org/web/20261222155738/https://www.npmjs.com/package/manifold-3d)), [`AngusJohnson/Clipper2`](https://github.com/AngusJohnson/Clipper2) ([snapshot](http://web.archive.org/web/20261017064237/https://github.com/AngusJohnson/Clipper2)), [`ErikSom/Clipper2-WASM`](https://github.com/ErikSom/Clipper2-WASM) ([snapshot](http://web.archive.org/web/20250911074450/https://github.com/ErikSom/Clipper2-WASM)); `clipper2-wasm` npm registry metadata confirms `0.4.0` BSL-1.0 (no Wayback snapshot available for npm page).
-  - fallback: Cross-build evidence for mobile C++ FFI is an open evidence gap; if C++ FFI fails a target build, substitute a pure-Rust implementation behind the same `A-007` solid-kernel trait.
-- A-060: 2D contour vectorisation uses a deterministic, clean-room (recorded provenance log confirming no GPL/copyleft source consultation) Rust Marching Squares implementation inside `crates/cad-ir` compiling identically to `wasm32` and native targets.
-  - rejected-alternatives: `esm-potrace-wasm` (GPL-2.0 client distribution trap); JS-only `imagetracerjs` (`1.2.6`, Unlicense, `47,118 B`, duplicates core logic outside Rust under `A-025`).
-  - rationale: Clean-room Rust keeps contour tracing inside the single core workspace with zero copyleft obligations and deterministic output across targets (byte-identical across repeat runs and across `wasm32` and native).
-  - reopen-trigger: If clean-room Rust Marching Squares fails contour fixtures that `imagetracerjs` passes.
-  - evidence: `audit/browser-cad-kernels-n2.md` outlines a compact clean-room Marching Squares tracer replacing GPL/JS-only tools.
-- A-061: Printable 3MF (ZIP plus XML) and binary STL export, self-intersection detection, BVH/ray-cast wall-thickness analysis, and winding-number/flood-fill repair use deterministic, clean-room Rust implementations inside `crates/solid-engine` using MIT crates `zip` (`9.10.1`) and `quick-xml` (`0.43.0`) across `wasm32` and native targets.
-  - rejected-alternatives: JS-only `@jscad/3mf-serializer` (`2.1.17`, MIT) and `@jscad/stl-serializer` (`2.1.23`, MIT), which duplicate export logic outside Rust under `A-025`; unverified third-party C++ repair wrappers with copyleft dependencies.
-  - rationale: One clean-room Rust implementation gives byte-identical export across runs and targets, zero JS duplication, and deterministic geometry verification without a neural model.
-  - reopen-trigger: If `zip` or `quick-xml` fails `wasm32` compilation or introduces disallowed dependencies, or if a zero-copyleft Rust crate passes the same round-trip and topology fixtures with smaller footprint.
-  - evidence: [3MF Specification](https://3mf.io/specification/) ([snapshot](http://web.archive.org/web/20260114103806/https://3mf.io/specification/)), [3MF Core Spec](https://github.com/3MFConsortium/spec_core/blob/master/3MF%20Core%20Specification.md) ([snapshot](http://web.archive.org/web/20261116001140/https://github.com/3MFConsortium/spec_core/blob/master/3MF%20Core%20Specification.md)), [LOC STL format](https://www.loc.gov/preservation/digital/formats/fdd/fdd000504.shtml) ([snapshot](http://web.archive.org/web/20261213055303/https://www.loc.gov/preservation/digital/formats/fdd/fdd000504.shtml)), [`zip` crate](https://crates.io/crates/zip) (`9.10.1` MIT, [snapshot](http://web.archive.org/web/20260814083733/https://crates.io/crates/zip)), [`quick-xml` crate](https://crates.io/crates/quick-xml) (`0.43.0` MIT, [snapshot](http://web.archive.org/web/20260617014342/https://crates.io/crates/quick-xml)), and `updated-notes/Printable Watertight Mesh Production.md` (ray-cast wall thickness marked as design inference; bounded-work sampling fallback applies on constrained hosts).
-  - fallback: If `zip` compression features fail `wasm32` builds, emit uncompressed stored-entry 3MF ZIP containers in pure Rust; on constrained hosts, bound BVH ray-cast sampling deterministically while reporting sample count and accuracy bound.
-- A-062: Default and optional solid/CAD bundles exclude GPL/AGPL tools (`esm-potrace-wasm`, CGAL Alpha Wrapping, `MeshFix`, `PyMeshLab`, `PyMaxflow`, `TetGen`, `OpenMVS`, `BiNI`), non-commercial-only tools (`ManifoldPlus`), browser Python `CadQuery` (`cadquery-ocp`, `casadi` LGPL-3.0+, `nlopt` `luksan` LGPL-2.1+, `numba`, `trame-vtk`), and JS/TS-only geometry/export packages (`imagetracerjs`, `countertype/clipper2-ts`, `@jscad/3mf-serializer`, `@jscad/stl-serializer`).
-  - rejected-alternatives: Default `fTetWild` build linking AGPL-3.0 `TetGen` (must stay `-DGEOGRAM_WITH_TETGEN=OFF` if ever considered); isolating GPL/AGPL geometry binaries as workers (forbidden under `A-015`).
-  - rationale: Centralising exclusions in one testable claim keeps licence checks, CMake/link flags, and JS dependency audits aligned.
-  - reopen-trigger: Only if an excluded upstream tool is permissively relicensed or a separate commercial licence removes copyleft and non-commercial terms.
-  - evidence: `audit/browser-cad-kernels-n2.md`, `audit/arxiv-2412.14042.md`, `updated-notes/Image-to-3D Printing in the Browser.md`, `updated-notes/Printable Watertight Mesh Production.md`, and `updated-notes/Non-Photogrammetric Alternatives for 3D Printing.md`.
-- A-029: Browser shells lazily load optional exact boundary-representation and STEP export via an isolated external Web Worker running `replicad` (`1.2.2`, MIT) paired with replaceable `replicad-opencascadejs` (`1.2.1`, LGPL-2.1 plus Open CASCADE Exception 1.0, `22,942,327 B` single-threaded WASM plus `60,483 B` loader), requiring no COOP/COEP headers.
-  - rejected-alternatives: Bundling `donalffons/opencascade.js` (stale since August 2023, 47.97 to 62.81 MiB WASM); statically merging `replicad-opencascadejs` into the primary bundle; bundling `pythonocc-core` (LGPL-3.0 and Python/Pyodide violating `A-025`); multi-threaded OCCT WASM (requires COOP/COEP unavailable in some embedded/static hosts); binding directly to raw `taucad/opencascade.js` APIs (re-implements high-level sketch, fillet, and STEP helpers already provided by MIT `replicad`).
-  - rationale: Single-threaded `replicad-opencascadejs` `1.2.1` cuts OCCT WASM to 21.88 MiB, avoids COOP/COEP deployment blockers, and allows swapping the OCCT WASM module beneath pinned `replicad` inside a lazy worker without downloading ~22 MiB on organic jobs; the Rust-to-JS bridge version contract is pinned in `crates/cad-ir`.
-  - reopen-trigger: If a permissively licensed B-rep kernel passes every `T-007` STEP and analytic-fillet fixture in a WASM payload no larger than the current OCCT build, or if browser packaging/runtime checks fail on a target.
-  - evidence: `audit/browser-cad-kernels-n2.md` (`replicad` `1.2.2`, `replicad-opencascadejs` `1.2.1` `22,942,327 B` WASM + `60,483 B` loader, `taucad/opencascade.js` `3.1.0` OCCT `V8_0_1` shipping `LICENSE.OCCT-Exception`). Peak mobile memory, cold start, and timeout calibration remain unmeasured until `T-007`/`T-010`.
-- A-063: Native desktop and mobile shells lazily load optional dynamically linked native OCCT (LGPL-2.1 plus Open CASCADE Exception 1.0) preserving per-target replaceability under `A-016` and full STEP parity under `A-001` (desktop native: in-place dynamic library swap inside an isolated helper subprocess with local re-signing where OS-enforced; Android native: dynamic `.so` inside an isolated helper process where permitted; sandboxed iOS native: dynamic OCCT framework shipped with corresponding source, build scripts, and relinkable/re-sign kit inside an isolated worker thread using `A-019` crash-relaunch confirmation into `manifold-3d` if a native crash kills the host process).
-  - rejected-alternatives: Shipping native OCCT as WASM inside native shells (unnecessary translation overhead); static native linking without relinkable/re-sign kit (breaks LGPL-2.1 replaceability under `A-016`); permanently omitting STEP export on signed iOS apps (violates `A-001` capability parity).
-  - rationale: Dynamic native libraries align with OS packaging boundaries while preserving LGPL-2.1 replaceability and `A-001` parity across desktop and mobile native distributions.
-  - reopen-trigger: If legal review concludes signed App Store distribution cannot satisfy LGPL-2.1 section 6(b) via relinkable/re-sign kit (triggering `A-016` fallback to a commercial OCCT licence or permissive B-rep kernel), or if native OCCT fails mobile cross-compilation.
-  - evidence: Native OCCT release version, per-target library sizes, and Rust FFI bindings are an open evidence gap; policy references are [Apple App Store Review Guidelines 2.5.2](https://developer.apple.com/app-store/review/guidelines/) ([snapshot](http://web.archive.org/web/20261221220357/https://developer.apple.com/app-store/review/guidelines/)), [Google Play device and network abuse policy](https://support.google.com/googleplay/android-developer/answer/9888379) ([snapshot](http://web.archive.org/web/20250618152731/https://support.google.com/googleplay/android-developer/answer/9888379)), [LGPL-2.1](https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt) ([snapshot](http://web.archive.org/web/20261114143951/https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt)), and [OCCT licensing](https://dev.opencascade.org/resources/licensing/) ([snapshot](http://web.archive.org/web/20260726180504/https://dev.opencascade.org/resources/licensing)).
-- A-064: Browser and native boundary-representation workers implement one shared Rust B-rep trait following a three-step fallback precedence: (1) every target ships the worker (`A-001`), never permanently omitting STEP; (2) when unavailable or disabled by user policy, report STEP omission and compile directly through `manifold-3d` to watertight 3MF/STL without STEP; (3) on runtime crash, timeout, or failed fillet/chamfer/Boolean (or relaunch after an un-isolated iOS native OCCT crash under `A-063`), first surface the failing-feature diagnostic naming lost B-rep features and require explicit user confirmation before faceted `manifold-3d` export without STEP or analytic fillets, invoking `A-023` only if `manifold-3d` compilation also fails.
-  - rejected-alternatives: Silently falling back to faceted mesh export after a runtime fillet failure (hides lost analytic CAD features).
-  - rationale: Keeps offline unavailable-worker export friction-free while preventing silent loss of exact B-rep features after runtime failure.
-  - reopen-trigger: If user testing shows confirmation prompts on runtime fillet loss block completion unnecessarily.
-  - evidence: Derived from `A-001`, `A-023`, `A-029`, and `A-063`; verified through one shared conformance fixture across browser and native backends in `T-007`.
+- A-028: Default solid Booleans use `manifold-3d` 4.0.0 (Apache-2.0) through adapter crates outside the pure core.
+  - definition: Browsers load its 0.57 MiB WebAssembly module and native builds link the upstream `manifold` C++ library. Together with the `A-135` offset module, the uncompressed browser payload stays within `kernel_payload_max`.
+  - rejected-alternatives: `@jscad/modeling` (pure JavaScript, less robust on complex meshes, and outside Rust under `A-025`); `manifold-rust` (not yet shown to pass the same fixtures, kept as a build fallback).
+  - rationale: It is the smallest audited permissive kernel that guarantees manifold Boolean output, and it runs on every target.
+  - reopen-trigger: If a Rust kernel with no copyleft obligation passes the same fixtures at no larger size.
+  - evidence: `audit/browser-cad-kernels-n2.md`, [`elalish/manifold`](https://github.com/elalish/manifold) ([snapshot](http://web.archive.org/web/20261222154920/https://github.com/elalish/manifold)), and the [`manifold-3d` package](https://www.npmjs.com/package/manifold-3d) ([snapshot](http://web.archive.org/web/20261222155738/https://www.npmjs.com/package/manifold-3d)). Mobile C++ builds are unproven until `T-006`.
+  - fallback: If the C++ library fails a target build, that target uses `manifold-rust` once it passes `T-002` and the same fixtures, or a clean-room Rust kernel.
+- A-135: Default 2D offsetting and polygon Booleans use `Clipper2` (`BSL-1.0`) through adapter crates outside the pure core.
+  - definition: Browsers load `clipper2z.wasm` (0.20 MiB, excluding its loader) from `clipper2-wasm` 0.4.0. Native builds vendor the final upstream release `Clipper2_2.0.1`, since upstream is archived.
+  - rejected-alternatives: `clipper2-ts` 3.0.1 (duplicates geometry outside Rust under `A-025`).
+  - rationale: It is small and permissive, and the archived release is complete enough to vendor and patch.
+  - reopen-trigger: If a defect in the vendored release cannot be patched locally, or a Rust offsetter passes the same fixtures.
+  - evidence: `audit/browser-cad-kernels-n2.md`, [`Clipper2_2.0.1`](https://github.com/AngusJohnson/Clipper2/releases/tag/Clipper2_2.0.1) ([snapshot](http://web.archive.org/web/20260807122432/https://github.com/AngusJohnson/Clipper2/releases/tag/Clipper2_2.0.1)), the archived [repository](https://github.com/AngusJohnson/Clipper2) (its latest snapshot predates the archiving), and the [`clipper2-wasm` 0.4.0 registry record](https://registry.npmjs.org/clipper2-wasm/0.4.0) (no snapshot available).
+  - fallback: No Rust 2D offsetter has been identified, so a clean-room one would be new work if a target cannot build the C++ library.
+- A-060: 2D contour vectorisation uses a clean-room Rust Marching Squares tracer in `crates/cad-ir`.
+  - definition: Clean-room means that a committed provenance record names the sources consulted and confirms that none was copyleft code.
+  - rejected-alternatives: `esm-potrace-wasm` (GPL-2.0); `imagetracerjs` 1.2.6 (JavaScript only, outside Rust under `A-025`); OpenCV.js `findContours` (Apache-2.0, but a 12.68 MiB payload for contour extraction alone).
+  - rationale: The algorithm is small, and owning it avoids both copyleft and a disproportionate payload.
+  - reopen-trigger: If the tracer fails a contour fixture that `imagetracerjs` passes.
+  - evidence: `audit/browser-cad-kernels-n2.md` records the GPL-2.0 trap and suggests a small custom Marching Squares or Moore-Neighbour tracer as a permissive option.
+- A-136: The contour tracer's output for one raster is byte-identical across repeat runs, `wasm32`, and native builds.
+  - decision: Recorded under `A-060`.
+  - evidence: The tracer works on integer pixel coordinates with fixed-point interpolation, so no instruction-set difference applies; unverified until `T-007`.
+- A-061: Printable 3MF and binary STL files are written by Rust code in `crates/solid-engine` using `zip` 9.10.1 and `quick-xml` 0.43.0.
+  - rejected-alternatives: `@jscad/3mf-serializer` and `@jscad/stl-serializer` (JavaScript only, outside Rust under `A-025`).
+  - rationale: One writer gives the same files on every target.
+  - reopen-trigger: If either crate gains a disallowed dependency, or a smaller permissive crate passes the same round-trip fixtures.
+  - evidence: [3MF specification](https://3mf.io/specification/) ([snapshot](http://web.archive.org/web/20260114103806/https://3mf.io/specification/)), [3MF core](https://github.com/3MFConsortium/spec_core/blob/master/3MF%20Core%20Specification.md) ([snapshot](http://web.archive.org/web/20261116001140/https://github.com/3MFConsortium/spec_core/blob/master/3MF%20Core%20Specification.md)), [STL format](https://www.loc.gov/preservation/digital/formats/fdd/fdd000504.shtml) ([snapshot](http://web.archive.org/web/20261213055303/https://www.loc.gov/preservation/digital/formats/fdd/fdd000504.shtml)), and the crates.io records for [`zip` 9.10.1](https://crates.io/api/v1/crates/zip/9.10.1) and [`quick-xml` 0.43.0](https://crates.io/api/v1/crates/quick-xml/0.43.0) (no snapshots available). No `wasm32`, iOS, or Android build of either crate has been run.
+  - fallback: If either crate fails a target build, a clean-room Rust writer emits uncompressed stored-entry 3MF containers and their XML.
+- A-142: Serialising the same mesh yields byte-identical 3MF and STL files across repeat runs and targets.
+  - definition: Archive timestamps, entry order, and number formatting are fixed. Geometry computed separately on two targets need only agree within the parity tolerance manifest.
+  - decision: Recorded under `A-061`.
+  - evidence: Unverified until `T-006`.
+- A-141: Every printable export carries its `A-040` tags in a sidecar provenance manifest keyed by facet index and bound to the exported file's digest.
+  - rejected-alternatives: Encoding tags in STL attribute bytes (no standard meaning, and slicers discard them).
+  - rationale: Binary STL has no provenance field, so one sidecar serves both formats alike.
+  - reopen-trigger: If a printable format gains a standard provenance field.
+  - evidence: The STL format page cited under `A-061` shows its fixed per-facet record.
+- A-137: Self-intersection detection is an exhaustive clean-room Rust test in `crates/solid-engine`.
+  - definition: Every pair of facets whose bounds overlap is tested with exact predicates. Constrained hosts process pairs in smaller batches and never sample.
+  - decision: Recorded under `A-012`.
+  - evidence: Cost on dense meshes is unmeasured until `T-006`.
+  - fallback: A check that cannot finish blocks export under `A-012`.
+- A-138: Wall thickness is measured by clean-room Rust ray casting at sample spacings no wider than `wall_spacing_max`, with error within `wall_error_max` at each sample.
+  - definition: The report states the sample count and spacing. Constrained hosts process samples in smaller batches, never at wider spacing.
+  - decision: Recorded under `A-013`.
+  - evidence: `notes/Printable Watertight Mesh Production.md` describes inward ray casting as a design inference.
+  - fallback: If sampling cannot finish, the wall-thickness verdict is `incomplete`, never a pass.
+- A-139: Solidifying repair re-voxelises the input into a closed field by winding number or flood fill, using clean-room Rust code in `crates/solid-engine`.
+  - rejected-alternatives: Third-party C++ repair tools (copyleft, see `A-062`).
+  - rationale: Field extraction is already the canonical path under `A-009`, so repair reuses it.
+  - reopen-trigger: As for `A-042`.
+  - evidence: The methods are described in `notes/Printable Watertight Mesh Production.md`.
+- A-140: Relief normal maps become closed canonical fields through clean-room Rust, discontinuity-preserving normal integration and closure onto a flat backplane slab in `crates/solid-engine`.
+  - definition: Undercuts, side walls, and the back are not recovered, so the slab and side walls are tagged `inferred` and the user is told.
+  - rejected-alternatives: `BiNI` (GPL-3.0); exporting an open height field (fails `A-012`).
+  - rationale: Photometric stereo yields a 2.5D normal map, which is not a solid until it is integrated and closed.
+  - reopen-trigger: If a permissive integrator passes the same relief fixtures with lower height error.
+  - evidence: `notes/Non-Photogrammetric Alternatives for 3D Printing.md` states that integration plus backplane closure is required. The clean-room integrator is unverified until `T-006`.
+- A-062: Default and optional solid and CAD bundles contain none of the excluded tools.
+  - definition: Excluded for strong copyleft: `esm-potrace-wasm`, CGAL Alpha Wrapping, `MeshFix`, `PyMeshLab`, `PyMaxflow`, `TetGen` (including an `fTetWild` build without `-DGEOGRAM_WITH_TETGEN=OFF`), `OpenMVS`, and `BiNI`. Excluded as non-commercial: `ManifoldPlus`. Excluded for weak copyleft and size: browser Python `CadQuery` with `cadquery-ocp`, `casadi`, `nlopt`, `numba`, and `trame-vtk`. Excluded as JavaScript geometry outside Rust: `imagetracerjs`, `clipper2-ts`, `@jscad/3mf-serializer`, and `@jscad/stl-serializer`.
+  - rejected-alternatives: Running strong-copyleft binaries in isolated workers (forbidden by `A-015`).
+  - rationale: One testable list keeps licence, link-flag, and dependency checks aligned.
+  - reopen-trigger: If a listed tool is relicensed permissively or a commercial licence is bought.
+  - evidence: `audit/browser-cad-kernels-n2.md`, `audit/arxiv-2412.14042.md`, `notes/Image-to-3D Printing in the Browser.md`, `notes/Printable Watertight Mesh Production.md`, and `notes/Non-Photogrammetric Alternatives for 3D Printing.md`.
+- A-029: Browser shells export exact boundary representations and STEP through a lazily loaded Web Worker running `replicad` 1.2.2 (MIT) with the replaceable `replicad-opencascadejs` 1.2.1 module.
+  - definition: The kernel is the single-threaded build: 22,942,327 bytes of WebAssembly and a 60,483-byte loader. No `replicad_multi` file is shipped. The Rust-to-JavaScript bridge contract is versioned in `crates/cad-ir`, and a mismatched version is rejected before execution.
+  - rejected-alternatives: `donalffons/opencascade.js` (stale since 2023, 47.97 to 62.81 MiB); `pythonocc-core` (LGPL-3.0 Python, outside `A-025`); multi-threaded OCCT (needs cross-origin isolation that some hosts cannot provide); binding raw `taucad/opencascade.js` (rebuilds the sketch, fillet, and STEP helpers that `replicad` already offers).
+  - rationale: This build is the smallest audited exact kernel for browsers and can be swapped beneath the MIT wrapper.
+  - reopen-trigger: If a permissive exact kernel passes every `T-007` STEP and fillet fixture in a payload no larger than this one, or a target browser cannot run the worker.
+  - evidence: `audit/browser-cad-kernels-n2.md` gives the sizes and `notes/Image-to-CAD and Parametric Reconstruction in the Browser.md` the `pythonocc-core` licence. The npm package declares `LGPL-2.1-only` and omits the Open CASCADE exception text, which upstream `taucad/opencascade.js` 3.1.0 ships (see `A-044`). Swapping the module at run time and loading it in a worker without a DOM are unverified until `T-007`, as are peak memory and cold start on mobile browsers.
+  - fallback: Where the worker exceeds a browser's memory or `brep_timeout`, `A-064` applies.
+- A-143: Browser STEP export runs without cross-origin isolation headers.
+  - definition: No `SharedArrayBuffer` is created and no COOP or COEP header is required.
+  - decision: Recorded under `A-029`.
+  - evidence: [MDN `crossOriginIsolated`](https://developer.mozilla.org/en-US/docs/Web/API/Window/crossOriginIsolated) ([snapshot](http://web.archive.org/web/20261218021739/https://developer.mozilla.org/en-US/docs/Web/API/Window/crossOriginIsolated)) ties shared memory to isolation. That the single-threaded build avoids it is unverified until `T-007`.
+- A-063: Native desktop and mobile shells export exact boundary representations and STEP through lazily loaded, dynamically linked native OCCT.
+  - definition: OCCT is LGPL-2.1 with the Open CASCADE Exception 1.0.
+  - rejected-alternatives: Running the WebAssembly kernel on every native target (translation overhead); static linking (cannot be loaded only when needed or replaced as `A-016` requires); omitting STEP on signed mobile applications (breaks `A-001` and user decision D2).
+  - rationale: Dynamic libraries match operating-system packaging and keep the kernel replaceable.
+  - reopen-trigger: If a permissive exact kernel passes the same fixtures, or native OCCT cannot be built for a target.
+  - evidence: [OCCT licensing](https://dev.opencascade.org/resources/licensing/) ([snapshot](http://web.archive.org/web/20260726180504/https://dev.opencascade.org/resources/licensing)). The native release, library sizes, and Rust bindings are an open gap until `T-007`.
+  - fallback: A target for which OCCT cannot be built, linked, or bound runs the `A-029` worker inside its system WebView under the same replaceability terms, so STEP export remains.
+- A-144: Native OCCT runs in an isolated helper process wherever the host sandbox permits one.
+  - definition: Desktop hosts and Android use a helper process with an in-place library or `.so` swap. iOS forbids helper processes, so OCCT runs there as a dynamic framework in a worker thread, with row 13 of the attempt-outcome table covering a crash.
+  - decision: Recorded under `A-133`.
+  - evidence: The sandbox sources are cited under `A-133`. Store rules restrict downloaded code rather than bundled libraries: [Apple guideline 2.5.2](https://developer.apple.com/app-store/review/guidelines/) ([snapshot](http://web.archive.org/web/20261221220357/https://developer.apple.com/app-store/review/guidelines/)) and [Google Play device and network abuse](https://support.google.com/googleplay/android-developer/answer/9888379) ([snapshot](http://web.archive.org/web/20250618152731/https://support.google.com/googleplay/android-developer/answer/9888379)).
+- A-145: After an OCCT crash that ends the iOS host process, relaunch shows the `A-064` diagnostic and waits for the user's choice.
+  - decision: Recorded under `A-109`.
+  - evidence: Simulated by an injected host-ending crash in `T-010`; the simulator shares the process model but not device memory limits.
+- A-146: The browser and native exact kernels implement one shared Rust boundary-representation trait.
+  - rejected-alternatives: Separate browser and native export code (allows feature drift).
+  - rationale: One conformance fixture can then judge both.
+  - reopen-trigger: If a kernel capability cannot be expressed in the shared trait.
+  - evidence: Both kernels wrap OCCT, so they share one feature set.
+- A-064: When exact export fails at run time, the application names the failure and the features that would be lost, and exports a faceted mesh only after the user confirms it.
+  - definition: Failure means a crash, a timeout, a failed fillet, chamfer, or Boolean, or a solid that does not pass the topological gate. The prompt names the failing feature. The faceted export has no STEP file and no analytic surfaces. Declining exports nothing and leaves the job open.
+  - rejected-alternatives: Falling back silently (hides lost features); failing the job (discards a usable mesh).
+  - rationale: Only the user can judge whether a faceted part is good enough.
+  - reopen-trigger: If users accept the faceted export in nearly every recorded case.
+  - evidence: `audit/browser-cad-kernels-n2.md` confirms that `manifold-3d` gives closed meshes without analytic fillets or STEP.
+  - fallback: If the mesh compile also fails, the `A-023` diagnostic is shown.
+- A-147: When the exact worker is unavailable or disabled by the user, the application reports that STEP is omitted and compiles directly to 3MF or STL without a confirmation prompt.
+  - definition: Unavailable means that the module is not cached and cannot be fetched. Every target still ships or offers the worker.
+  - decision: Recorded under `A-064`; a prompt adds nothing when the user has already chosen or cannot change the outcome.
+  - evidence: The default mesh compiler needs no network connection.
+- A-148: The `manifold-3d` compiler realises fillet and chamfer features as faceted approximations within `tess_chord_max` and `tess_angle_max` and reports the loss of analytic surfaces.
+  - decision: Recorded under `A-064`.
+  - evidence: Unverified until `T-007`.
+  - fallback: A feature that cannot be approximated within tolerance fails compilation under `A-023`.
+
+### Phase 1 Components and Custom Models
+
 - A-030: Phase 1 populates neural and photogrammetry stage slots with commercially usable, UK/EU-clean open components (`ormbg` Apache-2.0 `44 MB` int8 default matting, `BiRefNet_lite` MIT `114.5 MB` fp16 optional higher-fidelity matting, click-guided `SAM 2.1 tiny` Apache-2.0 `78.0 MB` fp16 / `62.0 MB` int8 / `33.7 MB` q4f16 ONNX encoder+decoder, `WebSfM` `v1.2.0` MIT photogrammetry, `TripoSR` MIT `485 MB` int8, `TRELLIS v1` MIT `2.10 GB` plus optional `MDT-dist` Apache-2.0 `1.42 GB` high-tier refinement, and user-selectable `LINO-UniPS` MIT `354 MB` relief photometric stereo); sizes are approximate decimal download sizes, with exact versions, precisions, digests, and upstream dataset provenance pinned in `manifests/deps.json` per user decision D1.
   - rejected-alternatives: Per-slot clean alternatives rejected in Phase 1: photogrammetry (`DA3-SMALL`/`DA3-BASE` unposed weak `AUC@3` and open dataset query `#203` plus `evo` dep; revisit once browser multi-view fusion and provenance clear); single-image organic (multi-view diffusion ports exceeding mobile memory budgets; note `InstantMesh` is also rejected for CC BY-NC 4.0 Zero123++ derivative weights and non-commercial `nvdiffrast`); relief (`Depth Pro` README vs HF licence conflict; replace if resolved and beats `LINO-UniPS`).
   - rationale: Phase 1 delivers immediate, commercially usable, UK/EU-clean single-photo, dense multi-photo, and relief capabilities without waiting on custom model training; the governor selects `TripoSR` where measured memory cannot hold `TRELLIS v1`, enables `MDT-dist` only on sufficient-memory tiers when selected, and routes to `LINO-UniPS` on explicit multi-lighting relief jobs.
