@@ -467,7 +467,7 @@ Build the dispatcher and the inference runtime in `crates/orchestrator`, the reg
 - Ship the trust anchor with the application, holding one digest per `store_chunk_max` chunk of each weight. The accepted media types are `application/octet-stream` and `application/wasm`, with parameters ignored and a missing header refused.
 - `tests/fixtures/weights/signatures/` records the operators, inputs, and outputs of every weight in the table. `scripts/weight_signatures.py` reads them from the published model files, fetched by pinned digest for inspection only. From each, `scripts/make_synthetic_weight.py` makes a small network with narrow layers and fixed random values, in the published file format. Beside it are stored the outputs that the published graph gives for it in its own runtime (ONNX Runtime or PyTorch, test tools only), with the input normalisation that the publisher states.
 - `tests/fixtures/phase1/benchmark.json` lists rendered fixtures and openly licensed photographs with known masks, normals, poses, or reference scans for every slot. They include click prompts, lighting stacks, and dense sets of small objects.
-- `scripts/phase1_baseline.py` runs each slot's weight-free component and every cleared weight over that list and writes the committed report `reports/phase1_baseline.json` with a quality metric (mask overlap, surface distance, normal angular error, or pose error), download size, and peak memory for each. A cleared weight that does not beat the weight-free component leaves the slot.
+- `scripts/phase1_baseline.py` runs each slot's weight-free component and every cleared weight over that list and writes the committed report `reports/phase1_baseline.json` with a quality metric (mask overlap, surface distance, normal angular error, or pose error), download size, and peak memory for each.
 
 | Suite | Command | Environments |
 | --- | --- | --- |
@@ -480,7 +480,7 @@ Build the dispatcher and the inference runtime in `crates/orchestrator`, the reg
 | `boundary`, `licence` | Conventions | `linux-ci` |
 | `purity`, `targets` | On `orchestrator` | Conventions |
 
-`e2e::work_units` covers inference, contour intersection, and composition. The `e2e` suite uses small deterministic mock models where a neural output is needed. Each `weights` test runs the weight that the baseline report keeps in the slot, or the synthetic weight of the component it names where none is kept, so every test has a subject whatever `T-002` has cleared. Only the comparison in `weights::real_inference` needs a kept weight. The suite also asserts that an uncleared or losing weight is absent from the build.
+`e2e::work_units` covers inference, contour intersection, and composition. The `e2e` suite uses small deterministic mock models where a neural output is needed. A `weights` test runs each component that it names, or else those that the baseline report keeps in each slot, or the slot's default where none is kept. A component whose own weight is not kept runs on its synthetic weight, in a test build. Only the comparison in `weights::real_inference` needs a kept weight. The suite also asserts that an uncleared or losing weight is absent from the build.
 
 Claim tests:
 
