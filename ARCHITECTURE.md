@@ -520,7 +520,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - rejected-alternatives: A timer inside the worker (a hung worker never fires it); a deadline alone (slow to notice a hang); counting suspended time (times out healthy stages on wake).
   - reopen-trigger: If most recorded timeouts end stages that were still progressing.
 - A-112: Time during which the host is suspended or the application is backgrounded does not count towards a stage timeout.
-  - definition: Backgrounded means hidden or paused by a browser or mobile host. Native desktop applications stop ticking only in host sleep and need only the fallback.
+  - definition: Backgrounded means hidden or paused by a browser or mobile host. Native desktop applications use the fallback.
   - decision: Recorded under `A-111`.
   - evidence: [MDN Page Visibility API](https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API) ([snapshot](http://web.archive.org/web/20261222235545/https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API)) documents visibility events and timer throttling in background tabs. Background notices on mobile hosts are unverified until `T-004`.
   - fallback: Where suspension cannot be detected, any gap between two watchdog ticks counts as at most one `watchdog_tick`.
@@ -703,6 +703,7 @@ Replacing any choice below leaves the claims above intact.
   - rationale: Ending the worker is the only heap reclamation a browser page can request.
   - reopen-trigger: If browsers ship a memory-reclaiming worker reset.
   - evidence: The termination semantics are cited under `A-021`. How soon each engine returns the memory is unmeasured.
+  - fallback: Unreclaimed memory counts in the next stage's estimate (`A-079`).
 - A-133: Native hosts run each heavy stage in a disposable helper process wherever the host sandbox permits one.
   - definition: Any other host uses in-process threads under the `A-006` fallback.
   - rejected-alternatives: Requiring helper processes on every host (some mobile sandboxes forbid them).
@@ -1000,4 +1001,3 @@ C4Container
 - **Territory status of Phase 1 weights:** No source here audits the terms of the datasets behind the Phase 1 weights, so each stays out of every distribution until `T-002` clears it (`A-014`, `A-122`).
 - **Training-dataset provenance (user decision D1):** `ormbg` and `SAM 2.1 tiny` have restricted training datasets (`A-034`), and `BiRefNet` carries a non-binding December 2026 commercial-use note. D1 allows these for commercially licensed weights. They are disclosed under `A-096`, and their territory terms are still checked.
 - **Weak copyleft on signed platforms (user decision D2):** No reviewer is available to settle the open question under `A-016`, so the store-signed iOS distribution stays unpublished under `A-120`, and iOS users have the browser application meanwhile.
-- **Custom models:** If no candidate passes its gate, Phase 1 remains the product (`A-031`, `A-068`, `A-069`).
