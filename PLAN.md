@@ -1,6 +1,6 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: 2c4bdc88603557b74222ffb7884d238f60fe14781a3def11ce91b1fff1d4cf2d
+architecture-sha256: a737b130910e26509fd68142afb027e787f94039554ba1948bbd0172e5d3dbe6
 
 Threshold names and numbered rows are those of the architecture's tables.
 
@@ -16,9 +16,9 @@ Threshold names and numbered rows are those of the architecture's tables.
 - A claim test is written as the claim, then `suite::test`, then what the test asserts. A task may define a prefix for several suites, and its tests must pass in each. One without text asserts what these conventions state for its suite. Where several tasks list one claim, it is established when all of them have passed. Core crates hold no platform construct (`A-123`), so their logic is tested on the hosts of its suite and then on every target by `parity::core_suites` in `T-010`, and an adapter on every host that uses it.
 - Every threshold of the architecture's table is read from `configs/limits.json` and every cross-backend tolerance from `configs/parity_tolerances.json`. No test restates one. Where the application decides by a threshold, the test has inputs on both sides of it, at its default and at a changed value.
 - Every test a task names must pass clean and fail under seeded faults. The default fault, never written out, removes the behaviour that the test asserts, one at a time, or the check where the test rejects something. `Fault:` adds a wrong implementation that the default would miss, and belongs to the test whose text it follows. `tests/faults/index.json` quotes each asserted clause and describes its faults. The task that writes the code supplies each fault's patch, and `scripts/verify_task.py` rejects one that does not apply or build, or under which the quoted assertion still passes, and an index that lacks a test, a written fault, or a clause. `T-002` uses its rejected cases instead, and `T-009` applies `eval` faults to stored outputs without retraining, or, for a clause that a phase's state does not assert, to a synthetic output in a state that does.
-- Where a claim's `fallback:` lets a target withhold or replace a component, that target's tests accept this, in place of any version or record they name, only while the run's report holds the failure that the fallback states, with its log and the digest of the pinned source, configured as the claim requires. Withholding needs an approved record for that target and a failed build or licence check of a pinned third-party source, with the error arising there; a failed fixture justifies only a replacement that passes the same tests.
+- Where a claim's `fallback:` lets a target withhold or replace a component, that target's tests assert what the fallback states, in place of any component, version, or record they name, only while the run's report holds the failure that the fallback states, with its log and the digest of the pinned source, configured as the claim requires. Withholding needs an approved record for that target and a failed build or licence check of a pinned third-party source, with the error arising there; a failed fixture justifies only a replacement that passes the same tests.
 - A test named `work_units` covers every step that its task adds to a heavy stage, and asserts that the reported count rises by one for each work unit (`T-001`) that the step finishes and by nothing else.
-- Native suites run on mobile hosts in the `T-004` test-host applications.
+- Before `T-010`, native suites run on mobile hosts in the `T-004` test-host applications.
 - In every `A-007` test, a replacement from a separate crate is selected by configuration and used, no neighbouring crate is edited or names the default's crate, and a replacement built for another major version is rejected.
 - `scripts/build_dist.sh <target> [--manifest <file>]` empties `dist/<target>/`, builds there everything that the manifest (by default `manifests/deps.json`) ships for that target at the current commit, and lists each file with its digest. It reads four fields of each entry: `name`, `source`, `targets`, and `status`. An entry whose source is not in the workspace yet is listed as absent, which `T-010` no longer allows. The targets are `pwa`, `linux`, and `android`, built on `linux-ci`, `windows` on `windows-ci`, and `macos` and `ios` on `macos-ci`.
 - `licence` suites run on `linux-ci`, which rebuilds its own targets and accepts another environment's bundle only if its digests and commit match that environment's report. Each is a Python test module, `tests.licence.test_t<NNN>`, in which every `licence::` test that speaks of a bundle calls `scripts/check_licences.py` on every target's, first requiring that it contains the files the text concerns; any other reads the manifest or record it names. A test that adds or removes something does so on a copy.
@@ -411,7 +411,7 @@ Claim tests:
 Further tests:
 
 - `web::measurements_recorded`, `occt::measurements_recorded`: each environment's report holds the kernel's digest, its payload, equal to the built file's size, and the peak memory and cold start measured in that run.
-- `cad::work_units`: contour tracing and compilation, by feature.
+- `cad::work_units`: contour tracing, and compilation by feature.
 - `cad::marker_before_feature`, `web::marker_before_feature`, `occt::marker_before_feature`: while the harness holds back the write that names a feature, the recorder logs no kernel call for it, and the call follows once the write is confirmed.
 
 ### T-011 Measured reconstruction in Rust and weight-free routes
@@ -479,7 +479,7 @@ Build the dispatcher and the inference runtime in `crates/orchestrator`, the reg
 | `boundary`, `licence` | Conventions | `linux-ci` |
 | `purity`, `targets` | On `orchestrator` | Conventions |
 
-The `e2e` suite uses small deterministic mock models where a neural output is needed. Each `weights` test runs the weight that the baseline report keeps in the slot, or the synthetic weight of the component it names where none is kept, so every test has a subject whatever `T-002` has cleared. Only the comparison in `weights::real_inference` needs a kept weight. The suite also asserts that an uncleared or losing weight is absent from the build.
+`e2e::work_units` covers inference, contour intersection, and composition. The `e2e` suite uses small deterministic mock models where a neural output is needed. Each `weights` test runs the weight that the baseline report keeps in the slot, or the synthetic weight of the component it names where none is kept, so every test has a subject whatever `T-002` has cleared. Only the comparison in `weights::real_inference` needs a kept weight. The suite also asserts that an uncleared or losing weight is absent from the build.
 
 Claim tests:
 
