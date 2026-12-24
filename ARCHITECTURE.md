@@ -89,7 +89,7 @@ This table is the only source of numeric thresholds. The implementation loads th
 | `gpu_bundle_max` | 10,000,000 bytes | default | Uncompressed release size of the browser compute module |
 | `kernel_payload_max` | 1,000,000 bytes | sourced, sizes in `audit/browser-cad-kernels-n2.md` | Uncompressed size of the default browser solid and offset kernels together |
 | `serialise_share_max` | 15% | default | Share of benchmark-job time spent on inter-stage serialisation before `A-039` reopens |
-| `hash_share_max` | 2% | default | Share of stage I/O time spent on digests before `A-059` reopens |
+| `hash_share_max` | 2% | default | Share of benchmark-job time spent on digests before `A-059` reopens |
 | `binding_copy_max` | 5% of peak stage memory | default | Mobile binding buffer copies on the benchmark job before `A-032` reopens |
 | `binding_delay_max` | 100 ms | default | Mobile binding transfer time on the benchmark job before `A-032` reopens |
 | `mobile_weight_max` | 250,000,000 bytes | default | Exclusive upper bound on a custom mobile checkpoint |
@@ -774,7 +774,7 @@ Replacing any choice below leaves the claims above intact.
 - A-059: Every persistent-data digest is SHA-256.
   - definition: Browser hosts compute it with Web Crypto `SubtleCrypto.digest()` and native hosts with a native implementation, behind one digest trait.
   - rejected-alternatives: Non-cryptographic hashes such as xxHash (no collision resistance against hostile downloads); BLAKE3 (no Web Crypto support); SHA-512 (longer keys without need).
-  - reopen-trigger: If digest work exceeds `hash_share_max` of stage I/O time, or SHA-256 collision resistance is broken.
+  - reopen-trigger: If digest work exceeds `hash_share_max` of the benchmark job's time, or SHA-256 collision resistance is broken.
   - evidence: [MDN `SubtleCrypto.digest()`](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest) ([snapshot](http://web.archive.org/web/20261221081131/developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest)) documents SHA-256 support, the secure-context condition, and the lack of streaming input.
 - A-134: Every payload larger than `store_chunk_max` is stored in chunks no larger than it, each with its own digest in the manifest.
   - rejected-alternatives: One digest per payload (`A-059` hashes in one shot, so the whole payload would sit in memory).
