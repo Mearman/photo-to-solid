@@ -48,7 +48,7 @@ This table is the only source of numeric thresholds. The implementation loads th
 | `secondary_iou_min` | 0.85 | default | Silhouette intersection over union below which a secondary view is a mismatch |
 | `support_views_min` | 3 views | default | Accepted views that must triangulate a surface region for it to be `measured` |
 | `support_reprojection_max` | 2 pixels | default | Largest reprojection error for a supporting view |
-| `support_depth_max` | 1% of `D` | default | Largest disagreement between a surface region and an accepted calibrated depth prior that supports it |
+| `support_depth_max` | 1% of `D` | default | Largest disagreement between a surface region and an accepted calibrated depth prior that supports it, and between a depth prior and the features or second view that check it |
 | `relief_images_min` | 4 images | sourced, `notes/Non-Photogrammetric Alternatives for 3D Printing.md` | Images of one fixed viewpoint under different lighting |
 | `normal_error_max` | 10 degrees | default | Mean angular error of the weight-free relief component on rendered matt objects with known normals |
 | `mask_iou_min` | 0.90 | default | Overlap with the known mask that the weight-free segmenter must reach on plain-background fixtures |
@@ -232,12 +232,12 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - evidence: Unmeasured until `T-003` (compute and processor cores) and `T-004` (memory mapping) record the ratios.
   - fallback: An override that misses its bar on a host is disabled there; without multi-core scheduling, one worker runs.
 - A-038: Optional local depth and camera-pose sensors supply external input priors outside the with-and-without override parity requirement.
-  - definition: A pose prior replaces image-based registration in the small-set route once features matched between the views agree with it within `hull_reprojection_max`; otherwise it is discarded and registration runs. A depth prior bounds the depth search of the measured route and lets silhouette carving remove concavities that silhouettes cannot show; unless `A-090` accepts it, its scale is fitted to the camera poses.
-  - rejected-alternatives: Making depth or pose sensors mandatory (breaks `A-001`); trusting a pose prior without the feature check (a drifted pose shears the hull); using pose priors to replace registration in the measured route as well (its many matches fix poses more tightly than a phone sensor does); adding depth readings to the surface as samples (their error of about 1 cm would be printed); treating camera-pose priors as a scale signal (the metric-pose results cited under `A-011` still show 1% to 2% scale error, which does not meet its accuracy bar).
+  - definition: A pose prior replaces image-based registration in the small-set route once features matched between the views agree with it within `hull_reprojection_max`; otherwise it is discarded and registration runs. A depth prior, scaled to the camera poses unless `A-090` accepts its own scale, narrows the depth search of the measured route and lets silhouette carving open concavities that silhouettes cannot show. A view's depth is used only if every triangulated inlier feature that the view sees agrees with it within `support_depth_max`, and a single reading only if another view's depth confirms it within the same bound. Depth that fails, or that no feature can check, is discarded and reported.
+  - rejected-alternatives: Making depth or pose sensors mandatory (breaks `A-001`); trusting a pose prior without the feature check (a drifted pose shears the hull); using pose priors to replace registration in the measured route as well (its many matches fix poses more tightly than a phone sensor does); using depth without its checks (a wrong reading would carve away material that nothing restores); adding depth readings to the surface as samples (their error of about 1 cm would be printed); treating camera-pose priors as a scale signal (the metric-pose results cited under `A-011` still show 1% to 2% scale error, which does not meet its accuracy bar).
   - rationale: Sensors add capture data rather than compute acceleration, so they change inputs, not backends. Under `A-011`'s exclusive list a qualified depth prior can set scale and a camera-pose prior never can.
   - reopen-trigger: Never for browser parity; revisit the pose-only rule if camera-pose priors alone meet `scale_error_max` on the `A-089` fixtures, and a prior's use in reconstruction if `T-011` shows no lower surface error with it.
-  - evidence: `notes/Printable Watertight Mesh Production.md` records one phone depth-sensor accuracy study (about 1 cm absolute error, about 5 cm detection limit). Native depth and pose capture is otherwise unverified. What both priors gain in reconstruction is unmeasured until `T-011`.
-  - fallback: When a sensor is absent, fails, or is refused, the job uses user calibration and image-derived camera poses.
+  - evidence: `notes/Printable Watertight Mesh Production.md` records one phone depth-sensor accuracy study (about 1 cm absolute error, about 5 cm detection limit). Native depth and pose capture is otherwise unverified. At that error the checks refuse depth on small objects. What both priors gain in reconstruction is unmeasured until `T-011`.
+  - fallback: When a sensor is absent or fails, or its prior is refused or discarded, the job uses user calibration, image-derived camera poses, and reconstruction without depth.
 
 ### Modular Stage Pipeline, Isolation, and Replaceable Contracts
 
@@ -485,11 +485,11 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - reopen-trigger: If the user withdraws D3.
   - evidence: The crates.io record for [`uniffi` 0.33.0](https://crates.io/api/v1/crates/uniffi/0.33.0) (no snapshot available) lists `MPL-2.0`, which is why the mobile bindings do not use it.
   - fallback: A dependency that cannot be freed of a shipped `MPL-2.0` component is replaced.
-- A-044: Every distributed weak-copyleft component ships with a complete compliance bundle.
-  - definition: The bundle holds the licence text, the text of any linking or runtime exception its licence carries, the corresponding source with pinned commit, patches, and build scripts, and terms that permit modification for the user's own use and reverse engineering for debugging those modifications. A written offer may stand in for the source except on native mobile, where the source and build scripts are packaged.
+- A-044: Every distributed third-party component ships with a complete compliance bundle.
+  - definition: The bundle holds the component's copyright notices, licence text, and any notice file, packaged with the application or with a weight fetched on demand, and shown in the application's licence list. For a weak-copyleft component it also holds the text of any linking or runtime exception, the corresponding source with pinned commit, patches, and build scripts, and terms that permit modification for the user's own use and reverse engineering for debugging those modifications. A written offer may stand in for the source except on native mobile, where the source and build scripts are packaged.
   - rejected-alternatives: Linking to the upstream project for source and licence texts (the link can vanish, and upstream omits one of the texts); a written offer on every target (cannot serve a user who must rebuild and re-sign on mobile).
-  - rationale: The licence duties fall on whoever distributes the module.
-  - reopen-trigger: If no distribution carries a weak-copyleft module.
+  - rationale: The licence duties fall on whoever distributes the component, and permissive licences too require their notices to be kept.
+  - reopen-trigger: For the source and exception texts, if no distribution carries a weak-copyleft module; for the notices, if no distributed licence asks for them.
   - evidence: `audit/browser-cad-kernels-n2.md` confirms that `replicad-opencascadejs` 1.2.1 ships the LGPL-2.1 text but omits the Open CASCADE exception text, so the bundle must add it. The licence texts are cited under `A-016`.
   - fallback: A component whose bundle is incomplete is not distributed.
 
@@ -504,7 +504,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
 - A-099: A rejected or failed persistent write leaves every previously committed artefact intact.
   - decision: Recorded under `A-018`.
 - A-100: The reclaim list lets the user delete any stored job, cached weight, or unreferenced blob, each shown with its size.
-  - definition: A blob is unreferenced when no job manifest names it and no unfinished attempt, input intake, or bundle import wrote it. Unreferenced blobs are also collected automatically when a job ends and when the store opens; cached weights never are. Deleting anything that a retained job references needs confirmation.
+  - definition: A blob is unreferenced when no job manifest names it and no unfinished attempt, input intake, or bundle import wrote it. Each instance stages unpublished data in its own area under a lock like that of `A-113`, and whatever is left there counts as unreferenced once that lock is free, since a killed process cannot clean up. Unreferenced blobs are also collected automatically when a job ends and when the store opens; cached weights never are. Deleting anything that a retained job references needs confirmation.
   - decision: Recorded under `A-017`.
 - A-101: A persistent-storage write error other than lack of capacity ends in a recoverable `storage-error` state that names the affected item and the error.
   - decision: Recorded under `A-017`.
