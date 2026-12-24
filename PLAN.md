@@ -1,6 +1,6 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: 07bb28bec1329dd501bddda4eb52102bfdeb82e54c41b4c7c77fd39050b625e2
+architecture-sha256: 5196968a020d6dde52f2b70ca8250151c31f7259806f0fa9c4d2963db0cd3988
 
 Every claim in `ARCHITECTURE.md` maps to an independently verifiable task. Threshold names in backticks such as `scale_error_max` are keys of the architecture's threshold table.
 
@@ -301,43 +301,44 @@ verify: `python3 scripts/verify_task.py T-006` exits 0
 Implement field extraction, repair, the topological gate, the printability analyser, normal integration, and the 3MF and STL writers in `crates/solid-engine`. Bind the kernels in the adapter crates `crates/manifold-adapter` and `crates/clipper-adapter`.
 
 - Pad fields on the outside so that extraction always closes, and convert every generated mesh or triangle soup through the canonical field. Radiance and splat clouds are refused as input.
-- The orchestrator calls the gate and the analyser before it invokes any exporter.
+- `crates/orchestrator` rounds the solid to the coordinates of the target format, then calls the gate and the analyser on them before it invokes any exporter.
 - The printability analyser implements the definitions in `A-013`. All four printer thresholds and the build volume are user settings.
-- Provenance records in `crates/solid-engine/PROVENANCE.md` cover the writers, repair, ray casting, self-intersection test, and normal integration.
-- `scripts/check_geometry_boundary.py` rejects any geometry, repair, or serialisation dependency or module outside the Rust workspace apart from the `A-025` exception, and any kernel binding outside the two adapter crates.
+- Provenance records in `crates/solid-engine/PROVENANCE.md` cover the writers, repair, ray casting, self-intersection test, and normal integration. Each names the files it covers, the sources consulted with their licences, and the confirmation that none was copyleft code.
+- `scripts/check_geometry_boundary.py` rejects any geometry, repair, or serialisation dependency or module outside the Rust workspace apart from the `A-025` exception, and any binding of a native library outside the adapter crate that `configs/kernel_adapters.json` lists for it. This task lists its two adapter crates, and a later task that binds a library adds its own.
 
 | Suite | Command | Environments |
 | --- | --- | --- |
 | `solid` | `cargo test -p solid-engine` | `linux-ci`, `windows-ci`, `macos-ci` |
-| `kernels` | `scripts/native_kernels.sh` (Boolean and offset fixtures through the adapter crates) | All hosts |
+| `gate` | `cargo test -p orchestrator --test export_gate` | `linux-ci` |
+| `kernels` | `scripts/native_kernels.sh` (Boolean, offset, and serialiser fixtures, on mobile in the `T-004` test-host applications) | All hosts |
 | `wasm` | `node --test tests/solid-wasm.test.mjs` | `linux-ci` |
-| `boundary` | `python3 scripts/check_geometry_boundary.py --self-test` | `linux-ci` |
-| `licence` | `python3 scripts/check_licences.py --manifest manifests/deps.json --bundle dist/` | `linux-ci` |
-| `purity` | `scripts/check_purity.sh --self-test solid-engine` | `linux-ci` |
-| `targets` | `scripts/check_targets.sh solid-engine` | `linux-ci`, `windows-ci`, `macos-ci` |
+| `boundary` | `python3 scripts/check_geometry_boundary.py --self-test`, then the same script on the workspace and `dist/pwa/` | `linux-ci` |
+| `licence` | `python3 -m unittest -v tests.licence.test_t006` on every target's bundle | `linux-ci` |
+| `purity` | `scripts/check_purity.sh --self-test solid-engine orchestrator` | `linux-ci` |
+| `targets` | `scripts/check_targets.sh solid-engine orchestrator` | `linux-ci`, `windows-ci`, `macos-ci` |
 
 Claim tests:
 
-- A-007 `solid::swap_components`: a solid kernel, printability analyser, and exporter in separate crates replace the defaults, and another major version is rejected.
-- A-009 `solid::field_extraction`: signed-distance and occupancy fields, including boundary-touching and ambiguous-saddle cases, extract to gate-passing meshes, a directly generated closed mesh and a triangle soup are converted through the field, and a splat cloud is refused.
-- A-012 `solid::gate_predicates` and `wasm::gate_predicates`: for each of open, non-manifold, misoriented, self-intersecting, degenerate (short edge, small face, duplicate vertices, folded faces), and non-positive-volume input, an unrepairable fixture is detected and blocked with the same verdict on both builds. A coincident zero-clearance contact fails. `solid::exporter_cannot_bypass`: a permissive mock exporter never receives a failing solid.
-- A-013 `solid::known_answers`: analytic solids with known wall thickness, overhang area, body count, and toppling angle match within tolerance, including a flat base, an enclosed void, a point contact, an already unstable solid, and two bodies. Each verdict flips when its threshold changes. `solid::report_required`: 3MF and STL export each fail when the report cannot be produced.
-- A-028 `kernels::booleans`: union, difference, and intersection fixtures pass on every host, native builds link the upstream `manifold` library through its adapter crate, and any substituted kernel passes the same fixtures. `wasm::booleans`: results agree with native within tolerance with equal topology. `wasm::kernel_payload`: locked versions and file sizes match, within `kernel_payload_max`. `boundary::kernel_isolation`: a binding injected into the core is rejected.
-- A-040 `solid::provenance_survives`: a mixed fixture keeps its tags through repair, re-voxelisation, thickened rebuild, Booleans, and export, and every new face is `inferred`.
-- A-042 `solid::automatic_repair`: repairable input for each gate predicate is repaired identically on repeat runs and passes the gate. Unorientable input uses flood fill. A thin fin that moves beyond `repair_deviation_max` blocks export with a defect report. `solid::thickened_rebuild`: declining emits nothing, confirming exports only if the rebuilt solid passes, and a rebuild that still fails emits nothing.
-- A-043 `solid::uncalibrated_report`: the report differs only in the millimetre-based verdicts.
-- A-055 `targets::solid_engine`, A-123 `purity::solid_engine`: the crate compiles for every target and passes every purity rule.
-- A-061 `solid::export_round_trip`: 3MF and STL files re-read to the same facets, dimensions, and volume. `solid::clean_room_records`: every listed record is present.
-- A-062 `licence::real_bundle`: the built bundle passes. `boundary::excluded_packages`: each excluded JavaScript package is rejected when injected.
-- A-082 `solid::export_buffer`: peak buffer stays within `export_buffer_max` as mesh size grows, for seekable and non-seekable sinks.
-- A-092 `solid::report_repeatable`: repeat runs give exactly equal reports.
-- A-135 `kernels::offsets`, `wasm::offsets`: offset and polygon Boolean fixtures pass on every host and in WebAssembly, and native builds link the vendored `Clipper2_2.0.1`.
-- A-137 `solid::self_intersection_exhaustive`, `wasm::self_intersection_exhaustive`: a single tiny crossing in a dense mesh is found with a constrained budget, a check stopped early blocks export, and the pair count is recorded for the densest fixture.
-- A-138 `solid::wall_sampling`, `wasm::wall_sampling`: a thin fin narrower than the default grid is found, spacing and error stay within `wall_spacing_max` and `wall_error_max` under a constrained budget, and an unfinished run reports `incomplete`.
-- A-139 `solid::repair_methods`, `wasm::repair_methods`: winding-number and flood-fill repair pass on both builds within tolerance of each other's native result.
-- A-140 `solid::relief_from_normals`: a normal map with depth discontinuities becomes a slab that passes the gate, matches a known height field, and is tagged as `A-140` states.
-- A-141 `solid::provenance_sidecar`: every facet's tag is recovered from the sidecar of a 3MF and an STL file, and a sidecar whose file digest differs is rejected.
-- A-142 `solid::serialise_identical`, `wasm::serialise_identical`: the same mesh gives byte-identical files across repeat runs and builds.
+- A-007 `solid::swap_components`: a solid kernel, printability analyser, and exporter in separate crates replace the defaults, and another major version is rejected. Fault: the major version is ignored.
+- A-009 `solid::field_extraction`: signed-distance and occupancy fields, including boundary-touching and ambiguous-saddle cases, extract to gate-passing meshes, a directly generated closed mesh and a triangle soup are converted through the field, and a splat cloud is refused. Fault: the outside padding is removed; the generated mesh bypasses the field.
+- A-012 `solid::gate_predicates`, `wasm::gate_predicates`: for each of open, non-manifold, misoriented, self-intersecting, degenerate (short edge, small face, duplicate vertices, folded faces), and non-positive-volume input, an unrepairable fixture is detected and blocked with the same verdict on both builds. A coincident zero-clearance contact fails. Fault: one predicate is dropped, in turn. `solid::gate_on_stored_coordinates`: a solid that is valid in working precision but folds or crosses when rounded for 3MF or STL is rejected. Fault: the gate reads working coordinates. `gate::exporter_cannot_bypass`: the orchestrator never hands a failing solid to a permissive mock exporter, which does receive a passing one. Fault: the exporter is called before the gate.
+- A-013 `solid::known_answers`: analytic solids with known wall thickness, overhang area, body count, and toppling angle match within tolerance, including a flat base, an enclosed void, a point contact, an already unstable solid, and two bodies. Each verdict flips when its threshold changes. Fault: base contact counts as overhang; a void counts as a body; one threshold is hard-coded. `gate::report_required`: 3MF and STL export each fail when the report cannot be produced. Fault: a missing report is only a warning.
+- A-028 `kernels::booleans`: union, difference, and intersection fixtures pass on every host, native builds link the upstream `manifold` library through its adapter crate, and any substituted kernel passes the same fixtures. Fault: difference swaps its operands. `wasm::booleans`: results agree with native within tolerance with equal topology. Fault: one result is not merged. `wasm::kernel_payload`: locked versions and file sizes match, within `kernel_payload_max`. Fault: another version; a padded module. `boundary::kernel_isolation`: each kernel is bound only in its listed crate. Fault: a binding in the core.
+- A-040 `solid::provenance_survives`: a mixed fixture keeps its tags through repair, re-voxelisation, thickened rebuild, Booleans, and export, and every new face is `inferred`. Fault: a Boolean drops tags; a new face takes its neighbour's `measured` tag.
+- A-042 `solid::automatic_repair`: repairable input for each gate predicate is repaired identically on repeat runs and passes the gate. Unorientable input uses flood fill. A thin fin that moves beyond `repair_deviation_max` blocks export with a defect report. Fault: the second gate run is skipped; the deviation is not checked. `solid::thickened_rebuild`: declining emits nothing, confirming exports only if the rebuilt solid passes, and a rebuild that still fails emits nothing. Fault: the rebuild runs without confirmation; its gate run is skipped.
+- A-043 `solid::uncalibrated_report`: the report differs only in the millimetre-based verdicts. Fault: wall thickness gets a verdict; overhang is blocked.
+- A-055 `targets::solid_engine`, A-123 `purity::solid_engine`: the crate and the orchestrator compile for every target and pass every purity rule. Fault, in turn: a Unix-only import; a `cfg` gate.
+- A-061 `solid::export_round_trip`: 3MF and STL files re-read by an independent test parser to the same facets, dimensions, and volume. Fault: the unit is wrong; one facet is lost. `solid::writer_versions`: the lockfile resolves `zip` to 9.10.1 and `quick-xml` to 0.43.0, and `crates/solid-engine` uses both. Fault: another version. `solid::clean_room_records`: every listed record is present with every field filled and names files that exist. Fault: a field is empty; a file is not covered.
+- A-062 `licence::real_bundle`: every target's bundle holds both kernels and contains no excluded tool. Fault: an excluded library is added. `boundary::excluded_packages`: the real workspace and bundle hold none of the excluded JavaScript packages. Fault: each package, in turn.
+- A-082 `solid::export_buffer`: peak buffer stays within `export_buffer_max` for meshes whose files are smaller than, near, and several times that bound, for seekable and non-seekable sinks. Fault: the file is built in memory.
+- A-092 `solid::report_repeatable`: repeat runs give exactly equal reports. Fault: samples are drawn at random.
+- A-135 `kernels::offsets`, `wasm::offsets`: offset and polygon Boolean fixtures pass on every host and in WebAssembly, and native builds link the vendored `Clipper2_2.0.1`. Fault: the offset sign is reversed; another version is linked.
+- A-137 `solid::self_intersection_exhaustive`, `wasm::self_intersection_exhaustive`: a single tiny crossing in a dense mesh is found with a constrained budget, a check stopped early blocks export, and the pair count is recorded for the densest fixture. Fault: pairs are sampled; an unfinished check passes.
+- A-138 `solid::wall_sampling`, `wasm::wall_sampling`: a thin fin narrower than the default grid is found, spacing and error stay within `wall_spacing_max` and `wall_error_max` under a constrained budget, and an unfinished run reports `incomplete`. Fault: a constrained budget widens the spacing; an unfinished run passes.
+- A-139 `solid::repair_methods`, `wasm::repair_methods`: winding-number and flood-fill repair pass on both builds within tolerance of each other's native result. Fault: the winding threshold is inverted; flood fill starts inside.
+- A-140 `solid::relief_from_normals`: a normal map with depth discontinuities becomes a slab that passes the gate, matches a known height field, and is tagged as `A-140` states. Fault: discontinuities are smoothed; the back is tagged `measured`.
+- A-141 `solid::provenance_sidecar`: every facet's tag is recovered from the sidecar of a 3MF and an STL file, and a sidecar whose file digest differs is rejected. Fault: tags are written in input order; the digest is not compared.
+- A-142 `kernels::serialise_identical`, `wasm::serialise_identical`: the same mesh gives, on repeat runs, files whose digests equal the ones stored in `tests/fixtures/solid/serialised.json` on every host and in WebAssembly. Fault: the archive carries the current time; numbers use the host's locale.
 
 ### T-007 Parametric representation, compiler, and exact CAD worker
 depends: T-001 T-002 T-004 T-006

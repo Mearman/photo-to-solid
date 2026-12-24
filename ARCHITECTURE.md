@@ -261,7 +261,9 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - evidence: `notes/Browser and On-Device 3D Models.md` reports post-processing exhausting a 4 GiB heap on large subjects. Allocator retention across stages is an assumption.
   - fallback: Where a host cannot isolate heavy stages, they run in process one memory tier lower, and the allocator is destroyed and native-library and accelerator allocations released between stages and before any retry. Memory not confirmed reclaimed, including that of a thread retired under `A-021`, is deducted from the next stage's budget, and `A-106` applies if allocation still fails.
 - A-082: Printable-solid export holds a peak buffer within `export_buffer_max` whatever the mesh or output size.
-  - decision: Recorded under `A-006`; this bound is why export needs no disposable boundary of its own.
+  - rejected-alternatives: A disposable boundary for export as for the heavy stages (its start-up and hand-off buy nothing once the buffer is bounded); building the file in memory (its size grows with the mesh).
+  - rationale: A bounded buffer lets export run in the orchestrator's own memory.
+  - reopen-trigger: If an export format cannot be written in one pass within the bound.
   - evidence: Unmeasured until `T-006` exports meshes of increasing size.
   - fallback: For a sink that cannot seek or accept a stream, export writes to the artefact store in bounded chunks and then copies the finished file out in chunks.
 - A-083: Optional exact boundary-representation export runs in its own isolated worker.
@@ -397,7 +399,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - reopen-trigger: If printable formats can mark a solid as unscaled and slicers honour it.
   - evidence: Prevents arbitrary-scale geometry from being shipped as dimensionally accurate parts.
 - A-012: Every exported printable solid and exact boundary-representation solid has passed the topological gate.
-  - definition: The gate requires a solid that is watertight, a two-manifold, consistently outward-oriented, free of self-intersection, free of degenerate elements, and of positive volume. Degenerate means an edge below `edge_min`, a face below `area_min`, duplicate vertices within `edge_min`, or adjacent faces folded beyond `fold_angle_max`. Positive volume means above `volume_min`. Coincident faces with zero clearance count as self-intersection. Predicates are decided exhaustively with exact arithmetic on the exported coordinates, never by sampling. The orchestrator runs the gate before it invokes any exporter, so a replacement exporter cannot bypass it.
+  - definition: The gate requires a solid that is watertight, a two-manifold, consistently outward-oriented, free of self-intersection, free of degenerate elements, and of positive volume. Degenerate means an edge below `edge_min`, a face below `area_min`, duplicate vertices within `edge_min`, or adjacent faces folded beyond `fold_angle_max`. Positive volume means above `volume_min`. Coincident faces with zero clearance count as self-intersection. Predicates are decided exhaustively with exact arithmetic, never by sampling, on the coordinates as the target format will store them, since rounding can fold or cross faces. The orchestrator runs the gate before it invokes any exporter, so a replacement exporter cannot bypass it.
   - rejected-alternatives: Leaving the check to slicers (each repairs differently and silently); sampling self-intersection on constrained hosts (can miss a defect).
   - rationale: A solid that fails any predicate has no well-defined interior, so it cannot be printed predictably.
   - reopen-trigger: If printing toolchains define a different validity contract for solid input.
@@ -416,11 +418,15 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - reopen-trigger: If representative print failures show a defect class that the four metrics cannot detect.
   - evidence: `notes/Printable Watertight Mesh Production.md` notes that closure does not guarantee printability and that all four checks are plain geometry (design inference).
 - A-092: The printability analyser returns exactly identical reports for repeat runs on the same solid, build, and host.
-  - decision: Recorded under `A-013`.
+  - rejected-alternatives: Random sampling (a verdict near its threshold could flip between runs).
+  - reopen-trigger: If a metric can only be estimated by random sampling.
   - evidence: Sample positions are derived from the geometry with no random source; tested in `T-006`.
 - A-043: On an uncalibrated job, the printability report differs from a calibrated job's report only in marking every millimetre-based verdict `blocked (uncalibrated)`.
   - definition: Wall thickness and build-volume fit are millimetre-based. Overhang, body count, and stability are not.
-  - evidence: Keeping one schema lets interfaces stay uniform while refusing meaningless millimetre verdicts.
+  - rejected-alternatives: Withholding the whole report (hides the verdicts that need no scale); showing millimetre verdicts at an assumed scale (would be meaningless).
+  - rationale: One schema lets interfaces stay uniform.
+  - reopen-trigger: If a further metric that depends on absolute size joins the report.
+  - evidence: Overhang, body count, and toppling angle do not change under uniform scaling, which is plain geometry.
 
 ### Licensing and Compliance Boundaries
 
@@ -835,7 +841,8 @@ Replacing any choice below leaves the claims above intact.
   - fallback: If either crate fails a target build, a clean-room Rust writer emits uncompressed stored-entry 3MF containers and their XML.
 - A-142: Serialising the same mesh yields byte-identical 3MF and STL files across repeat runs and targets.
   - definition: Archive timestamps, entry order, and number formatting are fixed. Geometry computed separately on two targets need only agree within the parity tolerance manifest.
-  - decision: Recorded under `A-061`.
+  - rejected-alternatives: Comparing files by parsed content only (gives no stable digest for the sidecar or for comparing targets).
+  - reopen-trigger: If a format requires a field that must vary, such as a creation time.
   - evidence: Unverified until `T-006`.
 - A-141: Every printable export carries its `A-040` tags in a sidecar provenance manifest keyed by facet index and bound to the exported file's digest.
   - rejected-alternatives: Encoding tags in STL attribute bytes (no standard meaning, and slicers discard them).
@@ -844,12 +851,15 @@ Replacing any choice below leaves the claims above intact.
   - evidence: The STL format page cited under `A-061` shows its fixed per-facet record.
 - A-137: Self-intersection detection is an exhaustive clean-room Rust test in `crates/solid-engine`.
   - definition: Every pair of facets whose bounds overlap is tested with exact predicates. Constrained hosts process pairs in smaller batches and never sample.
-  - decision: Recorded under `A-012`.
+  - rejected-alternatives: Testing a sample of pairs on constrained hosts (can miss a defect); third-party C++ checkers (the audited ones are copyleft, see `A-062`).
+  - reopen-trigger: If a permissively licensed exhaustive test passes the same fixtures in fewer pair tests.
   - evidence: Cost on dense meshes is unmeasured until `T-006`.
   - fallback: A check that cannot finish blocks export under `A-012`.
 - A-138: Wall thickness is measured by clean-room Rust ray casting at sample spacings no wider than `wall_spacing_max`, with error within `wall_error_max` at each sample.
   - definition: The report states the sample count and spacing. Constrained hosts process samples in smaller batches, never at wider spacing.
-  - decision: Recorded under `A-013`.
+  - rejected-alternatives: Thickness from the canonical field alone (cannot resolve walls thinner than its grid); third-party mesh toolkits (the audited ones are copyleft, see `A-062`); wider spacing on constrained hosts (can miss a thin wall).
+  - rationale: A ray measures the wall on the exported surface itself, and owning a short algorithm adds no licence risk.
+  - reopen-trigger: If a permissively licensed measure meets `wall_error_max` on the same fixtures with fewer samples, or recorded thin-wall failures pass this one.
   - evidence: `notes/Printable Watertight Mesh Production.md` describes inward ray casting as a design inference.
   - fallback: If sampling cannot finish, the wall-thickness verdict is `incomplete`, never a pass.
 - A-139: Solidifying repair re-voxelises the input into a closed field by winding number or flood fill, using clean-room Rust code in `crates/solid-engine`.
