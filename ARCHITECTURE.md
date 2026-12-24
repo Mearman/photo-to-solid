@@ -74,8 +74,8 @@ This table is the only source of numeric thresholds. The implementation loads th
 | `desktop_memory_bound` | 4 GiB | default | Memory budget assumed on any other host that reports no free-memory telemetry |
 | `export_buffer_max` | 64 MiB | default | Peak buffer of a streaming printable export |
 | `store_chunk_max` | 4 MiB | default | Largest stored chunk of an artefact |
-| `heartbeat_timeout` | 60 s | default | Active time without completed work allowed to a stage that reports work units, and to one image decode |
-| `stage_deadline` | 30 min | default | Active time allowed for an attempt of a stage that reports no work units |
+| `heartbeat_timeout` | 60 s | default | Active time without completed work allowed to a heavy stage, and to one image decode |
+| `stage_deadline` | 30 min | default | Active time allowed for an attempt of a printable export |
 | `brep_timeout` | 120 s | default | Active time allowed for an exact boundary-representation export before the user is asked how to proceed |
 | `watchdog_tick` | 5 s | default | Watchdog interval, and the most time counted for any one gap between ticks |
 | `cancel_interval_max` | 1 s | default | Longest gap between cooperative cancellation checkpoints |
@@ -179,7 +179,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
 - A-074: A stage running on the CPU fallback backend emits progress reports whose completed fraction never decreases and whose estimated remaining duration is finite.
   - rejected-alternatives: An activity indicator without a fraction (cannot tell slow from hung).
   - reopen-trigger: If completed work proves a poor predictor of remaining time.
-  - evidence: Progress is counted per completed tile, view, or stage step, which every stage contract exposes (`T-001`).
+  - evidence: Progress is counted per completed tile, view, or stage step, which the contract of every heavy stage must expose (`A-111`).
 - A-003: The performance governor responds to a measured host memory or compute budget by selecting runtime quality parameters, never by withdrawing a capability.
   - definition: The parameters are grid resolution, numerical precision, sampling step count, tile size, and model weight tier. The compute budget and every configuration's cost are expressed in the same estimated work count.
   - rejected-alternatives: Disabling multi-view, parametric, or high-detail reconstruction on mobile hosts; one fixed desktop memory profile (crashes constrained devices); static device-class presets (cannot follow background memory pressure or differing adapters within a class); stepping down only after running out of memory (wastes compute and risks the host ending the process first).
@@ -577,7 +577,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - evidence: [MDN `Worker.terminate()`](https://developer.mozilla.org/en-US/docs/Web/API/Worker/terminate) ([snapshot](http://web.archive.org/web/20261202035434/https://developer.mozilla.org/en-US/docs/Web/API/Worker/terminate)) states that a worker is stopped at once, and browsers give no exit event. Native process exit is observable by the parent; reclamation timing is untested until `T-004`.
   - fallback: A scratch file that cannot be deleted is quarantined and deleted once exit is observed or on restart. Where a stage runs in a thread that cannot be ended from outside, it checks for cancellation between work units at least every `cancel_interval_max`, and a thread that returns within that time has ended like any other boundary. One that does not is retired, which is the only case in which the terminal state is set before the boundary ends: its attempt's commits are rejected at once, it takes no further work, no other attempt reads its buffers or scratch files, both count as unreclaimed memory under `A-006`, and both are reclaimed when it returns or the process restarts.
 - A-111: A stage that exceeds its time limit is timed out by a watchdog outside the stage's worker.
-  - definition: A stage that reports completed work units is limited only by `heartbeat_timeout` of active time without newly completed work, so a slow host that keeps progressing is never stopped. A stage that reports none has a deadline of active time instead: `brep_timeout` for an exact boundary-representation export and `stage_deadline` otherwise. Each limit is configurable, and every timeout offers a rerun with a longer one.
+  - definition: Every heavy stage reports completed work units and is limited only by `heartbeat_timeout` of active time without newly completed work, so a slow host that keeps progressing is never stopped. The export stage reports none and has a deadline of active time instead: `brep_timeout` for an exact boundary-representation export and `stage_deadline` for a printable one. Each limit is configurable, and every timeout offers a rerun with a longer one.
   - rejected-alternatives: A timer inside the worker (a hung worker never fires it); a deadline on a stage that is still progressing (takes a capability from slow hosts instead of only slowing it); counting suspended time (times out healthy stages on wake).
   - reopen-trigger: If most recorded timeouts end stages that were still progressing.
 - A-112: Time during which the host is suspended or the application is backgrounded does not count towards a stage timeout.
@@ -781,7 +781,7 @@ Replacing any choice below leaves the claims above intact.
   - definition: In both cases the job manifest lives in IndexedDB, and one strict-durability transaction publishes staged data. Unavailable means that the interface is absent or that creating a handle is refused.
   - rejected-alternatives: `localStorage` or whole in-memory blobs (too small, or exhaust tab memory).
   - rationale: Synchronous handles are fast and seekable, and IndexedDB covers every other browser context.
-  - reopen-trigger: If a supported browser drops synchronous handles, or IndexedDB quotas prove too small for balanced-tier jobs.
+  - reopen-trigger: If a supported browser drops synchronous handles, or IndexedDB quotas prove too small for jobs at the `balanced` tiers.
   - evidence: [MDN `FileSystemSyncAccessHandle`](https://developer.mozilla.org/en-US/docs/Web/API/FileSystemSyncAccessHandle) ([snapshot](http://web.archive.org/web/20261212140229/https://developer.mozilla.org/en-US/docs/Web/API/FileSystemSyncAccessHandle)) documents the dedicated-worker and secure-context conditions. [ONNX Runtime large models](https://onnxruntime.ai/docs/tutorials/web/large-models.html) ([snapshot](https://web.archive.org/web/20261222154642/https://onnxruntime.ai/docs/tutorials/web/large-models.html)) documents the 4 GiB WebAssembly and roughly 2 GiB `ArrayBuffer` limits that force chunking. [MDN `StorageManager.persist()`](https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/persist) ([snapshot](http://web.archive.org/web/20261220195925/https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/persist)) notes that browsers may refuse persistence.
   - fallback: The application requests persistent storage before the first job, tells the user when it is refused, and then relies on `A-045`.
 - A-131: Native hosts write artefacts through error-returning file calls into physically preallocated files.
