@@ -245,64 +245,135 @@ This section defines behavioural invariants, architectural decisions, and failur
 
 ### Geometry Reconstruction, Parametric IR, Scale, and Printability
 
-- A-008: For organic reconstruction under `A-033`, a unified multi-image geometry dispatcher selects measurement-first reconstruction from dense overlapping photos (at least the configured minimum registered-view count and angular/overlap coverage threshold), sparse-view conditioned generation from a small photo set (2 to dense-threshold-minus-1 accepted photos), or single-image generation from one accepted photo.
-  - rejected-alternatives: Treating all multi-image inputs through single-image view hallucination; manual-only mode selection without automatic dispatch (automatic dispatch prevents mismatched pipelines when view coverage is ambiguous); refusing small photo sets outright or forcing visual-hull-only reconstruction permanently.
-  - rationale: Measured reconstruction preserves dimensional truth from real photographs whereas generative completion invents unseen regions; selecting the route from registered view coverage matches input evidence to the appropriate solver.
-  - reopen-trigger: If a unified learned model demonstrates sub-1% dimensional error and sub-1 mm median surface deviation across both calibrated dense overlapping captures and single-photo captures on a named rigid-object benchmark without hallucinated drift on measured regions.
-  - evidence: `updated-notes/Multi-View Object Reconstruction for 3D Printing.md` distinguishes measuring methods, grounded sparse-view generation, and single-image hallucinating methods, which infers that single-image multi-view pipelines, as usually front-ended, do not use extra user photos.
-  - fallback: When measurement-first registration fails or yields insufficient coverage, diagnose it and offer rerouting to the sparse-view route with affected regions tagged `inferred`. When no sparse-view conditioned model is available, a small photo set uses calibrated visual-hull silhouette carving when minimum view count, angular spread, pose reprojection error, and silhouette completeness permit (warning that concavities stay filled), or otherwise primary-view generation checked against secondary views (leaving all surfaces tagged `inferred` with a diagnostic if secondary views fail to register).
-- A-040: Every reconstruction, repair, remesh, composition, and export stage tags each output surface region (per triangle/face group) as `measured` only where it has direct multi-view triangulation or calibrated depth support from accepted photographs under a stated support test; every other region (including generated geometry even when visible in one photo, filled holes, unseen rear faces, and extruded/inferred surfaces) is tagged `inferred`.
-  - rejected-alternatives: Silently mixing invented rear geometry with measured front surfaces without provenance labels; dropping provenance tags during solidifying repair or export.
-  - rationale: Makers printing functional parts must know which faces rest on physical measurement versus generative or heuristic completion.
-  - reopen-trigger: Never removed unless no surface region is ever inferred.
-  - evidence: `updated-notes/Multi-View Object Reconstruction for 3D Printing.md` distinguishes measured multi-view geometry from hallucinated single-image regions.
-- A-041: Users can manually override the dispatcher's automatically selected reconstruction route on any job, while retaining `A-040` provenance tagging, `A-012` topological gating, and `A-013` printability verification.
-  - evidence: Manual override handles edge cases where automatic coverage heuristics misclassify reflective, thin, or ambiguous captures.
-- A-009: Organic solids are represented canonically as a closed volumetric signed-distance or occupancy solid field extracted to a watertight, consistently outward-oriented, non-self-intersecting two-manifold mesh rather than an unconstrained open triangle soup.
-  - rejected-alternatives: Canonical open surface meshes, unstructured triangle soups, or view-dependent radiance/splat clouds as the primary printable representation; a directly generated closed mesh as the canonical representation.
-  - rationale: Slicers require closed oriented solids defining interior volume; open soups and splats require lossy downstream conversion before printing and frequently hide holes or inverted shells; a canonical field gives one solidifying and extraction path regardless of how a generator emits surfaces.
-  - reopen-trigger: If downstream additive-manufacturing toolchains adopt native volumetric field or spline-based organic input directly without mesh extraction.
-  - evidence: `updated-notes/Printable Watertight Mesh Production.md` documents that open flexible dual-grid outputs contain small holes (with no manifold guarantee) and non-manifold edges needing winding-number conversion (requiring consistent triangle orientation) before solid export, so solids are extracted from a dense exterior-padded field with a manifold-guaranteeing extractor or validated after extraction under `A-012`, since some SDF extractors leave non-manifold edges or self-intersections.
-- A-010: Parametric mechanical parts are represented canonically as a canonically serialised, grammar-constrained typed intermediate representation of sketch profiles, extrusions, Boolean operations, analytic fillets and chamfers (analytic in the IR and exact boundary-representation compilation, with mesh-only compilation subject to `A-064` fallback limits), and feature dimensions compiled by a deterministic solid kernel rather than arbitrary untrusted script execution; any learned decoder emitting the representation enforces the grammar at decode time.
-  - rejected-alternatives: Generating and evaluating arbitrary general-purpose scripting code inside the client runtime; emitting unstructured token sequences without grammar enforcement; pure CSG primitive trees (cannot capture extruded mechanical profiles, sketches, or analytic fillets cleanly); direct boundary-representation topology prediction (design judgement, not evaluated in the cited audits: risk of invalid topology); constraint-solver graphs (design judgement, not evaluated in the cited audits: risk of under- or over-constrained solves).
-  - rationale: Unrestricted scripts create remote-code-execution and resource-exhaustion hazards plus memory leaks, unconstrained token decoding suffers severe compilation failure rates on real photographs, and the sketch-and-Boolean schema aligns directly with deterministic solid-kernel compilation and manufacturing edits; equal IR serialises canonically and compiles identically on the same target and within a stated tolerance across targets. The sub-1% invalidity threshold in the reopen trigger represents the reliability floor needed before replacing the typed intermediate representation with a general-purpose scripting VM.
-  - reopen-trigger: If a formally sandboxed, memory-bounded general-purpose CAD scripting VM achieves zero arbitrary-code exposure and compiles below 1% invalidity on real-photo benchmarks, if unconstrained decoding matches the grammar-constrained invalidity rate on the same real-photo benchmark and both are below 1% invalidity, or if a direct boundary-representation representation beats sketch-and-Boolean validity and editability (feature-change success rate and minimal diff) on a named held-out printed-part set.
-  - evidence: `audit/arxiv-2410.03417.md` reports 34.7% invalid sequences and 9.27x worse Chamfer distance on real KOCAD photos than on synthetic ABC-mono renders; `audit/arxiv-2608.30617.md` reports 48.72% invalidity on OpenRealCAD real photos; `audit/arxiv-2412.14042.md` documents arbitrary-script execution risks and kernel memory leaks for which it advises an isolated subprocess with a timeout; `audit/browser-cad-kernels-n2.md` confirms analytic fillet support is specific to a boundary-representation kernel; compilation failure handling follows `A-023`.
-- A-011: Absolute millimetre scale is established exclusively from an explicit calibration signal (a user-entered linear measurement spanning a major object axis, a detected printed fiducial scale target with declared physical size, or calibrated native depth hardware with sensor calibration metadata and demonstrated error below 1% at the object's size, each hitting under 1% relative error on acceptance fixtures) rather than uncalibrated monocular depth inference.
-  - rejected-alternatives: Silently applying uncalibrated monocular metric depth predictions as real-world millimetres for printable exports.
-  - rationale: Audited learned metric depth and multi-view reconstruction models exhibit 13% to 31% relative error without external metric priors on the benchmarks cited below, representing centimetres of dimensional error on a 100 mm printable part.
-  - reopen-trigger: If a commercially clean monocular object-scale estimator proves sub-1% dimensional error across independent close-range rigid-object benchmarks.
-  - evidence: `updated-notes/Printable Watertight Mesh Production.md` cites MoGe-2 unaligned metric depth error of 15.7% overall without GT intrinsics (13.6% with) and 26.9% on close-range HAMMER (with ObjaverseV1 lacking metric labels), reports about ±1 cm absolute error for the one phone depth sensor study audited (Luetzenburg et al., 2021, so such a sensor does not meet the sub-1% bar on small parts without further evidence), reports that full-length manual scaling still left a 1.68 mm width outlier (Hurst et al., 2024), and reports that ArUco-scaled phone still photos exceeded 1% volume bias while phone video stayed within it (De Waele et al., 2026); `updated-notes/Multi-View Object Reconstruction for 3D Printing.md` and `audit/arxiv-2509.13414.md` cite MapAnything images-only scale error of 13% (ETH3D/SN++v2/TAv2, Tables 2 and S.1) and unposed ScanNet depth error of 22% to 31% (Table 4), with scale error dropping to 1% to 2% only with external metric poses or depth (Table S.1).
-- A-036: Scale calibration refuses invalid signals (non-finite or non-positive values, degenerate measurement endpoints or fiducial corners, missing marker size, or missing depth calibration metadata) and pairwise mutually conflicting signals whose implied scale factors differ divided by the smaller factor beyond the configured relative disagreement tolerance (default 2%, an unvalidated design default pending real paired-signal benchmarks) until resolved by the user, checking user linear measurements via either user-marked endpoints on a calibrated or posed view before reconstruction or a post-reconstruction major-axis scale reconciliation pass against fiducial or depth signals before export.
-  - evidence: Conflicting measurements, NaN/Inf/non-positive dimensions, or uncalibrated arbitrary units silently produce mis-scaled printable parts if allowed through export.
-- A-049: A job is `uncalibrated` if and only if it has no accepted `A-011` calibration signal, regardless of per-image `uncalibrated` metadata status.
-  - evidence: Per-image stripped metadata does not invalidate an explicit user measurement or printed fiducial scale bar, whereas complete EXIF metadata without an `A-011` signal provides no absolute millimetre scale.
-- A-050: Uncalibrated jobs are blocked from every printable-solid and exact boundary-representation CAD export.
-  - evidence: Blocking millimetre-bearing exports prevents shipping arbitrary-scale geometry disguised as dimensionally accurate printable parts.
-- A-012: Every exported printable solid and exact boundary-representation solid passes a mandatory pre-export watertight, consistently outward-oriented, non-self-intersecting, non-degenerate, positive-volume two-manifold verification gate, blocking export if any predicate fails.
-  - evidence: `updated-notes/Multi-View Object Reconstruction for 3D Printing.md` notes that a Poisson mesh from photos of an object on a table has no information about its base (inference), and `updated-notes/Printable Watertight Mesh Production.md` documents that flexible dual-grid generation and Marching/Dual Contouring variants can emit open boundaries, non-manifold edges, or self-intersections.
-- A-042: Whenever an upstream organic or repairable geometry stage fails an `A-012` predicate (open, non-manifold, wrongly oriented, self-intersecting, degenerate, or non-positive-volume), deterministic solidifying repair runs automatically and re-passes `A-012` before export; open or invalid parametric compiler output routes to `A-023` diagnostics instead of silent repair.
-  - evidence: Winding-number and flood-fill re-voxelisation are standard deterministic solidifying routes (requiring consistent triangle orientation for winding numbers); repair runs via a permissive or clean-room route named in `A-061`.
-  - fallback: If orientation checks fail or if re-voxelisation loses sub-voxel thin features (surface deviation from pre-repair input exceeding a named tier-independent tolerance) or fails to pass `A-012`, block export as printable and present the topological defect report with an explicit best-effort, user-confirmed thickened-shell rebuild option (warning that openings, clearances, and small parts may close or vanish, and re-running `A-012` on its output).
-- A-013: Every exported printable solid and exact boundary-representation solid is accompanied by a deterministic geometric printability report evaluating sampled minimum wall thickness, unsupported overhang zones against a declared build orientation, disconnected components, and static base-contact stability (assuming uniform density, expressed as a toppling angle) against user-configured printer thresholds.
-  - rejected-alternatives: Relying on the watertight gate alone; delegating printability checks entirely to downstream slicers; neural printability estimation.
-  - rationale: Watertight solids can still be unprintable, and these four properties are computable by deterministic geometry without a neural model.
-  - reopen-trigger: If representative print failures show a material defect class that these four metrics cannot detect.
-  - evidence: `updated-notes/Printable Watertight Mesh Production.md` notes that watertightness alone does not guarantee printability and that wall thickness (inward ray casting), overhangs (normal angle against build direction), stray components, and static equilibrium (centre of mass over contact hull) require only deterministic geometry with no neural model (design inference; self-intersection is gated under `A-012`).
-- A-043: On uncalibrated jobs (under `A-049`), the printability report keeps its full schema, populates non-millimetre metrics, and marks wall thickness as `blocked (uncalibrated)`.
-  - evidence: Preserving schema shape keeps downstream UI and tooling uniform while refusing meaningless millimetre wall-thickness verdicts on unitless geometry.
-
-- A-033: The job dispatcher routes every job with at least one accepted image to the user-selected organic, parametric, or hybrid reconstruction mode (with the user identifying parametric regions of a hybrid part), and hybrid mode outputs one solid composed from both organic and parametric sub-route outputs.
-  - rejected-alternatives: Restricting parametric reconstruction to a single front-view contour; handling hybrid parts only by manually exporting and re-importing separate models outside the pipeline.
-  - rationale: The system requirement covers organic and parametric solids from one or more images, so combined routing must be a first-class dispatcher contract.
-  - reopen-trigger: If a joint organic-parametric model replaces the separate sub-routes.
-  - evidence: User requirement in this thread and `updated-notes/Multi-View Object Reconstruction for 3D Printing.md` (organic routing); multi-view contour intersection and hybrid Boolean composition are design choices with no cited feasibility evidence in the paper audits.
-- A-051: The dispatcher forwards all accepted views to the selected route without dispatch-time keyframe pruning, reporting per accepted view digest whether the view `conditioned` generation, was `checked` for scale/silhouette/contour consistency, or was `unused` (if unregistrable).
-  - rejected-alternatives: Keyframe selection or view pruning at dispatch (discards features visible only in secondary views).
-  - rationale: Routes may downsample or batch for memory, but forwarding every accepted view prevents silent loss of user-supplied photographic evidence.
-  - reopen-trigger: If measured minimum-tier memory cannot retain all supplied views even when batched or downsampled.
-  - evidence: User requirement in this thread and `updated-notes/Image-to-CAD and Parametric Reconstruction in the Browser.md`.
-  - fallback: Views that a route cannot condition on directly are used for scale and contour checking, or recorded as `unused` with a diagnostic when unregistrable.
+- A-033: The job dispatcher routes every job with at least one accepted image to the user-selected organic, parametric, or hybrid reconstruction mode.
+  - definition: A hybrid job carries the user's marking of which regions are parametric. A hybrid job with no marked region is diagnosed and not dispatched.
+  - rejected-alternatives: Limiting parametric reconstruction to one front view; handling hybrid parts by exporting and re-importing separate models outside the pipeline.
+  - rationale: The requirement covers organic and parametric solids from one or more images, so the mode is a dispatcher contract rather than a special case.
+  - reopen-trigger: If a joint organic and parametric model replaces the separate sub-routes.
+  - evidence: User requirement, with organic routing described in `notes/Multi-View Object Reconstruction for 3D Printing.md`.
+- A-093: A hybrid job's organic and parametric sub-route outputs are composed into one solid in one shared calibrated frame.
+  - decision: Recorded under `A-033`.
+  - evidence: Design choice with no cited feasibility evidence in the audits; realised and tested under `A-152`.
+- A-008: For organic reconstruction, the dispatcher automatically selects the measured, sparse-view, or single-image route from the number and registered coverage of the accepted photos.
+  - definition: One accepted photo selects single-image generation. Two or more select measurement-first reconstruction when they meet `dense_views_min`, `dense_spread_min`, and `dense_overlap_min` together, and sparse-view conditioned generation otherwise, whatever their number.
+  - rejected-alternatives: Treating every multi-image input as single-view hallucination; manual selection only (users cannot judge registered coverage); refusing small photo sets; permanent silhouette carving for small sets.
+  - rationale: Measured reconstruction preserves dimensional truth, whereas generative completion invents unseen regions, so the route should match the evidence in the photos.
+  - reopen-trigger: If one learned model shows dimensional error below `scale_error_max` and 95th-percentile surface deviation on measured regions below `support_depth_max` for both dense and single-photo captures, on a benchmark named before the comparison.
+  - evidence: `notes/Multi-View Object Reconstruction for 3D Printing.md` distinguishes measuring methods, grounded sparse-view generation, and single-image methods that ignore extra user photos. Its WebSfM evaluation does not cover small tabletop objects, and checking single-view output against secondary views is a design choice with no cited feasibility evidence.
+  - fallback: When measurement-first registration fails or its coverage proves insufficient, the system diagnoses it and offers the sparse-view route, which starts only if the user accepts and then follows the sparse-view rules whatever the photo count. When no sparse-view model is available, the job uses silhouette carving if it meets `hull_views_min`, `hull_spread_min`, `hull_reprojection_max`, and `hull_silhouette_min`, warning that concavities stay filled. Otherwise it generates from the primary view and checks every registered secondary view for scale within `scale_conflict_max` and silhouette overlap of at least `secondary_iou_min`, reporting each mismatch and each view that cannot be registered.
+- A-084: An explicit user selection of relief reconstruction dispatches a fixed-view, multi-lighting photo set to the relief component, bypassing the automatic route selection.
+  - definition: Relief is an organic sub-route. A set below `relief_images_min` is refused with a diagnostic, and a relief set is never dispatched to the measured or sparse-view routes.
+  - rejected-alternatives: Detecting lighting stacks automatically (indistinguishable from failed multi-view captures without user intent).
+  - rationale: Several images of one viewpoint carry no parallax, so count-based dispatch would choose a route that must fail.
+  - reopen-trigger: If a lighting-stack detector separates the two cases without error on a named fixture set.
+  - evidence: `notes/Non-Photogrammetric Alternatives for 3D Printing.md` describes photometric stereo as needing at least four stationary images and yielding only a single-view normal map.
+- A-041: A user's manual route selection replaces the dispatcher's automatically selected route on any job.
+  - definition: Provenance tagging, the topological gate, and the printability report apply to an overridden route unchanged. A route whose minimum inputs are missing is refused with a diagnostic.
+  - evidence: Handles reflective, thin, or ambiguous captures that coverage heuristics misclassify.
+- A-051: The dispatcher forwards every accepted view to the selected route without pruning any at dispatch.
+  - rejected-alternatives: Keyframe selection at dispatch (discards features visible only in secondary views).
+  - rationale: Routes may downsample or batch for memory, but forwarding every view prevents silent loss of user-supplied evidence.
+  - reopen-trigger: If the minimum tier cannot retain all supplied views even when they are batched and downsampled.
+  - evidence: The user asked for reconstruction from multiple images. Holding every view at the minimum tier is unmeasured until `T-008`.
+  - fallback: When a tier cannot hold every view at once, the route processes them in sequential batches or at reduced resolution, and follows `A-106` if allocation still fails.
+- A-094: Every job reports, per accepted view digest, whether the view was `conditioned`, `checked`, or `unused`.
+  - definition: `conditioned` means the view was an input to the reconstruction, `checked` means it was compared with the result, and `unused` means it could not be registered and carries a diagnostic.
+  - decision: Recorded under `A-051`.
+  - evidence: Bookkeeping over view digests that the dispatcher already holds.
+- A-040: Every output surface region is tagged `measured` only where it passes the support test, and `inferred` everywhere else.
+  - definition: Tags are held per triangle or face group on the output of every reconstruction, repair, remesh, composition, and export stage. The support test passes where at least `support_views_min` accepted photos triangulate the region within `support_reprojection_max`, or an accepted calibrated depth prior agrees with it within `support_depth_max`. Generated geometry is `inferred` even where a photo shows it.
+  - rejected-alternatives: Mixing invented and measured surfaces without labels; dropping tags during repair or export.
+  - rationale: Makers printing functional parts must know which faces rest on measurement.
+  - reopen-trigger: Only if no surface region is ever inferred.
+  - evidence: `notes/Multi-View Object Reconstruction for 3D Printing.md` separates measured from hallucinated regions. Deriving support per triangle and carrying it through re-extraction is unverified until `T-011`, `T-006`, and `T-008`.
+  - fallback: A region whose support cannot be established, or is lost in repair, re-extraction, or export, is tagged `inferred`.
+- A-009: Organic solids are represented canonically as a closed volumetric signed-distance or occupancy field from which the exported mesh is extracted.
+  - rejected-alternatives: Open surface meshes, unstructured triangle soups, or view-dependent radiance or splat clouds as the printable representation; a directly generated closed mesh as the canonical form.
+  - rationale: Slicers need closed oriented solids, and one canonical field gives a single solidifying and extraction path however a generator emits its surfaces.
+  - reopen-trigger: If printing toolchains accept volumetric fields or spline-based organic input directly.
+  - evidence: `notes/Printable Watertight Mesh Production.md` documents that flexible dual-grid outputs carry no watertight or manifold guarantee and contain small holes, and that such triangle soups need winding-number or flood-fill re-voxelisation. Some field extractors also leave non-manifold edges or self-intersections, so every extraction is checked under `A-012`.
+- A-010: Parametric parts are represented canonically as a typed, grammar-constrained intermediate representation compiled by a solid kernel, never as executable script.
+  - definition: The representation covers sketch profiles, extrusions, Boolean operations, analytic fillets and chamfers, and feature dimensions.
+  - rejected-alternatives: Evaluating general-purpose scripts in the client; unstructured token sequences; pure primitive trees (cannot express sketches or analytic fillets cleanly); direct boundary-representation topology prediction and constraint-solver graphs (design judgements, not evaluated in the audits); extending the operation set with lofts, sweeps, shells, and patterns (each adds kernel cases that the default mesh compiler cannot reproduce faithfully, for operations that simple printed parts seldom need).
+  - rationale: Scripts bring remote-code-execution and resource-exhaustion hazards, unconstrained decoding often fails to compile on real photographs, and a sketch-and-Boolean schema maps directly onto deterministic kernels and manufacturing edits.
+  - reopen-trigger: If a sandboxed scripting runtime shows no arbitrary-code exposure and a compilation failure rate no higher than the grammar-constrained route on the same real-photo benchmark; if direct boundary-representation prediction beats it on validity and on editability (the fraction of compiled faces changed outside the edited feature); or if dropped training programs exceed `op_drop_max` in the `T-009` data report.
+  - evidence: `audit/arxiv-2410.03417.md` reports 34.7% invalid sequences on real photos and 9.27 times worse Chamfer distance than on synthetic renders, `audit/arxiv-2608.30617.md` reports 48.72% invalidity on real photos, `audit/arxiv-2412.14042.md` documents script-execution risks and kernel memory leaks, and `audit/browser-cad-kernels-n2.md` confirms that analytic fillets need a boundary-representation kernel.
+- A-085: Any learned decoder that emits the parametric representation enforces its grammar at decode time.
+  - decision: Recorded under `A-010`.
+  - evidence: The invalidity rates cited under `A-010` come from decoders without grammar enforcement. The effect of enforcement on real photos is unmeasured until `T-009`.
+- A-086: Structurally equal parametric representations serialise to byte-identical canonical form.
+  - definition: Structural equality is judged after the schema normalises numerics, defaults, and ordering. It is not geometric equivalence.
+  - decision: Recorded under `A-010`.
+  - evidence: Property of the schema's normal form, tested in `T-007`.
+- A-087: Equal parametric representations compile to identical geometry and topology on the same target and build.
+  - definition: Export metadata that carries no geometry, such as timestamps, is excluded.
+  - decision: Recorded under `A-010`.
+  - evidence: Unverified for either kernel until `T-007`.
+  - fallback: A kernel that varies between runs is run single-threaded.
+- A-088: Equal parametric representations compile across targets within the geometric tolerances of the parity tolerance manifest.
+  - decision: Recorded under `A-010`.
+  - evidence: Unverified until `T-007` and `T-010` compare targets.
+- A-095: A parametric route that extrudes a single-view profile takes its extrusion depth from a user-entered dimension.
+  - definition: Export is blocked and the dimension requested until it is supplied. Side and rear faces of the extrusion are tagged `inferred`.
+  - rejected-alternatives: Estimating depth from one image (uncalibrated monocular depth is ruled out by `A-011`); a silent default thickness.
+  - rationale: One silhouette contains no out-of-plane dimension, so any automatic value would be invented.
+  - reopen-trigger: If a promoted parametric decoder predicts out-of-plane dimensions within `scale_error_max` on real photos.
+  - evidence: Follows from projective geometry; no device or model capability is assumed.
+- A-011: Absolute millimetre scale is established exclusively from an explicit calibration signal.
+  - definition: The signals are a user-entered linear measurement spanning at least `measurement_span_min` of a major object axis, a detected printed scale target with declared physical size, and a calibrated native depth prior that `A-090` accepts.
+  - rejected-alternatives: Using uncalibrated monocular depth predictions as millimetres.
+  - rationale: Audited learned depth and multi-view models show 13% to 31% relative error without external metric priors, which is centimetres on a 100 mm part.
+  - reopen-trigger: If a commercially clean monocular scale estimator meets `scale_error_max` on independent close-range rigid-object benchmarks.
+  - evidence: `notes/Printable Watertight Mesh Production.md` cites MoGe-2 unaligned metric depth error of 15.7% overall and 26.9% on close-range data, about 1 cm absolute error for one phone depth sensor, a 1.68 mm width outlier after manual scaling, and volume bias above 1% for marker-scaled phone stills but within it for video. `notes/Multi-View Object Reconstruction for 3D Printing.md` and `audit/arxiv-2509.13414.md` cite 13% images-only scale error and 22% to 31% unposed depth error for MapAnything, falling to 1% to 2% only with external metric poses or depth.
+- A-089: Every accepted calibration signal type keeps worst-case linear-dimension error below `scale_error_max` on the versioned acceptance fixtures.
+  - definition: The fixture manifest states each fixture's object size, capture conditions, sample count, and whether it is a photograph or a render. Error is judged on a known dimension other than the one used for calibration.
+  - decision: Recorded under `A-011`.
+  - evidence: Unmeasured until `T-005`. The marker and manual-scaling results cited under `A-011` show that the bar is demanding.
+  - fallback: A signal type that misses the bar in some capture condition is refused in that condition with guidance to recapture or measure by hand.
+- A-090: A native depth prior is refused as a scale signal unless its sensor model's qualified error bound at the capture range is below `scale_error_max` of the object's size.
+  - definition: Qualification is a recorded accuracy run for that sensor model at stated ranges and surfaces, held as an evidence record under `A-120`.
+  - decision: Recorded under `A-011`.
+  - evidence: The one audited sensor study would fail this bar on small parts (`notes/Printable Watertight Mesh Production.md`).
+  - fallback: No sensor model is qualified until a record exists. Its depth still guides reconstruction, and scale comes from user calibration.
+- A-091: Scale calibration refuses every invalid signal with a diagnostic.
+  - definition: Invalid means non-finite or non-positive values, degenerate endpoints or marker corners, a measurement shorter than `measurement_span_min`, a missing marker size, or missing depth calibration metadata.
+  - decision: Recorded under `A-036`.
+  - evidence: Such values otherwise produce silently mis-scaled parts.
+- A-036: Export stays blocked while two accepted calibration signals disagree by more than `scale_conflict_max`, until the user resolves the conflict.
+  - definition: Every pair of signals is compared, of the same or different types. A measurement is compared through endpoints marked on a posed view before reconstruction, or through the reconstructed major axis before export.
+  - rejected-alternatives: Automatic precedence between signal types (silently picks one of two conflicting scales); averaging (yields a scale neither signal supports).
+  - rationale: Only the user can tell which measurement is wrong.
+  - reopen-trigger: If paired-signal benchmarks show that the default tolerance blocks valid pairs or passes mis-scaled ones.
+  - evidence: Conflicting or mistyped measurements otherwise yield mis-scaled parts; the tolerance is unvalidated.
+- A-049: A job is `uncalibrated` if and only if it has no accepted `A-011` calibration signal, whatever its images' metadata says.
+  - evidence: Stripped image metadata does not invalidate an explicit measurement, and complete lens metadata alone gives no millimetre scale.
+- A-050: Uncalibrated jobs are blocked from every printable-solid and exact boundary-representation export.
+  - evidence: Prevents arbitrary-scale geometry from being shipped as dimensionally accurate parts.
+- A-012: Every exported printable solid and exact boundary-representation solid has passed the topological gate.
+  - definition: The gate requires a solid that is watertight, a two-manifold, consistently outward-oriented, free of self-intersection, free of degenerate elements, and of positive volume. Degenerate means an edge below `edge_min`, a face below `area_min`, duplicate vertices within `edge_min`, or adjacent faces folded beyond `fold_angle_max`. Positive volume means above `volume_min`. Coincident faces with zero clearance count as self-intersection. Predicates are decided exhaustively with exact arithmetic on the exported coordinates, never by sampling. The orchestrator runs the gate before it invokes any exporter, so a replacement exporter cannot bypass it.
+  - rejected-alternatives: Leaving the check to slicers (each repairs differently and silently); sampling self-intersection on constrained hosts (can miss a defect).
+  - rationale: A solid that fails any predicate has no well-defined interior, so it cannot be printed predictably.
+  - reopen-trigger: If printing toolchains define a different validity contract for solid input.
+  - evidence: `notes/Printable Watertight Mesh Production.md` documents generators and extractors that emit open boundaries, non-manifold edges, or self-intersections, and `notes/Multi-View Object Reconstruction for 3D Printing.md` notes that photos of an object on a table say nothing about its base. Evaluating the predicates on exact solids and the cost of the exhaustive self-intersection check on dense meshes are both unmeasured until `T-006` and `T-007`.
+  - fallback: An exact solid is checked by the kernel's validity test at tolerance `edge_min` and by the full gate on its tessellation at `tess_chord_max` and `tess_angle_max`. A check that fails or cannot complete blocks that export, and a blocked exact export proceeds to `A-064`.
+- A-042: An organic or other repairable solid that fails the topological gate is repaired automatically and must pass the gate again before export.
+  - rejected-alternatives: Local surface repair that preserves untouched facets (no closure guarantee on open or tangled input); asking the user before every repair (interrupts the common case without giving a better choice).
+  - rationale: Re-voxelising to a closed field is deterministic and always yields a closed result, and the deviation check catches the detail it can lose.
+  - reopen-trigger: If a permissively licensed local repair passes the same fixtures with lower surface deviation.
+  - evidence: `notes/Printable Watertight Mesh Production.md` describes winding-number and flood-fill re-voxelisation as standard routes, with winding numbers needing consistent triangle orientation. The realisation is `A-139`.
+  - fallback: If orientation cannot be made consistent, use flood fill. If repair moves the surface by more than `repair_deviation_max` or still fails the gate, block printable export, show the defect report, and offer a thickened-shell rebuild that runs only if the user confirms it, warns that openings, clearances, and small parts may close or vanish, and must itself pass the gate.
+- A-013: Every exported printable solid and exact boundary-representation solid is accompanied by a geometric printability report.
+  - definition: The report gives minimum wall thickness, unsupported overhang zones against the declared build orientation, separate solid bodies, and static base stability as a toppling angle at uniform density, each with a verdict against the user-configured thresholds. Faces within `contact_epsilon` of the build plate are contact, not overhang. Enclosed voids are listed separately from solid bodies. A solid whose centre of mass lies outside its base, or whose base contact has no area, reports a toppling angle of zero; with several bodies, stability is reported per body. An exact solid is measured on its gate tessellation. Export fails if its report cannot be produced.
+  - rejected-alternatives: Relying on the topological gate alone; leaving printability to slicers; neural printability estimation.
+  - rationale: Closed solids can still be unprintable, and these four properties follow from geometry without a neural model.
+  - reopen-trigger: If representative print failures show a defect class that the four metrics cannot detect.
+  - evidence: `notes/Printable Watertight Mesh Production.md` notes that closure does not guarantee printability and that all four checks are plain geometry (design inference).
+- A-092: The printability analyser returns exactly identical reports for repeat runs on the same solid, build, and host.
+  - decision: Recorded under `A-013`.
+  - evidence: Sample positions are derived from the geometry with no random source; tested in `T-006`.
+- A-043: On an uncalibrated job, the printability report differs from a calibrated job's report only in marking every millimetre-based verdict `blocked (uncalibrated)`.
+  - definition: Wall thickness and build-volume fit are millimetre-based. Overhang, body count, and stability are not.
+  - evidence: Keeping one schema lets interfaces stay uniform while refusing meaningless millimetre verdicts.
 
 ### Licensing and Compliance Boundaries
 
