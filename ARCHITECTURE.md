@@ -171,7 +171,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - reopen-trigger: If a supported instruction set cannot meet the tolerances even with scalar kernels.
   - evidence: No cited demonstration; `T-003` tests it on each supported instruction set.
   - fallback: A vector kernel outside tolerance is replaced by the scalar kernel on that instruction set.
-- A-073: CPU fallback after a GPU failure runs at the performance governor's lowest resolution and precision tier.
+- A-073: CPU fallback after a GPU failure runs at the `minimum` level of both governor ladders.
   - rejected-alternatives: Keeping the tier that the GPU ran (may take many times longer on a CPU without warning); asking the user first (stalls an unattended job).
   - reopen-trigger: If the CPU backend runs a higher tier within the compute budget on the slowest supported host.
   - evidence: Unmeasured design choice; `T-003` tests the selection.
@@ -202,7 +202,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - fallback: An overrun raises that kernel's recorded estimate to the measured peak before the next selection.
 - A-121: On a mobile host that reports no free-memory telemetry, live compute allocations never exceed `inflight_cap`.
   - rejected-alternatives: Allocating until a request fails (may end the tab or process first).
-  - reopen-trigger: If mobile hosts report free memory, or a device record contradicts the default.
+  - reopen-trigger: If mobile browsers report free memory, or a device record contradicts the default.
   - evidence: No device ceiling has been measured, so the cap is a fixed conservative default rather than a derived figure.
   - fallback: Weights larger than the remaining headroom are streamed from the artefact store block by block instead of being held whole.
 - A-004: Native installed hosts execute the same versioned core stage contracts as browser hosts.
@@ -712,10 +712,10 @@ Replacing any choice below leaves the claims above intact.
   - reopen-trigger: If device records show that a larger chunk fits on every mobile class, or that this one fails on any.
   - evidence: The bound is half the default binding limit cited under `A-124`, so several tile buffers fit beside runtime overhead. Device measurements that contradict it revise the value.
 - A-056: Native builds dispatch every kernel that the selected native backend implements through the shared `ComputeBackend` trait.
-  - definition: Each kernel goes to the first enabled backend that registers it: the neural-accelerator path, the native GPU backend, `wgpu` on the GPU, then the CPU backend.
-  - rejected-alternatives: Running native builds only through `wgpu` (as for `A-128`); separate per-vendor inference paths (break stage replaceability under `A-007`).
-  - rationale: Native backends reach matrix units and neural accelerators, and one contract keeps results comparable.
-  - reopen-trigger: If `wgpu` on native hosts matches native kernels on the `T-003` workload.
+  - definition: Each kernel goes to the first enabled backend that registers it: the neural-accelerator path, CUDA, Metal or Vulkan, `wgpu` on the GPU, then the CPU backend.
+  - rejected-alternatives: Running native builds only through `wgpu` (as for `A-128`); separate per-vendor inference paths (break stage replaceability under `A-007`); ordering backends by their measured ratios (each is taken over a different set of kernels, so they do not rank one kernel).
+  - rationale: Native backends reach matrix units and neural accelerators, and one contract keeps results comparable. The neural path comes first because it leaves the GPU free, and CUDA precedes Vulkan because it is the vendor's own route to those units (design judgements).
+  - reopen-trigger: If `wgpu` on native hosts matches native kernels on the `T-003` workload, or a backend there is slower than one later in the order on the kernels that both register.
   - evidence: The vendor interfaces are documented under `A-128` and `A-129`. No dispatch has been built.
   - fallback: Where a native backend is unavailable or fails to initialise, use `wgpu`, then the CPU backend.
 - A-127: `ComputeBackend` signatures expose no vendor-specific type.
