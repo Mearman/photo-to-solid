@@ -2,7 +2,7 @@
 
 ## Purpose and Scope
 
-This document specifies a modular system that turns one or more photographs of an object into a solid, 3D-printable model (organic meshes, parametric mechanical parts, or both) in desktop browsers, mobile browsers, and native installed applications. It has two parts: an implementation-agnostic architecture and a technology-specific realisation of it.
+This document specifies a modular system that turns one or more photographs of an object into a solid, 3D-printable model (organic meshes, parametric mechanical parts, or both) in desktop browsers, mobile browsers, and native installed applications.
 
 Normative requirements are uniquely identified, falsifiable claims of the form `A-NNN`, each stating one assertion. Claims under the heading "Implementation-Agnostic Architecture" name no programming language, library, operating system, browser API, file-format brand, model product, or cloud vendor in the claim sentence, its decision record, or its fallback; `evidence:` items may. Claims under the heading "Technology-Specific Realisation" name the chosen technologies. `PLAN.md` pins this file's SHA-256 digest and traces every claim to a task that verifies it.
 
@@ -14,7 +14,7 @@ Conventions used throughout:
 
 ## Requirements and Constraints
 
-The first seven items are the user's requirements for this system. The last records where the empirical figures come from.
+The first seven items are the user's requirements; the last gives the source of the empirical figures.
 
 - **Organic and parametric solids from 1 or more images:** The system generates both organic 3D-printable solids and parametric mechanical solids from either a single image or multiple images of an object. Relief reconstruction from several lightings of one viewpoint is an organic sub-route added by this design, not a separate user requirement.
 - **Desktop and mobile in-browser execution:** The system executes inside desktop and mobile web browsers using GPU compute where available and CPU compute otherwise.
@@ -132,8 +132,6 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
 | 14 | An isolated image decoder traps, dies, or exhausts its memory while the orchestrator survives | Cleared | That image is `rejected`, the decoder restarts, and the batch continues at the same tier (`A-114`) |
 
 ## Implementation-Agnostic Architecture
-
-This section defines behavioural invariants, architectural decisions, and failure contracts that hold whatever language, runtime, library, or model realises them.
 
 ### Capability Parity, Compute Backends, and Resource Governor
 
@@ -522,8 +520,9 @@ This section defines behavioural invariants, architectural decisions, and failur
   - rejected-alternatives: A timer inside the worker (a hung worker never fires it); a deadline alone (slow to notice a hang); counting suspended time (times out healthy stages on wake).
   - reopen-trigger: If most recorded timeouts end stages that were still progressing.
 - A-112: Time during which the host is suspended or the application is backgrounded does not count towards a stage timeout.
+  - definition: Backgrounded means hidden or paused by a browser or mobile host. Native desktop applications stop ticking only in host sleep and need only the fallback.
   - decision: Recorded under `A-111`.
-  - evidence: [MDN Page Visibility API](https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API) ([snapshot](http://web.archive.org/web/20261222235545/https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API)) documents visibility events and timer throttling in background tabs. Suspension signals on native hosts are unverified until `T-004`.
+  - evidence: [MDN Page Visibility API](https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API) ([snapshot](http://web.archive.org/web/20261222235545/https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API)) documents visibility events and timer throttling in background tabs. Background notices on mobile hosts are unverified until `T-004`.
   - fallback: Where suspension cannot be detected, any gap between two watchdog ticks counts as at most one `watchdog_tick`.
 - A-035: A reply or commit that carries a superseded, cancelled, or timed-out attempt's fencing token is rejected.
   - definition: Tokens increase strictly per job and are persisted before each attempt starts, including every export attempt.
@@ -613,7 +612,7 @@ C4Context
 
 ## Technology-Specific Realisation
 
-This section maps the claims above onto concrete languages, runtimes, kernels, packaging targets, and phased model choices. Replacing any choice below leaves the implementation-agnostic claims intact.
+Replacing any choice below leaves the claims above intact.
 
 ### Core, Compute, and Storage
 
@@ -704,7 +703,6 @@ This section maps the claims above onto concrete languages, runtimes, kernels, p
   - rationale: Ending the worker is the only heap reclamation a browser page can request.
   - reopen-trigger: If browsers ship a memory-reclaiming worker reset.
   - evidence: The termination semantics are cited under `A-021`. How soon each engine returns the memory is unmeasured.
-  - fallback: Memory not yet reclaimed counts against the next stage's budget (`A-006`).
 - A-133: Native hosts run each heavy stage in a disposable helper process wherever the host sandbox permits one.
   - definition: Any other host uses in-process threads under the `A-006` fallback.
   - rejected-alternatives: Requiring helper processes on every host (some mobile sandboxes forbid them).
@@ -998,13 +996,8 @@ C4Container
 
 ## Assumptions and Open Evidence Gaps
 
-- **Nothing has been benchmarked:** Latency, memory, and bundle figures come from model cards, papers, and package metadata read on 22 December 2026. No physical iOS or Android device is available, so emulators, simulators, and browser engines verify behaviour, and any fact that needs a device keeps its target `unverified` under `A-120`. This covers mobile memory ceilings, `inflight_cap`, driver behaviour, neural-accelerator execution on phones, depth-sensor accuracy, and mobile timings of the exact CAD worker.
-- **Territory status of Phase 1 weights:** No source here audits the territory terms of the training datasets behind the Phase 1 weights. Under `A-014` each weight stays out of every distribution until `T-002` clears it from pinned published terms, and its slot uses the weight-free component of `A-122` meanwhile. The quality of those components on real photos is unmeasured.
-- **Training-dataset provenance (user decision D1):** `ormbg` lists datasets with non-commercial mattes, `SAM 2.1 tiny` derives from the research-only `SA-1B`, and `BiRefNet` carries a non-binding December 2026 commercial-use note. D1 allows these for commercially licensed weights. They are disclosed under `A-096`, and their territory terms are still checked.
-- **Weak copyleft on signed platforms (user decision D2):** Whether a dynamic OCCT framework with source, build scripts, and a relink kit satisfies LGPL-2.1 section 6 on a store-signed iOS application needs legal judgement, and no reviewer is available. The store-signed distribution therefore stays unpublished under `A-120`; iOS users have the browser application meanwhile, and `A-016` names the commercial or permissive kernel fallback.
-- **Native OCCT builds:** The release version, library sizes, Rust bindings, and mobile cross-compilation have no build evidence until `T-007`.
-- **Host shells (user decision D3):** Tauri v2, `swift-bridge`, `diplomat`, and service-worker eviction have not been prototyped; `T-010` tests them.
-- **Cross-compilation:** `manifold-3d` and `Clipper2` C++ builds for iOS and Android are unproven until `T-006`, with Rust replacements described under `A-028` and `A-135`.
-- **Dense route port:** The Rust port of WebSfM's JavaScript stages is new work whose size and accuracy on small tabletop objects are unknown until `T-011`.
-- **Custom models:** The mobile size target exceeds what either sized proxy shows to be possible, and Phase 2 has no base checkpoint, dataset, or proxy. OpenRealCAD is the only audited real-photo parametric dataset with permissive metadata; it holds 392 controlled captures of printed parts from four views and must still pass `T-002`. If no candidate passes its gate, Phase 1 remains the product.
-- **Thresholds:** Every value marked `default` is a design judgement. A measurement that contradicts one changes the table and `configs/limits.json` together.
+- **Nothing has been benchmarked:** No physical iOS or Android device is available, so emulators, simulators, and browser engines verify behaviour, and any fact that needs a device keeps its target `unverified` under `A-120`.
+- **Territory status of Phase 1 weights:** No source here audits the terms of the datasets behind the Phase 1 weights, so each stays out of every distribution until `T-002` clears it (`A-014`, `A-122`).
+- **Training-dataset provenance (user decision D1):** `ormbg` and `SAM 2.1 tiny` have restricted training datasets (`A-034`), and `BiRefNet` carries a non-binding December 2026 commercial-use note. D1 allows these for commercially licensed weights. They are disclosed under `A-096`, and their territory terms are still checked.
+- **Weak copyleft on signed platforms (user decision D2):** No reviewer is available to settle the open question under `A-016`, so the store-signed iOS distribution stays unpublished under `A-120`, and iOS users have the browser application meanwhile.
+- **Custom models:** If no candidate passes its gate, Phase 1 remains the product (`A-031`, `A-068`, `A-069`).

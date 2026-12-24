@@ -1,18 +1,18 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: b54e365f186b69d67dafedf482936f5e1e325d4f60d640eb20d0a57a69dee642
+architecture-sha256: 79622292bbc44f856c4cd3685bb43016f768aa67053948b1266f073482e98a0b
 
-This plan turns every claim in `ARCHITECTURE.md` into independently verifiable tasks arranged in a directed acyclic graph. Threshold names in backticks such as `scale_error_max` are keys of the architecture's threshold table.
+Every claim in `ARCHITECTURE.md` maps to an independently verifiable task. Threshold names in backticks such as `scale_error_max` are keys of the architecture's threshold table.
 
 ## Verification Conventions
 
-- `python3 scripts/verify_task.py T-NNN --env <environment>` runs that task's suites for one environment and writes a report for the current commit. `python3 scripts/verify_task.py T-NNN` then reads those reports and the task's claim tests from this file. It exits 0 only when every named test passed in every environment listed for its suite, no test in those suites was ignored, skipped, or filtered out, and every listed environment has a report for the same commit. A test whose text names particular environments or hosts is required only there. A missing environment, adapter, fixture, weight, or library is a failure. `T-001` builds it; `T-002` has no dependency on it and names its own command.
+- `python3 scripts/verify_task.py T-NNN --env <environment>` runs that task's suites for one environment and writes a report for the current commit. `python3 scripts/verify_task.py T-NNN` then reads those reports and the task's claim tests from this file. It exits 0 only when every named test passed, and failed under its seeded faults, in every environment listed for its suite, no test in those suites was ignored, skipped, or filtered out, and every listed environment has a report for the same commit. A test whose text names particular environments or hosts is required only there. A missing environment, adapter, fixture, weight, or library is a failure. `T-001` builds it; `T-002` has no dependency on it and names its own command.
 - `scripts/setup_env.sh <environment>` installs everything an environment needs from pinned versions, starting from a plain hosted runner image or a plain machine of that kind. On Linux it installs the Android Emulator and grants the runner access to KVM. No step relies on a tool, hook, or credential that a contributor happens to have.
 - `mac-local`, `arm-gpu`, and `slurm-gpu` are private hosts. They run only commits that are on the main branch or that a maintainer has approved at that exact commit, never an unapproved contribution. A contributor without them runs the hosted environments, and a maintainer supplies the remaining reports.
-- For a proposed change, `scripts/verify_task.py` takes the suite tables, thresholds, licence allowlist, clearance records, support evidence, and checker scripts from the base commit. It lists every edit the change makes to them and exits non-zero until a maintainer approves those edits, so a change cannot weaken the check that judges it. Reports count only when they were produced by the project's own runners.
+- For a proposed change, `scripts/verify_task.py` takes the suite tables, thresholds, licence allowlist, clearance records, support evidence, seeded faults, and checker scripts from the base commit. It lists every edit the change makes to them and exits non-zero until a maintainer approves those edits, so a change cannot weaken the check that judges it. Reports count only when they were produced by the project's own runners.
 - A claim test is written as the claim, then `suite::test`, then what the test asserts. A task may define a prefix for several suites, and its tests must pass in each. Where several tasks list one claim, each proves the part its own test names, and the claim is established when all of them have passed.
 - Every threshold is read from `configs/limits.json` and every cross-backend tolerance from `configs/parity_tolerances.json`. No test restates a value.
-- A test that rejects something is proven by an injected violation: the same check passes on the clean fixture and fails on the violating one.
+- Every claim test names after `Fault:` each seeded fault under which it must fail; where none is written, it is the removal of the behaviour asserted. A fault is a patch in `tests/faults/`, or an injected violation for a test that rejects something. Wherever a test is required, `scripts/verify_task.py` requires it to pass clean and its own assertion to fail under each fault alone; a fault naming a host or interface applies only where that exists. `T-002` uses its rejected cases instead, and `T-009` applies `eval` faults to stored outputs without retraining.
 - Photographic fixtures are openly licensed photographs whose source, licence, and digest are recorded in `tests/fixtures/PHOTOS.json`. No task needs a new photo shoot.
 - Facts that only a physical device or a qualified person can establish are never a pass condition. They are recorded through `A-120`, and until a record exists the class stays `unverified` and unadvertised while its capability stays in the build.
 
@@ -31,7 +31,7 @@ Browser GPU cases must run on a WebGPU adapter in Chromium on both `linux-ci` (s
 
 ## Order and Critical Path
 
-`arch_plan.py order PLAN.md` gives six waves: `T-001 T-002`, then `T-004 T-006`, then `T-003 T-005 T-007`, then `T-011`, then `T-008`, then `T-009 T-010`. The longest chain is `T-001 -> T-004 -> T-003 -> T-011 -> T-008`, followed by either `T-009` or `T-010`. No other chain is as long, so the runtime (`T-004`), compute (`T-003`), and dense-route port (`T-011`) decide the schedule.
+`arch_plan.py order PLAN.md` gives six waves: `T-001 T-002`, then `T-004 T-006`, then `T-003 T-005 T-007`, then `T-011`, then `T-008`, then `T-009 T-010`. The longest chain is `T-001 -> T-004 -> T-003 -> T-011 -> T-008`, followed by either `T-009` or `T-010`.
 
 ## Dependency Edge Rationale
 
@@ -52,7 +52,7 @@ Every `depends:` edge consumes a concrete output of its upstream task:
 ### T-001 Core stage contracts, artefact store, and Rust workspace
 depends: -
 implements: A-005 A-007 A-018 A-025 A-035 A-039 A-040 A-055 A-059 A-081 A-103 A-104 A-105 A-123 A-134
-verify: `python3 scripts/verify_task.py T-001` exits 0 (suites and claim tests below), and `python3 scripts/verify_task.py --self-test` exits 0 after proving that a removed, ignored, skipped, or failing test a missing environment report, a report from an unknown runner, and an unapproved edit to a suite table, threshold, allowlist, clearance, evidence record, or checker each make it exit non-zero
+verify: `python3 scripts/verify_task.py T-001` exits 0, and `python3 scripts/verify_task.py --self-test` exits 0 after proving that each of these makes it exit non-zero: a removed, ignored, skipped, or failing test; a test absent from one suite of its prefix; a test that passes under its fault; a fault that is missing, does not apply, or only breaks the build; a missing environment report; a report from an unknown runner; and an unapproved edit to any input taken from the base commit
 
 Build the Rust workspace that every other task extends.
 
@@ -62,7 +62,7 @@ Build the Rust workspace that every other task extends.
 - `crates/orchestrator` is the only manifest writer, and every commit is fenced by a strictly increasing per-job token.
 - Every stage that reconstructs, repairs, remeshes, composes, or exports geometry tags each output region, keeps existing tags, and marks a region without the support `A-040` requires `inferred`.
 - `configs/limits.json` and `configs/parity_tolerances.json` hold the architecture's two threshold tables. `configs/benchmark.json` names the desktop reference host (`mac-local`), the mobile reference profile (the Android Emulator image with its memory limit), the benchmark multi-view job (30 photos at 12 megapixels on the balanced tier), and the baseline single-photo organic job with each target's minimum memory.
-- `scripts/check_purity.sh` runs Clippy disallowed types and methods, `cargo-deny` bans, and a source rule against platform `cfg` gates and target-specific dependency tables. `scripts/check_targets.sh` runs `cargo check --lib` per crate for `wasm32-unknown-unknown`, `aarch64-apple-ios`, `aarch64-linux-android`, and the desktop hosts. `scripts/setup_env.sh` and `scripts/verify_task.py` are described under "Verification Conventions".
+- `scripts/check_purity.sh` runs Clippy disallowed types and methods, `cargo-deny` bans, and a source rule against platform `cfg` gates and target-specific dependency tables. `scripts/check_targets.sh` runs `cargo check --lib` per crate for `wasm32-unknown-unknown`, `aarch64-apple-ios`, `aarch64-linux-android`, and the desktop hosts. `scripts/setup_env.sh` and `scripts/verify_task.py` implement "Verification Conventions"; the latter runs a prefixed test in every suite of its prefix and applies each seeded fault to a scratch copy.
 
 | Suite | Command | Environments |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ Claim tests:
 - A-123 `purity::core_crates`: each purity rule passes the core crates and rejects its injected violation.
 - A-134 `store::chunk_bound`: a payload above `store_chunk_max` is stored only in chunks within it, and corrupting one chunk fails that chunk's own digest while the others verify.
 
-Two further tests keep the configuration honest: `contracts::limits_match_architecture` compares both configuration files with the architecture's tables, and `contracts::tier_step_down` checks that both tiers step down monotonically to their minimum.
+Two further tests: `contracts::limits_match_architecture` compares both configuration files with the architecture's tables, and `contracts::tier_step_down` checks that both tiers step down monotonically to their minimum.
 
 ### T-002 UK and EU licence gate and provenance manifest
 depends: -
@@ -125,7 +125,7 @@ Claim tests (all in `tests.test_check_licences`):
 ### T-003 Compute backends, performance governor, and context-loss recovery
 depends: T-001 T-004
 implements: A-002 A-003 A-007 A-020 A-026 A-037 A-055 A-056 A-057 A-071 A-072 A-073 A-074 A-075 A-076 A-078 A-079 A-080 A-110 A-121 A-123 A-124 A-125 A-126 A-127 A-128 A-129 A-130
-verify: `python3 scripts/verify_task.py T-003` exits 0 (suites and claim tests below)
+verify: `python3 scripts/verify_task.py T-003` exits 0
 
 Implement the `ComputeBackend` contract of `T-001` in the adapter crate `crates/compute-backend`, which holds the `wgpu` and WGSL backend, the CPU SIMD backend with its scalar fallback, and the native backends. The governor lives in `crates/orchestrator` and reads host probes through a host-neutral trait whose implementations are `crates/probe-web` and `crates/probe-native`.
 
@@ -176,63 +176,65 @@ Claim tests:
 
 ### T-004 Disposable stage runtime, storage adapters, and recovery
 depends: T-001
-implements: A-006 A-017 A-018 A-019 A-021 A-027 A-035 A-037 A-045 A-052 A-058 A-059 A-080 A-083 A-099 A-100 A-101 A-102 A-103 A-104 A-105 A-106 A-107 A-108 A-109 A-111 A-112 A-113 A-131 A-132 A-133 A-134
-verify: `python3 scripts/verify_task.py T-004` exits 0 (suites and claim tests below)
+implements: A-006 A-017 A-018 A-019 A-021 A-027 A-035 A-037 A-045 A-052 A-055 A-058 A-059 A-080 A-083 A-099 A-100 A-101 A-102 A-103 A-104 A-105 A-106 A-107 A-108 A-109 A-111 A-112 A-113 A-123 A-131 A-132 A-133 A-134
+verify: `python3 scripts/verify_task.py T-004` exits 0
 
 Implement the stage runtime and the host adapters for the storage, digest, and lock traits of `T-001` in `crates/stage-runtime`, `crates/store-web`, and `crates/store-native`. The recovery state machine that applies the attempt-outcome table lives in `crates/orchestrator`.
 
-- Job ownership uses Web Locks in browsers and file locks on native hosts.
-- Tests drive mock stages that allocate, hang, crash, or finish on command, a mock exact-export worker, a mock parametric compiler, and a mock decoder.
-- Storage faults are injected at the operating-system call or browser interface beneath the adapter, so its own error classification is tested.
-- `tests/fixtures/storage/mapping_workload.json` is the named mapping workload: one generated 256 MiB artefact read in full with digests verified, in sequential and in seeded random chunk order, from a warm file cache. The baseline makes the same reads through error-returning calls, and the worse ratio counts. Every other mapping test forces mapping on.
-- Minimal iOS and Android test-host applications run the native suite in the simulator and emulator.
+- The mock stages, exact-export worker, parametric compiler, and decoder allocate, hang, crash, or finish on command.
+- In test builds a recorder beneath the runtime and adapters, at the operating-system call or browser interface, keeps an ordered log of storage calls, digests, background notices, boundary starts and ends, and mock allocations. There it also pauses for the harness and injects storage errors, which tests the adapter's own classification. A boundary's end is process exit, a browser's `terminate()` call, or, on the threaded iOS host, the thread's return at a checkpoint and its allocator's destruction.
+- From outside the application, the harness kills or freezes processes by ID, through a root shell on the Android Emulator and directly elsewhere, including the iOS Simulator. It closes tabs, calls `terminate()` on browser workers, and relaunches on the same store (a persistent profile in Playwright). A second instance is another tab, or another process on that store (`simctl spawn` on iOS). It reads, flips, and deletes stored bytes directly, in browsers from a bare same-origin page.
+- `tests/fixtures/storage/mapping_workload.json` is the named mapping workload: one generated 256 MiB artefact read in full from a warm file cache with digests verified, in sequential and seeded random chunk order. The baseline uses error-returning calls, and the worse ratio counts. Every other mapping test forces mapping on.
 
 | Suite | Command | Environments |
 | --- | --- | --- |
 | `recovery` | `cargo test -p orchestrator --test recovery` | `linux-ci` |
-| `runtime` | `scripts/native_stage_runtime.sh` (runs `cargo test -p stage-runtime -p store-native` or the test-host application) | All hosts, `mac-local` |
+| `runtime` | `scripts/native_stage_runtime.sh` (runs `cargo test -p stage-runtime -p store-native` or a minimal iOS or Android test-host application) | All hosts, `mac-local` |
 | `web` | `npx playwright test tests/browser/stage-runtime.spec.ts` | Chromium, Firefox, and WebKit on `linux-ci` |
 | `webmobile` | `npx wdio tests/browser/stage-runtime.mobile.conf.ts` | Mobile Safari on `macos-ci`, Chrome on the Android Emulator |
+| `purity` | `scripts/check_purity.sh --self-test orchestrator` | `linux-ci` |
+| `targets` | `scripts/check_targets.sh orchestrator` | `linux-ci`, `windows-ci`, `macos-ci` |
 
-A `web::` test runs in the `web` and `webmobile` suites, and a `host::` test runs in those two and `runtime`.
+`web::` tests run in the `web` and `webmobile` suites, and `host::` tests in those two and `runtime`.
 
 Claim tests:
 
-- A-006 `host::boundary_ends_first`: after success, error, panic, cancellation, and timeout, the previous boundary has ended before the next stage or retry allocates, under a memory cap too small for two retained blocks. `runtime::degraded_fallback`: a host without isolation takes every step of the `A-006` fallback, dropping exactly one memory tier.
-- A-017 `host::storage_exhausted`: rejecting an artefact, an input, and a weight together names all three in the state, which is recorded with no unreserved capacity left. Killing and relaunching resumes at the same tier. If the record itself cannot be written, relaunch probes capacity first.
-- A-018 `host::torn_publish`: a kill at each write step, on every storage adapter, for artefacts, inputs, weights, and manifests with their markers, leaves nothing partial visible.
-- A-019 `recovery::marker_before_launch`: a kill immediately after launch always finds a marker with every field, for each heavy stage and for exact export. A marker that cannot be written prevents the launch. `recovery::marker_cleared`: rows 1 to 7, 9, and 14 of the attempt-outcome table clear it.
-- A-021 `host::terminate_and_reclaim`: cancellation and timeout end the boundary, release handles, and delete scratch files before the stage and then the job is marked. A scratch file that cannot be deleted is quarantined. `runtime::unstoppable_thread`: a retired thread meets every condition of the `A-021` fallback, from the checkpoint interval to reclamation when it returns.
-- A-027 `web::opfs_then_indexeddb`: handles are used when available, and both an absent interface and a refused handle switch to chunked IndexedDB; publication is one strict-durability transaction. `web::persistence_requested`: the request precedes the first job, and a refusal is shown to the user.
-- A-035 `host::late_reply`: late replies and commits after cancellation, timeout, and relaunch are rejected, including those from a stage 5 export attempt.
-- A-037 `runtime::mmap_parity`: mapped and unmapped reads return identical bytes.
-- A-045 `recovery::artefact_evicted`: removing or corrupting artefacts, inputs, and weights names each one and returns no corrupt byte. `web::origin_cleared`: clearing the origin starts an empty store that offers bundle import. `runtime::cache_cleared`: clearing the application's cache directory leaves the job in `artefact-evicted`.
-- A-052 `recovery::adopt_final_commit`: a complete commit just before a timeout or cancellation completes the stage, with only the job `cancelled` in the second case. A partial tile commit does not complete it.
-- A-058 `web::one_worker_per_stage`: each heavy stage starts a new worker, which is terminated on every kind of exit.
-- A-059 `host::sha256_adapter`: the host's digest adapter matches published SHA-256 vectors, in browsers through `SubtleCrypto.digest()`.
-- A-080 `runtime::mmap_ratio`: the workload's ratio is recorded on each host, mapping is enabled there exactly when the ratio is within `override_ratio_max`, and a deliberately slowed mapping is disabled.
-- A-083 `recovery::export_worker_isolated`: a mock exact export runs in its own worker, and its timeout or crash ends only that attempt and leaves stage and job awaiting the user's choice.
-- A-099 `host::commits_survive_rejection`: capacity, permission, and device errors leave earlier commits readable and unchanged.
-- A-100 `recovery::reclaim`: the list shows jobs, weights, and unreferenced blobs with correct sizes. Deleting a chosen item frees space and the exhausted job then resumes. Nothing that a retained job references is removed without confirmation. `host::collect_unreferenced`: an unreferenced blob disappears when a job ends and when the store opens, while cached weights and the blobs of retained jobs and of unfinished attempts, intakes, and imports remain.
-- A-101 `host::storage_error`: permission and device errors enter `storage-error` naming the item and the error, and the job resumes once writes succeed.
-- A-102 `recovery::resume_earliest_stage`: with items missing from several stages, work and requests begin at the earliest affected stage.
-- A-103 `host::bit_flip_every_path`: a flipped bit is rejected through mapped, unmapped, Origin Private File System, and IndexedDB reads.
-- A-104 `host::no_overwrite`, A-105 `host::bit_flip_commit`, and A-134 `host::chunk_bound`: the `T-001` conformance cases pass on every storage adapter.
-- A-106 `host::step_down`: a reported allocation failure and a kill of the worker, tab, and whole process mid-stage each resume one tier lower without re-running committed stages, and repeats reach the minimum tier. A kill between commit and marker clearing causes no step-down.
-- A-107 `recovery::cpu_retry_once`: exhaustion at the minimum tier on a mock GPU backend retries once on the CPU at that tier, and exhaustion already on the CPU is not retried.
-- A-108 `recovery::clean_halt`: exhaustion with no retry left halts without relaunching, keeps the checkpoint, and reports the failed stage's estimated peak in bytes with its derivation. Diagnostic geometry is offered as unitless on an uncalibrated job, with no printable or exact export. An exported bundle resumes on a host with a larger budget without re-running committed stages. `recovery::hostile_bundle`: a bundle with path-like names, a malformed manifest, mismatched blobs, or a self-consistent but unknown weight is refused without writing outside the store.
-- A-109 `recovery::step_kind_routing`: process death during a mock parametric compile, image decode, and exact export follows rows 11, 12, and 13, loss of an isolated mock decoder row 14, and a reported allocation failure during a compile row 9.
-- A-111 `recovery::watchdog`: an instrumented stage times out by heartbeat when it is silent or repeats a heartbeat without progress, and an uninstrumented or still progressing one by deadline, with default and changed limits.
-- A-112 `host::suspended_time`: suspended or backgrounded time is not counted, and without a suspension signal a long gap counts as one `watchdog_tick`.
-- A-113 `host::single_owner`: a second process or tab opens a live job read-only and takes over only after the first dies.
-- A-131 `runtime::preallocated_writes`: the file's allocated size covers the payload before its first byte is written, a full disk returns an error rather than a signal, and an unsupported preallocation still reports capacity errors.
-- A-132 `runtime::mapping_policy`: an owned, committed, private artefact is mapped. One on removable, networked, or user-visible storage, one whose job another instance owns, and an uncommitted file are read unmapped, and a writable mapping is refused. The storage class is injected where a host lacks it.
-- A-133 `runtime::helper_process`: hosts that permit helper processes never run a heavy stage in a thread, and the iOS test host reports the threaded fallback.
+- A-006 `host::boundary_ends_first`: after success, error, panic, cancellation, and timeout, the previous boundary's end is logged before the next stage or retry allocates. Fault: the next stage starts first. `runtime::degraded_fallback`: with isolation forced off, every step of the `A-006` fallback is logged and exactly one memory tier is dropped. Fault: unreclaimed memory is not deducted.
+- A-017 `host::storage_exhausted`: rejecting an artefact, an input, and a weight together names all three in the state, recorded with no unreserved capacity left, and relaunch resumes at the same tier. If the record cannot be written, relaunch probes capacity first. Fault: one item is named; the probe is skipped.
+- A-018 `host::torn_publish`: a kill at each write step, for artefacts, inputs, weights, and manifests with their markers, leaves no partial bytes under a published name. Each staged file's flush is logged before its publication: `F_FULLFSYNC` on Apple, `FlushFileBuffers` on Windows, `fsync` on Linux and Android, and the handle's `flush()` in browsers. Fault: writes go to the published name; a file is not flushed.
+- A-019 `recovery::marker_before_launch`: a kill inside the launch call finds a complete marker, for each heavy stage and exact export, and an unwritable marker prevents the launch. Fault: the marker follows the launch. `recovery::marker_cleared`: rows 1 to 7, 9, and 14 of the attempt-outcome table clear it. Fault: only success does.
+- A-021 `host::terminate_and_reclaim`: on cancellation and timeout, the boundary's end, handle release, and scratch deletion are logged before the stage and then the job is marked. An undeletable scratch file is quarantined. Fault: the job is marked first. `runtime::unstoppable_thread`: a retired thread meets every condition of the `A-021` fallback, from checkpoint interval to reclamation. Fault: the next attempt reuses its buffer.
+- A-027 `web::opfs_then_indexeddb`: handles are used wherever the harness can create one, an absent interface and a refused handle switch to chunked IndexedDB, and each publication is one strict-durability transaction, all as logged. Fault: file handles are never tried; durability is relaxed. `web::persistence_requested`: the request precedes the first job, and a refusal raises an event for the shell. Fault: the request comes later; the event is dropped.
+- A-035 `host::late_reply`: replies and commits replayed after cancellation, timeout, and relaunch, including a stage 5 export's, change nothing. Fault: tokens are not compared.
+- A-037 `runtime::mmap_parity`: reads logged as mapped and unmapped return identical bytes. Fault: the mapped read is offset.
+- A-045 `recovery::artefact_evicted`: removing or corrupting artefacts, inputs, and weights names each one and returns no corrupt byte. Fault: one is named. `web::origin_cleared`: clearing the origin starts an empty store and raises the bundle-import event. Fault: no event. `runtime::cache_cleared`: clearing the application's cache directory leaves the job in `artefact-evicted`. Fault: the manifest is kept there.
+- A-052 `recovery::adopt_final_commit`: a complete commit just before a timeout or cancellation completes the stage, with only the job `cancelled` in the second case. A partial tile commit does not. Fault: the complete commit is discarded; the partial one adopted.
+- A-055 `targets::orchestrator`, A-123 `purity::orchestrator`: recovery adds no platform construct and compiles for every target. Fault, in turn: a Unix-only import; a `cfg` gate.
+- A-058 `web::one_worker_per_stage`: each heavy stage starts a new worker, terminated on every kind of exit. Fault: a worker is reused.
+- A-059 `host::sha256_adapter`: the host's digest adapter matches published SHA-256 vectors, in browsers through logged `SubtleCrypto.digest()` calls. Fault: the last block is dropped; a browser hashes in WebAssembly.
+- A-080 `runtime::mmap_ratio`: the workload's ratio is recorded on each host, mapping is enabled there exactly when it is within `override_ratio_max`, and a deliberately slowed mapping is disabled. Fault: mapping ignores the ratio.
+- A-083 `recovery::export_worker_isolated`: a mock exact export runs in its own worker, and its timeout or crash ends only that attempt and leaves stage and job awaiting the user's choice. Fault: it runs in the orchestrator.
+- A-099 `host::commits_survive_rejection`: capacity, permission, and device errors leave earlier commits readable and unchanged. Fault: the old manifest is deleted before the new one is published.
+- A-100 `recovery::reclaim`: the list shows jobs, weights, and unreferenced blobs with correct sizes. Deleting one frees space and the exhausted job then resumes. Nothing that a retained job references goes without confirmation. Fault: confirmation is skipped. `host::collect_unreferenced`: when a job ends and when the store opens, exactly the blobs that `A-100` calls unreferenced disappear, tried with retained jobs, cached weights, and unfinished attempts, intakes, and imports. Fault: opening collects nothing; an intake's blob goes.
+- A-101 `host::storage_error`: permission and device errors enter `storage-error` naming the item and the error, and the job resumes once writes succeed. Fault: they enter `storage-exhausted`.
+- A-102 `recovery::resume_earliest_stage`: with items missing from several stages, work and requests begin at the earliest affected stage. Fault: at the latest.
+- A-103 `host::bit_flip_every_path`: a flipped bit is rejected through each read path, logged as used: mapped and unmapped natively, and IndexedDB and any available file handle in browsers. Fault: a path skips the digest.
+- A-104 `host::no_overwrite`, A-105 `host::bit_flip_commit`, and A-134 `host::chunk_bound`: the `T-001` conformance cases pass on every storage adapter. Fault, in turn: a committed address is rewritten; read-back is skipped; the payload is stored whole.
+- A-106 `host::step_down`: a reported allocation failure and a mid-stage kill of the worker (where isolated), tab (in browsers), and whole process each resume one tier lower without re-running committed stages, and repeats reach the minimum tier. A kill between commit and marker clearing causes no step-down. Fault: the tier is unchanged; the late kill lowers it.
+- A-107 `recovery::cpu_retry_once`: exhaustion at the minimum tier on a mock GPU backend retries once on the CPU at that tier, and exhaustion already on the CPU is not retried. Fault: no retry; a CPU attempt is retried.
+- A-108 `recovery::clean_halt`: exhaustion with no retry left halts without relaunching, keeps the checkpoint, and reports the failed stage's estimated peak in bytes with its derivation. Diagnostic geometry is offered as unitless on an uncalibrated job, with no printable or exact export. An exported bundle resumes on a host with a larger budget without re-running committed stages. Fault: the job relaunches. `recovery::hostile_bundle`: a bundle with path-like names, a malformed manifest, mismatched blobs, or a self-consistent but unknown weight is refused without writing outside the store. Fault: names become paths; the bundle's own weight digest is trusted.
+- A-109 `recovery::step_kind_routing`: process death during a mock parametric compile, image decode, and exact export follows rows 11, 12, and 13, loss of an isolated mock decoder row 14, and a reported allocation failure during a compile row 9. Fault: every death follows row 10.
+- A-111 `recovery::watchdog`: an instrumented stage times out by heartbeat when it hangs or repeats a heartbeat without progress, and an uninstrumented or still progressing one by deadline, with default and changed limits. Fault: the timer runs in the worker; a repeated heartbeat counts.
+- A-112 `host::suspended_time`: freezing the application past a shortened limit counts as one `watchdog_tick`. On the iOS Simulator and Android Emulator, native and browser, the harness also opens another application, and counted time stops at the logged background notice. Desktop environments assert only the freeze, since Playwright [cannot hide a page](https://github.com/microsoft/playwright/issues/3570). Fault: the whole gap counts; a mobile notice is ignored.
+- A-113 `host::single_owner`: under Web Locks in browsers and file locks natively, a second instance opens a live job read-only and takes over only once the first is killed or its tab closed. Fault: it ignores the lock.
+- A-131 `runtime::preallocated_writes`: the file's allocated size covers the payload before the first logged write, a full disk returns an error rather than a signal, and an unsupported preallocation still reports capacity errors. Fault: the file is extended sparsely.
+- A-132 `runtime::mapping_policy`: an owned, committed, private artefact is logged as mapped. One on removable, networked, or user-visible storage (injected where a host lacks it), one whose job another instance owns, and an uncommitted file are read unmapped, and a writable mapping is refused. Fault: each check is dropped in turn.
+- A-133 `runtime::helper_process`: on Linux, Windows, macOS, and Android each heavy stage has its own process ID, and the iOS test host reports the threaded fallback. Fault: outside iOS, stages run in a thread; iOS reports a process.
 
 ### T-005 Image ingestion, click-guided masking harness, and scale calibration
 depends: T-001 T-004
 implements: A-007 A-011 A-022 A-036 A-038 A-046 A-047 A-049 A-050 A-055 A-089 A-090 A-091 A-109 A-114 A-123 A-158
-verify: `python3 scripts/verify_task.py T-005` exits 0 (suites and claim tests below)
+verify: `python3 scripts/verify_task.py T-005` exits 0
 
 Implement ingestion and calibration in `crates/ingestion-calibration` and the scale-target detector in `crates/fiducial`.
 
@@ -273,7 +275,7 @@ Claim tests:
 ### T-006 Solid geometry engine, topological gate, printability, and printable export
 depends: T-001 T-002
 implements: A-007 A-009 A-012 A-013 A-028 A-040 A-042 A-043 A-055 A-061 A-062 A-082 A-092 A-123 A-135 A-137 A-138 A-139 A-140 A-141 A-142
-verify: `python3 scripts/verify_task.py T-006` exits 0 (suites and claim tests below)
+verify: `python3 scripts/verify_task.py T-006` exits 0
 
 Implement field extraction, repair, the topological gate, the printability analyser, normal integration, and the 3MF and STL writers in `crates/solid-engine`. Bind the kernels in the adapter crates `crates/manifold-adapter` and `crates/clipper-adapter`.
 
@@ -319,7 +321,7 @@ Claim tests:
 ### T-007 Parametric representation, compiler, and exact CAD worker
 depends: T-001 T-002 T-004 T-006
 implements: A-007 A-010 A-012 A-013 A-016 A-021 A-023 A-029 A-040 A-044 A-048 A-055 A-060 A-062 A-063 A-064 A-083 A-086 A-087 A-088 A-097 A-109 A-115 A-116 A-117 A-123 A-135 A-136 A-143 A-144 A-146 A-147 A-148
-verify: `python3 scripts/verify_task.py T-007` exits 0 (suites and claim tests below)
+verify: `python3 scripts/verify_task.py T-007` exits 0
 
 Implement the parametric representation, its canonical serialisation, the contour tracer with its provenance record, the default `manifold-3d` compiler, and the shared boundary-representation trait in `crates/cad-ir`. Build the browser worker in `packages/brep-worker` and the native adapter in `crates/occt-adapter`.
 
@@ -383,7 +385,7 @@ Claim tests:
 ### T-011 Measured reconstruction in Rust and weight-free routes
 depends: T-001 T-002 T-003
 implements: A-007 A-025 A-040 A-055 A-066 A-122 A-123 A-150
-verify: `python3 scripts/verify_task.py T-011` exits 0 (suites and claim tests below)
+verify: `python3 scripts/verify_task.py T-011` exits 0
 
 Port the measured route of `WebSfM` `v1.2.0` (MIT) into the core crate `crates/measured-recon`, and build the weight-free components of the Phase 1 component table beside it.
 
@@ -414,7 +416,7 @@ Claim tests:
 ### T-008 Dispatcher, weight delivery, and Phase 1 pipeline
 depends: T-001 T-002 T-003 T-004 T-005 T-006 T-007 T-011
 implements: A-003 A-007 A-008 A-009 A-010 A-011 A-012 A-013 A-014 A-017 A-018 A-023 A-024 A-025 A-030 A-033 A-034 A-036 A-040 A-041 A-045 A-048 A-049 A-050 A-051 A-053 A-054 A-055 A-065 A-066 A-067 A-079 A-081 A-084 A-093 A-094 A-095 A-096 A-102 A-103 A-117 A-118 A-119 A-121 A-122 A-123 A-149 A-151 A-152 A-153
-verify: `python3 scripts/verify_task.py T-008` exits 0 (suites and claim tests below)
+verify: `python3 scripts/verify_task.py T-008` exits 0
 
 Build the dispatcher and the inference runtime in `crates/orchestrator`, the registry trait with its browser adapter `crates/fetch-web` and native adapter `crates/fetch-native`, and the adapters for the weights in the Phase 1 component table.
 
@@ -478,7 +480,7 @@ Claim tests:
 ### T-009 Custom compact sparse-view and parametric models
 depends: T-001 T-002 T-003 T-007 T-008
 implements: A-007 A-008 A-010 A-014 A-031 A-033 A-034 A-040 A-068 A-069 A-070 A-085 A-096 A-154 A-155 A-156 A-157
-verify: `python3 scripts/verify_task.py T-009` exits 0 (suites and claim tests below); a candidate that misses a promotion gate does not fail the task, provided that the training-effect tests pass for every phase whose inputs were cleared and the Phase 1 route is shown to stay active
+verify: `python3 scripts/verify_task.py T-009` exits 0; a candidate that misses a promotion gate does not fail the task, provided that the training-effect tests pass for every phase whose inputs were cleared and the Phase 1 route is shown to stay active
 
 Build the reproducible training, distillation, reinforcement-learning, and quantisation pipeline in `training/`, and the evaluation in `scripts/eval_custom_models.py`.
 
@@ -519,8 +521,8 @@ Claim tests:
 
 ### T-010 Host applications, parity suite, and support evidence
 depends: T-002 T-003 T-004 T-005 T-007 T-008
-implements: A-001 A-002 A-003 A-004 A-011 A-014 A-015 A-016 A-020 A-025 A-032 A-034 A-037 A-038 A-039 A-044 A-059 A-062 A-063 A-064 A-067 A-077 A-080 A-088 A-090 A-096 A-097 A-098 A-107 A-108 A-120 A-128 A-129 A-143 A-144 A-145 A-147 A-153 A-159
-verify: `python3 scripts/verify_task.py T-010` exits 0 (suites and claim tests below)
+implements: A-001 A-002 A-003 A-004 A-011 A-014 A-015 A-016 A-020 A-025 A-027 A-032 A-034 A-037 A-038 A-039 A-044 A-045 A-059 A-062 A-063 A-064 A-067 A-077 A-080 A-088 A-090 A-096 A-097 A-098 A-107 A-108 A-120 A-128 A-129 A-143 A-144 A-145 A-147 A-153 A-159
+verify: `python3 scripts/verify_task.py T-010` exits 0
 
 Build the Progressive Web App in `apps/pwa`, the Tauri v2 2.13.1 desktop shell in `apps/desktop`, the iOS shell on `swift-bridge` 0.1.59 in `apps/ios`, and the Android shell on `diplomat` 0.18.1, or thin JNI where `diplomat` cannot express a call, in `apps/android`. Every shell packages the exact CAD worker of `T-007`.
 
@@ -549,6 +551,7 @@ Claim tests:
 - A-016 `parity::kernel_replaceable`: STEP export works after swapping the kernel in the browser, swapping and locally re-signing it on a signed desktop build, and rebuilding it from the shipped kit on the simulator and emulator.
 - A-020 `parity::context_loss`: with the GPU enabled, loss is injected mid-stage in every browser and native target, covering successful and failed re-acquisition and a second loss, with checkpoint resume, no commit from the lost submission, and CPU completion.
 - A-025 `shells::no_core_logic`: one injected violation per logic category (geometry, calibration, printability, gating, orchestration, routing, governor, recovery, and manifest) in each shell language is rejected, and the real shells pass.
+- A-027 and A-045 `parity::storage_notices`: in every browser, a forced `StorageManager.persist()` refusal shows its notice before the first job, and a cleared origin shows the bundle-import offer. Fault: the shell ignores either event.
 - A-032 `shells::responsibilities`: shells contain only the allowed responsibilities, and the bindings are generated by the named tools. `parity::binding_cancellation`: cancelling through each binding and Tauri's inter-process calls reaches `cancelled` with no later commit. `bench::binding_overhead`: copies stay within `binding_copy_max`. Transfer delay is recorded here and judged against `binding_delay_max` only in a device evidence record, since emulated timing is not representative.
 - A-037 `parity::stage_artefacts`: on each native target, masks, poses, fields, and meshes with overrides enabled match the same host's portable and CPU runs within tolerance.
 - A-038 `parity::sensor_bridge`: the Swift and Kotlin bridges deliver recorded ARKit and ARCore frames to the core, and jobs complete when the sensor is absent.
