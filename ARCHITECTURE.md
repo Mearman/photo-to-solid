@@ -485,15 +485,16 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - rejected-alternatives: Failing the job (the user can free space); evicting older artefacts automatically (destroys user data without consent); reporting every write error as lack of capacity (misleads the user).
   - reopen-trigger: If hosts can guarantee before launch that a job's writes will succeed.
   - evidence: [WHATWG Storage Standard](https://storage.spec.whatwg.org/) (20261221140553) and [MDN storage quotas](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria) (20261220200156) document browser quota rejection. Out-of-space behaviour on native hosts and the usability of reserved metadata space on each backend are unproven until `T-004`.
-  - fallback: In this state the system offers the `A-100` reclaim list. If the state record itself cannot be written, relaunch probes free capacity before it treats an unfinished marker as memory exhaustion.
+  - fallback: In this state the system offers the `A-100` reclaim list. If the state record itself cannot be written, relaunch probes free capacity and makes a test write before it treats an unfinished marker as memory exhaustion. A failed probe or write puts the job in this state or that of `A-101`, at the same tier; a fault that has cleared by then costs one memory tier.
 - A-099: A rejected or failed persistent write leaves every previously committed artefact intact.
   - decision: Recorded under `A-018`.
 - A-100: The reclaim list lets the user delete any stored job, cached weight, or unreferenced blob, each shown with its size.
-  - definition: A blob is unreferenced when no job manifest names it and no unfinished attempt, input intake, or bundle import wrote it. Each instance stages unpublished data in its own area under a lock like that of `A-113`, and whatever is left there counts as unreferenced once that lock is free, since a killed process cannot clean up. Unreferenced blobs are also collected automatically when a job ends and when the store opens, but not while a rejected manifest generation is kept (`A-103`), since photographs that only it names would look unreferenced; cached weights never are. Deleting anything that a retained job references needs confirmation.
+  - definition: A blob is unreferenced when no job manifest names it and no unfinished attempt, input intake, or bundle import wrote it. An attempt is unfinished while its marker is. Each instance stages unpublished data, and lists the blobs that its intakes and imports have published, in its own area under a lock like that of `A-113`; an intake or import is unfinished until it succeeds, fails, or loses that lock, since a killed process cannot clean up. Whatever is then left there counts as unreferenced. Unreferenced blobs are also collected automatically when a job ends and when the store opens, but not while a rejected manifest generation is kept (`A-103`), since photographs that only it names would look unreferenced; cached weights never are. Deleting anything that a retained job references needs confirmation.
   - decision: Recorded under `A-017`.
 - A-101: A persistent-storage write error other than lack of capacity ends in a recoverable `storage-error` state that names the affected item and the error.
   - decision: Recorded under `A-017`.
   - evidence: Device, permission, and backend errors are distinct from quota errors in the storage interfaces cited under `A-018`.
+  - fallback: As for `A-017`.
 - A-045: When a stored artefact, input, or weight is missing or unreadable and its job manifest is intact, the job enters a recoverable `artefact-evicted` state that names every missing item.
   - definition: Unreadable includes bytes rejected under `A-103`, which are quarantined and removed from their address first. Where a host separates purgeable from durable private storage, only weights, which can be downloaded again, are kept in the purgeable part.
   - rejected-alternatives: Failing the job or restarting it from its inputs (both waste the artefacts that survive); keeping job data in purgeable storage (the host may delete photographs that nothing can restore); keeping weights in durable storage (gigabytes that the host cannot reclaim).
@@ -516,6 +517,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - definition: A blob's reference digest is its address, or the per-chunk digests in the manifest. The manifest carries its own embedded digest, which also covers its attempt markers. A weight's reference digests, one per `store_chunk_max` chunk, come from the trust anchor shipped with the application, so no weight is ever held whole to be checked.
   - decision: Recorded under `A-103`.
 - A-103: No read of persistent data returns bytes that fail their reference digest.
+  - definition: Bytes are checked as they are read, or for a mapped chunk when the reader first opens it. A later change to a mapped file is outside this claim (`A-132`).
   - rejected-alternatives: Checking only at commit (misses later corruption); hashing only the bytes in memory (misses write faults); trusting the storage backend (none promises to detect silent corruption).
   - reopen-trigger: If every supported storage backend authenticates what it returns.
   - fallback: A rejected blob is handled under `A-045`. The previous manifest generation is kept until the next commit succeeds, so a rejected manifest falls back to it; if both fail, the job is reported unreadable and its inputs are requested again. A rejected generation is kept, whatever is committed later, until the user deletes the job (`A-100`).
@@ -553,7 +555,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - reopen-trigger: If every backend guarantees that a lost submission never completes.
   - evidence: No backend's behaviour after loss is evidenced here; tested by injected loss in `T-003`.
 - A-021: On user cancellation or stage timeout, the active worker boundary has ended and its uncommitted buffers, handles, and scratch files are reclaimed before the stage and then its job are marked terminal.
-  - definition: A boundary has ended when its exit is observed, or when termination was issued on a host that cannot observe exit. Reclaimed means that the orchestrator has released its references and handles, and that each scratch file is deleted or, while the host still holds it, quarantined from every attempt until an `A-100` collection can delete it. Memory not confirmed released is deducted under `A-006`. Rows 3 to 6 give the resulting states.
+  - definition: A boundary has ended when its exit is observed, or when termination was issued on a host that cannot observe exit. Reclaimed means that the orchestrator has released its references and handles, and that each scratch file is deleted or, while the host still holds it, quarantined from every attempt until an `A-100` collection can delete it. The memory of an ended boundary counts as released, and if the host is late in returning it, a failed allocation follows row 9. Only the memory that the `A-006` fallback names is deducted. Rows 3 to 6 give the resulting states.
   - rejected-alternatives: Marking the job terminal at once and reclaiming later (starves the next job of memory); cooperative cancellation everywhere (a hung kernel never reaches a checkpoint).
   - reopen-trigger: If a host guarantees reclamation without ending the boundary.
   - evidence: [MDN `Worker.terminate()`](https://developer.mozilla.org/en-US/docs/Web/API/Worker/terminate) (20261202035434) states that a worker is stopped at once, and browsers give no exit event. Native exit is observable, and [POSIX](https://pubs.opengroup.org/onlinepubs/9799919799/functions/_exit.html) (20261102172041) and [Windows](https://learn.microsoft.com/en-us/windows/win32/procthread/terminating-a-process) (20261120174755) then close the handles. When browsers do is unknown until `T-004`.
@@ -580,7 +582,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - evidence: [MDN Web Locks API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API) (20261221131644) gives origin-wide exclusive locks. Release on tab or process death is tested in `T-004`.
   - fallback: Where no such lock exists, a second instance stays read-only until the user confirms that the first has closed.
 - A-052: Before it marks a stage `timed-out` or `cancelled`, the orchestrator adopts any digest-valid commit of the stage's complete final output made under the active attempt's token.
-  - definition: Adoption and token retirement are one atomic manifest update. A partial commit of tiles or views does not complete a stage.
+  - definition: Such a commit exists once the worker's message with the digests of its whole output has reached the orchestrator's queue; blobs published without it are unreferenced (`A-100`). Adoption and token retirement are one atomic manifest update. A partial commit of tiles or views does not complete a stage.
   - rejected-alternatives: Discarding the commit (repeats finished work); adopting partial commits as well (a stage would pass with regions missing).
   - reopen-trigger: If a supported store cannot make adoption and token retirement one update.
   - evidence: As for `A-018`.
@@ -637,6 +639,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - evidence: The queue is stored in the job store.
   - fallback: Queue writes follow `A-018`, `A-017`, and `A-045`.
 - A-053: Without network access, every route whose own weights and inputs are stored locally still completes.
+  - definition: The code of every route is stored with the application, in a browser during the visit of `A-159`. The exact kernel alone is fetched at its first use there, and `A-147` applies until then.
   - rejected-alternatives: Requiring a connection to start or finish a job (every stage runs locally, so nothing in it needs one).
   - rationale: A design addition, not a user requirement.
   - reopen-trigger: If a stage gains a component that can only run remotely.
@@ -750,7 +753,7 @@ Replacing any choice below leaves the claims above intact.
   - reopen-trigger: If a published checkpoint can no longer be re-exported.
   - evidence: The format header carries its version; tested in `T-003`.
 - A-027: Browser hosts store artefact data through Origin Private File System synchronous access handles, or as chunked IndexedDB blobs where those handles are unavailable.
-  - definition: In both cases the job manifest lives in IndexedDB, and one strict-durability transaction publishes staged data. Unavailable means that the interface is absent or that creating a handle is refused.
+  - definition: In both cases the job manifest lives in IndexedDB, and one strict-durability transaction publishes staged data. Unavailable means that the interface is absent, or that creating a handle on a new test file is refused when the store opens. The choice then holds until the store closes, and a handle refused later, by a lock conflict for example, is a write error under `A-101`.
   - rejected-alternatives: `localStorage` or whole in-memory blobs (too small, or exhaust tab memory); chunked IndexedDB on every browser (a read returns a copy of a whole record asynchronously, where a handle fills a worker's buffer from any byte range).
   - reopen-trigger: If a supported browser drops synchronous handles, or IndexedDB quotas prove too small for jobs at the `balanced` tiers.
   - evidence: [MDN `FileSystemSyncAccessHandle`](https://developer.mozilla.org/en-US/docs/Web/API/FileSystemSyncAccessHandle) (20261212140229) documents the dedicated-worker and secure-context conditions. [ONNX Runtime large models](https://onnxruntime.ai/docs/tutorials/web/large-models.html) (20261222154642) documents the 4 GiB WebAssembly and roughly 2 GiB `ArrayBuffer` limits that force chunking. [MDN `StorageManager.persist()`](https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/persist) (20261220195925) notes that browsers may refuse persistence.
@@ -765,12 +768,12 @@ Replacing any choice below leaves the claims above intact.
   - rejected-alternatives: Mapping any file and recovering from the fault (needs process-wide handlers that differ per platform).
   - reopen-trigger: If mapped reads miss `override_ratio_max` against error-returning reads on every native host.
   - evidence: [Linux `mmap`](https://man7.org/linux/man-pages/man2/mmap.2.html) (20261220235223) documents `SIGBUS` beyond the end of a file, and [Windows file views](https://learn.microsoft.com/en-us/windows/win32/memory/reading-and-writing-from-a-file-view) (20260903030141) document `EXCEPTION_IN_PAGE_ERROR` when the backing store fails.
-  - fallback: On a desktop, another process of the same user can still truncate a mapped file. That ends the process reading it, whose row applies, and the damaged artefact then follows `A-045`.
+  - fallback: On a desktop, another process of the same user can still truncate or overwrite a mapped file. Truncation ends the process reading it, whose row applies, and the damaged artefact then follows `A-045`. An overwrite after the check can reach the running stage, and is caught when the chunk is next opened.
 - A-058: Browser hosts run each heavy stage in a disposable Web Worker that is terminated when the stage exits.
   - rejected-alternatives: One long-lived worker for all stages (retains fragmented heaps).
   - reopen-trigger: If browsers ship a memory-reclaiming worker reset.
   - evidence: The termination semantics are cited under `A-021`. How soon each engine returns the memory is unmeasured.
-  - fallback: Unreclaimed memory counts in the next stage's estimate (`A-079`).
+  - fallback: Memory that an engine returns late is handled as `A-021` states.
 - A-133: Native hosts run each heavy stage in a disposable helper process wherever the host sandbox permits one.
   - definition: Desktop hosts and Android permit one, as an ordinary process of the application. Its memory limit on Android is unmeasured, and a helper ended there follows row 10. iOS does not permit one: from version 26 it can launch an application's own extension in a new process, but until a device record (`A-120`) shows that the extension's memory limit holds a heavy stage, every version uses in-process threads under the `A-006` fallback.
   - rejected-alternatives: Requiring helper processes on every host (some mobile sandboxes forbid them); using an iOS extension process without a record (passing its unknown limit would kill it in mid-stage).
@@ -778,7 +781,7 @@ Replacing any choice below leaves the claims above intact.
   - reopen-trigger: If every supported host permits helper processes, or a device record shows that an iOS extension holds a heavy stage or the exact kernel.
   - evidence: [Apple `AppExtensionProcess`](https://developer.apple.com/documentation/extensionfoundation/appextensionprocess) (20261104010336), which creates a new process on iOS 26.0 and later, [Apple App Sandbox](https://developer.apple.com/documentation/security/app-sandbox) (20261205143127), [Android services](https://developer.android.com/guide/components/services) (20231202231927), and [Android SELinux](https://source.android.com/docs/security/features/selinux) (20261220215156).
 - A-059: Every persistent-data digest is SHA-256.
-  - definition: Browser hosts compute it with Web Crypto `SubtleCrypto.digest()` and native hosts with a native implementation, behind one digest trait.
+  - definition: Browser hosts compute it with Web Crypto `SubtleCrypto.digest()` and native hosts with a native implementation, behind one digest trait. The digest of a payload larger than `store_chunk_max`, an exported file included, is that of its `A-134` chunk digests joined in order, so no host needs streaming input.
   - rejected-alternatives: Non-cryptographic hashes such as xxHash (no collision resistance against hostile downloads); BLAKE3 (no Web Crypto support); SHA-512 (longer keys without need).
   - reopen-trigger: If digest work exceeds `hash_share_max` of the benchmark job's time, or SHA-256 collision resistance is broken.
   - evidence: [MDN `SubtleCrypto.digest()`](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest) (20261221081131) documents SHA-256 support, the secure-context condition, and the lack of streaming input.
@@ -820,7 +823,7 @@ Replacing any choice below leaves the claims above intact.
   - reopen-trigger: If a format requires a field that must vary, such as a creation time.
   - evidence: Unverified until `T-006`.
 - A-141: Every solid export carries its `A-040` tags in a sidecar provenance manifest bound to the exported file's digest.
-  - definition: Tags are keyed by facet index in a printable file, and by the position of each face among the faces listed in an exact file.
+  - definition: The digest is formed as `A-059` states, and the sidecar gives the chunk size. Tags are keyed by facet index in a printable file, and by the position of each face among the faces listed in an exact file.
   - rejected-alternatives: Encoding tags in STL attribute bytes, or as STEP colours or names (readers discard or rewrite them); storing them inside a 3MF file (STL would still need a sidecar, and a slicer that saves the file may drop them).
   - reopen-trigger: If the export formats gain a standard provenance field.
   - evidence: The STL format page cited under `A-061` shows its fixed per-facet record. Matching the faces of an exact file after it is read back is unverified until `T-007`.
@@ -1009,10 +1012,11 @@ Phase 1 uses existing open components and deterministic geometry. Phase 2 and Ph
   - evidence: [Tauri v2](https://v2.tauri.app/) (20261220155635), [Progressive Web Apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps) (20261220225416), [Diplomat](https://rust-diplomat.github.io/diplomat/) (20261207191936), and [`swift-bridge`](https://github.com/chinedufn/swift-bridge). Resolving Tauri 2.13.1 with Cargo on 24 December 2026 for macOS, Windows, and Linux showed one `MPL-2.0` crate linked into the application, `option-ext` 0.2.0, reached through `dirs` 7.0.0 and `dirs-sys` 0.5.0. The `MPL-2.0` crates `cssparser`, `cssparser-macros`, `selectors`, and `dtoa-short` are reached only through the build-time macro crate `tauri-codegen` and are disclosed under `A-098`. No shell has been prototyped.
   - fallback: If an `MPL-2.0` crate cannot be removed from a shipped desktop graph, that desktop shell binds the system WebView directly from an adapter crate. The Progressive Web App serves every platform while a native shell is unverified.
 - A-159: After one complete online visit, the installed browser application starts offline for as long as its service worker and caches are retained.
+  - definition: The visit is made in the installed application itself, and is complete once every file that the application stores is stored, which it shows.
   - rejected-alternatives: Loading the application from the network on each start (makes `A-053` useless in a browser).
   - rationale: A design addition, not a user requirement.
   - reopen-trigger: If browsers stop offering service workers to installed applications.
-  - evidence: [MDN Service Worker API](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API) (20261221152933). Eviction behaviour on each browser is untested until `T-010`.
+  - evidence: [MDN Service Worker API](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API) (20261221152933). An installed Safari application [receives the site's cookies and no other storage](https://webkit.org/blog/14445/webkit-features-in-safari-17-0/) (20261215173232). Eviction behaviour on each browser is untested until `T-010`.
   - fallback: After a loss that spares the job store, the next online visit explains what was lost, provisions the application and chosen weights again, and restores offline start. The loss of the whole origin looks like a first launch, so `A-045` applies: the application provisions itself again and offers job-bundle import. The application recommends a native install where eviction recurs.
 
 ### C4 Container Diagram (Technology-Specific Realisation)
