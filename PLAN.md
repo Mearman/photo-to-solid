@@ -370,12 +370,100 @@ Claim tests:
 - A-147 `web::worker_unavailable`, `occt::worker_unavailable`: an offline uncached worker and a worker disabled by the user each report that STEP is omitted and export 3MF or STL with no prompt.
 - A-148 `cad::faceted_fillets`: fillets and chamfers stay within the tessellation tolerances and the report names the lost analytic surfaces.
 
-### T-008 Unified multi-image dispatcher, offline cache, and Phase 1 open modules
-depends: T-001 T-002 T-003 T-004 T-005 T-006 T-007
-implements: A-007 A-008 A-009 A-010 A-011 A-012 A-013 A-014 A-017 A-018 A-023 A-024 A-025 A-030 A-033 A-034 A-036 A-040 A-041 A-045 A-048 A-049 A-050 A-051 A-053 A-054 A-065 A-066 A-067 A-079 A-081 A-084 A-091 A-093 A-094 A-095 A-096 A-102 A-103 A-117 A-118 A-119 A-122 A-149 A-150 A-151 A-152 A-153
-verify: `cargo test -p orchestrator --test phase1_e2e` (network disabled plus local mock HTTPS registry tests, fixtures in `tests/fixtures/phase1/`), `cargo check -p orchestrator --lib --target wasm32-unknown-unknown` plus `T-001` purity checks, and `python3 scripts/check_licences.py --manifest manifests/deps.json --bundle dist/` all exit 0 and verify: 1-image, sparse-view, dense overlapping (with fixtures on both sides of the `A-008` view-count/coverage threshold plus a high-count non-overlapping fixture that must NOT select `WebSfM`), single-view parametric (`cad-ir` artefact compiled via `T-007`), multi-view parametric (posed intersection and unposed fallback matching expected geometry), single-image and multi-view hybrid (shared calibrated frame, expected organic+parametric features, `cad-ir` artefact compiled via `T-007`), manual route override (`A-041`), and mock sparse-view selection proving `A-008` dispatch; exact per-region `measured`/`inferred` tags (`WebSfM` producing a tagged mesh as well as poses; generated geometry tagged `inferred` even if photo-visible; filled repair faces tagged `inferred` via `T-006`); all `N` accepted view digests retained even at minimum memory tier (batching/downsampling) with per-view diagnostics (`conditioned`/`checked`/`unused`, perturbing each view changes output or raises mismatch); `A-066` boundary fixtures for visual-hull eligibility, primary-view selection, secondary-view silhouette/scale mismatch, and unregistrable-view `inferred` fallback; mobile tier completing via `TripoSR` with `TRELLIS v1`/`MDT-dist` omitted, non-mobile fixture routing to `TRELLIS v1` + `MDT-dist`, and `LINO-UniPS` routing on explicit relief input; every organic route emitting a persisted canonical field artefact (`A-009`), every heavy stage running inside a `T-004` disposable boundary torn down before the next starts, aggregate live `ComputeBackend` allocations never exceeding the `T-004` mobile cap when free-memory telemetry is absent; calibrated fixture where a reconstruction model emits conflicting scale asserting exports follow the accepted `A-011` signal, end-to-end uncalibrated export blocking (`A-050`), end-to-end parametric-failure handoff (`A-023`/`A-048`), and end-to-end eviction recovery (`A-045`); every route passing `T-006` watertight gate and printability report (unrepairable open mesh blocks export); offline execution with cached weights and empty-weight-store fixture surfacing exact missing-weight IDs (`A-053`/`A-054`, resumable `missing-weights` state when no route supported); browser and native HTTPS registry-fetch adapters tested against a local mock server rejecting HTTP 4xx/5xx, stall/timeout, connection-refused, TLS error, captive-portal HTML, wrong/missing Content-Type, truncated payload, digest mismatch, and substituted payload with matching registry-served digest (verifying digests strictly against app-shipped trust anchor, leaving zero store entry, persisting manual-only retry queue with no automatic retry, and manual retry succeeding upon recovery); real `manifests/deps.json` checking every runtime weight ID, upstream dataset provenance (D1), and rejecting every `A-067` excluded checkpoint whether declared default, optional, or on-demand; separate-crate swap and version-rejection tests for `Segmenter`, `ReconstructionModel`, and `InferenceRuntime` contracts; and real-weight adapter smoke tests pre-provisioned by digest on a sufficient-memory host (no stubs) verifying precision/size against `manifests/deps.json` for `ormbg`, `BiRefNet_lite`, `SAM 2.1 tiny` (click-prompt assertion), `WebSfM`, `TripoSR`, `TRELLIS v1`, `MDT-dist`, and `LINO-UniPS`
+### T-011 Measured reconstruction in Rust and weight-free routes
+depends: T-001 T-002 T-003
+implements: A-007 A-025 A-040 A-055 A-066 A-122 A-123 A-150
+verify: `python3 scripts/verify_task.py T-011` exits 0 (suites and claim tests below)
 
-Build the unified `1..N`-accepted-image geometry dispatcher implementing `A-008`/`A-033`/`A-040`/`A-041`/`A-051`, the host-neutral registry-fetch trait (with browser and native HTTPS adapters outside pure core crates, trust-anchor digest verification, named download timeout, accepted Content-Type/parameter/missing-header rules, and persistent manual-only retry queue), and the `T-001` `InferenceRuntime` executor. Route dense overlapping photos to `WebSfM` (`v1.2.0` MIT), small photo sets to `A-066` deterministic visual-hull or primary-view+secondary-check fallback (until Phase 2), single photos to `TripoSR` (`485 MB` int8), `TRELLIS v1` (`2.10 GB` + optional `MDT-dist` `1.42 GB`), deterministic 2D contour CAD, or user-selected `LINO-UniPS` (`354 MB` MIT) relief photometric stereo, multi-view parametric jobs to `A-065` posed contour intersections (or unposed primary-view extrusion + checking), and hybrid jobs to `manifold-3d` Boolean composition in one shared calibrated frame preserving per-region provenance tags. Wire `ormbg` (Apache-2.0 `44 MB` int8 compact default), `BiRefNet_lite` (MIT `114.5 MB` fp16 higher-fidelity), and click-guided `SAM 2.1 tiny` (Apache-2.0 `78.0 MB` fp16 / `62.0 MB` int8 / `33.7 MB` q4f16 ONNX), enforcing `A-036`/`A-049`/`A-050` export blocking, `A-023`/`A-048` parametric-failure handoff, `T-006` watertight gate and printability report, offline execution/missing-weight reporting (`A-053`/`A-054`), and `A-067` checkpoint exclusions (disclosing upstream dataset provenance in `manifests/deps.json` per user decision D1).
+Port the measured route of `WebSfM` `v1.2.0` (MIT) into the core crate `crates/measured-recon`, and build the weight-free components of the Phase 1 component table beside it.
+
+- Port track building, depth-map filtering and fusion, and export from upstream JavaScript to Rust, keeping upstream notices. Run feature matching and depth estimation on the `T-003` backends.
+- Expose registration on its own, returning poses and per-view reprojection errors, so that small sets can use it without dense reconstruction.
+- Implement silhouette carving, graph-cut segmentation with and without click seeds, silhouette inflation, and Lambertian photometric stereo, each behind its `T-001` contract and each deterministic.
+- Compute the `A-040` support test from the views that triangulate each region.
+- Reference outputs come from upstream `WebSfM` runs on the fixture photo sets, stored by digest under `tests/fixtures/measured/`.
+
+| Suite | Command | Environments |
+| --- | --- | --- |
+| `recon` | `cargo test -p measured-recon` | `linux-ci`, `mac-local`, `arm-gpu` |
+| `web` | `npx playwright test tests/browser/measured-recon.spec.ts` | Chromium, Firefox, and WebKit on `linux-ci` |
+| `mobile` | `scripts/native_measured_recon.sh` | iOS Simulator, Android Emulator |
+| `boundary` | `python3 scripts/check_recon_boundary.py --self-test` | `linux-ci` |
+| `purity` | `scripts/check_purity.sh --self-test measured-recon` | `linux-ci` |
+| `targets` | `scripts/check_targets.sh measured-recon` | `linux-ci`, `windows-ci`, `macos-ci` |
+
+Claim tests:
+
+- A-007 `recon::swap_reconstruction_model`: a reconstruction model in a separate crate replaces the measured route, and another major version is rejected.
+- A-025 `boundary::no_script_geometry`, A-150 `recon::matches_upstream`, `web::small_scene`, `mobile::small_scene`: no upstream JavaScript stage is present or injectable, and the Rust route reproduces the reference poses, point counts, and surfaces within tolerance natively, and completes a small scene in browsers and on mobile hosts.
+- A-040 `recon::support_test`: regions on both sides of `support_views_min`, `support_reprojection_max`, and `support_depth_max` are tagged accordingly, and an interpolated region without support is `inferred`.
+- A-055 `targets::measured_recon`, A-123 `purity::measured_recon`: the crate compiles for every target and passes every purity rule.
+- A-066 `recon::registration_only`: a small set of raw photographs without pose priors yields poses and reprojection errors and reaches carving. `recon::carving`: the carved hull matches its reference and is identical on repeat runs.
+- A-122 `recon::weight_free_components`: with no network and no weights, each neural slot's component produces a valid mask, field, or normal map on two different photographs, with outputs that differ between them.
+
+### T-008 Dispatcher, weight delivery, and Phase 1 pipeline
+depends: T-001 T-002 T-003 T-004 T-005 T-006 T-007 T-011
+implements: A-003 A-007 A-008 A-009 A-010 A-011 A-012 A-013 A-014 A-017 A-018 A-023 A-024 A-025 A-030 A-033 A-034 A-036 A-040 A-041 A-045 A-048 A-049 A-050 A-051 A-053 A-054 A-055 A-065 A-066 A-067 A-079 A-081 A-084 A-093 A-094 A-095 A-096 A-102 A-103 A-117 A-118 A-119 A-121 A-122 A-123 A-149 A-151 A-152 A-153
+verify: `python3 scripts/verify_task.py T-008` exits 0 (suites and claim tests below)
+
+Build the dispatcher and the inference runtime in `crates/orchestrator`, the registry trait with its browser adapter `crates/fetch-web` and native adapter `crates/fetch-native`, and the adapters for the weights in the Phase 1 component table.
+
+- Dispatch by mode, then by relief selection, then by photo count and registered coverage as `A-008` defines. Accept the user's marked parametric regions, view axes, extrusion depth, and route override.
+- Fill each slot from the entries of `manifests/deps.json` that `T-002` has cleared, and from the `T-011` components for every slot without one. Record each weight's version, precision, size, digest, ancestry, and terms.
+- Ship the trust anchor (expected digests) with the application. The accepted media types are `application/octet-stream` and `application/wasm`, with parameters ignored and a missing header refused.
+- `scripts/phase1_baseline.py` runs each slot's component over the versioned fixture manifest `tests/fixtures/phase1/benchmark.json` and writes the committed report `reports/phase1_baseline.json` with a quality metric (mask overlap, surface distance, normal angular error, or pose error), download size, and peak memory per slot.
+
+| Suite | Command | Environments |
+| --- | --- | --- |
+| `e2e` | `cargo test -p orchestrator --test phase1_e2e` with networking disabled | `linux-ci`, `mac-local` |
+| `weights` | `cargo test -p orchestrator --test phase1_weights`, with cleared weights provisioned by digest | `mac-local`, `arm-gpu` |
+| `fetch` | `scripts/native_fetch.sh` against a local mock HTTPS registry | All hosts |
+| `webfetch` | `npx playwright test tests/browser/registry-fetch.spec.ts` against the same registry | All browsers |
+| `licence` | `python3 scripts/check_licences.py --manifest manifests/deps.json --bundle dist/` | `linux-ci` |
+| `purity` | `scripts/check_purity.sh --self-test orchestrator` | `linux-ci` |
+| `targets` | `scripts/check_targets.sh orchestrator` | `linux-ci`, `windows-ci`, `macos-ci` |
+
+The `e2e` suite uses small deterministic mock models where a neural output is needed. The `weights` suite uses no mock.
+
+Claim tests:
+
+- A-003 `weights::budgets_drive_stages`: at several budgets on one host, executed stages use the governor's five parameters and its chosen weight.
+- A-007 `e2e::swap_components`: a segmenter, reconstruction model, and inference runtime in separate crates replace the defaults, and another major version is rejected.
+- A-008 `e2e::route_selection`: fixtures on both sides of `dense_views_min`, `dense_spread_min`, and `dense_overlap_min`, including many photos without overlap, select the defined route, and a mock sparse-view model is chosen when present. `e2e::registration_failure`: a dense set that fails registration, and one with insufficient coverage, each give a diagnosis and an offer that starts the sparse-view route only when accepted.
+- A-009 `e2e::field_lineage`: every organic route, including relief and the organic part of a hybrid job, exports a mesh whose digest lineage leads to its persisted field.
+- A-010 `e2e::parametric_lineage`: single-view, multi-view, and hybrid parametric outputs each compile from a persisted representation.
+- A-011 `e2e::scale_from_signal`: a model that emits a conflicting scale never changes the exported dimensions.
+- A-012 `e2e::gate_every_route` and A-013 `e2e::report_every_route`: every route's export passes the gate with a report, and an unrepairable result exports nothing.
+- A-014 `licence::phase1_lineage`: every shipped weight has a complete, cleared ancestry, and removing any clearance removes the weight from the build.
+- A-017 `e2e::quota_while_caching`: a rejected weight write and a rejected artefact write each enter `storage-exhausted` naming the item and resume at the same tier.
+- A-018 `e2e::kill_while_caching` and A-103 `e2e::corrupt_cached_weight`: an interrupted weight write leaves nothing visible, and a flipped bit in a cached weight returns no byte.
+- A-023 `e2e::composition_failures` and A-048 `e2e::handoff`: failing multi-view intersections and hybrid compositions each block export with a diagnostic and offer the handoff, which preserves the listed state.
+- A-024 `fetch::rejected_downloads`, `webfetch::rejected_downloads`: HTTP 4xx and 5xx, stall, timeout, refused connection, transport-security error, captive-portal page, wrong or missing media type, truncation, wrong digest, a wrong payload with a matching served digest, a response without cross-origin permission, and a weight absent from the trust anchor each leave no entry in the artefact store, HTTP cache, or service-worker cache.
+- A-025 `licence::no_script_geometry`: the built bundle contains no geometry or export logic outside the Rust modules and the `A-025` exception.
+- A-030 `weights::component_roles`: default settings use `ormbg`, `BiRefNet_lite` loads only when selected, `TripoSR` replaces `TRELLIS v1` on a constrained desktop and on the mobile profile, and `MDT-dist` never loads unless selected. `weights::real_inference`: every cleared weight runs on two different photographs with input-dependent output that meets its slot's threshold, including click prompts for `SAM 2.1 tiny`. `weights::baseline_report`: the baseline report covers every slot.
+- A-033 `e2e::mode_routing`: each mode runs its own route, changing a hybrid job's marked regions changes what the parametric sub-route builds, and a hybrid job with none is diagnosed.
+- A-034 `licence::phase1_commercial`: every table entry, including optional ones, has a commercially usable licence.
+- A-036 `e2e::conflict_blocks_export`, A-049 `e2e::calibration_status`, A-050 `e2e::uncalibrated_blocks_export`: invalid and conflicting signals, including a conflict found after reconstruction, block export until resolved, and a job without a signal exports nothing printable.
+- A-040 `e2e::tags_per_route`: every route's tags match expectation, with generated geometry `inferred` even where a photo shows it.
+- A-041 `e2e::manual_override`: on a job of each type, the selected route runs instead of the automatic one, with tags, gate, and report applied.
+- A-045 `e2e::evicted_weight` and A-102 `e2e::resume_after_eviction`: evicting weights, inputs, and artefacts during a real pipeline names them and resumes from the earliest affected stage.
+- A-051 `e2e::all_views_forwarded` and A-094 `e2e::view_usage`: at the minimum tier every accepted digest reaches the route, each view is reported once with the right status, and perturbing a view changes the output or raises a mismatch.
+- A-053 `e2e::offline_routes` and A-119 `e2e::missing_weights`: with a full, partial, and empty weight store, every route whose own weights are present completes offline, and the others end in the resumable state.
+- A-054 `e2e::weight_identifiers`: missing and rejected weights are both shown by exact identifier.
+- A-055 `targets::orchestrator`, A-123 `purity::orchestrator`: the crate compiles for every target and passes every purity rule.
+- A-065 `e2e::single_view_parametric` and A-095 `e2e::extrusion_depth`: a job without a depth asks for it and exports nothing, and with one it produces the expected solid with side and rear faces `inferred`.
+- A-066 `e2e::small_set_rules`: each eligibility threshold and the secondary-view tolerance flips the outcome at its default and at a changed value, carving warns about filled concavities, mismatches and unregistrable views are reported, and branch choice repeats. `weights::pinned_seed`: repeat and cross-backend runs agree within tolerance or rerun on the CPU.
+- A-067 `licence::no_restricted_checkpoint` and A-153 `licence::no_research_checkpoint`: the shipped manifest contains none in any position.
+- A-079 `weights::measured_peak` and A-121 `weights::inflight_cap`: measured peaks stay within estimates and, on the mobile profile without telemetry, within `inflight_cap`.
+- A-081 `weights::release_between_models`: `TRELLIS v1`'s encoder, flow, and decoder models are each released before the next loads.
+- A-084 `e2e::relief_selection`: a selected lighting stack always reaches the relief component, one below `relief_images_min` is refused, and neither reaches the other routes.
+- A-093 `e2e::hybrid_one_solid` and A-152 `e2e::hybrid_composition`: both sub-routes' features appear in one gated solid in one frame with each region's tags kept.
+- A-096 `licence::phase1_provenance`: every upstream dataset of every shipped weight is listed with its terms.
+- A-117 `e2e::no_silent_organic`: a failed parametric job yields no organic mesh unless the user chooses it.
+- A-118 `fetch::manual_retry_only`, `webfetch::manual_retry_only`: the queue survives relaunch, sends no request before the user acts, and succeeds when the registry recovers.
+- A-122 `e2e::uncleared_slot`: with every weight's clearance removed, each capability still completes through the weight-free components.
+- A-149 `licence::pinned_components`: every component, all three `SAM 2.1 tiny` variants, and the `WebSfM` `v1.2.0` source are pinned by version, precision, and digest, and the files match.
+- A-151 `e2e::multi_view_parametric`: posed views, user-assigned axes without poses, neither, and an empty intersection each give the expected geometry and tags.
 
 ### T-009 Custom compact sparse-view and real-photo CAD model pipeline
 depends: T-001 T-002 T-007 T-008
