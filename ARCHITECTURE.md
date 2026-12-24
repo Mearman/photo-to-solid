@@ -36,6 +36,8 @@ This table is the only source of numeric thresholds. The implementation loads th
 | `scale_error_max` | 1% | default | Worst-case relative linear-dimension error over the acceptance fixtures (exclusive) |
 | `scale_conflict_max` | 2% | default | Largest accepted disagreement between two scale signals (difference divided by the smaller factor), so two signals that each meet `scale_error_max` do not block each other |
 | `measurement_span_min` | 80% | default | Share of the object's extent along the chosen major axis that a user measurement must span |
+| `corner_error_max` | 0.5 pixels | default | Largest distance between a detected scale-target corner and the same corner from the reference detector or the render |
+| `focal_error_max` | 2% | default | Largest relative error of a focal length recovered from one view of a scale target |
 | `dense_views_min` | 30 views | sourced, heuristic in `notes/Image-to-3D Printing in the Browser.md` | Registered views needed for the measured route; never configurable below 3 |
 | `dense_spread_min` | 120 degrees | default | Largest angle between any two registered viewing directions for the measured route |
 | `dense_overlap_min` | 60% | default | Median share of a view's matched features also seen by its best neighbour for the measured route |
@@ -365,17 +367,20 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - evidence: `notes/Printable Watertight Mesh Production.md` cites MoGe-2 unaligned metric depth error of 15.7% overall and 26.9% on close-range data, about 1 cm absolute error for one phone depth sensor, a 1.68 mm width outlier after manual scaling, and volume bias above 1% for marker-scaled phone stills but within it for video. `notes/Multi-View Object Reconstruction for 3D Printing.md` and `audit/arxiv-2509.13414.md` cite 13% images-only scale error and 22% to 31% unposed depth error for MapAnything, falling to 1% to 2% only with external metric poses or depth.
 - A-089: Every accepted calibration signal type keeps worst-case linear-dimension error below `scale_error_max` on the versioned acceptance fixtures.
   - definition: The fixture manifest states each fixture's object size, capture conditions, sample count, and whether it is a photograph or a render. Error is judged on a known dimension other than the one used for calibration.
-  - decision: Recorded under `A-011`.
+  - rejected-alternatives: One accuracy bar averaged over all signal types (hides a poor one behind good ones).
+  - reopen-trigger: If printed parts show that a different bar decides whether they fit.
   - evidence: Unmeasured until `T-005`. The marker and manual-scaling results cited under `A-011` show that the bar is demanding.
   - fallback: A signal type that misses the bar in some capture condition is refused in that condition with guidance to recapture or measure by hand.
 - A-090: A native depth prior is refused as a scale signal unless its sensor model's qualified error bound at the capture range is below `scale_error_max` of the object's size.
   - definition: Qualification is a recorded accuracy run for that sensor model at stated ranges and surfaces, held as an evidence record under `A-120`.
-  - decision: Recorded under `A-011`.
+  - rejected-alternatives: Accepting any prior with calibration metadata (metadata does not state accuracy); qualifying by sensor class (error differs by model and range).
+  - reopen-trigger: If sensors report a per-reading error bound that qualification runs confirm.
   - evidence: The one audited sensor study would fail this bar on small parts (`notes/Printable Watertight Mesh Production.md`).
-  - fallback: No sensor model is qualified until a record exists. Its depth still guides reconstruction, and scale comes from user calibration.
+  - fallback: No sensor model is qualified until a record exists. Its depth still guides reconstruction as `A-038` defines, and scale comes from user calibration.
 - A-091: Scale calibration refuses every invalid signal with a diagnostic.
   - definition: Invalid means non-finite or non-positive values, degenerate endpoints or marker corners, a measurement shorter than `measurement_span_min`, a missing marker size, or missing depth calibration metadata.
-  - decision: Recorded under `A-036`.
+  - rejected-alternatives: Correcting a bad value automatically (guesses at a dimension only the user knows); ignoring it and using another signal silently (hides the mistake).
+  - reopen-trigger: If recorded refusals show that a rule rejects signals that would have met `scale_error_max`.
   - evidence: Such values otherwise produce silently mis-scaled parts.
 - A-036: Export stays blocked while two accepted calibration signals disagree by more than `scale_conflict_max`, until the user resolves the conflict.
   - definition: Every pair of signals is compared, of the same or different types. A measurement is compared through endpoints marked on a posed view before reconstruction, or through the reconstructed major axis before export.
@@ -589,8 +594,11 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - reopen-trigger: If a supported store cannot make adoption and token retirement one update.
   - evidence: As for `A-018`.
 - A-022: The ingestion stage marks every unreadable, unsupported, or over-bound image `rejected` before allocating its pixel buffer.
-  - definition: The supported encodings are the set declared in `T-005`, and over-bound means above `image_bytes_max` or `image_pixels_max`. Corruption that shows only during decoding also marks the image `rejected` and releases its buffer.
-  - evidence: User photo sets mix corrupt files, unsupported encodings, and oversized images, and headers state dimensions before decoding.
+  - definition: The supported encodings are the set declared in `T-005`, decoded by the same code on every target. Over-bound means above `image_bytes_max` or `image_pixels_max`. Corruption that shows only during decoding also marks the image `rejected` and releases its buffer.
+  - rejected-alternatives: Using each platform's own decoders (the accepted set and the decoded pixels would differ between targets, against `A-001` and `A-077`); starting to decode and handling the failure (an oversized header can exhaust memory first).
+  - rationale: One set with one decoder gives every target the same inputs.
+  - reopen-trigger: If a further encoding gains a decoder that passes the licence gate in a default build and compiles for every target.
+  - evidence: User photo sets mix corrupt files, unsupported encodings, and oversized images, and headers state dimensions before decoding. HEIC, which phones commonly write, stays outside the set until such a decoder is found; users convert those files first.
 - A-114: No rejected, crashing, or metadata-poor image causes another valid image in its batch to be dropped.
   - rejected-alternatives: Failing the whole batch (loses good photographs to one bad file); retrying every faulting image at a lower tier (a corrupt file faults again).
   - rationale: A decoder fault depends on the file that caused it.
@@ -1011,11 +1019,12 @@ Phase 1 uses existing open components and deterministic geometry. Phase 2 and Ph
   - reopen-trigger: If such an encoder fits the measured desktop memory budget, or every smaller encoder fails the desktop gates.
   - evidence: `notes/Image-to-3D Printing in the Browser.md` lists the 26.86 GB encoder that RealCAD needs.
 - A-158: Printed scale targets are detected by a clean-room Rust detector in `crates/fiducial` that accepts `ArUco` dictionary `DICT_6X6_250` and `AprilTag` family `tag36h11`.
+  - definition: A detection gives the corners within `corner_error_max`. Where an image has no lens metadata, the calibration solver recovers the focal length from one oblique detection within `focal_error_max`, assuming square pixels and a centred principal point.
   - rejected-alternatives: Binding OpenCV (a multi-megabyte dependency for one detector) or the AprilTag C library (a further cross-compilation risk) as the shipped detector; QR codes (poor sub-pixel corners at oblique angles); plain checkerboards (large print area, ambiguous when cropped); `ChArUco` boards only (too large for small parts).
   - rationale: Both families have compact 6x6 codes, wide support in printable generators, and published bit tables, and a Rust detector compiles for every target.
   - reopen-trigger: If the detector misses the `A-089` bar or reports a false positive on the negative fixtures while the reference detectors do not.
   - evidence: [OpenCV ArUco](https://docs.opencv.org/4.x/d5/dae/tutorial_aruco_detection.html) ([snapshot](http://web.archive.org/web/20260208114436/https://docs.opencv.org/4.x/d5/dae/tutorial_aruco_detection.html)), whose dictionaries are Apache-2.0, and [`AprilRobotics/apriltag`](https://github.com/AprilRobotics/apriltag) (BSD-2-Clause, [snapshot](http://web.archive.org/web/20261118132926/https://github.com/AprilRobotics/apriltag)). Both serve as reference detectors in `T-005` tests.
-  - fallback: If the clean-room detector fails its fixtures, the AprilTag C library is bound in an adapter crate behind the same contract.
+  - fallback: If the clean-room detector fails its fixtures, the AprilTag C library is bound in an adapter crate behind the same contract. A view too close to frontal to fix the focal length is reported, and the user is asked for an oblique one.
 
 ### Host Applications
 

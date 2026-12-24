@@ -1,6 +1,6 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: d18652069ac747291ed103b90e259f9d062237d3505788055ed3855b704620a3
+architecture-sha256: 07bb28bec1329dd501bddda4eb52102bfdeb82e54c41b4c7c77fd39050b625e2
 
 Every claim in `ARCHITECTURE.md` maps to an independently verifiable task. Threshold names in backticks such as `scale_error_max` are keys of the architecture's threshold table.
 
@@ -256,39 +256,42 @@ verify: `python3 scripts/verify_task.py T-005` exits 0
 
 Implement ingestion and calibration in `crates/ingestion-calibration` and the scale-target detector in `crates/fiducial`.
 
-- The required encodings are JPEG, PNG, and WebP, decoded by the same permissively licensed Rust decoders on every target. Any other encoding, including HEIC and AVIF, is `rejected` identically everywhere with a diagnostic that suggests converting the file. HEIC joins the set only when a decoder that passes `T-002` in a default build exists for every target. The pre-decode bounds are `image_bytes_max` and `image_pixels_max`, checked against the encoded size and the header's width times height.
-- A host-neutral decoder-isolation trait has adapters built on the `T-004` worker and helper-process runtime. A host without isolation uses the per-image marker of row 12.
+- The required encodings are JPEG, PNG, and WebP, decoded by the same permissively licensed Rust decoders on every target. Any other encoding, including HEIC and AVIF, is `rejected` identically everywhere with a diagnostic that suggests converting the file. The pre-decode bounds are `image_bytes_max` and `image_pixels_max`, checked against the encoded size and the header's width times height.
+- A host-neutral decoder-isolation trait has adapters built on the `T-004` worker and helper-process runtime. A host without isolation decodes in a thread, with rows 12 and 14 of the attempt-outcome table covering a fault. Each decode is one work unit.
 - The metadata schema names lens and scale fields. Uncalibrated depth tags and pixel-only marker detections are never calibration signals.
-- Scale solvers cover user measurements (endpoints on a posed view, or a reconstructed major axis), printed targets, and depth priors with a sensor error bound looked up in `configs/support_matrix.json`, which this task creates with no qualified sensor and `T-010` extends. Camera-pose priors supply pose only.
-- The masking harness runs any segmenter behind its contract, with and without click prompts.
-- `tests/fixtures/calibration/manifest.json` states each fixture's object size, capture conditions, sample count, and origin (rendered or openly licensed photograph).
+- Scale solvers cover user measurements (endpoints on a posed view, or a reconstructed major axis), printed targets, and depth priors with a sensor error bound looked up by capture range in `configs/support_matrix.json`, which this task creates with no qualified sensor and `T-010` extends. A range outside the qualified ones has no bound. Camera-pose priors supply pose only.
+- The masking harness runs any segmenter behind its contract, with and without click prompts, and hands foreground and background clicks to it in image coordinates.
+- `tests/fixtures/calibration/manifest.json` states each fixture's object size, capture conditions, sample count, and origin (rendered or openly licensed photograph). The corners that OpenCV and the AprilTag C library find in its target images are stored beside it.
 
 | Suite | Command | Environments |
 | --- | --- | --- |
 | `ingest` | `cargo test -p ingestion-calibration` | `linux-ci`, `windows-ci`, `macos-ci` |
 | `fiducial` | `cargo test -p fiducial` | `linux-ci` |
-| `web` | `npx playwright test tests/browser/ingestion.spec.ts` | All browsers |
-| `mobile` | `scripts/native_ingestion.sh` | iOS Simulator, Android Emulator |
+| `web` | `npx playwright test tests/browser/ingestion.spec.ts` | Chromium, Firefox, and WebKit on `linux-ci` |
+| `webmobile` | `npx wdio tests/browser/ingestion.mobile.conf.ts` | Mobile Safari on `macos-ci`, Chrome on the Android Emulator |
+| `mobile` | `scripts/native_ingestion.sh` in the `T-004` test-host applications | iOS Simulator, Android Emulator |
 | `purity` | `scripts/check_purity.sh --self-test ingestion-calibration fiducial` | `linux-ci` |
 | `targets` | `scripts/check_targets.sh ingestion-calibration fiducial` | `linux-ci`, `windows-ci`, `macos-ci` |
 
 Claim tests:
 
-- A-007 `ingest::swap_components`: a segmenter and a calibration solver in separate crates replace the defaults with no sibling edits, and another major version is rejected.
-- A-011 `ingest::scale_sources`: monocular depth, pose priors alone, metric tags, and pixel-only markers never set scale, while each listed signal does.
-- A-022 `ingest::pre_decode_rejection`: unreadable, unsupported, over-byte, and over-pixel images are `rejected` with no pixel allocation recorded, and an image that proves corrupt during decoding is `rejected` with its buffer released. `web::required_encodings`, `ingest::required_encodings`: one valid file per required encoding decodes to its known size and pixels.
-- A-036 `ingest::conflicting_signals`: same-type and cross-type pairs on both sides of `scale_conflict_max` and of a changed tolerance block or allow export, before and after reconstruction, until resolved.
-- A-038 `mobile::sensor_priors`: with a mock sensor bridge, valid depth and pose priors are ingested, and absent, failed, or invalid ones fall back to user calibration and image poses.
-- A-046 `ingest::missing_metadata`: images lacking lens metadata, scale metadata, and neither are marked or not marked `uncalibrated` accordingly.
-- A-047 `ingest::empty_batch`: the failure names every submitted input with its own reason.
-- A-049 `ingest::job_calibration_status` and A-050 `ingest::uncalibrated_blocks_export`: stripped metadata with an accepted signal can export, and full metadata without a signal is blocked from every printable and exact export request.
-- A-055 `targets::ingestion_crates`, A-123 `purity::ingestion_crates`: both crates compile for every target and pass every purity rule.
-- A-089 `ingest::signal_accuracy`: each signal type keeps error below `scale_error_max` on every fixture, judged on a dimension other than the reference. The depth case uses rendered depth with a known error, since no sensor is qualified.
-- A-090 `ingest::depth_qualification`: a prior is refused when its sensor has no record, when its bound reaches the limit for the object's size, and when metadata is valid but accuracy is not, and it is accepted with a synthetic qualifying record.
-- A-091 `ingest::invalid_signals`: non-finite, zero, and negative values, degenerate endpoints and corners, a measurement shorter than `measurement_span_min`, a missing marker size, and missing depth metadata are each refused with their own diagnostic.
-- A-109 `mobile::decoder_death`: on the threaded iOS test host, an image that kills the process is retried alone and `rejected` after a second death, while one unrelated death rejects nothing.
-- A-114 `ingest::mixed_batch`, `web::mixed_batch`: corrupt, unreadable, unsupported, trapping, memory-exhausting, and metadata-poor images in one batch leave every valid image accepted.
-- A-158 `fiducial::detects_both_families`: rendered and photographed oblique views of `DICT_6X6_250` and `tag36h11` targets match the reference detectors' corners, cluttered negative images give no detection, and lens intrinsics are recovered from a single view without metadata. `fiducial::clean_room_record`: the provenance record is present and complete.
+- A-007 `ingest::swap_components`: a segmenter and a calibration solver in separate crates replace the defaults with no sibling edits, and another major version is rejected. Fault: the major version is ignored.
+- A-011 `ingest::scale_sources`: monocular depth, pose priors alone, metric tags, and pixel-only markers never set scale, while each listed signal does. Fault: a metric tag sets scale; a declared marker size is ignored.
+- A-022 `ingest::pre_decode_rejection`, `web::pre_decode_rejection`, `mobile::pre_decode_rejection`: unreadable, unsupported, over-byte, and over-pixel images are `rejected` with no pixel allocation recorded, and an image that proves corrupt during decoding is `rejected` with its buffer released. Fault: bounds are checked after allocation; the buffer is kept. `ingest::required_encodings`, `web::required_encodings`, `mobile::required_encodings`: one valid file per required encoding decodes to the stored size and pixel digest, the same on every host. Fault: one encoding is not compiled in; a platform decoder is used.
+- A-036 `ingest::conflicting_signals`: same-type and cross-type pairs on both sides of `scale_conflict_max` and of a changed tolerance block or allow export, before and after reconstruction, until resolved. Fault: only pairs of different types are compared; the check after reconstruction is skipped.
+- A-038 `mobile::sensor_priors`: with a mock sensor bridge, valid depth and pose priors are ingested, and absent, failed, or invalid ones fall back to user calibration and image poses. Fault: a failed sensor ends the job; a valid prior is dropped.
+- A-046 `ingest::missing_metadata`: images lacking lens metadata, scale metadata, or both are marked `uncalibrated`, and one with both is not. Fault: only a missing lens field counts.
+- A-047 `ingest::empty_batch`: the failure names every submitted input with its own reason. Fault: only the first is named.
+- A-049 `ingest::job_calibration_status`, A-050 `ingest::uncalibrated_blocks_export`: images without metadata but with an accepted signal can export, and images with full metadata but no signal are blocked from every printable and exact export request. Fault, in turn: the status is taken from metadata; exact export skips the check.
+- A-055 `targets::ingestion_crates`, A-123 `purity::ingestion_crates`: both crates compile for every target and pass every purity rule. Fault, in turn: a Unix-only import; a `cfg` gate.
+- A-089 `ingest::signal_accuracy`: each signal type keeps error below `scale_error_max` on every fixture, judged on a dimension other than the reference. The depth case uses rendered depth with a known error, since no sensor is qualified. Fault: one solver is biased by `scale_error_max`.
+- A-090 `ingest::depth_qualification`: with a synthetic qualifying record, a prior is accepted at a qualified range where its bound is below the limit for the object's size. It is refused when its sensor has no record, at a range the record does not cover, at a qualified range whose bound reaches the limit, and when metadata is valid but accuracy is not. Fault: the bound of the best range is used everywhere; metadata alone qualifies.
+- A-091 `ingest::invalid_signals`: non-finite, zero, and negative values, degenerate endpoints and corners, a measurement shorter than `measurement_span_min`, a missing marker size, and missing depth metadata are each refused with their own diagnostic. Fault: one check is dropped, in turn.
+- A-109 `mobile::decoder_death`: on the threaded iOS test host, an image that kills the process is retried alone and `rejected` after a second death, while one unrelated death rejects nothing. Fault: the first death rejects; the whole batch is retried.
+- A-114 `ingest::mixed_batch`, `web::mixed_batch`, `mobile::mixed_batch`: corrupt, unreadable, unsupported, trapping, hanging, memory-exhausting, and metadata-poor images in one batch leave every valid image accepted at an unchanged tier. On the iOS host the trapping image is left to `mobile::decoder_death`. Fault: a hung decoder times out the job; an allocation failure lowers the tier; the decoder is not restarted.
+- A-158 `fiducial::detects_both_families`: in rendered and photographed oblique views of `DICT_6X6_250` and `tag36h11` targets, every target is found with its identifier and its corners within `corner_error_max`, and cluttered negative images give no detection. Fault: corners are not refined; one family is not searched; the bit check is loosened. `fiducial::focal_length`: one oblique view of each family without metadata gives the known focal length within `focal_error_max`, and a frontal view is reported. Fault: a default focal length is returned. `fiducial::clean_room_record`: the provenance record names its sources, their licences, and the files it covers. Fault: one field is empty.
+
+A further test, `ingest::masking_harness`: a mock segmenter receives every foreground and background click at its image position after the image has been scaled, a run without clicks reaches it with none, and changing a click changes the returned mask. Fault: clicks are dropped; clicks stay in display coordinates.
 
 ### T-006 Solid geometry engine, topological gate, printability, and printable export
 depends: T-001 T-002 T-004
