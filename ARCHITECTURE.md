@@ -72,6 +72,7 @@ This table is the only source of numeric thresholds. The implementation loads th
 | `mobile_chunk_max` | 64 MiB | sourced, half the 128 MiB WebGPU default binding | Exclusive upper bound of one intermediate tensor chunk in a mobile browser |
 | `inflight_cap` | 512 MiB | default | Live compute allocations on a mobile host that reports no free-memory telemetry; a committed device record may raise it to at most half the lowest ceiling recorded |
 | `desktop_memory_bound` | 4 GiB | default | Memory budget assumed on any other host that reports no free-memory telemetry |
+| `work_budget_default` | 10^13 multiply-accumulates | default | Compute budget per heavy stage assumed on a host that reports no compute telemetry |
 | `export_buffer_max` | 64 MiB | default | Peak buffer of a streaming printable export |
 | `store_chunk_max` | 4 MiB | default | Largest stored chunk of an artefact |
 | `heartbeat_timeout` | 60 s | default | Active time without completed work allowed to a heavy stage, and to one image decode |
@@ -181,12 +182,12 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - reopen-trigger: If completed work proves a poor predictor of remaining time.
   - evidence: Progress is counted per completed tile, view, or stage step, which the contract of every heavy stage must expose (`A-111`).
 - A-003: The performance governor responds to a measured host memory or compute budget by selecting runtime quality parameters, never by withdrawing a capability.
-  - definition: The parameters are grid resolution, numerical precision, sampling step count, tile size, and model weight tier. The compute budget and every configuration's cost are expressed in the same estimated work count.
+  - definition: The parameters are grid resolution, numerical precision, sampling step count, tile size, and model weight tier. The compute budget and every configuration's cost are expressed in the same estimated work count, in multiply-accumulate operations.
   - rejected-alternatives: Disabling multi-view, parametric, or high-detail reconstruction on mobile hosts; one fixed desktop memory profile (crashes constrained devices); static device-class presets (cannot follow background memory pressure or differing adapters within a class); stepping down only after running out of memory (wastes compute and risks the host ending the process first).
   - rationale: Capability parity requires scaling fidelity and latency in graduated steps inside the available limits rather than gating features by device class.
   - reopen-trigger: If the minimum tier fails to produce a valid closed solid on a baseline job inside a recorded device memory ceiling, or if measured budgets neither reduce out-of-memory failures nor raise the achieved tier relative to static presets.
   - evidence: `notes/Browser and On-Device 3D Models.md` documents mobile storage-binding limits, 32-bit address ceilings, FP32 widening when half precision is absent, quantised weight sizes, and reduced-step distilled checkpoints (separate weights; reducing steps on unmodified weights is not benchmarked). No source shows that hosts expose a usable memory budget, storage-binding limits are not memory budgets, and browsers do not report free GPU memory.
-  - fallback: Where a host exposes no memory or compute telemetry, use the documented conservative bound for the missing budget (`inflight_cap` for memory on a mobile host, `desktop_memory_bound` for memory elsewhere, the slowest supported host's work rate for compute) and keep adapting in graduated steps within it.
+  - fallback: Where a host exposes no memory or compute telemetry, use the documented conservative bound for the missing budget (`inflight_cap` for memory on a mobile host, `desktop_memory_bound` for memory elsewhere, `work_budget_default` for compute) and keep adapting in graduated steps within it.
 - A-075: The selected configuration's estimated peak allocation never exceeds the memory budget.
   - decision: Recorded under `A-003`.
   - evidence: Checked by construction, since the governor rejects any configuration whose estimate exceeds the budget.
