@@ -1,13 +1,13 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: 6ac2bed1ef1dcc0963f2be72970fb33b3da39e7be73fc9cc12c166e23630ad03
+architecture-sha256: c9a467fe7fb42af6dfa66546ad5b41686c62e9c6718f1d65637b318005981ac4
 
-Threshold names in backticks such as `scale_error_max` are keys of the architecture's threshold table, and a row cited by number is one of its attempt-outcome table.
+Threshold names and numbered rows are those of the architecture's tables.
 
 ## Verification Conventions
 
 - `python3 scripts/verify_task.py T-NNN --env <environment>` runs that task's suites for one environment and writes a report for the current commit. `python3 scripts/verify_task.py T-NNN` then collects those reports and reads every test named in the task's section of this file. It exits 0 only when every one of those tests passed, and failed under its seeded faults, in every environment listed for its suite, no test in those suites was ignored, skipped, or filtered out, and every listed environment has a report for the same commit. A suite whose environment is `collected` runs once in that second step, after every other report has arrived. A missing environment, adapter, fixture, weight, or library is a failure. `T-002` names its own command instead.
-- A clause of a test that names environments or hosts is asserted only there, and the test's other clauses are asserted in every environment of its suites. A test is absent from an environment only when all its clauses name others.
+- "Conventions" in a suite table refers to this section. A clause of a test that names environments or hosts is asserted only there, and the test's other clauses are asserted in every environment of its suites. A test is absent from an environment only when all its clauses name others.
 - `scripts/setup_env.sh <environment>` installs everything an environment needs from pinned versions, starting from a plain hosted runner image or a plain machine of that kind. On Linux it installs the Android Emulator and grants the runner access to KVM.
 - `.github/workflows/verify.yml` runs every hosted environment and uploads its reports and bundles as workflow artefacts, which `scripts/verify_task.py` fetches by commit. A hosted report counts only when GitHub's API attributes it to a run of that workflow in this repository at that commit. `mac-local`, `arm-gpu`, and `slurm-gpu` are private hosts. Each signs its reports with its own machine key, held by the runner service outside the checkout, and a report counts only when signed by the key of the host it names.
 - Private hosts run commits on this repository's own branches, never on a fork's. A maintainer who has read a fork's contribution pushes it to a branch here.
@@ -18,6 +18,7 @@ Threshold names in backticks such as `scale_error_max` are keys of the architect
 - Every test a task names must pass clean and fail under seeded faults. The default fault, never written out, removes the behaviour that the test asserts, one at a time, or the check where the test rejects something. `Fault:` adds a wrong implementation that the default would miss, and belongs to the test whose text it follows. `tests/faults/index.json` quotes each asserted clause and describes its faults. The task that writes the code supplies each fault's patch, and `scripts/verify_task.py` rejects one that does not apply or build, or under which the quoted assertion still passes, and an index that lacks a test, a written fault, or a clause. `T-002` uses its rejected cases instead, and `T-009` applies `eval` faults to stored outputs without retraining, or, for a clause that a phase's state does not assert, to a synthetic output in a state that does.
 - Where a claim's `fallback:` lets a target withhold or replace a component, that target's tests accept this, in place of any version or record they name, only while the run's report holds the failure that the fallback states, with its log and the digest of the pinned source, configured as the claim requires. Withholding needs an approved record for that target and a failed build or licence check of a pinned third-party source, with the error arising there; a failed fixture justifies only a replacement that passes the same tests.
 - A test named `work_units` covers every step that its task adds to a heavy stage, and asserts that the reported count rises by one for each work unit (`T-001`) that the step finishes and by nothing else.
+- Native suites run on mobile hosts in the `T-004` test-host applications.
 - In every `A-007` test, a replacement from a separate crate is selected by configuration and used, no neighbouring crate is edited or names the default's crate, and a replacement built for another major version is rejected.
 - `scripts/build_dist.sh <target> [--manifest <file>]` empties `dist/<target>/`, builds there everything that the manifest (by default `manifests/deps.json`) ships for that target at the current commit, and lists each file with its digest. It reads four fields of each entry: `name`, `source`, `targets`, and `status`. An entry whose source is not in the workspace yet is listed as absent, which `T-010` no longer allows. The targets are `pwa`, `linux`, and `android`, built on `linux-ci`, `windows` on `windows-ci`, and `macos` and `ios` on `macos-ci`.
 - `licence` suites run on `linux-ci`, which rebuilds its own targets and accepts another environment's bundle only if its digests and commit match that environment's report. Each is a Python test module, `tests.licence.test_t<NNN>`, in which every `licence::` test that speaks of a bundle calls `scripts/check_licences.py` on every target's, first requiring that it contains the files the text concerns; any other reads the manifest or record it names. A test that adds or removes something does so on a copy.
@@ -25,7 +26,7 @@ Threshold names in backticks such as `scale_error_max` are keys of the architect
 - Unless a table says otherwise, a `web` suite named `X` runs `npx playwright test tests/browser/X.spec.ts` in Chromium, Firefox, and WebKit on `linux-ci`, and a `webmobile` suite named `X` runs `npx wdio tests/browser/X.mobile.conf.ts` in Mobile Safari on `macos-ci` and Chrome on the Android Emulator, since Playwright drives desktop engines only. Where a task has both, `web::` tests run in both suites, and `webmobile::` tests only in the second.
 - A clean-room record names its component's directory and entry point, every source file covered, the sources consulted with their licences, and the confirmation that none was copyleft code. Its test fails on an empty field, a missing file, or a source file or entry point in that directory that the record omits.
 - Photographic fixtures are openly licensed photographs whose source, licence, and digest are recorded in `tests/fixtures/PHOTOS.json`.
-- Facts that only a physical device or a qualified person can establish, a live ARKit or ARCore session among them, are never a pass condition. They are recorded through `A-120`, and until a record exists the class stays `unverified` and unadvertised while its capability stays in the build.
+- Facts that only a physical device or a qualified person can establish, a live ARKit or ARCore session among them, are never a pass condition. They are recorded through `A-120`, whose fallback applies until a record exists.
 
 | Environment | Host | What it exercises |
 | --- | --- | --- |
@@ -67,7 +68,7 @@ verify: `python3 scripts/verify_task.py T-001` exits 0, and `python3 scripts/ver
 - `MemoryTier` and `QualityTier` are the two ladders of `A-003`. Neither selects the backend.
 - `crates/artefact-store` defines host-neutral storage, digest, and lock traits, each with an in-memory implementation for tests and a conformance suite that every adapter runs. The store publishes and reads as `A-018`, `A-103`, and `A-134` define.
 - `crates/orchestrator` is the only manifest writer (`A-035`). Its stage runner owns one model slot, which records each load and release and refuses a load while it is occupied.
-- `configs/limits.json` and `configs/parity_tolerances.json` hold the architecture's two threshold tables. `configs/benchmark.json` names the desktop reference host (`mac-local`), the mobile reference profile (the Android Emulator image with 4 GiB of memory), the benchmark multi-view job (30 photos at 12 megapixels with both tiers `balanced`), and the baseline jobs of `A-002`: single-photo, small-set, dense, and relief organic jobs, single-view and multi-view parametric jobs, a hybrid job, and an exact export. Each target's minimum memory is `desktop_memory_bound` on desktops and their browsers, and on mobile targets twice `inflight_cap`, which leaves as much again for the application and its images.
+- `configs/limits.json` and `configs/parity_tolerances.json` hold the architecture's two threshold tables. `configs/benchmark.json` names the desktop reference host (`mac-local`), the mobile reference profile (the Android Emulator image with 4 GiB of memory), the benchmark multi-view job (30 photos at 12 megapixels with both tiers `balanced`), and the baseline jobs of `A-002`: single-photo, small-set, dense, and relief organic jobs, single-view and multi-view parametric jobs, a hybrid job, and an exact export. Each target's minimum memory is `desktop_memory_bound` on desktops and their browsers, and on mobile targets twice `inflight_cap`.
 - `scripts/check_purity.sh` runs Clippy disallowed types and methods, `cargo-deny` bans, a source rule against platform `cfg` gates and target-specific dependency tables, a source rule that only `crates/orchestrator` calls the manifest commit, and, on the whole workspace, the language rule of `A-025`. That rule rejects any shipped JavaScript, TypeScript, Swift, Objective-C, Kotlin, Java, C, or C++ file outside the directories listed in `configs/language_boundary.json`, which this task lands complete, as it does the `configs/kernel_adapters.json` that `T-006` describes. The directories are `vendor/`, for the vendored libraries, whose files must match their pinned upstream digests, `apps/`, for the shells, which `T-010` checks, `packages/brep-worker`, for the `A-029` worker, which `T-007` checks, and the `shim/` directory of each adapter crate, whose functions may only convert arguments, call the bound library, and copy results, with no other loop or arithmetic. `scripts/check_targets.sh` runs `cargo check --lib` per crate for `wasm32-unknown-unknown`, `aarch64-apple-ios`, `aarch64-linux-android`, and the desktop hosts.
 - `scripts/setup_env.sh`, `scripts/verify_task.py`, `scripts/build_dist.sh`, and `.github/workflows/verify.yml` implement "Verification Conventions"; `scripts/verify_task.py` applies each seeded fault to a scratch copy. `tests/fixtures/dist/core.json` is a small manifest of the core crates.
 
@@ -97,7 +98,7 @@ Claim tests:
 - A-105 `store::bit_flip_commit`: a same-length payload with a flipped bit is never committed.
 - A-134 `store::chunk_bound`: a payload above `store_chunk_max` is stored only in chunks within it, and corrupting one chunk fails that chunk's own digest while the others verify.
 
-Further tests, required in the same way:
+Further tests:
 
 - `contracts::expected_names`: every schema listed above, the nine component contracts, and the capabilities, routes, signal types, and job states that `A-001`, `A-008`, `A-084`, `A-011`, and the failure claims define exist under the names in `tests/fixtures/contracts/expected.json`, with nothing further, and a populated example of each schema survives a round trip.
 - `contracts::limits_match_architecture`: both configuration files equal the architecture's tables.
@@ -155,10 +156,10 @@ Implement the `ComputeBackend` contract of `T-001` in the adapter crate `crates/
 - Define the versioned weight format of `A-057` for FP16, INT8, and INT4 tensors. Implement the kernels of the named workload, tiled down to `tile_min`, on both the `wgpu` and CPU backends.
 - Schedule CPU work by work-stealing, because uneven tile costs would leave statically assigned workers idle. Reopen the choice if static partitioning reaches the same throughput on the named workload.
 - `tests/fixtures/compute/dispatch_workload.json` is the named workload: tiled attention, dense and sparse 3D convolution, and matrix multiplication, each with FP16, INT8, and INT4 weights. `tests/fixtures/compute/cpu_reference/` holds its scalar CPU outputs, which every environment also regenerates and compares. `tests/fixtures/compute/external_reference/` holds the outputs of the same operators and inputs from a pinned PyTorch on its CPU, a test tool only.
-- Build the GPU backends of `A-128` (Vulkan through `ash`), each registering every kernel of the named workload, and the neural-accelerator paths of `A-129`, each registering at least tiled attention and FP16 matrix multiplication. LiteRT is built from source without its CPU kernels, and a test plug-in that calls the CPU backend stands in for a vendor's.
+- Build the GPU backends of `A-128` (Vulkan through `ash`), each registering every kernel of the named workload, and the neural-accelerator paths of `A-129`, each registering at least tiled attention and FP16 matrix multiplication. For LiteRT, a test plug-in that calls the CPU backend stands in for a vendor's.
 - The override gate in the governor applies `A-080`: it times each override's registered kernels from the named workload on the host, and the portable baseline beside them, and stores the result with the build, driver, and operating-system versions. Every other test that names a backend forces it on.
 - The `native` suite dispatches on Metal and Core ML on `mac-local`, CUDA and Vulkan on `arm-gpu`, Vulkan on a software adapter and OpenVINO on `linux-ci`, Vulkan and LiteRT on the Android Emulator, Windows ML on `windows-ci`, and Core ML on the iOS Simulator, the neural paths outside `mac-local` on their CPU devices or, for LiteRT, the test plug-in. "Each backend" in a `native::` test means those dispatched in that environment.
-- In test builds a wrapper around any backend, including the CPU one posing as a GPU, injects initialisation, shader, validation, and context-loss errors, delays or withholds completions, and ends its process, so loss and hangs are tested without an adapter. In the `backend` suite, clauses about `wgpu` or an adapter are asserted on `linux-ci`, `mac-local`, and `arm-gpu` only, which must have one. Allocators in test builds record every request and refuse those beyond a limit the harness sets.
+- In test builds a wrapper around any backend, including the CPU one posing as a GPU, injects initialisation, shader, validation, and context-loss errors, delays or withholds completions, and ends its process. In the `backend` suite, clauses about `wgpu` or an adapter are asserted on `linux-ci`, `mac-local`, and `arm-gpu` only, which must have one. Allocators in test builds record every request and refuse those beyond a limit the harness sets.
 
 | Suite | Command | Environments |
 | --- | --- | --- |
@@ -166,8 +167,8 @@ Implement the `ComputeBackend` contract of `T-001` in the adapter crate `crates/
 | `governor` | `cargo test -p orchestrator --test governor` | `linux-ci` |
 | `native` | `scripts/native_dispatch.sh tests/fixtures/compute/dispatch_workload.json` | Real GPUs, `linux-ci`, `windows-ci`, Android Emulator, iOS Simulator |
 | `web` | `compute-backend` | Chromium, Firefox, and WebKit on `linux-ci` and `mac-local` |
-| `webmobile` | `compute-backend` | As the conventions state |
-| `purity`, `targets` | On `orchestrator` | As the conventions state |
+| `webmobile` | `compute-backend` | Conventions |
+| `purity`, `targets` | On `orchestrator` | Conventions |
 
 Claim tests:
 
@@ -194,7 +195,7 @@ Claim tests:
 - A-126 `webmobile::chunk_bound`: every chunk is below `mobile_chunk_max` on iOS and Android with and without `shader-f16`, with a desktop user agent, and in a browser of unknown host.
 - A-127 `backend::neutral_signatures`: a source rule over all Cargo features finds no vendor type in a trait signature.
 - A-128 `native::required_backends`: each GPU backend runs in the environments stated above and reports its identity, Metal with MPS. On Real GPUs, the pipelines that it logs for matrix multiplication and attention use the matrix interface that `A-128` names, wherever the device exposes it. No NVIDIA library is linked. On `windows-ci` and the iOS Simulator, with no assured adapter, each GPU backend of the platform is compiled in and either reports itself unavailable or passes the same tests, and the workload completes.
-- A-129 `native::neural_paths`: each neural path passes the same contract tests as the GPU backends in the environment stated above and reports which device ran, and with the Windows ML package hidden the application names it and the workload completes on another backend. The compiler's file list for LiteRT names no Eigen file. Under the `A-129` fallback no LiteRT is linked, and Android reports its neural path as withheld and completes the workload on another backend. Fault: a path reports an accelerator it did not use.
+- A-129 `native::neural_paths`: each neural path passes the same contract tests as the GPU backends in the environment stated above and reports which device ran, and with the Windows ML package hidden the application names it and the workload completes on another backend. The compiler's file list for LiteRT names no Eigen file. Fault: a path reports an accelerator it did not use.
 - A-130 `backend::weight_version`, `native::weight_version`, `web::weight_version`: every backend rejects an incompatible format version before any dispatch.
 
 ### T-004 Disposable stage runtime, storage adapters, and recovery
@@ -213,8 +214,8 @@ Implement the stage runtime and the host adapters for the storage, digest, and l
 | --- | --- | --- |
 | `recovery` | `cargo test -p orchestrator --test recovery` | `linux-ci` |
 | `runtime` | `scripts/native_stage_runtime.sh` (runs `cargo test -p stage-runtime -p store-native` or a minimal iOS or Android test-host application) | All hosts, `mac-local` |
-| `web`, `webmobile` | `stage-runtime` | As the conventions state |
-| `purity`, `targets` | On `orchestrator` | As the conventions state |
+| `web`, `webmobile` | `stage-runtime` | Conventions |
+| `purity`, `targets` | On `orchestrator` | Conventions |
 
 `host::` tests run in the `runtime`, `web`, and `webmobile` suites.
 
@@ -260,19 +261,19 @@ verify: `python3 scripts/verify_task.py T-005` exits 0
 Implement ingestion and calibration in `crates/ingestion-calibration` and the scale-target detector in `crates/fiducial`.
 
 - Images are decoded as `A-025` defines. The pre-decode bounds are `image_bytes_max` and `image_pixels_max`, checked against the encoded size and the header's width times height.
-- A host-neutral decoder-isolation trait has adapters built on the `T-004` worker and helper-process runtime. A host without isolation decodes in a thread, with rows 12 and 14 covering a fault.
+- A host-neutral decoder-isolation trait has adapters built on the `T-004` worker and helper-process runtime, and one that decodes in a thread under the `A-114` fallback.
 - The calibration solver recovers a missing focal length from the detector's corners (`A-158`). Scale solvers cover user measurements (endpoints on a posed view, or a reconstructed major axis), printed targets, and depth priors with a sensor error bound looked up by capture range in `configs/support_matrix.json`, from a record that counts under `A-120`. This task creates that file with no qualified sensor, and `T-010` extends it.
 - The masking harness runs any segmenter behind its contract, with and without click prompts, and hands foreground and background clicks to it in image coordinates.
-- `tests/fixtures/calibration/manifest.json` states each fixture's object size, capture conditions, sample count, and origin (rendered or openly licensed photograph). Conditions are values that calibration can measure: a target's size in pixels, its viewing angle, and its contrast, the distance in pixels between marked endpoints, or the range of a depth reading. `configs/calibration_conditions.json` holds the accepted range of each, which the application applies. The corners that OpenCV and the AprilTag C library, test tools only, find in its target images are stored beside it.
+- `tests/fixtures/calibration/manifest.json` states each fixture's object size, capture conditions, sample count, and origin (rendered or openly licensed photograph). Conditions are measurable values: a target's size in pixels, its viewing angle, and its contrast, the distance in pixels between marked endpoints, or the range of a depth reading. `configs/calibration_conditions.json` holds the accepted range of each, which the application applies. The corners that OpenCV and the AprilTag C library, test tools only, find in its target images are stored beside it.
 
 | Suite | Command | Environments |
 | --- | --- | --- |
 | `ingest` | `cargo test -p ingestion-calibration` | `linux-ci`, `windows-ci`, `macos-ci` |
 | `fiducial` | `cargo test -p fiducial` | `linux-ci` |
-| `web`, `webmobile` | `ingestion` | As the conventions state |
-| `native` | `scripts/native_ingestion.sh`, on mobile in the `T-004` test-host applications | All hosts |
-| `licence` | As the conventions state | `linux-ci` |
-| `purity`, `targets` | On `ingestion-calibration`, `fiducial` | As the conventions state |
+| `web`, `webmobile` | `ingestion` | Conventions |
+| `native` | `scripts/native_ingestion.sh` | All hosts |
+| `licence` | Conventions | `linux-ci` |
+| `purity`, `targets` | On `ingestion-calibration`, `fiducial` | Conventions |
 
 Claim tests:
 
@@ -293,7 +294,7 @@ Claim tests:
 - A-114 `web::mixed_batch`, `native::mixed_batch`: corrupt, unreadable, unsupported, trapping, hanging, memory-exhausting, and metadata-poor images in one batch leave every valid image accepted at an unchanged tier. A merely slow image and one refused for memory are then accepted when submitted again under a longer limit and with more memory. The threaded iOS host leaves the trapping image to `native::decoder_death`, and elsewhere the decoder has its own process or worker.
 - A-158 `fiducial::detects_both_families`: in rendered and photographed oblique views of `DICT_6X6_250` and `tag36h11` targets, every target is found with its identifier and its corners within `corner_error_max`, and cluttered negative images give no detection. `ingest::focal_length`: one oblique view of each family without metadata gives the known focal length within `focal_error_max`, and a frontal view is reported. `fiducial::clean_room_record`: the crate's clean-room record passes. `fiducial::reference_corners`: pinned builds of OpenCV and the AprilTag C library, run again on the stored target images, find the stored corners within `corner_error_max`.
 
-Further tests, required in the same way:
+Further tests:
 
 - `licence::decoders`: every bundle holds the decoders of `A-025` and passes, and the lockfiles name no other image decoder.
 - `ingest::masking_harness`: a mock segmenter receives every foreground and background click at its image position after the image has been scaled, a run without clicks reaches it with none, and changing a click changes the returned mask.
@@ -307,8 +308,8 @@ verify: `python3 scripts/verify_task.py T-006` exits 0
 
 Implement field extraction, repair, the topological gate, the printability analyser, normal integration, and the 3MF and STL writers in `crates/solid-engine`. Bind the kernels in the adapter crates `crates/manifold-adapter` and `crates/clipper-adapter`.
 
-- Extract by marching tetrahedra (`A-139`), pad fields so that extraction always closes, and convert every generated mesh or triangle soup through the canonical field.
-- Stage 4 runs in the `T-004` stage runtime: it repairs, rounds to the coordinates of the target format, gates, and analyses, and commits the rounded solid with its verdict and report.
+- Extract as `A-139` defines, and convert every generated mesh or triangle soup through the canonical field.
+- Run stage 4 as `A-012` defines, in the `T-004` stage runtime.
 - Clean-room records in `crates/solid-engine/PROVENANCE.md` cover the writers, extraction, repair, ray casting, self-intersection test, and normal integration.
 - `configs/kernel_adapters.json`, which `T-001` lands, lists, for each adapter crate or package, the native geometry library that it may bind and the browser module that it may load. The adapters are `crates/manifold-adapter`, `crates/clipper-adapter`, `crates/occt-adapter`, and `packages/brep-worker`. `scripts/check_geometry_boundary.py` rejects any other geometry, repair, or serialisation dependency or module outside the Rust workspace, and any use of a listed one outside its owner; the `A-025` exception is listed the same way.
 
@@ -316,11 +317,11 @@ Implement field extraction, repair, the topological gate, the printability analy
 | --- | --- | --- |
 | `solid` | `cargo test -p solid-engine` | `linux-ci`, `windows-ci`, `macos-ci` |
 | `gate` | `cargo test -p orchestrator --test export_gate` | `linux-ci` |
-| `kernels` | `scripts/native_kernels.sh` (Boolean, offset, and serialiser fixtures, on mobile in the `T-004` test-host applications) | All hosts |
+| `kernels` | `scripts/native_kernels.sh` (Boolean, offset, and serialiser fixtures) | All hosts |
 | `wasm` | `node --test tests/solid-wasm.test.mjs` | `linux-ci` |
-| `web`, `webmobile` | `solid-kernels` | As the conventions state |
-| `boundary`, `licence` | As the conventions state | `linux-ci` |
-| `purity`, `targets` | On `solid-engine`, `orchestrator` | As the conventions state |
+| `web`, `webmobile` | `solid-kernels` | Conventions |
+| `boundary`, `licence` | Conventions | `linux-ci` |
+| `purity`, `targets` | On `solid-engine`, `orchestrator` | Conventions |
 
 Claim tests:
 
@@ -328,7 +329,7 @@ Claim tests:
 - A-009 `solid::field_extraction`: signed-distance and occupancy fields, including boundary-touching and ambiguous-saddle cases, extract to gate-passing meshes, a directly generated closed mesh and a triangle soup are converted through the field, and a splat cloud is refused.
 - A-012 `solid::gate_predicates`, `wasm::gate_predicates`: for each defect that `A-012` lists, every kind of degenerate element and a zero-clearance contact included, an unrepairable fixture is detected and blocked with the same verdict on both builds. `solid::exact_predicates`, `wasm::exact_predicates`: on nearly degenerate facets for which `f64` evaluation is shown to give the wrong sign, every predicate matches the answer from rational arithmetic. `gate::stored_coordinates`: through the orchestrator, for 3MF and STL, the coordinates re-read from the exported file equal those in the gated artefact bit for bit, and a solid that is valid in working precision but folds or crosses once rounded is repaired or blocked, never exported in that state. STL chosen after a 3MF export of the same job runs stage 4 again, and the file matches the new artefact. `gate::check_dies_or_hangs`: a kill and a hang during repair, rounding, the gate, and the analysis follow rows 10 and 4, and nothing is exported. `gate::exporter_cannot_bypass`: the orchestrator never hands a failing solid to a permissive mock exporter, which does receive a passing one.
 - A-013 `solid::known_answers`: analytic solids with known wall thickness, overhang area, body count, and toppling angle match within tolerance, including a flat base, an enclosed void, a point contact, an already unstable solid, and two bodies, and every verdict that `A-013` lists is right, build volume included. `gate::report_required`: 3MF and STL export each fail when the report cannot be produced.
-- A-028 `kernels::booleans`: union, difference, and intersection fixtures pass on every host, through the upstream `manifold` library or, under the `A-028` fallback, its replacement. `wasm::booleans`: results agree with native within tolerance with equal topology. `web::kernels_load`: both modules load in a worker and pass one Boolean and one offset fixture. `wasm::kernel_payload`: the lockfiles resolve `manifold-3d` to 4.0.0 and `clipper2-wasm` to 0.4.0, each file matches its digest in `manifests/deps.json`, and together they are within `kernel_payload_max`. `boundary::kernel_isolation`: each kernel is bound only in its listed crate, and the bundle holds both WebAssembly modules.
+- A-028 `kernels::booleans`: union, difference, and intersection fixtures pass on every host through the upstream `manifold` library. `wasm::booleans`: results agree with native within tolerance with equal topology. `web::kernels_load`: both modules load in a worker and pass one Boolean and one offset fixture. `wasm::kernel_payload`: the lockfiles resolve `manifold-3d` to 4.0.0 and `clipper2-wasm` to 0.4.0, each file matches its digest in `manifests/deps.json`, and together they are within `kernel_payload_max`. `boundary::kernel_isolation`: each kernel is bound only in its listed crate, and the bundle holds both WebAssembly modules.
 - A-040 `solid::provenance_survives`: a mixed fixture keeps its tags through repair, re-voxelisation, thickened rebuild, Booleans, and export, and every new face is `inferred`.
 - A-042 `solid::automatic_repair`: repairable input for each gate predicate is repaired identically on repeat runs and passes the gate. Unorientable input uses flood fill. A thin fin that moves beyond `repair_deviation_max` blocks export with a defect report. `solid::thickened_rebuild`: the offer carries the warning of `A-042`, declining emits nothing, confirming exports only if the rebuilt solid passes, and a rebuild that still fails emits nothing.
 - A-043 `solid::uncalibrated_report`: the wall-thickness and build-volume verdicts are both `blocked (uncalibrated)`, and everything else equals the calibrated report.
@@ -337,7 +338,7 @@ Claim tests:
 - A-062 `licence::real_bundle`: every target's bundle holds both kernels and contains no excluded tool. `boundary::excluded_packages`: the real workspace and bundle hold none of the excluded JavaScript packages.
 - A-082 `solid::export_buffer`: peak buffer stays within `export_buffer_max` for meshes whose files are smaller than, near, and several times that bound, for seekable and non-seekable sinks.
 - A-092 `solid::report_repeatable`: repeat runs give exactly equal reports.
-- A-135 `kernels::offsets`, `wasm::offsets`: offset and polygon Boolean fixtures pass on every host and in WebAssembly, natively through the vendored `Clipper2_2.0.1` or, under the `A-135` fallback, `clipper2-rust`. The report says whether `clipper2-rust` passes on each target, which decides the `A-135` trigger only.
+- A-135 `kernels::offsets`, `wasm::offsets`: offset and polygon Boolean fixtures pass on every host and in WebAssembly, natively through the vendored `Clipper2_2.0.1`. The report says whether `clipper2-rust` passes on each target.
 - A-137 `solid::self_intersection_exhaustive`, `wasm::self_intersection_exhaustive`: a single tiny crossing in a dense mesh is found with a constrained budget, a check stopped early blocks export, and the pair count is recorded for the densest fixture.
 - A-138 `solid::wall_sampling`, `wasm::wall_sampling`: a thin fin narrower than the default grid is found, spacing and error stay within `wall_spacing_max` and `wall_error_max` under a constrained budget, and an unfinished run reports `incomplete`.
 - A-139 `solid::repair_methods`, `wasm::repair_methods`: winding-number and flood-fill repair pass on both builds within tolerance of each other's native result.
@@ -355,9 +356,8 @@ verify: `python3 scripts/verify_task.py T-007` exits 0
 Implement the parametric representation, its canonical serialisation, the contour tracer with its provenance record, the default `manifold-3d` compiler, and the shared boundary-representation trait in `crates/cad-ir`. Build the browser worker in `packages/brep-worker` and the native adapter in `crates/occt-adapter`.
 
 - Before the compiler or an exact kernel adapter starts a feature, it names the feature and waits until the orchestrator has written it to the attempt marker. The compiler checks every declared feature for a geometric effect, reads the user's build volume, and makes at most `repair_retries_max` repair retries, listed in the compile report artefact.
-- The versioned bridge contract between Rust and the browser worker is part of the trait.
 - After writing a STEP file each adapter reads it back and returns a description of each face. `crates/cad-ir` matches them to the tagged faces by surface, bounds, and area and writes the `A-141` sidecar.
-- Native OCCT is built as `A-063` defines. The relink kits for iOS and Android contain the OCCT source, patches, build scripts, and a script that rebuilds, relinks, and re-signs with an identity passed as an argument.
+- The relink kits for iOS and Android contain the OCCT source, patches, build scripts, and a script that rebuilds, relinks, and re-signs with an identity passed as an argument.
 - For the `A-016` fallback, any crate that implements the trait fills the exact-kernel slot by a build setting that leaves OCCT out. `scripts/try_exact_kernels.sh` runs each permissively licensed candidate that the architecture names, and OCCT as a control, through the conformance fixture. `reports/exact_kernel_candidates.json` gives each kernel's version, source digest, and result for every case. A candidate that passes them all becomes the store-signed kernel.
 - The conformance fixture `tests/fixtures/brep/conformance.json` covers sketches, extrusions, revolutions, Booleans, fillets, and chamfers with expected geometry and analytic surface types.
 - A mock dispatcher with a mock organic route records every call and mesh, and a mock proposer supplies the retries.
@@ -365,13 +365,13 @@ Implement the parametric representation, its canonical serialisation, the contou
 | Suite | Command | Environments |
 | --- | --- | --- |
 | `cad` | `cargo test -p cad-ir` | `linux-ci`, `windows-ci`, `macos-ci` |
-| `occt` | `scripts/native_occt.sh` (builds OCCT, then runs the fixtures, on mobile in the `T-004` test-host applications) | All hosts |
+| `occt` | `scripts/native_occt.sh` (builds OCCT, then runs the fixtures) | All hosts |
 | `wasm` | `node --test tests/cad-wasm.test.mjs` | `linux-ci` |
-| `web`, `webmobile` | `brep-worker` | As the conventions state |
+| `web`, `webmobile` | `brep-worker` | Conventions |
 | `kernelslot` | `scripts/try_exact_kernels.sh`, then `cargo test -p cad-ir --test kernel_slot` | `linux-ci` |
 | `sinks` | `python3 scripts/check_brep_sources.py --self-test`, then the same script on the workspace | `linux-ci` |
-| `boundary`, `licence` | As the conventions state | `linux-ci` |
-| `purity`, `targets` | On `cad-ir` | As the conventions state |
+| `boundary`, `licence` | Conventions | `linux-ci` |
+| `purity`, `targets` | On `cad-ir` | Conventions |
 
 Claim tests:
 
@@ -389,7 +389,7 @@ Claim tests:
 - A-055 `targets::cad_ir`, A-123 `purity::cad_ir`.
 - A-060 `cad::contour_fixture`: a concave, holed, and curved raster traces to the expected contours and area, and the tracer's clean-room record passes. `sinks::tracer_is_rust`: contour tracing exists only in `crates/cad-ir`.
 - A-062 `licence::excluded_tools`: the bundles with an exact kernel contain no excluded tool.
-- A-063 `occt::step_conformance`: every host exports STEP with analytic surfaces from a dynamically linked OCCT that is not loaded at start-up and whose compiled files all belong to the pinned OCCT source or the platform's toolchain, or, under the `A-063` fallback, from the `A-029` worker in its system WebView. `boundary::exact_kernels`: OCCT is used only in `crates/occt-adapter` and `replicad` only in `packages/brep-worker`.
+- A-063 `occt::step_conformance`: every host exports STEP with analytic surfaces from a dynamically linked OCCT that is not loaded at start-up and whose compiled files all belong to the pinned OCCT source or the platform's toolchain. `boundary::exact_kernels`: OCCT is used only in `crates/occt-adapter` and `replicad` only in `packages/brep-worker`.
 - A-064 `web::runtime_failure_prompt`, `occt::runtime_failure_prompt`: an injected crash, timeout, failed fillet, failed chamfer, failed Boolean, and gate failure each name the feature and the losses and wait for confirmation. A crash or timeout in the second of three features names that one. Declining exports nothing. Confirming exports a gated mesh with no STEP, and a failing mesh compile gives the `A-023` diagnostic.
 - A-083 `occt::isolated_worker`, `web::isolated_worker`: a kernel crash leaves the orchestrator running wherever isolation exists.
 - A-086 `cad::canonical_form`, `wasm::canonical_form`: equal values built with different field order, signed zeros, and omitted defaults serialise to identical bytes on both builds.
@@ -408,7 +408,7 @@ Claim tests:
 - A-147 `web::worker_unavailable`, `occt::worker_unavailable`: an exact worker that is offline and uncached (in browsers) or disabled by the user is reported as omitting STEP, and 3MF or STL is exported with no prompt.
 - A-148 `cad::faceted_fillets`: fillets, chamfers, and revolved faces stay within the tessellation tolerances and the report names the lost analytic surfaces.
 
-Further tests, required in the same way:
+Further tests:
 
 - `web::measurements_recorded`, `occt::measurements_recorded`: each environment's report holds the kernel's digest, its payload, equal to the built file's size, and the peak memory and cold start measured in that run.
 - `cad::work_units`: contour tracing and compilation, by feature.
@@ -432,12 +432,12 @@ Port the measured route of `WebSfM` `v1.2.0` (MIT) into the core crate `crates/m
 | --- | --- | --- |
 | `recon` | `cargo test -p measured-recon` | `linux-ci`, `windows-ci`, `macos-ci`, `mac-local`, `arm-gpu` |
 | `web` | `measured-recon` | Chromium, Firefox, and WebKit on `linux-ci` and `mac-local` |
-| `webmobile` | `measured-recon` | As the conventions state |
-| `mobile` | `scripts/native_measured_recon.sh` in the `T-004` test-host applications | iOS Simulator, Android Emulator |
+| `webmobile` | `measured-recon` | Conventions |
+| `mobile` | `scripts/native_measured_recon.sh` | iOS Simulator, Android Emulator |
 | `reference` | `scripts/measured_references.sh --check` | `linux-ci` |
 | `boundary` | `python3 scripts/check_recon_boundary.py --self-test`, then the same script on the workspace | `linux-ci` |
-| `licence` | As the conventions state | `linux-ci` |
-| `purity`, `targets` | On `measured-recon` | As the conventions state |
+| `licence` | Conventions | `linux-ci` |
+| `purity`, `targets` | On `measured-recon` | Conventions |
 
 Claim tests:
 
@@ -475,9 +475,9 @@ Build the dispatcher and the inference runtime in `crates/orchestrator`, the reg
 | `baseline` | `python3 scripts/phase1_baseline.py --check`, which reruns every component and compares the committed report | `mac-local` |
 | `signatures` | `python3 scripts/weight_signatures.py --check`, which also reruns the synthetic weights in their own runtimes | `linux-ci` |
 | `fetch` | `scripts/native_fetch.sh` against a local mock HTTPS registry | All hosts |
-| `web`, `webmobile` | `registry-fetch`, against the same registry | As the conventions state |
-| `boundary`, `licence` | As the conventions state | `linux-ci` |
-| `purity`, `targets` | On `orchestrator` | As the conventions state |
+| `web`, `webmobile` | `registry-fetch`, against the same registry | Conventions |
+| `boundary`, `licence` | Conventions | `linux-ci` |
+| `purity`, `targets` | On `orchestrator` | Conventions |
 
 The `e2e` suite uses small deterministic mock models where a neural output is needed. Each `weights` test runs the weight that the baseline report keeps in the slot, or the synthetic weight of the component it names where none is kept, so every test has a subject whatever `T-002` has cleared. Only the comparison in `weights::real_inference` needs a kept weight. The suite also asserts that an uncleared or losing weight is absent from the build.
 
@@ -534,27 +534,27 @@ Build the reproducible training, distillation, reinforcement-learning, and quant
 - `configs/candidates.json`, committed before any clearance is sought, names at least two candidates for every role that a phase needs (base, teacher, and dataset), and includes every one that the architecture names. Each gets a `T-002` record with pinned terms and a verdict. A dataset is cleared by its territory verdict alone, and a base or teacher only by its commercial verdict as well.
 - `configs/eval.json` fixes the teachers, seeds, splits, and the pairs of comparison metric and split in order of priority, and names the keys of `configs/limits.json` that serve as gate thresholds, without restating a value. It is committed before training starts.
 - Data preparation converts CadQuery programs, for example from `ADSKAILab/Zero-To-CAD`, into the `A-010` representation and reports the share dropped for unsupported operations against `op_drop_max`.
-- Real-photo splits come from published datasets cleared by `T-002`. OpenRealCAD is the first candidate; its held-out objects fill both splits, with one of their four photos in the single-view split and all four in the multi-view split, provided that at least `split_objects_min` objects are clear of training.
+- Real-photo splits come from published datasets cleared by `T-002`. OpenRealCAD is the first candidate; its held-out objects fill both splits, with one of their four photos in the single-view split and all four in the multi-view split.
 - Each phase is in one of three states, which the report names and `evaltest::phase_states` checks. A split is filled when the object lists published with its cleared datasets give at least `split_objects_min` objects that suit it, and it is filled before any object goes to training. `trained`: every role and split is filled, and the tests apply as written. `split-unfilled`: the roles are cleared but a held-out split is not filled, so the phase trains, the tests run on a generated held-out split, the metrics of the unfilled split read `unavailable`, and no checkpoint is promoted. `role-uncleared`: `T-002` cleared no candidate for a role, so the phase trains nothing, and its `eval` tests require instead that the report names each rejected candidate with the failing term that `T-002` recorded, that no checkpoint of that phase is in the build, and that its Phase 1 route is active. The other suites run in full in every state.
-- Each phase produces a block-wise INT4 mobile checkpoint and a larger desktop and native checkpoint. A larger cleared tier may teach the mobile one.
+- Each phase produces a block-wise INT4 mobile checkpoint and a larger desktop and native checkpoint.
 - Each checkpoint carries a lineage manifest with its base, teachers, every dataset, its distillation run, its reinforcement-learning run (Phase 3 only), and the digests of `configs/eval.json` and `configs/limits.json` at the start of training.
 - Checkpoints, raw `eval` outputs, and the allocator peaks that the `runtime` suite measured are stored as assets of a published pre-release of this repository, and `configs/checkpoints.json` lists their digests in the schema of `T-002`. Publishing is distribution, so each checkpoint is `shipped` in that manifest and must pass `scripts/check_licences.py` against it before it is uploaded. `manifests/deps.json` lists a checkpoint as `shipped` only once it is promoted, and otherwise as `recorded`. `scripts/fetch_checkpoints.py` fetches and checks them for every suite and build.
-- `scripts/eval_custom_models.py --assemble` joins those stored results into the committed report `reports/custom_models.json`. For each checkpoint digest it applies the gates, marks it `promoted`, or `not promoted` with the gate it missed, and records the digests of its inputs. `scripts/build_dist.sh` ships only the promoted ones.
+- `scripts/eval_custom_models.py --assemble` joins those stored results into the committed report `reports/custom_models.json`. For each checkpoint digest it applies the gates, marks it `promoted`, or `not promoted` with the gate it missed, and records the digests of its inputs.
 
 | Suite | Command | Environments |
 | --- | --- | --- |
 | `eval` | `python3 scripts/eval_custom_models.py --config configs/eval.json --out reports/` | `slurm-gpu` |
 | `evaltest` | `python3 -m unittest -v tests.test_eval_custom_models`, with synthetic passing and failing candidates and the stored results | `linux-ci` |
 | `pipeline` | `python3 -m unittest -v tests.test_training_pipeline`, on a tiny generated model and dataset | `linux-ci` |
-| `runtime` | `scripts/run_custom_checkpoints.sh`, which uses the `T-004` test-host applications on mobile hosts and Playwright or WebdriverIO in browsers | All hosts, all browsers, `mac-local`, `arm-gpu` |
-| `licence` | As the conventions state, and on `training/` with its Python lockfile | `linux-ci` |
+| `runtime` | `scripts/run_custom_checkpoints.sh`, with Playwright or WebdriverIO in browsers | All hosts, all browsers, `mac-local`, `arm-gpu` |
+| `licence` | Conventions, and on `training/` with its Python lockfile | `linux-ci` |
 
 In the `runtime` suite a mock checkpoint of each kind, in the `A-057` format, stands in wherever none is promoted.
 
 Claim tests:
 
 - A-007 `runtime::slot_swap`: each promoted checkpoint, and a mock one in each slot, replaces the Phase 1 component.
-- A-008 `runtime::sparse_dispatch`, A-033 `runtime::parametric_dispatch`: a promoted or mock generator is reached through sparse-view dispatch, and a decoder through single-view, multi-view, and hybrid jobs, with the artefact lineage naming it as the producer.
+- A-008 `runtime::sparse_dispatch`, A-033 `runtime::parametric_dispatch`: a generator is reached through sparse-view dispatch, and a decoder through single-view, multi-view, and hybrid jobs, with the artefact lineage naming it as the producer.
 - A-010 `eval::decoder_emits_representation`: every completed output parses as the representation, and the dropped-program share is reported and compared with `op_drop_max`.
 - A-014 `licence::custom_lineage`: every base, teacher, and dataset of each checkpoint in `configs/checkpoints.json` is cleared. `evaltest::candidates_submitted`: `configs/candidates.json` has the required number of candidates for every role and every one named in the architecture, each has a complete `T-002` record, and a rejection in the report equals that record.
 - A-031 `eval::phase2_gate`: the report gives surface error, closed two-manifold rate, and the comparison with `A-066` on the held-out sparse-view split, and an ablation of extra views in regions hidden from the primary view, which informs the reader and gates nothing. `evaltest::phase2_gate_logic`: a synthetic candidate that meets every threshold is promoted; one that misses any one of them, loses to `A-066`, or shares an object with training is not promoted, and on every run an injected failing candidate leaves the Phase 1 route active. `eval::phase2_training_effect`: distillation changes the weights and lowers held-out loss by `train_gain_min`; otherwise the task fails.
@@ -563,12 +563,12 @@ Claim tests:
 - A-068 `eval::phase3_gate`: single-view and multi-view results are reported separately on first decodes with no repair retries, against the Phase 1 route and the checkpoint before reinforcement learning, and the same checkpoint's validity is given with and without grammar enforcement, after repair retries, through the exact kernel, and for analytic fillets and chamfers. `evaltest::phase3_gate_logic`: a synthetic candidate that meets every threshold on both splits is promoted; missing one on either split, beating only one baseline, a rendered or synthetic entry in a real-photo split, or an object that either split shares with training prevents promotion, and an injected failing candidate leaves the Phase 1 routes active. `eval::training_effect`: distillation changes the weights and lowers held-out loss by `train_gain_min`, reinforcement learning changes them and raises held-out compile reward by `reward_gain_min`, and the reward separates known-valid from known-invalid programs; otherwise the task fails. `eval::candidate_comparison`: the report holds results of both kinds of Phase 3 candidate on the same held-out manifest digest and names the chosen one, the better on the first pair in the order of `configs/eval.json` on which they differ beyond tolerance, or the rejection record of a kind that could not be cleared.
 - A-069 `evaltest::size_gate`, A-154 `evaltest::format_gate`, A-155 `evaltest::peak_gate`, A-156 `evaltest::loss_gate`: candidates are judged by `mobile_weight_max`, `inflight_cap`, and `mobile_loss_max`, and one in another format is rejected. `eval::mobile_candidates`: the report gives each candidate's size, format, and loss as recomputed from the checkpoint file.
 - A-070 `eval::desktop_beats_mobile`: the larger tier is compared with the mobile tier on each fixed metric and split without pooling. `evaltest::mixed_result_fails`: losing one metric prevents promotion.
-- A-085 `runtime::grammar_masking`: a promoted or mock decoder whose highest-scoring tokens are invalid emits only valid ones through the deployed `InferenceRuntime`, on every backend that `T-003` dispatches in that environment and that runs the decoder.
+- A-085 `runtime::grammar_masking`: a decoder whose highest-scoring tokens are invalid emits only valid ones through the deployed `InferenceRuntime`, on every backend that `T-003` dispatches in that environment and that runs the decoder.
 - A-096 `evaltest::lineage_manifest`: a missing base, teacher, dataset, distillation run, or Phase 3 reinforcement-learning run fails, a Phase 2 manifest without one passes, and a configuration or limits digest that differs from the evaluated file fails.
 - A-155 `runtime::mobile_peak`: the allocator peak of each mobile candidate, or of a mock one just below `mobile_weight_max` when there is none, is measured in every browser and mobile test host, and a candidate's does not exceed the stored one that the report uses. A trained candidate above `inflight_cap` is `not promoted` in the assembled report.
 - A-157 `evaltest::encoder_gate`: an encoder at or above `encoder_params_max` is rejected in every tier, and a checkpoint file whose declared count differs from the count of its own tensors is rejected. `eval::encoder_count`: the report gives each trained checkpoint's count as computed from its file.
 
-Further tests, required in the same way:
+Further tests:
 
 - `evaltest::report_reproduced`: assembling the report again from the stored results gives the committed `reports/custom_models.json` exactly, and every custom checkpoint in `configs/checkpoints.json` has stored results made with the current `configs/eval.json` and `configs/limits.json`.
 - `pipeline::every_stage`: for both phases, data preparation, distillation, reinforcement learning (Phase 3), INT4 quantisation, and lineage writing run in sequence from the commands in `training/`. Held-out loss falls by `train_gain_min`, compile reward rises by `reward_gain_min`, and `T-003` loads the quantised result.
@@ -581,10 +581,10 @@ depends: T-002 T-003 T-004 T-005 T-007 T-008
 implements: A-001 A-002 A-003 A-004 A-005 A-006 A-008 A-011 A-014 A-015 A-016 A-017 A-018 A-020 A-022 A-023 A-024 A-025 A-026 A-027 A-032 A-033 A-034 A-036 A-037 A-038 A-039 A-041 A-042 A-044 A-045 A-047 A-048 A-054 A-058 A-059 A-062 A-063 A-064 A-066 A-067 A-071 A-074 A-077 A-078 A-080 A-082 A-084 A-088 A-089 A-090 A-091 A-092 A-094 A-095 A-096 A-097 A-098 A-100 A-101 A-103 A-107 A-108 A-111 A-119 A-120 A-128 A-129 A-133 A-137 A-138 A-140 A-143 A-144 A-145 A-147 A-148 A-153 A-158 A-159
 verify: `python3 scripts/verify_task.py T-010` exits 0
 
-Build the Progressive Web App in `apps/pwa`, the Tauri v2 2.13.1 desktop shell in `apps/desktop`, the iOS shell on `swift-bridge` 0.1.59 in `apps/ios`, and the Android shell on `diplomat` 0.18.1, or thin JNI where `diplomat` cannot express a call, in `apps/android`. Every shell packages the exact CAD worker of `T-007` or, under the `A-016` fallback, its replacement.
+Build the shells of `A-032`: the Progressive Web App in `apps/pwa`, and the desktop, iOS, and Android shells in `apps/desktop`, `apps/ios`, and `apps/android`. Every shell packages the exact CAD worker of `T-007` or, under the `A-016` fallback, its replacement.
 
-- Pin a patched `dirs-sys` that removes `option-ext` from the desktop graph, and treat any other `MPL-2.0` crate or native library that reaches a shipped artefact as the `A-098` fallback states.
-- Bridge ARKit and ARCore depth and pose data into the `T-005` prior contract. `scripts/make_sensor_frames.py` renders depth and poses of generated scenes, among them a bowl, in each interface's frame format. The harness hands these frames to the same session callback that the live interface calls, so only the interface itself awaits a device record.
+- Treat `MPL-2.0` code that reaches a shipped artefact as `A-032` and the `A-098` fallback state.
+- Bridge ARKit and ARCore depth and pose data into the `T-005` prior contract. `scripts/make_sensor_frames.py` renders depth and poses of generated scenes, among them a bowl, in each interface's frame format. The harness hands these frames to the same session callback that the live interface calls.
 - `apps/android/jni.json` lists each hand-written JNI function with the reason `diplomat` cannot express it. `scripts/check_shells.py` allows no others, and only marshalling in them.
 - `scripts/parity.sh --target <target>` runs `tests/parity/matrix.json` on one target and writes a report. The matrix names each target's user-interface driver and its minimum operating system, browser, and WebView version, which is the lowest with a passing report.
 - The matrix fixtures cover every capability in `A-001`, every `A-008` route, multi-view parametric and hybrid jobs, every calibration signal type, uncalibrated input, custom printer thresholds, every trigger in `tests/parity/notices.json`, offline use, every job state, and every baseline job. Neural routes use the weights that the target selects from the cleared manifest, or the `A-122` component where a slot has none, never a stub. The CPU run of the native `linux-ci` target is the reference, and every report holds the values that `aggregate` compares with it.
@@ -597,13 +597,13 @@ Build the Progressive Web App in `apps/pwa`, the Tauri v2 2.13.1 desktop shell i
 | `parity` | `scripts/parity.sh --target <target>` | Chromium, Firefox, and WebKit on `linux-ci` and `mac-local`; Mobile Safari on `macos-ci`; Chrome on the Android Emulator; Tauri on `linux-ci`, `windows-ci`, `macos-ci`, and `mac-local`; iOS Simulator; Android Emulator |
 | `aggregate` | `scripts/parity.sh --aggregate` | `collected` |
 | `shells` | `python3 scripts/check_shells.py --self-test`, then the same script on the workspace (dependency allowlist and source rules over TypeScript, Swift, Kotlin, and shell Rust) | `linux-ci` |
-| `licence` | As the conventions state, with each target's lockfiles and on-demand entries | `linux-ci` |
+| `licence` | Conventions, with each target's lockfiles and on-demand entries | `linux-ci` |
 | `support` | `python3 -m unittest -v tests.test_support_matrix` | `linux-ci`, `macos-ci` |
 | `bench` | `scripts/benchmark_job.sh configs/benchmark.json`, which writes the committed `reports/benchmark/<environment>.json` | `mac-local`, iOS Simulator, Android Emulator |
 
 Claim tests:
 
-- A-001 `parity::capabilities`: every target offers and completes every listed capability through its user interface, including preview and file selection, on real route components. `support::matrix_complete`: `tests/parity/matrix.json` has a fixture for every capability, route, signal type, and job state that `core-contracts` enumerates and for every case listed above, on every target. `aggregate::every_report`: every target, fixture, and trigger of the matrix has a passing report for this commit, no bundle lists an absent entry, and each target's report states the versions that ran, the lowest of which is the minimum in the matrix.
+- A-001 `parity::capabilities`: every target offers and completes every listed capability through its user interface, including preview and file selection, on real route components. `support::matrix_complete`: `tests/parity/matrix.json` has a fixture on every target for every value that `core-contracts` enumerates and every case listed above. `aggregate::every_report`: every target, fixture, and trigger of the matrix has a passing report for this commit, no bundle lists an absent entry, and each target's report states the versions that ran, the lowest of which is the minimum in the matrix.
 - A-002 and A-074 `parity::cpu_only`: with the GPU disabled, every route completes on the CPU at the levels of `A-073`, with a completed fraction that never falls and a finite remaining time in every report, on jobs no larger than its baseline job. `parity::fallback_triggers`: each condition that `A-002` calls unusable, injected during a full run, ends in a completed job. `parity::baseline_jobs`: every baseline job in `configs/benchmark.json` completes, with and without the GPU, under a memory limit equal to the target's named minimum.
 - A-003 `parity::low_budget`: low memory and compute budgets change quality parameters only, and each target reports either live probe values or the documented bound.
 - A-004 and A-039 `aggregate::contract_versions`: every target reports the contract and schema versions of the reference.
@@ -628,7 +628,7 @@ Claim tests:
 - A-098 `licence::mpl_per_target`: on each target, no crate, native library, or WebAssembly module in the bundle was built from an `MPL-2.0` file, as its compiled-file list shows, and build-only uses are disclosed.
 - A-107 `parity::cpu_retry`, A-108 `parity::clean_halt`: on every target, exhausting GPU memory at the minimum tier retries once on the CPU, and a job larger than its baseline that exhausts that too halts cleanly.
 - A-120 `support::classes_listed`: `configs/support_matrix.json` has an entry, with its record or `unverified`, for every target of the `parity` suite, every backend and neural path of `A-128` and `A-129`, every sensor interface that a bridge reads with its qualified models, and every store-signed distribution that `scripts/publish.sh` knows. `support::advertised_only_with_evidence`: the application and release notes list a class as supported only when an approved record exists, matches the build digest, and shows what `A-120` requires of that class. A missing, stale, emulated, partial, or unapproved record leaves it `unverified`. `support::store_signed`: a dry run of publishing refuses a store-signed build that carries OCCT without a clearance, and accepts one whose slot holds a kernel that passes the conformance fixture and the licence gate, for which a synthetic permissive package with a synthetic passing conformance result stands in. A real run without the clearance is refused as well, and the recorder in place of the store receives nothing. `support::device_script`: `scripts/device_evidence.sh` runs on the Android Emulator (`linux-ci`) and the iOS Simulator (`macos-ci`), with the rendered sensor frames and writes a complete record that is marked emulated and therefore not counted.
-- A-128 `parity::gpu_backend_identity`, A-129 `parity::neural_path_present`: every native shell reports the backend it ran on, contains each backend listed for its platform, Vulkan and CUDA on Windows and Metal on iOS included, and reports the device used by its neural path, or on Android that the path is withheld as the `A-129` fallback states. The Windows bundle holds no Microsoft runtime file.
+- A-128 `parity::gpu_backend_identity`, A-129 `parity::neural_path_present`: every native shell reports the backend it ran on, contains each backend listed for its platform, Vulkan and CUDA on Windows and Metal on iOS included, and reports the device used by its neural path. The Windows bundle holds no Microsoft runtime file.
 - A-143 `parity::step_without_isolation`: STEP export runs in the served web application with no COOP or COEP header and no `SharedArrayBuffer`.
 - A-005, A-006, A-058, A-133, and A-144 `parity::isolation_mode`: on every target, each route's log shows the five stages in order, each heavy one in its own boundary that ended before the next began, and the exact kernel in its own. Each target reports its boundary: a worker in browsers, a thread on iOS, and a helper process elsewhere.
 - A-145 `parity::ios_kernel_crash`: a host-ending crash injected during STEP export on the simulator leads on relaunch to the diagnostic and the user's choice, with no export before it.
