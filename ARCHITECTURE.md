@@ -31,6 +31,8 @@ This table is the only source of numeric thresholds. The implementation loads th
 
 | Key | Value | Basis | Meaning |
 | --- | --- | --- | --- |
+| `image_bytes_max` | 100 MB | default, configurable | Largest encoded image accepted before decoding |
+| `image_pixels_max` | 100 megapixels | default, configurable | Largest header width times height accepted before decoding |
 | `scale_error_max` | 1% | default | Worst-case relative linear-dimension error over the acceptance fixtures (exclusive) |
 | `scale_conflict_max` | 2% | default | Largest accepted disagreement between two scale signals (difference divided by the smaller factor), so two signals that each meet `scale_error_max` do not block each other |
 | `measurement_span_min` | 80% | default | Share of the object's extent along the chosen major axis that a user measurement must span |
@@ -64,7 +66,8 @@ This table is the only source of numeric thresholds. The implementation loads th
 | `repair_retries_max` | 3 | default | Grammar-constrained repair retries per parametric compilation |
 | `tile_min` | 16 MiB | default | Smallest storage binding the tiled kernels accept |
 | `mobile_chunk_max` | 64 MiB | sourced, half the 128 MiB WebGPU default binding | Exclusive upper bound of one intermediate tensor chunk on a mobile adapter |
-| `inflight_cap` | 512 MiB | default | Live compute allocations where a host reports no free-memory telemetry; a committed device record may raise it to at most half the lowest ceiling recorded |
+| `inflight_cap` | 512 MiB | default | Live compute allocations on a mobile host that reports no free-memory telemetry; a committed device record may raise it to at most half the lowest ceiling recorded |
+| `desktop_memory_bound` | 4 GiB | default | Memory budget assumed on any other host that reports no free-memory telemetry |
 | `export_buffer_max` | 64 MiB | default | Peak buffer of a streaming printable export |
 | `store_chunk_max` | 4 MiB | default | Largest stored chunk of an artefact |
 | `heartbeat_timeout` | 60 s | default | Silence allowed between completed work units of an instrumentable stage |
@@ -162,7 +165,7 @@ This section defines behavioural invariants, architectural decisions, and failur
   - rationale: Capability parity requires scaling fidelity and latency in graduated steps inside the available limits rather than gating features by device class.
   - reopen-trigger: If the minimum tier fails to produce a valid closed solid on the baseline job inside a recorded device memory ceiling, or if measured budgets neither reduce out-of-memory failures nor raise the achieved tier relative to static presets.
   - evidence: `notes/Browser and On-Device 3D Models.md` documents mobile storage-binding limits, 32-bit address ceilings, FP32 widening when half precision is absent, quantised weight sizes, and reduced-step distilled checkpoints (separate weights; reducing steps on unmodified weights is not benchmarked). No source shows that hosts expose a usable memory budget, storage-binding limits are not memory budgets, and browsers do not report free GPU memory.
-  - fallback: Where a host exposes no memory or compute telemetry, use the documented conservative bound for the missing budget (`inflight_cap` for memory, the slowest supported host's work rate for compute) and keep adapting in graduated steps within it.
+  - fallback: Where a host exposes no memory or compute telemetry, use the documented conservative bound for the missing budget (`inflight_cap` for memory on a mobile host, `desktop_memory_bound` for memory elsewhere, the slowest supported host's work rate for compute) and keep adapting in graduated steps within it.
 - A-075: The selected configuration's estimated peak allocation never exceeds the memory budget.
   - decision: Recorded under `A-003`.
   - evidence: Checked by construction, since the governor rejects any configuration whose estimate exceeds the budget.
@@ -176,7 +179,7 @@ This section defines behavioural invariants, architectural decisions, and failur
   - definition: The estimate counts weights, activations, scratch, precision-widening buffers, and memory not confirmed reclaimed from earlier stages.
   - evidence: Unmeasured until `T-003` and `T-008` compare estimates with allocator records.
   - fallback: An overrun raises that kernel's recorded estimate to the measured peak before the next selection.
-- A-121: Where a host reports no free-memory telemetry, live compute allocations never exceed `inflight_cap`.
+- A-121: On a mobile host that reports no free-memory telemetry, live compute allocations never exceed `inflight_cap`.
   - evidence: No device ceiling has been measured, so the cap is a fixed conservative default rather than a derived figure.
   - fallback: Weights larger than the remaining headroom are streamed from the artefact store block by block instead of being held whole.
 - A-004: Native installed hosts execute the same versioned core stage contracts as browser hosts.
@@ -363,7 +366,7 @@ This section defines behavioural invariants, architectural decisions, and failur
   - evidence: `notes/Printable Watertight Mesh Production.md` describes winding-number and flood-fill re-voxelisation as standard routes, with winding numbers needing consistent triangle orientation. The realisation is `A-139`.
   - fallback: If orientation cannot be made consistent, use flood fill. If repair moves the surface by more than `repair_deviation_max` or still fails the gate, block printable export, show the defect report, and offer a thickened-shell rebuild that runs only if the user confirms it, warns that openings, clearances, and small parts may close or vanish, and must itself pass the gate.
 - A-013: Every exported printable solid and exact boundary-representation solid is accompanied by a geometric printability report.
-  - definition: The report gives minimum wall thickness, unsupported overhang zones against the declared build orientation, separate solid bodies, and static base stability as a toppling angle at uniform density, each with a verdict against the user-configured thresholds. Faces within `contact_epsilon` of the build plate are contact, not overhang. Enclosed voids are listed separately from solid bodies. A solid whose centre of mass lies outside its base, or whose base contact has no area, reports a toppling angle of zero; with several bodies, stability is reported per body. An exact solid is measured on its gate tessellation. Export fails if its report cannot be produced.
+  - definition: The report gives minimum wall thickness, unsupported overhang zones against the declared build orientation, separate solid bodies, and static base stability as a toppling angle at uniform density, with verdicts against the user-configured `wall_min`, `overhang_max`, `components_max`, `topple_min`, and `build_volume`. Faces within `contact_epsilon` of the build plate are contact, not overhang. Enclosed voids are listed separately from solid bodies. A solid whose centre of mass lies outside its base, or whose base contact has no area, reports a toppling angle of zero; with several bodies, stability is reported per body. An exact solid is measured on its gate tessellation. Export fails if its report cannot be produced.
   - rejected-alternatives: Relying on the topological gate alone; leaving printability to slicers; neural printability estimation.
   - rationale: Closed solids can still be unprintable, and these four properties follow from geometry without a neural model.
   - reopen-trigger: If representative print failures show a defect class that the four metrics cannot detect.
@@ -539,7 +542,7 @@ This section defines behavioural invariants, architectural decisions, and failur
   - definition: Adoption and token retirement are one atomic manifest update. A partial commit of tiles or views does not complete a stage.
   - evidence: Prevents discarding a stage whose output was committed just before its reply was lost.
 - A-022: The ingestion stage marks every unreadable, unsupported, or over-bound image `rejected` before allocating its pixel buffer.
-  - definition: The supported encodings and the byte and pixel bounds are declared in `T-005`. Corruption that shows only during decoding also marks the image `rejected` and releases its buffer.
+  - definition: The supported encodings are the set declared in `T-005`, and over-bound means above `image_bytes_max` or `image_pixels_max`. Corruption that shows only during decoding also marks the image `rejected` and releases its buffer.
   - evidence: User photo sets mix corrupt files, unsupported encodings, and oversized images, and headers state dimensions before decoding.
 - A-114: No rejected, crashing, or metadata-poor image causes another valid image in its batch to be dropped.
   - evidence: Decoder isolation is unverified until `T-005`.
@@ -801,7 +804,7 @@ This section maps the claims above onto concrete languages, runtimes, kernels, p
   - rejected-alternatives: Running the WebAssembly kernel on every native target (translation overhead); static linking (cannot be loaded only when needed or replaced as `A-016` requires); omitting STEP on signed mobile applications (breaks `A-001` and user decision D2).
   - rationale: Dynamic libraries match operating-system packaging and keep the kernel replaceable.
   - reopen-trigger: If a permissive exact kernel passes the same fixtures, or native OCCT cannot be built for a target.
-  - evidence: [OCCT licensing](https://dev.opencascade.org/resources/licensing/) ([snapshot](http://web.archive.org/web/20260726180504/https://dev.opencascade.org/resources/licensing)). The native release, library sizes, and Rust bindings are an open gap until `T-007`.
+  - evidence: [OCCT licensing](https://dev.opencascade.org/resources/licensing/) ([snapshot](http://web.archive.org/web/20260726180504/https://dev.opencascade.org/resources/licensing)). The signing sources are cited under `A-016`. The native release, library sizes, and Rust bindings are an open gap until `T-007`.
   - fallback: A target for which OCCT cannot be built, linked, or bound runs the `A-029` worker inside its system WebView under the same replaceability terms, so STEP export remains.
 - A-144: Native OCCT runs in an isolated helper process wherever the host sandbox permits one.
   - definition: Desktop hosts and Android use a helper process with an in-place library or `.so` swap. iOS forbids helper processes, so OCCT runs there as a dynamic framework in a worker thread, with row 13 of the attempt-outcome table covering a crash.
