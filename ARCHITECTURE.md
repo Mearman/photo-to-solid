@@ -124,8 +124,8 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
 | 6 | Parametric compilation times out or loses its worker | Cleared | `A-023` diagnostic |
 | 7 | Storage rejects or loses data | Cleared | Job enters `storage-exhausted`, `storage-error`, or `artefact-evicted` and later resumes at the same tier (`A-017`, `A-101`, `A-045`) |
 | 8 | The GPU or accelerator context is lost | Kept | Same attempt continues under `A-020` |
-| 9 | The host reports an allocation failure, except in rows 5 and 14 | Cleared | New attempt one memory tier lower (`A-106`); at the minimum tier, one CPU retry (`A-107`) and then the clean halt (`A-108`) |
-| 10 | Worker, tab, or process dies during a step not covered by rows 5, 6, and 11 to 14 | Left unfinished | Resumes one memory tier lower (`A-106`); at the minimum tier, one CPU retry (`A-107`) and then the clean halt (`A-108`) |
+| 9 | The host reports an allocation failure, except in rows 5 and 14 | Cleared | New attempt one memory tier lower (`A-106`); at the minimum tier, one CPU retry unless already on the CPU (`A-107`), then the clean halt (`A-108`) |
+| 10 | Worker, tab, or process dies during a step not covered by rows 5, 6, and 11 to 14 | Left unfinished | Resumes one memory tier lower (`A-106`); at the minimum tier, as row 9 |
 | 11 | Process dies during parametric compilation | Left unfinished | `A-023` diagnostic naming the last attempted step, with a retry only if the user confirms it (`A-109`) |
 | 12 | Process dies during image decoding | Left unfinished, naming the image digest | That image alone is retried at the lowest tier and marked `rejected` if the process dies again (`A-109`) |
 | 13 | Process dies during exact boundary-representation export | Left unfinished | Stage and job await the user's choice under `A-064` (`A-109`) |
@@ -194,12 +194,13 @@ This section defines behavioural invariants, architectural decisions, and failur
   - evidence: Unmeasured until `T-010` compares every target with the CPU reference backend at one forced configuration.
 - A-037: Optional native hardware-acceleration and memory-mapping overrides keep stage outputs within the parity tolerance manifest of the portable and CPU reference backends.
   - rejected-alternatives: Native-only pipeline forks that bypass stage contracts; vendor-specific numerics without a shared tolerance check.
-  - rationale: Checking against fixed tolerances guarantees that acceleration never silently changes geometry, calibration, or printability results.
+  - rationale: Fixed tolerances stop acceleration from silently changing results.
   - reopen-trigger: If no accelerator on a supported platform can keep stage outputs within the manifest.
-  - evidence: No accelerator parity has been measured; `T-003` and `T-010` measure it against the tolerances fixed in this document.
-  - fallback: An override that breaches tolerance for a stage on a host is disabled for that stage, which runs on the portable or CPU reference backend instead.
+  - evidence: No accelerator parity has been measured.
+  - fallback: An override that breaches tolerance for a stage on a host is disabled for that stage, which runs on the portable or CPU reference backend.
 - A-080: Each enabled native override completes its named benchmark workload within `override_ratio_max` of the same-machine portable baseline.
-  - decision: Recorded under `A-037`.
+  - rejected-alternatives: Enabling every override that passes parity (it may be slower); enabling by platform list (hosts within a platform differ).
+  - reopen-trigger: If workload ratios do not predict the ratios measured on the benchmark multi-view job.
   - evidence: Unmeasured until `T-003` (compute) and `T-004` (memory mapping) record the ratios.
   - fallback: An override that is slower than the baseline on a host is disabled there.
 - A-038: Optional local depth and camera-pose sensors supply external input priors outside the with-and-without override parity requirement.
@@ -228,16 +229,17 @@ This section defines behavioural invariants, architectural decisions, and failur
   - fallback: Storage rejection, write errors, and eviction follow `A-017`, `A-101`, and `A-045`.
 - A-006: Each heavy stage executes in a dedicated disposable memory boundary that has ended before the next heavy stage or retry allocates working memory, however the stage exited.
   - rejected-alternatives: Persistent warm worker pools; a shared allocator reset between heavy stages.
-  - rationale: Destroying the boundary reclaims the retained and fragmented memory that sequential stages sharing one allocator accumulate until constrained heaps are exhausted.
+  - rationale: Destroying the boundary reclaims the memory that a shared allocator retains or fragments.
   - reopen-trigger: If a reusable boundary returns to its pre-stage memory footprint after every heavy stage on the most constrained supported hosts.
-  - evidence: `notes/Browser and On-Device 3D Models.md` reports post-processing exhausting a 4 GiB heap on large subjects. Allocator retention across sequential stages is a design assumption, not measured there.
-  - fallback: Where a host cannot isolate heavy stages, run them in process, destroy the allocator and release native-library and accelerator allocations between stages and before any retry, and lower the governor by one memory tier. Memory not confirmed reclaimed is deducted from the next stage's budget, and `A-106` step-down follows if allocation still fails.
+  - evidence: `notes/Browser and On-Device 3D Models.md` reports post-processing exhausting a 4 GiB heap on large subjects. Allocator retention across stages is an assumption.
+  - fallback: Where a host cannot isolate heavy stages, they run in process one memory tier lower, and the allocator is destroyed and native-library and accelerator allocations released between stages and before any retry. Memory not confirmed reclaimed is deducted from the next stage's budget, and `A-106` applies if allocation still fails.
 - A-082: Printable-solid export holds a peak buffer within `export_buffer_max` whatever the mesh or output size.
   - decision: Recorded under `A-006`; this bound is why export needs no disposable boundary of its own.
   - evidence: Unmeasured until `T-006` exports meshes of increasing size.
   - fallback: For a sink that cannot seek or accept a stream, export writes to the artefact store in bounded chunks and then copies the finished file out in chunks.
 - A-083: Optional exact boundary-representation export runs in its own isolated worker.
-  - decision: Recorded under `A-006`.
+  - rejected-alternatives: Running it inside the orchestrator (a kernel crash would end the job); reusing a heavy stage's boundary (`A-006` has already ended it).
+  - reopen-trigger: If an exact kernel contains its own crashes and hangs.
   - evidence: Realised and tested under `A-029` and `A-144`.
   - fallback: Hosts without isolated workers follow the `A-006` fallback and row 13 of the attempt-outcome table.
 - A-007: A custom-trained or clean-room component that conforms to the same major contract version replaces any pipeline component without changes to adjacent stages.
@@ -437,27 +439,26 @@ This section defines behavioural invariants, architectural decisions, and failur
 
 - A-017: When persistent storage rejects a write for lack of capacity, the job enters a recoverable `storage-exhausted` state that names every rejected artefact, input, or weight.
   - definition: Metadata space for the state record is reserved before each stage launches. The job resumes from the last committed checkpoint at the same tier once capacity returns.
-  - rejected-alternatives: Failing the job; evicting older artefacts automatically (destroys user data without consent).
-  - rationale: Capacity is a condition the user can fix, so the job must survive it and say what it needs.
-  - reopen-trigger: If hosts offer guaranteed storage reservations of the size a job needs.
+  - rejected-alternatives: Failing the job (the user can fix a full or failing store); evicting older artefacts automatically (destroys user data without consent); reporting every write error as lack of capacity (freeing space would not help).
+  - reopen-trigger: If hosts can guarantee before launch that a job's writes will succeed.
   - evidence: [WHATWG Storage Standard](https://storage.spec.whatwg.org/) ([snapshot](http://web.archive.org/web/20261221140553/https://storage.spec.whatwg.org/)) and [MDN storage quotas](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria) ([snapshot](http://web.archive.org/web/20261220200156/https://developer.mozilla.org/en-US/docs/Web/API/Storage_API/Storage_quotas_and_eviction_criteria)) document browser quota rejection. Out-of-space behaviour on native hosts and the usability of reserved metadata space on each backend are unproven until `T-004`.
   - fallback: In this state the system offers the `A-100` reclaim list. If the state record itself cannot be written, relaunch probes free capacity before it treats an unfinished marker as memory exhaustion.
 - A-099: A rejected or failed persistent write leaves every previously committed artefact intact.
+  - decision: Recorded under `A-018`.
+- A-100: The reclaim list lets the user delete any stored job, cached weight, or unreferenced blob, each shown with its size.
+  - definition: A blob is unreferenced when no job manifest names it and no unfinished attempt wrote it. Unreferenced blobs are also collected automatically when a job ends and when the store opens; cached weights never are. Deleting anything that a retained job references needs confirmation.
   - decision: Recorded under `A-017`.
-  - evidence: Follows from staged publication (`A-018`) and non-overwrite (`A-104`); tested by fault injection in `T-004`.
-- A-100: The system lists stored jobs, cached weights, and unreferenced blobs with their sizes and deletes the items the user selects.
-  - definition: Unreferenced blobs are also collected automatically. No artefact referenced by a retained job is removed without the user's confirmation.
-  - decision: Recorded under `A-017`.
-  - evidence: Sizes and references come from the job manifests that the store already holds.
 - A-101: A persistent-storage write error other than lack of capacity ends in a recoverable `storage-error` state that names the affected item and the error.
   - decision: Recorded under `A-017`.
-  - evidence: Device, permission, and backend errors are distinct from quota errors in the storage interfaces cited under `A-018`; tested by fault injection in `T-004`.
+  - evidence: Device, permission, and backend errors are distinct from quota errors in the storage interfaces cited under `A-018`.
 - A-045: When a stored artefact, input, or weight is missing or unreadable and its job manifest is intact, the job enters a recoverable `artefact-evicted` state that names every missing item.
   - definition: Unreadable includes bytes rejected under `A-103`, which are quarantined and removed from their address first.
-  - evidence: [WebKit storage policy](https://webkit.org/blog/14403/updates-to-storage-policy/) ([snapshot](http://web.archive.org/web/20261210125746/https://webkit.org/blog/14403/updates-to-storage-policy/)) and the quota pages cited under `A-017` document eviction of script-writable storage. Removal of native application caches under storage pressure is an unverified assumption checked in `T-004`.
+  - rejected-alternatives: Failing the job or restarting it from its inputs (both waste the artefacts that survive).
+  - reopen-trigger: If every supported host can exempt a job's data from eviction.
+  - evidence: [WebKit storage policy](https://webkit.org/blog/14403/updates-to-storage-policy/) ([snapshot](http://web.archive.org/web/20261210125746/https://webkit.org/blog/14403/updates-to-storage-policy/)) and the quota pages cited under `A-017` document eviction of script-writable storage. Removal of native application caches under storage pressure is an assumption.
   - fallback: Browsers may evict a whole origin at once, which removes the manifest too and cannot be told apart from a first launch. The application then starts with an empty job store and offers job-bundle import and fresh input.
 - A-102: An `artefact-evicted` job resumes, once capacity allows, by re-running or re-requesting every missing item from the earliest affected stage.
-  - definition: Artefacts are recomputed, and inputs and weights are requested again.
+  - decision: Recorded under `A-045`.
   - evidence: The manifest records each artefact's producing stage and inputs (`A-039`).
 - A-018: Every persistent write becomes visible only through one atomic publication step.
   - definition: Persistent writes cover stage artefacts, inputs, cached weights, and the job manifest, which holds the attempt markers. Data is staged under an unpublished name, and publication is an atomic rename or a single-transaction manifest swap.
@@ -465,42 +466,41 @@ This section defines behavioural invariants, architectural decisions, and failur
   - rationale: Interrupted writes from closed tabs, killed processes, or power loss must never look complete.
   - reopen-trigger: If a supported storage backend offers neither atomic rename nor transactions.
   - evidence: [MDN IndexedDB](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API) ([snapshot](http://web.archive.org/web/20261221054017/https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API)), [MDN `IDBTransaction.durability`](https://developer.mozilla.org/en-US/docs/Web/API/IDBTransaction/durability) ([snapshot](http://web.archive.org/web/20261202122058/https://developer.mozilla.org/en-US/docs/Web/API/IDBTransaction/durability)), [POSIX `rename`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/rename.html) ([snapshot](http://web.archive.org/web/20261219223247/https://pubs.opengroup.org/onlinepubs/9799919799/functions/rename.html)), and [Windows `MoveFileEx`](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-movefileexa) ([snapshot](http://web.archive.org/web/20261222012800/https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-movefileexa)). Atomic visibility after power loss is not evidenced for any native file system here.
-  - fallback: Writers flush data before publishing and request the strictest durability the backend offers. Retention of the very last commit after power loss is not promised, and anything torn is rejected on read by `A-103`.
+  - fallback: Writers flush data before publishing and request the strictest durability the backend offers. The last commit may be lost with power, and anything torn is rejected on read by `A-103`.
 - A-104: No persistent write changes the bytes at a committed address.
-  - definition: A committed address is a content-addressed blob key. The manifest head is not one, since it is replaced atomically. Writing digest-valid bytes to an address vacated by quarantine or eviction is not an overwrite.
+  - definition: A committed address is a content-addressed blob key, not the manifest head, which is replaced atomically. Writing digest-valid bytes to an address vacated by quarantine or eviction is not an overwrite.
   - decision: Recorded under `A-039`.
-  - evidence: Property of content addressing; tested in `T-001` and `T-004`.
 - A-105: A persistent write is committed only after its stored bytes match their reference digest.
   - definition: A blob's reference digest is its address, or the per-chunk digests in the manifest. The manifest carries its own embedded digest, which also covers its attempt markers. A weight's reference digest comes from the trust anchor shipped with the application.
-  - decision: Recorded under `A-059`.
-  - evidence: Tested by bit-flip injection in `T-001` and `T-004`.
-- A-103: Every read of persistent data verifies its reference digest and returns no byte that fails it.
-  - decision: Recorded under `A-059`.
-  - evidence: Tested by bit-flip injection on every storage path in `T-001`, `T-004`, and `T-008`.
+  - decision: Recorded under `A-103`.
+- A-103: No read of persistent data returns bytes that fail their reference digest.
+  - rejected-alternatives: Checking only at commit (misses later corruption); hashing only the bytes in memory (misses write faults); trusting the storage backend (none promises to detect silent corruption).
+  - reopen-trigger: If every supported storage backend authenticates what it returns.
   - fallback: A rejected blob is handled under `A-045`. The previous manifest generation is kept until the next commit succeeds, so a rejected manifest falls back to it; if both fail, the job is reported lost and its inputs are requested again.
 - A-019: The orchestrator persists an in-flight attempt marker before it launches any heavy stage or exact boundary-representation export.
   - definition: The marker's contents and clearing rules are those of the attempt-outcome table. The last attempted step is updated before each parametric compile step, image decode, and exact export.
   - rejected-alternatives: Classifying the cause of termination first (hosts do not reliably report why a tab or process ended); retrying once at the same tier (risks repeating the same out-of-memory kill).
-  - rationale: Treating an unexplained death as memory exhaustion guarantees progress towards a tier that fits, at the cost of an occasional unnecessary quality step-down.
+  - rationale: Treating an unexplained death as memory exhaustion guarantees progress towards a tier that fits, at the cost of an occasional needless step-down.
   - reopen-trigger: If hosts expose a reliable termination cause, or if deaths unrelated to memory are shown to cause most step-downs.
-  - evidence: `notes/Browser and On-Device 3D Models.md` reports allocation failure inside a 4 GiB heap on large subjects. Tab and operating-system kills, marker durability across them, and the benefit of stepping down are design assumptions tested by injected kills in `T-004`.
+  - evidence: Heap exhaustion is cited under `A-006`. Marker durability across tab and operating-system kills is unproven until `T-004`, and the benefit of stepping down is assumed.
   - fallback: If the marker cannot be written, the stage does not launch and `A-017` or `A-101` applies.
 - A-106: Except for the steps covered by `A-109`, an attempt that ran out of memory or died with its marker unfinished resumes from the last committed checkpoint at the next lower memory tier.
-  - definition: Applies to rows 9 and 10 of the attempt-outcome table, including an allocation failure that the host reports during one of the `A-109` steps, and repeats until the stage completes or the minimum tier is reached.
+  - definition: Applies to rows 9 and 10 of the attempt-outcome table, including an allocation failure reported during parametric compilation or unisolated image decoding, and repeats until the stage completes or the minimum tier is reached.
   - decision: Recorded under `A-019`.
-  - evidence: As for `A-019`.
 - A-109: An unfinished marker whose step is parametric compilation, image decoding, or exact boundary-representation export leads to that step's own outcome instead of a memory step-down.
   - definition: Rows 11 to 13 of the attempt-outcome table give the outcomes.
-  - rejected-alternatives: Applying the memory rule to every death (hides compiler and decoder faults behind quality loss and retries the same bad input).
-  - rationale: These steps run third-party parsers and kernels whose crashes are input-dependent, so a lower memory tier would not help.
-  - reopen-trigger: If injected-fault tests show that most such deaths are memory exhaustion.
+  - rejected-alternatives: Applying the memory rule to every death (hides compiler and decoder faults behind quality loss).
+  - rationale: Crashes in third-party parsers and kernels depend on the input, not on the memory tier.
+  - reopen-trigger: If most real inputs that killed such a step succeed when replayed at a lower memory tier.
   - evidence: `audit/arxiv-2412.14042.md` documents kernel crashes and leaks during parametric compilation.
-- A-107: A stage that exhausts memory at the minimum tier is retried once on the CPU backend at that tier before the job halts.
-  - decision: Recorded under `A-019`.
-  - evidence: The CPU backend uses host memory rather than adapter memory, so it can succeed where the GPU attempt could not. The benefit is unmeasured until `T-004` and `T-010`.
-- A-108: A job that still exhausts memory halts cleanly with its last committed checkpoint retained and a report of what the failed stage needs.
-  - definition: The report gives the failed stage's estimated peak at the minimum tier in bytes and how it was derived. The user is offered export of completed intermediate geometry, labelled as non-printable diagnostic data and unitless on uncalibrated jobs, and export of the job bundle (committed manifest plus artefacts) for a host with more memory. A clean halt never relaunches itself. An imported bundle is untrusted input: its manifest is validated against the schema, its blobs against their digests, and its weights against the application's own trust anchor, and nothing in it is executed or used as a file path.
-  - evidence: Every stage contract declares its estimate (`T-001`); halt and transfer are tested in `T-004`.
+- A-107: A stage that exhausts memory at the minimum tier on any backend but the CPU is retried once on the CPU backend at that tier.
+  - definition: Rows 9 and 10 of the attempt-outcome table count as exhaustion.
+  - rejected-alternatives: Halting at once (host memory may suffice where adapter memory did not); repeated retries (repeat the same failure); discarding the halted job (loses its committed stages).
+  - reopen-trigger: If recorded CPU retries rarely succeed, or a host can enlarge a job's memory on request.
+  - evidence: The benefit of the retry on real stages is unmeasured.
+- A-108: A stage that exhausts memory with no retry left brings its job to a clean halt.
+  - definition: A clean halt keeps the last committed checkpoint, never relaunches itself, and reports the failed stage's estimated peak at the minimum tier in bytes with its derivation. It offers export of completed intermediate geometry, labelled as non-printable diagnostic data and unitless on uncalibrated jobs, and of the job bundle (committed manifest plus artefacts) for a host with more memory. An imported bundle is untrusted input: its manifest must match the schema, its blobs their digests, and its weights the application's own trust anchor, and nothing in it is executed or used as a file path.
+  - decision: Recorded under `A-107`.
 - A-020: After GPU or neural-accelerator context loss, the stage resumes from its last committed checkpoint on a device re-acquired by a single attempt, or on the CPU backend if that attempt fails or the context is lost again.
   - definition: The single attempt is counted per stage. Completed tiles or views are reused only if they were durably committed at the same tier and precision with valid digest and fencing token.
   - rejected-alternatives: Unlimited re-acquisition (can loop on a faulty driver); immediate CPU fallback (slow after a transient reset).
@@ -514,34 +514,33 @@ This section defines behavioural invariants, architectural decisions, and failur
 - A-021: On user cancellation or stage timeout, the active worker boundary has ended and its uncommitted buffers, handles, and scratch files are reclaimed before the stage and then its job are marked terminal.
   - definition: A boundary has ended when its exit is observed, or when termination was issued on a host that cannot observe exit. Rows 3 to 6 of the attempt-outcome table give the resulting states.
   - rejected-alternatives: Marking the job terminal at once and reclaiming later (starves the next job of memory); cooperative cancellation everywhere (a hung kernel never reaches a checkpoint).
-  - rationale: Hangs in optimisation, decoding, or tessellation can be ended only by destroying the boundary.
   - reopen-trigger: If a host guarantees reclamation without ending the boundary.
-  - evidence: [MDN `Worker.terminate()`](https://developer.mozilla.org/en-US/docs/Web/API/Worker/terminate) ([snapshot](http://web.archive.org/web/20261202035434/https://developer.mozilla.org/en-US/docs/Web/API/Worker/terminate)) states that a worker is stopped at once, and browsers give no exit event. Native process exit is observable by the parent; reclamation timing on each host is tested in `T-004`.
-  - fallback: A scratch file that cannot be deleted is quarantined and deleted once exit is observed or on restart. Where a stage runs in a thread that cannot be ended, it checks for cancellation between work units at least every `cancel_interval_max`. Its attempt's commits are rejected at once and the terminal state is set, while the thread is retired: it accepts no further work, no other attempt reads its buffers or scratch files, and both are reclaimed when the thread returns or the process restarts.
-- A-111: An orchestrator-side watchdog outside the worker times out a stage that sends no progress heartbeat within `heartbeat_timeout` or runs past `stage_deadline`.
-  - definition: A heartbeat is sent only when completed work advances. A stage that cannot report completed work units is governed by the deadline alone. An exact boundary-representation export uses `brep_timeout` as its deadline. All limits are configurable.
-  - decision: Recorded under `A-021`.
-  - evidence: Tested with instrumented and uninstrumented mock stages in `T-004`; the default limits are unvalidated.
+  - evidence: [MDN `Worker.terminate()`](https://developer.mozilla.org/en-US/docs/Web/API/Worker/terminate) ([snapshot](http://web.archive.org/web/20261202035434/https://developer.mozilla.org/en-US/docs/Web/API/Worker/terminate)) states that a worker is stopped at once, and browsers give no exit event. Native process exit is observable by the parent; reclamation timing is untested until `T-004`.
+  - fallback: A scratch file that cannot be deleted is quarantined and deleted once exit is observed or on restart. Where a stage runs in a thread that cannot be ended, it checks for cancellation between work units at least every `cancel_interval_max`. Its attempt's commits are rejected at once and the terminal state is set, while the thread is retired: it takes no further work, no other attempt reads its buffers or scratch files, and both are reclaimed when it returns or the process restarts.
+- A-111: A stage that exceeds its heartbeat or deadline limit is timed out by a watchdog outside the stage's worker.
+  - definition: The limits are `heartbeat_timeout` without a heartbeat and `stage_deadline` of active time, or `brep_timeout` for an exact boundary-representation export; all are configurable. A heartbeat is sent only when completed work advances. A stage that reports no work units has only the deadline.
+  - rejected-alternatives: A timer inside the worker (a hung worker never fires it); a deadline alone (slow to notice a hang); counting suspended time (times out healthy stages on wake).
+  - reopen-trigger: If most recorded timeouts end stages that were still progressing.
 - A-112: Time during which the host is suspended or the application is backgrounded does not count towards a stage timeout.
-  - decision: Recorded under `A-021`.
+  - decision: Recorded under `A-111`.
   - evidence: [MDN Page Visibility API](https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API) ([snapshot](http://web.archive.org/web/20261222235545/https://developer.mozilla.org/en-US/docs/Web/API/Page_Visibility_API)) documents visibility events and timer throttling in background tabs. Suspension signals on native hosts are unverified until `T-004`.
   - fallback: Where suspension cannot be detected, any gap between two watchdog ticks counts as at most one `watchdog_tick`.
 - A-035: A reply or commit that carries a superseded, cancelled, or timed-out attempt's fencing token is rejected.
   - definition: Tokens increase strictly per job and are persisted before each attempt starts, including every export attempt.
   - rejected-alternatives: Timestamps (clocks can repeat or go backwards); trusting worker termination alone (replies already queued still arrive).
-  - rationale: Delayed replies race with cancellation, retries, and backgrounding, and only a durable monotonic token orders them.
+  - rationale: Delayed replies race with cancellation and retries, and only a durable monotonic token orders them.
   - reopen-trigger: If a supported host cannot persist the token before launch.
-  - evidence: Tested with delayed, dropped, and post-relaunch replies in `T-001` and `T-004`.
 - A-113: At most one orchestrator instance owns a job at a time.
   - definition: Ownership is an exclusive lock that the host releases when the instance ends. Another instance opens the job read-only and acts on an unfinished marker only after acquiring the lock.
   - rejected-alternatives: Lease files with expiry times (a suspended owner can wake after its lease expired).
-  - rationale: Without ownership, a second tab or application instance would treat a live attempt as a crashed one.
+  - rationale: Without ownership, a second instance would treat a live attempt as a crashed one.
   - reopen-trigger: If a supported host offers no lock that is released on process death.
   - evidence: [MDN Web Locks API](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API) ([snapshot](http://web.archive.org/web/20261221131644/https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API)) gives origin-wide exclusive locks. Release on tab or process death is tested in `T-004`.
   - fallback: Where no such lock exists, a second instance stays read-only until the user confirms that the first has closed.
 - A-052: Before it marks a stage `timed-out` or `cancelled`, the orchestrator adopts any digest-valid commit of the stage's complete final output made under the active attempt's token.
   - definition: Adoption and token retirement are one atomic manifest update. A partial commit of tiles or views does not complete a stage.
-  - evidence: Prevents discarding a stage whose output was committed just before its reply was lost.
+  - rejected-alternatives: Discarding the commit (repeats finished work); adopting partial commits as well (a stage would pass with regions missing).
+  - reopen-trigger: If a supported store cannot make adoption and token retirement one update.
 - A-022: The ingestion stage marks every unreadable, unsupported, or over-bound image `rejected` before allocating its pixel buffer.
   - definition: The supported encodings are the set declared in `T-005`, and over-bound means above `image_bytes_max` or `image_pixels_max`. Corruption that shows only during decoding also marks the image `rejected` and releases its buffer.
   - evidence: User photo sets mix corrupt files, unsupported encodings, and oversized images, and headers state dimensions before decoding.
@@ -684,30 +683,29 @@ This section maps the claims above onto concrete languages, runtimes, kernels, p
 - A-027: Browser hosts store artefact data through Origin Private File System synchronous access handles, or as chunked IndexedDB blobs where those handles are unavailable.
   - definition: In both cases the job manifest lives in IndexedDB, and one strict-durability transaction publishes staged data. Unavailable means that the interface is absent or that creating a handle is refused.
   - rejected-alternatives: `localStorage` or whole in-memory blobs (too small, or exhaust tab memory).
-  - rationale: Synchronous handles give fast seekable storage inside a dedicated worker, and IndexedDB covers every other browser context.
+  - rationale: Synchronous handles are fast and seekable, and IndexedDB covers every other browser context.
   - reopen-trigger: If a supported browser drops synchronous handles, or IndexedDB quotas prove too small for balanced-tier jobs.
   - evidence: [MDN `FileSystemSyncAccessHandle`](https://developer.mozilla.org/en-US/docs/Web/API/FileSystemSyncAccessHandle) ([snapshot](http://web.archive.org/web/20261212140229/https://developer.mozilla.org/en-US/docs/Web/API/FileSystemSyncAccessHandle)) documents the dedicated-worker and secure-context conditions. [ONNX Runtime large models](https://onnxruntime.ai/docs/tutorials/web/large-models.html) ([snapshot](https://web.archive.org/web/20261222154642/https://onnxruntime.ai/docs/tutorials/web/large-models.html)) documents the 4 GiB WebAssembly and roughly 2 GiB `ArrayBuffer` limits that force chunking. [MDN `StorageManager.persist()`](https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/persist) ([snapshot](http://web.archive.org/web/20261220195925/https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/persist)) notes that browsers may refuse persistence.
   - fallback: The application requests persistent storage before the first job, tells the user when it is refused, and then relies on `A-045`.
 - A-131: Native hosts write artefacts through error-returning file calls into physically preallocated files.
   - rejected-alternatives: Writable memory mapping (a full disk or truncated file kills the process instead of returning an error).
-  - rationale: Capacity failure must surface as an error that `A-017` can handle.
   - reopen-trigger: If a supported platform offers mapped writes that report capacity errors.
   - evidence: [`posix_fallocate`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/posix_fallocate.html) ([snapshot](http://web.archive.org/web/20260730161535/https://pubs.opengroup.org/onlinepubs/9799919799/functions/posix_fallocate.html)), [Apple `fcntl` preallocation](https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/fcntl.2.html) ([snapshot](http://web.archive.org/web/20261214213519/https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/fcntl.2.html)), and [Windows `SetFileInformationByHandle`](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-setfileinformationbyhandle) ([snapshot](http://web.archive.org/web/20261206120654/https://learn.microsoft.com/en-us/windows/win32/api/FileAPI/nf-fileapi-setfileinformationbyhandle)).
   - fallback: Where a file system cannot preallocate, writes still return capacity errors and `A-017` applies.
 - A-132: Native hosts memory-map only committed artefacts, read-only, in application-private storage that no other process can truncate.
-  - definition: A committed artefact on removable, networked, or user-visible storage, or one whose job this instance does not own, is read through error-returning calls and never mapped. The choice is made before mapping; recovery from truncation under a live mapping is not attempted.
-  - rejected-alternatives: Mapping any file and recovering from the fault (needs process-wide signal or exception handlers that differ per platform).
-  - rationale: Access beyond the end of a truncated file raises a fatal fault, so the safe rule is never to map a file that can shrink.
-  - reopen-trigger: If mapped reads miss `override_ratio_max` against error-returning reads.
+  - definition: A committed artefact on removable, networked, or user-visible storage, or one whose job this instance does not own, is read through error-returning calls and never mapped.
+  - rejected-alternatives: Mapping any file and recovering from the fault (needs process-wide handlers that differ per platform).
+  - rationale: Reading past the end of a truncated file is fatal, so only files that cannot shrink are mapped.
+  - reopen-trigger: If mapped reads miss `override_ratio_max` against error-returning reads on every native host.
   - evidence: [Linux `mmap`](https://man7.org/linux/man-pages/man2/mmap.2.html) ([snapshot](http://web.archive.org/web/20261220235223/https://man7.org/linux/man-pages/man2/mmap.2.html)) documents `SIGBUS` beyond the end of a file, and [Windows file views](https://learn.microsoft.com/en-us/windows/win32/memory/reading-and-writing-from-a-file-view) ([snapshot](http://web.archive.org/web/20260903030141/https://learn.microsoft.com/en-us/windows/win32/memory/reading-and-writing-from-a-file-view)) document `EXCEPTION_IN_PAGE_ERROR` when the backing store fails.
 - A-058: Browser hosts run each heavy stage in a disposable Web Worker that is terminated when the stage exits.
   - rejected-alternatives: One long-lived worker for all stages (retains fragmented heaps).
   - rationale: Ending the worker is the only heap reclamation a browser page can request.
   - reopen-trigger: If browsers ship a memory-reclaiming worker reset.
-  - evidence: The termination semantics are cited under `A-021`. How soon each engine returns the memory is unmeasured until `T-004`.
+  - evidence: The termination semantics are cited under `A-021`. How soon each engine returns the memory is unmeasured.
   - fallback: Memory not yet reclaimed counts against the next stage's budget (`A-006`).
 - A-133: Native hosts run each heavy stage in a disposable helper process wherever the host sandbox permits one.
-  - definition: A host whose sandbox forbids helper processes uses in-process threads under the `A-006` fallback. A host that permits them never does.
+  - definition: Any other host uses in-process threads under the `A-006` fallback.
   - rejected-alternatives: Requiring helper processes on every host (some mobile sandboxes forbid them).
   - rationale: Process exit reclaims memory and contains native crashes.
   - reopen-trigger: If mobile platforms permit helper processes for stage isolation.
@@ -719,8 +717,8 @@ This section maps the claims above onto concrete languages, runtimes, kernels, p
   - reopen-trigger: If digest work exceeds `hash_share_max` of stage I/O time, or SHA-256 collision resistance is broken.
   - evidence: [MDN `SubtleCrypto.digest()`](https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest) ([snapshot](http://web.archive.org/web/20261221081131/https://developer.mozilla.org/en-US/docs/Web/API/SubtleCrypto/digest)) documents SHA-256 support, the secure-context condition, and the lack of streaming input.
 - A-134: Every payload larger than `store_chunk_max` is stored in chunks no larger than it, each with its own digest in the manifest.
-  - decision: Recorded under `A-059`; one-shot hashing would hold a whole payload in memory.
-  - evidence: Follows from the lack of streaming input cited under `A-059`.
+  - rejected-alternatives: One digest per payload (`A-059` hashes in one shot, so the whole payload would sit in memory).
+  - reopen-trigger: If every host's digest interface accepts streaming input.
 
 ### Solid Geometry, Parametric Kernels, and Export
 

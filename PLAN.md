@@ -1,6 +1,6 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: 3adbaf9f1c9a7dc6a9d2ece5fe5af5f98abce7d037e9adabed055d47698b850b
+architecture-sha256: 9088def046d0998cdb30abcf6e7b54cea43f1b876c40341afb9f58d92909774f
 
 This plan turns every claim in `ARCHITECTURE.md` into independently verifiable tasks arranged in a directed acyclic graph. Threshold names in backticks such as `scale_error_max` are keys of the architecture's threshold table.
 
@@ -181,51 +181,52 @@ verify: `python3 scripts/verify_task.py T-004` exits 0 (suites and claim tests b
 
 Implement the stage runtime and the host adapters for the storage, digest, and lock traits of `T-001` in `crates/stage-runtime`, `crates/store-web`, and `crates/store-native`. The recovery state machine that applies the attempt-outcome table lives in `crates/orchestrator`.
 
-- Browsers: Web Workers, Origin Private File System handles with the IndexedDB fallback, Web Crypto digests, Web Locks for job ownership, and a persistence request before the first job.
-- Native hosts: helper processes, or in-process threads only where the sandbox forbids processes; preallocated error-returning writes; the mapping rule of `A-132`; native SHA-256; and file locks for job ownership.
-- Tests drive mock stages that allocate, hang, crash, or finish on command, a mock exact-export worker, a mock parametric compiler, and a mock decoder. No real model or kernel is needed.
+- Job ownership uses Web Locks in browsers and file locks on native hosts.
+- Tests drive mock stages that allocate, hang, crash, or finish on command, a mock exact-export worker, a mock parametric compiler, and a mock decoder.
+- Storage faults are injected at the operating-system call or browser interface beneath the adapter, so its own error classification is tested.
+- `tests/fixtures/storage/mapping_workload.json` is the named mapping workload: one generated 256 MiB artefact read in full with digests verified, in sequential and in seeded random chunk order. The baseline makes the same reads through error-returning calls, and the worse ratio counts. Every other mapping test forces mapping on.
 - Minimal iOS and Android test-host applications run the native suite in the simulator and emulator.
 
 | Suite | Command | Environments |
 | --- | --- | --- |
 | `recovery` | `cargo test -p orchestrator --test recovery` | `linux-ci` |
-| `runtime` | `scripts/native_stage_runtime.sh` (runs `cargo test -p stage-runtime -p store-native` or the test-host application) | All hosts |
+| `runtime` | `scripts/native_stage_runtime.sh` (runs `cargo test -p stage-runtime -p store-native` or the test-host application) | All hosts, `mac-local` |
 | `web` | `npx playwright test tests/browser/stage-runtime.spec.ts` | Chromium, Firefox, and WebKit on `linux-ci` |
 | `webmobile` | `npx wdio tests/browser/stage-runtime.mobile.conf.ts` | Mobile Safari on `macos-ci`, Chrome on the Android Emulator |
 
-The `web` and `webmobile` suites run the same test names, written below as `web::`.
+The `web` and `webmobile` suites run the same test names, written below as `web::`. A `host::` test runs in the `runtime` suite and in both of them.
 
 Claim tests:
 
-- A-006 `runtime::boundary_ends_first`, `web::boundary_ends_first`: after success, error, panic, cancellation, and timeout, the previous boundary has ended before the next stage or retry allocates, with block sizes chosen so that two retained blocks exceed a per-target memory cap set by the harness. `runtime::degraded_fallback`: a host without isolation drops exactly one memory tier, releases native-library and accelerator allocations between stages and before a retry, deducts unconfirmed memory from the next budget, and steps down if allocation still fails.
-- A-017 `runtime::storage_exhausted`, `web::storage_exhausted`: rejecting an artefact, an input, and a weight together names all three in the state, which is recorded with no unreserved capacity left. Killing and relaunching resumes at the same tier. If the record itself cannot be written, relaunch probes capacity first.
-- A-018 `runtime::torn_publish`, `web::torn_publish`: a kill at each write step, on every storage adapter, for artefacts, weights, and manifests with their markers, leaves nothing partial visible.
+- A-006 `host::boundary_ends_first`: after success, error, panic, cancellation, and timeout, the previous boundary has ended before the next stage or retry allocates, under a memory cap too small for two retained blocks. `runtime::degraded_fallback`: a host without isolation takes every step of the `A-006` fallback, dropping exactly one memory tier.
+- A-017 `host::storage_exhausted`: rejecting an artefact, an input, and a weight together names all three in the state, which is recorded with no unreserved capacity left. Killing and relaunching resumes at the same tier. If the record itself cannot be written, relaunch probes capacity first.
+- A-018 `host::torn_publish`: a kill at each write step, on every storage adapter, for artefacts, inputs, weights, and manifests with their markers, leaves nothing partial visible.
 - A-019 `recovery::marker_before_launch`: a kill immediately after launch always finds a marker with every field, for each heavy stage and for exact export. A marker that cannot be written prevents the launch. `recovery::marker_cleared`: rows 1 to 7, 9, and 14 of the attempt-outcome table clear it.
-- A-021 `runtime::terminate_and_reclaim`, `web::terminate_and_reclaim`: cancellation and timeout end the boundary, release handles, and delete scratch files before either state is set. A scratch file that cannot be deleted is quarantined. `runtime::unstoppable_thread`: checkpoints occur within `cancel_interval_max`, commits are rejected at once, no other attempt reads the thread's buffers or files, and both are reclaimed when it returns.
-- A-027 `web::opfs_then_indexeddb`: handles are used when available, and both an absent interface and a refused handle switch to chunked IndexedDB; publication is one strict-durability transaction, and orphaned chunks are collected.
-- A-035 `runtime::late_reply`, `web::late_reply`: late replies after cancellation, timeout, and relaunch are rejected, including those from a stage 5 export attempt.
+- A-021 `host::terminate_and_reclaim`: cancellation and timeout end the boundary, release handles, and delete scratch files before the stage and then the job is marked. A scratch file that cannot be deleted is quarantined. `runtime::unstoppable_thread`: a retired thread meets every condition of the `A-021` fallback, from the checkpoint interval to reclamation when it returns.
+- A-027 `web::opfs_then_indexeddb`: handles are used when available, and both an absent interface and a refused handle switch to chunked IndexedDB; publication is one strict-durability transaction. `web::persistence_requested`: the request precedes the first job, and a refusal is shown to the user.
+- A-035 `host::late_reply`: late replies and commits after cancellation, timeout, and relaunch are rejected, including those from a stage 5 export attempt.
 - A-037 `runtime::mmap_parity`: mapped and unmapped reads return identical bytes.
-- A-045 `recovery::artefact_evicted`: removing or corrupting artefacts, inputs, and weights names each one and returns no corrupt byte. `web::origin_cleared`: clearing the origin starts an empty store that offers bundle import. `runtime::cache_cleared`: clearing the native application's cache directory leaves the job in `artefact-evicted`.
+- A-045 `recovery::artefact_evicted`: removing or corrupting artefacts, inputs, and weights names each one and returns no corrupt byte. `web::origin_cleared`: clearing the origin starts an empty store that offers bundle import. `runtime::cache_cleared`: clearing the application's cache directory leaves the job in `artefact-evicted`.
 - A-052 `recovery::adopt_final_commit`: a complete commit just before a timeout or cancellation completes the stage, with only the job `cancelled` in the second case. A partial tile commit does not complete it.
-- A-058 `web::one_worker_per_stage`: each heavy stage runs in its own terminated worker.
-- A-059 `web::web_crypto_digest`: chunk verification calls `SubtleCrypto.digest()` with SHA-256.
-- A-080 `runtime::mmap_ratio`: mapped reads of the benchmark artefact meet `override_ratio_max` on each host, or mapping is disabled there.
+- A-058 `web::one_worker_per_stage`: each heavy stage starts a new worker, which is terminated on every kind of exit.
+- A-059 `host::sha256_adapter`: the host's digest adapter matches published SHA-256 vectors, in browsers through `SubtleCrypto.digest()`.
+- A-080 `runtime::mmap_ratio`: the workload's ratio is recorded on each host, mapping is enabled there exactly when the ratio is within `override_ratio_max`, and a deliberately slowed mapping is disabled.
 - A-083 `recovery::export_worker_isolated`: a mock exact export runs in its own worker, and its timeout or crash ends only that attempt and leaves stage and job awaiting the user's choice.
-- A-099 `runtime::commits_survive_rejection`, `web::commits_survive_rejection`: quota, disk-full, permission, and device errors leave earlier commits readable and unchanged.
-- A-100 `recovery::reclaim`: the list shows jobs, weights, and unreferenced blobs with correct sizes. Deleting a chosen item frees space and the exhausted job then resumes. Nothing referenced by a retained job is removed without confirmation.
-- A-101 `runtime::storage_error`: injected permission and device errors enter `storage-error` naming the item and the error, and the job resumes once writes succeed.
+- A-099 `host::commits_survive_rejection`: capacity, permission, and device errors leave earlier commits readable and unchanged.
+- A-100 `recovery::reclaim`: the list shows jobs, weights, and unreferenced blobs with correct sizes. Deleting a chosen item frees space and the exhausted job then resumes. Nothing that a retained job references is removed without confirmation. `host::collect_unreferenced`: an unreferenced blob disappears when a job ends and when the store opens, while cached weights and the blobs of retained jobs and of unfinished attempts, live or interrupted, remain.
+- A-101 `host::storage_error`: permission and device errors enter `storage-error` naming the item and the error, and the job resumes once writes succeed.
 - A-102 `recovery::resume_earliest_stage`: with items missing from several stages, work and requests begin at the earliest affected stage.
-- A-103 `runtime::bit_flip_every_path`, `web::bit_flip_every_path`: a flipped bit is rejected through mapped, unmapped, Origin Private File System, and IndexedDB reads.
-- A-104 `runtime::no_overwrite`, `web::no_overwrite`, A-105 `runtime::bit_flip_commit`, `web::bit_flip_commit`, and A-134 `runtime::chunk_bound`, `web::chunk_bound`: the `T-001` conformance cases pass on every storage adapter.
-- A-106 `runtime::step_down`, `web::step_down`: killing the worker, tab, and whole process mid-stage each resumes one tier lower without re-running committed stages, and repeated kills reach the minimum tier. A kill between commit and marker clearing causes no step-down.
-- A-107 `recovery::cpu_retry_once`: exhaustion at the minimum tier retries once on the CPU backend at that tier.
-- A-108 `recovery::clean_halt`: a second exhaustion halts without relaunching, keeps the checkpoint, and reports the failed stage's estimated peak in bytes with its derivation. Diagnostic geometry is offered as unitless on an uncalibrated job, with no printable or exact export. An exported bundle is verified on import and resumes on a host with a larger budget without re-running committed stages. `recovery::hostile_bundle`: a bundle with path-like names, a malformed manifest, mismatched blobs, or a self-consistent but unknown weight is refused without writing outside the store.
-- A-109 `recovery::step_kind_routing`: process death during a mock parametric compile, image decode, and exact export follows rows 11, 12, and 13, the loss of an isolated mock decoder follows row 14, and an allocation failure reported by the host during a compile follows row 9.
-- A-111 `recovery::watchdog`: a silent instrumented stage times out by heartbeat, a stage that repeats a heartbeat without progress also times out, and an uninstrumented stage times out by deadline, with default and changed limits.
-- A-112 `runtime::suspended_time`, `web::suspended_time`: suspended or backgrounded time is not counted, and without a suspension signal a long gap counts as one `watchdog_tick`.
-- A-113 `runtime::single_owner`, `web::single_owner`: a second process or tab opens a live job read-only and takes over only after the first dies.
-- A-131 `runtime::preallocated_writes`: a full disk returns an error rather than a signal, and an unsupported preallocation still reports capacity errors.
-- A-132 `runtime::mapping_policy`: files on removable, shared, or unowned storage and uncommitted files are read without mapping, and a writable mapping request is refused.
+- A-103 `host::bit_flip_every_path`: a flipped bit is rejected through mapped, unmapped, Origin Private File System, and IndexedDB reads.
+- A-104 `host::no_overwrite`, A-105 `host::bit_flip_commit`, and A-134 `host::chunk_bound`: the `T-001` conformance cases pass on every storage adapter.
+- A-106 `host::step_down`: a reported allocation failure and a kill of the worker, tab, and whole process mid-stage each resume one tier lower without re-running committed stages, and repeats reach the minimum tier. A kill between commit and marker clearing causes no step-down.
+- A-107 `recovery::cpu_retry_once`: exhaustion at the minimum tier on a mock GPU backend retries once on the CPU at that tier, and exhaustion already on the CPU is not retried.
+- A-108 `recovery::clean_halt`: exhaustion with no retry left halts without relaunching, keeps the checkpoint, and reports the failed stage's estimated peak in bytes with its derivation. Diagnostic geometry is offered as unitless on an uncalibrated job, with no printable or exact export. An exported bundle resumes on a host with a larger budget without re-running committed stages. `recovery::hostile_bundle`: a bundle with path-like names, a malformed manifest, mismatched blobs, or a self-consistent but unknown weight is refused without writing outside the store.
+- A-109 `recovery::step_kind_routing`: process death during a mock parametric compile, image decode, and exact export follows rows 11, 12, and 13, loss of an isolated mock decoder row 14, and a reported allocation failure during a compile row 9.
+- A-111 `recovery::watchdog`: an instrumented stage times out by heartbeat when it is silent or repeats a heartbeat without progress, and an uninstrumented one by deadline, with default and changed limits.
+- A-112 `host::suspended_time`: suspended or backgrounded time is not counted, and without a suspension signal a long gap counts as one `watchdog_tick`.
+- A-113 `host::single_owner`: a second process or tab opens a live job read-only and takes over only after the first dies.
+- A-131 `runtime::preallocated_writes`: the file's allocated size covers the payload before its first byte is written, a full disk returns an error rather than a signal, and an unsupported preallocation still reports capacity errors.
+- A-132 `runtime::mapping_policy`: an owned, committed, private artefact is mapped. One on removable, networked, or user-visible storage, one whose job another instance owns, and an uncommitted file are read unmapped, and a writable mapping is refused. The storage class is injected where a host lacks it.
 - A-133 `runtime::helper_process`: hosts that permit helper processes never run a heavy stage in a thread, and the iOS test host reports the threaded fallback.
 
 ### T-005 Image ingestion, click-guided masking harness, and scale calibration
