@@ -1,6 +1,6 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: 6943e5f201d8ecd973fd0f308ce544587dbceb5f37a5b00d65fa9572fa9f8e74
+architecture-sha256: ed3814e32f8af2e06c3d2cdec1721e711f0ad7db62d6eb775663774483d8bd97
 
 Every claim in `ARCHITECTURE.md` maps to an independently verifiable task. Threshold names in backticks such as `scale_error_max` are keys of the architecture's threshold table.
 
@@ -190,7 +190,7 @@ Claim tests:
 - A-126 `webmobile::chunk_bound`: every chunk is below `mobile_chunk_max` on iOS and Android with and without `shader-f16`, with a desktop user agent, and on an unknown host. Fault: the host class comes from the user agent; an unknown host counts as desktop.
 - A-127 `backend::neutral_signatures`: a source rule over all Cargo features finds no vendor type in a trait signature. Fault: a Metal, Core ML, CUDA, Vulkan, LiteRT, Windows ML, OpenVINO, or `wgpu` type, in turn.
 - A-128 `native::required_backends`: Metal with MPS runs on `mac-local`, CUDA and Vulkan on `arm-gpu`, and Vulkan on the software adapters of `linux-ci` and the Android Emulator, each reporting its identity. The Vulkan crates depend directly on `ash`, and no NVIDIA library is linked or packaged. Fault: a backend is left out of the build; a CUDA runtime library is bundled.
-- A-129 `native::neural_paths`: each neural path passes the same contract tests as the GPU backends in the environment stated above and reports which device ran, and with the Windows ML package hidden the application names it and the workload completes on another backend. Fault: a path is left out of the build; a path reports an accelerator it did not use; a missing package ends the job.
+- A-129 `native::neural_paths`: each neural path passes the same contract tests as the GPU backends in the environment stated above and reports which device ran, the Windows bundle holds no Microsoft runtime file, and with the Windows ML package hidden the application names it and the workload completes on another backend. Fault: a path is left out of the build; a path reports an accelerator it did not use; a missing package ends the job; the Windows App SDK bootstrapper library is bundled.
 - A-130 `backend::weight_version`: an incompatible format version is rejected before any dispatch. Fault: the version is read but not compared.
 
 ### T-004 Disposable stage runtime, storage adapters, and recovery
