@@ -139,7 +139,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
 | 11 | Process dies during parametric compilation | Left unfinished | `A-023` diagnostic naming the last attempted step, with a retry only if the user confirms it (`A-109`) |
 | 12 | Process dies during image decoding | Left unfinished, naming the image digest | That image alone is retried at the lowest tier and marked `rejected` if the process dies again (`A-109`) |
 | 13 | Process dies during exact boundary-representation export | Left unfinished | Stage and job await the user's choice under `A-064` (`A-109`) |
-| 14 | An image decoder traps, dies, reports exhausted memory, or finishes no image within `heartbeat_timeout`, while the orchestrator survives | Cleared | That image is `rejected` with that reason, the decoder restarts, and the batch continues at the same tier (`A-114`) |
+| 14 | An image decoder traps, dies, reports exhausted memory, or finishes no image within `heartbeat_timeout`, while the orchestrator survives | Cleared | That image is `rejected` with that reason, or kept for a restart where `A-114` says so, the decoder restarts, and the batch continues at the same tier (`A-114`) |
 
 ## Implementation-Agnostic Architecture
 
@@ -366,24 +366,24 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - reopen-trigger: If a commercially clean monocular scale estimator meets `scale_error_max` on independent close-range rigid-object benchmarks.
   - evidence: `notes/Printable` cites MoGe-2 unaligned metric depth error of 15.7% overall and 26.9% on close-range data, about 1 cm absolute error for one phone depth sensor, a 1.68 mm width outlier after manual scaling, and volume bias above 1% for marker-scaled phone stills but within it for video. `notes/Multi-View` and `audit/arxiv-2509.13414.md` cite 13% images-only scale error and 22% to 31% unposed depth error for MapAnything, falling to 1% to 2% only with external metric poses or depth.
 - A-089: Every accepted calibration signal type keeps worst-case linear-dimension error below `scale_error_max` on the versioned acceptance fixtures.
-  - definition: The fixture manifest states each fixture's object size, capture conditions, sample count, and whether it is a photograph or a render. Error is judged on a known dimension other than the one used for calibration.
+  - definition: The fixture manifest states each fixture's object size, capture conditions, sample count, and whether it is a photograph or a render. The error is that of a known dimension of the fixture's reference geometry, other than the one used for calibration, once the signal's scale factor is applied to it; errors of reconstruction are not in it.
   - rejected-alternatives: One accuracy bar averaged over all signal types (hides a poor one behind good ones).
   - reopen-trigger: If printed parts show that a different bar decides whether they fit.
   - evidence: Unmeasured until `T-005`. The marker and manual-scaling results cited under `A-011` show that the bar is demanding.
   - fallback: A signal type that misses the bar in some capture condition is refused in that condition with guidance to recapture or measure by hand.
 - A-090: A native depth prior is refused as a scale signal unless its sensor model's qualified error bound at the capture range is below `scale_error_max` of the object's size.
-  - definition: Qualification is a recorded accuracy run for that sensor model at stated ranges and surfaces, held as an evidence record under `A-120`.
+  - definition: Qualification is a recorded accuracy run for that sensor model at stated ranges and surfaces, held as an evidence record under `A-120`. The object's size is the diagonal of the box around the prior's readings inside the object's mask.
   - rejected-alternatives: Accepting any prior with calibration metadata (metadata does not state accuracy); qualifying by sensor class (error differs by model and range).
   - reopen-trigger: If sensors report a per-reading error bound that qualification runs confirm.
   - evidence: The one audited sensor study would fail this bar on small parts (`notes/Printable`).
   - fallback: No sensor model is qualified until a record exists. Its depth still guides reconstruction as `A-038` defines, and scale comes from user calibration.
 - A-091: Scale calibration refuses every invalid signal with a diagnostic.
-  - definition: Invalid means non-finite or non-positive values, degenerate endpoints or marker corners, a measurement shorter than `measurement_span_min`, a missing marker size, or missing depth calibration metadata.
+  - definition: Invalid means non-finite or non-positive values, degenerate endpoints or marker corners, a measurement shorter than `measurement_span_min`, a missing marker size, or missing depth calibration metadata. The major axes are those of the reconstructed object's box of least volume, and a measurement is judged on the one nearest its direction. Until the object is reconstructed, the measurement is provisional and export stays blocked.
   - rejected-alternatives: Correcting a bad value automatically (guesses at a dimension only the user knows); ignoring it and using another signal silently (hides the mistake).
   - reopen-trigger: If recorded refusals show that a rule rejects signals that would have met `scale_error_max`.
   - evidence: Such values otherwise produce silently mis-scaled parts.
 - A-036: Export stays blocked while two accepted calibration signals disagree by more than `scale_conflict_max`, until the user resolves the conflict.
-  - definition: Every pair of signals is compared, of the same or different types. A measurement is compared through endpoints marked on a posed view before reconstruction, or through the reconstructed major axis before export.
+  - definition: Every pair of signals is compared, of the same or different types. A measurement's endpoints are marked on two posed views, which triangulate them, or picked on the reconstructed object before export.
   - rejected-alternatives: Automatic precedence between signal types (silently picks one of two conflicting scales); averaging (yields a scale neither signal supports).
   - reopen-trigger: If paired-signal benchmarks show that the default tolerance blocks valid pairs or passes mis-scaled ones.
   - evidence: Conflicting or mistyped measurements otherwise yield mis-scaled parts; the tolerance is unvalidated.
@@ -595,7 +595,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - rejected-alternatives: Failing the whole batch (loses good photographs to one bad file); retrying every faulting image at a lower tier (a corrupt file faults again).
   - reopen-trigger: If most images rejected by a decoder fault decode when submitted again.
   - evidence: Decoder isolation is unverified until `T-005`.
-  - fallback: Each image is decoded in an isolated decoder that is restarted after a fault. Where the host cannot isolate a decoder, it runs in a thread: a fault follows row 14, with a hung thread retired as `A-021` defines, or row 12 if the process dies. An image rejected for time or memory can be submitted again under a longer limit or with more memory free.
+  - fallback: Each image is decoded in an isolated decoder that is restarted after a fault. Where the host cannot isolate a decoder, it runs in a thread: a fault follows row 14, with a hung thread retired as `A-021` defines, or row 12 if the process dies. An image that finds no memory while a hung thread holds some is not rejected: it is kept, the user is asked to restart the application, and it is decoded then. An image rejected for time or memory can be submitted again under a longer limit or with more memory free.
 - A-046: The ingestion stage marks an accepted image that lacks lens or scale metadata `uncalibrated`.
   - definition: Lens metadata gives a focal length convertible to pixels, and scale metadata a metric distance to the subject. `A-049`, not this mark, decides the job's status.
   - rejected-alternatives: Rejecting such images (most shared photographs lack metadata); assuming a default lens (gives false scale).
@@ -997,7 +997,7 @@ Phase 1 uses existing open components and deterministic geometry. Phase 2 and Ph
   - reopen-trigger: If such an encoder fits the measured desktop memory budget, or every smaller encoder fails the desktop gates.
   - evidence: `notes/Image-to-3D` lists the 26.86 GB encoder that RealCAD needs, about 6.7 billion parameters of four bytes.
 - A-158: Printed scale targets are detected by a clean-room Rust detector in `crates/fiducial` that accepts `ArUco` dictionary `DICT_6X6_250` and `AprilTag` family `tag36h11`.
-  - definition: A detection gives the corners within `corner_error_max`. Where an image has no lens metadata, the calibration solver recovers the focal length from one oblique detection within `focal_error_max`, assuming square pixels and a centred principal point.
+  - definition: A detection gives the corners within `corner_error_max`, in coordinates that put the centre of the first pixel at (0.5, 0.5); corners from a reference detector that counts otherwise are converted first. Where an image has no lens metadata, the calibration solver recovers the focal length from one oblique detection within `focal_error_max`, assuming square pixels and a centred principal point.
   - rejected-alternatives: Binding OpenCV (a multi-megabyte dependency for one detector) or the AprilTag C library (a further cross-compilation risk) as the shipped detector; QR codes (poor sub-pixel corners at oblique angles); plain checkerboards (large print area, ambiguous when cropped); `ChArUco` boards only (too large for small parts).
   - reopen-trigger: If the detector misses the `A-089` bar or reports a false positive on the negative fixtures while the reference detectors do not.
   - evidence: [OpenCV ArUco](https://docs.opencv.org/4.x/d5/dae/tutorial_aruco_detection.html) (20260208114436), whose dictionaries are Apache-2.0, and [`AprilRobotics/apriltag`](https://github.com/AprilRobotics/apriltag) (BSD-2-Clause, 20261118132926). Both serve as reference detectors in `T-005` tests.
