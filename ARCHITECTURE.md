@@ -27,7 +27,7 @@ The first seven items are the user's requirements; the last gives the source of 
 
 ## Thresholds and Tolerances
 
-This table is the only source of numeric thresholds. The implementation loads the same keys from `configs/limits.json`, and `T-001` tests that the file and this table agree. `D` is the diagonal of the object's axis-aligned bounding box, so geometric tolerances apply equally to calibrated and uncalibrated jobs. Basis is `sourced` where the cited material supplies the value and `default` where the value is an unvalidated design default that measurements may revise.
+This table is the only source of numeric thresholds. The accuracy ranges that `A-089` and `A-090` apply are measured results and are stored with their measurements. The implementation loads the same keys from `configs/limits.json`, and `T-001` tests that the file and this table agree. `D` is the diagonal of the object's axis-aligned bounding box, so geometric tolerances apply equally to calibrated and uncalibrated jobs. Basis is `sourced` where the cited material supplies the value and `default` where the value is an unvalidated design default that measurements may revise.
 
 | Key | Value | Basis | Meaning |
 | --- | --- | --- | --- |
