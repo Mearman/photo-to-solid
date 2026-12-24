@@ -27,7 +27,7 @@ This plan turns every claim in `ARCHITECTURE.md` into independently verifiable t
 
 Emulators and simulators prove behaviour, not device memory ceilings, drivers, sensors, or phone performance. "All browsers" below means Chromium, Firefox, and WebKit on `linux-ci`, Mobile Safari on `macos-ci`, and Chrome on the Android Emulator. "All hosts" means native Linux, Windows, macOS, the Android Emulator test host, and the iOS Simulator test host. "Real GPUs" means `mac-local` and `arm-gpu`.
 
-Browser GPU cases must run on a WebGPU adapter in Chromium on both `linux-ci` (software adapter) and `mac-local`. Any other engine runs them where it exposes an adapter and otherwise must complete the same cases on the CPU backend and report that it did. An engine whose GPU cases have never run on an adapter cannot be advertised as GPU-accelerated under `A-120`.
+Browser GPU cases must run on a WebGPU adapter in Chromium on both `linux-ci` (software adapter) and `mac-local`. On `linux-ci`, Chromium starts under `xvfb-run` with `--enable-unsafe-webgpu`, `--enable-features=Vulkan`, `--use-vulkan=swiftshader`, `--use-angle=swiftshader`, and `--enable-unsafe-swiftshader`. The [luma.gl test workflow](https://github.com/visgl/luma.gl/actions/runs/51506468542) runs WebGPU this way with Playwright on a GitHub-hosted Ubuntu runner. Any other engine runs them where it exposes an adapter and otherwise must complete the same cases on the CPU backend and report that it did. An engine whose GPU cases have never run on an adapter cannot be advertised as GPU-accelerated under `A-120`.
 
 ## Order and Critical Path
 
