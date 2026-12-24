@@ -51,6 +51,7 @@ This table is the only source of numeric thresholds. The implementation loads th
 | `support_depth_max` | 1% of `D` | default | Largest disagreement between a surface region and an accepted calibrated depth prior that supports it, and between a depth prior and the features or second view that check it |
 | `relief_images_min` | 4 images | sourced, `notes/Non-Photogrammetric Alternatives for 3D Printing.md` | Images of one fixed viewpoint under different lighting |
 | `normal_error_max` | 10 degrees | default | Mean angular error of the weight-free relief component on rendered matt objects with known normals |
+| `relief_error_max` | 1% of `D` | default | Largest height error of relief integration on rendered normal maps with known height |
 | `mask_iou_min` | 0.90 | default | Overlap with the known mask that the weight-free segmenter must reach on plain-background fixtures |
 | `edge_min` | 1e-6 of `D` | default | Shortest non-degenerate edge, vertex-merge distance, and exact-kernel tolerance |
 | `area_min` | 1e-12 of `D` squared | default | Smallest non-degenerate face area |
@@ -816,7 +817,7 @@ Replacing any choice below leaves the claims above intact.
   - evidence: Unverified until `T-006`.
 - A-141: Every solid export carries its `A-040` tags in a sidecar provenance manifest bound to the exported file's digest.
   - definition: Tags are keyed by facet index in a printable file, and by the position of each face among the faces listed in an exact file.
-  - rejected-alternatives: Encoding tags in STL attribute bytes, or as STEP colours or names (readers discard or rewrite them).
+  - rejected-alternatives: Encoding tags in STL attribute bytes, or as STEP colours or names (readers discard or rewrite them); storing them inside a 3MF file (STL would still need a sidecar, and a slicer that saves the file may drop them).
   - reopen-trigger: If the export formats gain a standard provenance field.
   - evidence: The STL format page cited under `A-061` shows its fixed per-facet record. Matching the faces of an exact file after it is read back is unverified until `T-007`.
   - fallback: A face of an exact file that matches no tagged face within `edge_min`, or several with different tags, is tagged `inferred`.
@@ -833,12 +834,13 @@ Replacing any choice below leaves the claims above intact.
   - evidence: `notes/Printable Watertight Mesh Production.md` describes inward ray casting as a design inference.
   - fallback: If sampling cannot finish, the wall-thickness verdict is `incomplete`, never a pass.
 - A-139: Solidifying repair re-voxelises the input into a closed field by winding number or flood fill, using clean-room Rust code in `crates/solid-engine`.
-  - rejected-alternatives: Third-party C++ repair tools (`A-062` excludes each audited one by name and reason); the MIT library `sideeffects/WindingNumber` (computes winding numbers only, and its threading and vector code would need porting to `wasm32`).
+  - definition: This field, like every other, becomes a mesh by marching tetrahedra on a padded grid, which has no ambiguous cases and always closes.
+  - rejected-alternatives: Marching cubes (ambiguous faces need extra cases to close); dual methods (can emit non-manifold edges); the level-set extractor of `manifold-3d` (ties extraction to the Boolean kernel, against `A-007`); third-party C++ repair tools (`A-062` excludes each audited one by name and reason); the MIT library `sideeffects/WindingNumber` (computes winding numbers only, and its threading and vector code would need porting to `wasm32`).
   - rationale: Field extraction is already the canonical path under `A-009`, so repair reuses it.
-  - reopen-trigger: As for `A-042`.
+  - reopen-trigger: As for `A-042`, or for extraction, if another method passes the same fixtures with fewer facets at equal deviation.
   - evidence: The methods are described in `notes/Printable Watertight Mesh Production.md`.
 - A-140: Relief normal maps become closed canonical fields through clean-room Rust, discontinuity-preserving normal integration and closure onto a flat backplane slab in `crates/solid-engine`.
-  - definition: Undercuts, side walls, and the back are not recovered, so the slab and side walls are tagged `inferred` and the user is told.
+  - definition: Discontinuity-preserving means that the height on each side of a depth step stays within `relief_error_max` right up to the step, after one constant offset per side, since normals do not fix a step's height. Undercuts, side walls, and the back are not recovered, so the slab and side walls are tagged `inferred` and the user is told.
   - rejected-alternatives: `BiNI` (GPL-3.0); exporting an open height field (fails `A-012`).
   - reopen-trigger: If a permissive integrator passes the same relief fixtures with lower height error.
   - evidence: `notes/Non-Photogrammetric Alternatives for 3D Printing.md` states that integration plus backplane closure is required. The clean-room integrator is unverified until `T-006`.
