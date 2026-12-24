@@ -129,60 +129,119 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
 
 ## Implementation-Agnostic Architecture
 
-This section defines core behavioural invariants, architectural decisions, and failure-mode contracts independent of any chosen programming language, runtime, library, OS, browser API, or model product. Each architectural decision records `rejected-alternatives:`, `rationale:`, and `reopen-trigger:`.
+This section defines behavioural invariants, architectural decisions, and failure contracts that hold whatever language, runtime, library, or model realises them.
 
 ### Capability Parity, Compute Backends, and Resource Governor
 
-- A-001: Desktop browser, mobile browser, and native installed deployment targets expose the identical set of user-visible capabilities: ingestion and masking (including click-guided selection), camera and explicit scale calibration, organic/parametric/hybrid reconstruction (including optional relief reconstruction and manual route override), watertight verification and printability checking, and printable-solid or optional exact boundary-representation export.
-  - evidence: User constraint ("desktop and mobile in-browser", "performance should gate speed vs quality not capability", and "also be a native installed application"). Optional native depth and camera-pose sensors are alternative input signals rather than separate capabilities (their outcome is available on every target through user calibration), and weight-tier substitution under `A-003` is not a dropped capability.
-- A-002: Every deployment target executes the complete reconstruction pipeline on a deterministic CPU fallback backend whenever GPU compute is unavailable or unusable (initialisation failure, missing required operator, shader or pipeline creation failure, adapter limits below the minimum tile size, or unrecovered context loss under `A-020`).
-  - evidence: Real-world browser photogrammetry and generation ports already document device-loss and missing-operator CPU fallbacks in `updated-notes/Multi-View Object Reconstruction for 3D Printing.md` (WebSfM `v1.1.0` CPU depth fallback) and `updated-notes/Browser and On-Device 3D Models.md` (single-stage CPU execution when GPU ops are absent). Determinism means identical inputs, build, and host yield identical geometry regardless of worker thread count or scheduling order, while results across instruction sets match within the versioned parity tolerance manifest.
-  - fallback: Execute CPU compute at the lowest performance-governor resolution and precision tier with monotonic progress and finite estimated-duration reporting; no capability is removed. If the minimum-tier CPU fallback exhausts host memory, the job ends in the `A-019` clean halt.
-- A-003: The performance governor adapts runtime quality parameters (grid resolution, numerical precision, sampling step count, tile size, and model weight tier) to measured host memory and compute budgets instead of disabling capabilities on constrained hosts, ensuring the selected configuration's estimated peak allocation stays within the measured budget and tightening a budget never selects a costlier configuration.
-  - rejected-alternatives: Disabling multi-view reconstruction, parametric decoding, or high-detail generation on mobile hosts; shipping a single fixed desktop memory profile that crashes constrained devices; static device-class preset tables (cannot adapt to real background memory pressure or heterogeneous adapters within a class); reactive-only step-down after out-of-memory (wastes compute and risks OS tab termination before fallback runs).
-  - rationale: Capability parity requires scaling fidelity and latency in graduated steps inside available memory and buffer limits rather than gating features by device class.
-  - reopen-trigger: If the named minimum tier fails to produce a valid closed solid on a named mobile benchmark inside tab memory ceilings; or if measured budgets fail to reduce out-of-memory failures or raise achieved quality tier relative to conservative static presets on target browsers.
-  - evidence: `updated-notes/Browser and On-Device 3D Models.md` documents mobile storage-binding limits (41% of Android reports reach 1 GiB), 4 GiB 32-bit addressable ceilings requiring tiled execution and resolution scaling, FP32 widening when `shader-f16` is absent, quantised weight-size reductions, and reduced-step presets; compute-budget adaptation is a design decision not separately benchmarked in that note.
-  - fallback: Where a host cannot measure a memory or compute budget, substitute a documented conservative bound for that budget and keep adapting the runtime parameters in graduated steps within it.
-- A-004: Native installed hosts consume the identical core stage contracts as browser hosts without maintaining divergent pipeline semantics.
-  - rejected-alternatives: Maintaining separate divergent browser and native codebases; locking native applications to the lowest-common-denominator browser compute ceiling.
-  - rationale: One core contract prevents semantic drift across targets while allowing installed applications to exploit dedicated resources behind narrow override seams.
-  - reopen-trigger: If a native-only capability cannot be expressed as an equivalent lower-speed or user-calibrated browser stage under `A-001`.
-  - evidence: User constraint ("also be a native installed application" able to "leverage resources better").
-- A-037: Optional native hardware-acceleration and memory-mapping overrides implement the shared stage contracts so native memory mapping, multi-core scheduling, and neural accelerators accelerate execution while keeping stage outputs within the versioned parity tolerance manifest of the portable and CPU reference backends.
-  - rejected-alternatives: Bypassing stage contracts with native-only pipeline forks; unvalidated vendor-specific numerics lacking a shared tolerance check.
-  - rationale: Parity verification against a fixed tolerance table guarantees acceleration never silently changes geometric, calibration, or printability semantics.
-  - reopen-trigger: If a native accelerator cannot keep stage outputs within the versioned parity tolerance manifest against the portable and CPU backends.
-  - evidence: Parity fixture tolerances are fixed before testing in `configs/parity_tolerances.json` (metrics per precision tier; exact match for verdicts and topology checks).
-- A-038: Optional local depth and camera-pose sensors supply external input priors outside the with-and-without override parity requirement; calibrated depth priors follow `A-011` for scale, while camera-pose priors supply pose information only and never establish millimetre scale on their own.
-  - rejected-alternatives: Treating hardware depth or pose sensors as mandatory platform features (breaks browser capability parity under `A-001`); treating camera-pose priors alone as metric scale signals.
-  - rationale: Sensors provide optional capture data rather than compute acceleration, so separating them from `A-037` avoids conflating input fidelity with backend execution parity.
-  - reopen-trigger: Never for browser parity; revisit accuracy gating only under `A-011`'s reopen trigger.
-  - evidence: `updated-notes/Printable Watertight Mesh Production.md` documents native device depth sensors supplying optional metric priors without blocking fiducial calibration elsewhere.
+- A-001: Desktop browser, mobile browser, and native installed deployment targets expose the identical set of user-visible capabilities.
+  - definition: The capabilities are image ingestion, click-guided masking, explicit scale calibration, organic reconstruction, parametric reconstruction, hybrid reconstruction, relief reconstruction, manual route override, solidifying repair, printability reporting, printable-solid export, and user-selectable exact boundary-representation export.
+  - evidence: The user asked for desktop and mobile browsers plus a native application, with performance gating speed and quality rather than capability. Optional native depth and pose sensors are input signals, not capabilities: metric scale is available on every target through user calibration, while pose priors only assist routes that otherwise recover poses or use the small-set fallbacks.
+- A-120: A deployment target, accelerator path, depth-sensor model, or store-signed weak-copyleft distribution is advertised as supported only when a committed evidence record for that class exists.
+  - definition: An evidence record names the class, build digest, host, date, and passing checks. A deployment target needs a full parity-suite run on that class of device or operating system, an accelerator path needs a run that reports execution on the accelerator, a depth-sensor model needs an `A-089` accuracy run, and a store-signed weak-copyleft distribution needs a recorded licence clearance by a qualified person.
+  - rejected-alternatives: Advertising support from emulator or simulator results alone (they do not reproduce device memory ceilings, drivers, or sensors); removing a capability until evidence exists (breaks `A-001`).
+  - rationale: Some facts can only be established by a physical device or a person. Gating the advertisement keeps the capability in every build while making no unproven promise.
+  - reopen-trigger: If emulated results are shown to predict device results for a class.
+  - fallback: Without a record the class is labelled `unverified` in the application and release notes, its capabilities remain in the build, a depth sensor's signal is refused as a scale source (`A-090`), and a store-signed distribution is not published.
+- A-002: Every deployment target completes the reconstruction pipeline on a CPU fallback backend whenever GPU compute is unavailable or unusable.
+  - definition: Unusable means initialisation failure, a missing required operator, shader or pipeline creation failure, adapter buffer or binding limits below `tile_min`, or context loss that `A-020` does not recover.
+  - evidence: `notes/Multi-View Object Reconstruction for 3D Printing.md` (WebSfM CPU depth fallback) and `notes/Browser and On-Device 3D Models.md` (single-stage CPU execution when GPU operators are absent) show CPU fallback for individual stages. Neither shows a complete neural pipeline on CPU, CPU fallback on mobile or native hosts, or fallback on the other triggers; `T-003` and `T-010` test those.
+  - fallback: If the minimum tier exhausts host memory on the CPU backend, the job ends in the `A-108` clean halt. The baseline single-photo organic job in `configs/benchmark.json` must complete without that halt on every target at its named minimum memory.
+- A-071: For identical inputs, build, and host, the CPU fallback backend produces byte-identical canonically serialised stage artefacts whatever the worker count or scheduling order.
+  - evidence: Design requirement with no cited demonstration; `T-003` tests it with differing worker counts and forced scheduling orders.
+  - fallback: A kernel that cannot be made order-independent runs single-threaded.
+- A-072: CPU fallback outputs agree across instruction sets within the parity tolerance manifest.
+  - evidence: Design requirement with no cited demonstration; `T-003` tests it on each supported instruction set.
+  - fallback: A vector kernel outside tolerance is replaced by the scalar kernel on that instruction set.
+- A-073: CPU fallback after a GPU failure runs at the performance governor's lowest resolution and precision tier.
+  - evidence: Design choice that bounds the time of an unplanned fallback; the user may choose a higher tier and rerun.
+- A-074: A stage running on the CPU fallback backend emits progress reports whose completed fraction never decreases and whose estimated remaining duration is finite.
+  - evidence: Progress is counted per completed tile, view, or stage step, which every stage contract exposes (`T-001`).
+- A-003: The performance governor responds to a measured host memory or compute budget by selecting runtime quality parameters, never by withdrawing a capability.
+  - definition: The parameters are grid resolution, numerical precision, sampling step count, tile size, and model weight tier. The compute budget and every configuration's cost are expressed in the same estimated work count.
+  - rejected-alternatives: Disabling multi-view, parametric, or high-detail reconstruction on mobile hosts; one fixed desktop memory profile (crashes constrained devices); static device-class presets (cannot follow background memory pressure or differing adapters within a class); stepping down only after running out of memory (wastes compute and risks the host ending the process first).
+  - rationale: Capability parity requires scaling fidelity and latency in graduated steps inside the available limits rather than gating features by device class.
+  - reopen-trigger: If the minimum tier fails to produce a valid closed solid on the baseline job inside a recorded device memory ceiling, or if measured budgets neither reduce out-of-memory failures nor raise the achieved tier relative to static presets.
+  - evidence: `notes/Browser and On-Device 3D Models.md` documents mobile storage-binding limits, 32-bit address ceilings, FP32 widening when half precision is absent, quantised weight sizes, and reduced-step distilled checkpoints (separate weights; reducing steps on unmodified weights is not benchmarked). No source shows that hosts expose a usable memory budget, storage-binding limits are not memory budgets, and browsers do not report free GPU memory.
+  - fallback: Where a host exposes no memory or compute telemetry, use the documented conservative bound for the missing budget (`inflight_cap` for memory, the slowest supported host's work rate for compute) and keep adapting in graduated steps within it.
+- A-075: The selected configuration's estimated peak allocation never exceeds the memory budget.
+  - decision: Recorded under `A-003`.
+  - evidence: Checked by construction, since the governor rejects any configuration whose estimate exceeds the budget.
+- A-078: The selected configuration's estimated work count stays within the compute budget whenever some configuration at or above the minimum tier meets it.
+  - decision: Recorded under `A-003`.
+  - evidence: Checked by construction. When no configuration meets the budget the minimum tier runs and its longer estimated duration is reported.
+- A-076: Tightening a budget never raises the selected configuration's estimated use of the resource that budget limits.
+  - decision: Recorded under `A-003`.
+  - evidence: Property of the selection function, tested over generated budget pairs in `T-003`.
+- A-079: An executed configuration's measured peak allocation never exceeds its estimate.
+  - definition: The estimate counts weights, activations, scratch, precision-widening buffers, and memory not confirmed reclaimed from earlier stages.
+  - evidence: Unmeasured until `T-003` and `T-008` compare estimates with allocator records.
+  - fallback: An overrun raises that kernel's recorded estimate to the measured peak before the next selection.
+- A-121: Where a host reports no free-memory telemetry, live compute allocations never exceed `inflight_cap`.
+  - evidence: No device ceiling has been measured, so the cap is a fixed conservative default rather than a derived figure.
+  - fallback: Weights larger than the remaining headroom are streamed from the artefact store block by block instead of being held whole.
+- A-004: Native installed hosts execute the same versioned core stage contracts as browser hosts.
+  - rejected-alternatives: Separate browser and native codebases; limiting native applications to the browser compute ceiling.
+  - rationale: One core contract prevents semantic drift while letting installed applications use dedicated resources behind narrow override seams.
+  - reopen-trigger: If a native-only capability cannot be expressed as an equivalent slower or user-calibrated browser stage under `A-001`.
+  - evidence: The user asked for a native application that uses resources better, not for a different product.
+- A-077: Matched inputs, calibration, and quality configuration produce matching results on every target.
+  - definition: Stage order, routes, verdicts, provenance tags, diagnostics, and job states match exactly; numeric outputs match within the parity tolerance manifest.
+  - decision: Recorded under `A-004`.
+  - evidence: Unmeasured until `T-010` compares every target with the CPU reference backend at one forced configuration.
+- A-037: Optional native hardware-acceleration and memory-mapping overrides keep stage outputs within the parity tolerance manifest of the portable and CPU reference backends.
+  - rejected-alternatives: Native-only pipeline forks that bypass stage contracts; vendor-specific numerics without a shared tolerance check.
+  - rationale: Checking against fixed tolerances guarantees that acceleration never silently changes geometry, calibration, or printability results.
+  - reopen-trigger: If no accelerator on a supported platform can keep stage outputs within the manifest.
+  - evidence: No accelerator parity has been measured; `T-003` and `T-010` measure it against the tolerances fixed in this document.
+  - fallback: An override that breaches tolerance for a stage on a host is disabled for that stage, which runs on the portable or CPU reference backend instead.
+- A-080: Each enabled native override completes its named benchmark workload within `override_ratio_max` of the same-machine portable baseline.
+  - decision: Recorded under `A-037`.
+  - evidence: Unmeasured until `T-003` (compute) and `T-004` (memory mapping) record the ratios.
+  - fallback: An override that is slower than the baseline on a host is disabled there.
+- A-038: Optional local depth and camera-pose sensors supply external input priors outside the with-and-without override parity requirement.
+  - rejected-alternatives: Making depth or pose sensors mandatory (breaks `A-001`); treating camera-pose priors as a scale signal (the metric-pose results cited under `A-011` still show 1% to 2% scale error, which does not meet its accuracy bar).
+  - rationale: Sensors add capture data rather than compute acceleration, so they change inputs, not backends. Under `A-011`'s exclusive list a qualified depth prior can set scale and a camera-pose prior never can.
+  - reopen-trigger: Never for browser parity; revisit the pose-only rule if camera-pose priors alone meet `scale_error_max` on the `A-089` fixtures.
+  - evidence: `notes/Printable Watertight Mesh Production.md` records one phone depth-sensor accuracy study (about 1 cm absolute error, about 5 cm detection limit). Native depth and pose capture is otherwise unverified.
+  - fallback: When a sensor is absent, fails, or is refused, the job uses user calibration and image-derived camera poses.
 
 ### Modular Stage Pipeline, Isolation, and Replaceable Contracts
 
-- A-005: The system decomposes execution into five discrete pipeline stages (ingestion and masking, camera and scale calibration, geometry reconstruction, solidifying and printability verification, and export), and any stage using more than one model releases each model before loading the next.
-  - rejected-alternatives: A single monolithic end-to-end process keeping all intermediate tensors, point clouds, and meshes live in shared process memory; finer per-operator process boundaries (multiply serialisation overhead without isolating heavy peak allocations) or coarser merged stages (combine incompatible memory peaks inside one worker).
-  - rationale: Stage decomposition isolates peak memory across incompatible workloads and enables independent replacement of models or kernels.
-  - reopen-trigger: If a benchmark shows a stage requires keeping two separate model weights resident simultaneously to satisfy geometric fidelity or accuracy gates.
-  - evidence: `updated-notes/Browser and On-Device 3D Models.md` infers (unbenchmarked, for a 32-bit browser inference runtime) that multi-stage 3D pipelines totalling over 4 GB can stay within 4 GiB addressable memory only by loading and releasing one session per stage.
-- A-039: Stages exchange data exclusively as versioned, immutable, content-addressed artefacts persisted through a local artefact store rather than in-memory or mutable path-keyed hand-offs.
-  - rejected-alternatives: Ephemeral non-persisted inter-stage hand-offs (prevent crash recovery and tier step-down from completed checkpoints); a mutable path-keyed store (risks stale reads and silent partial overwrites between stages).
+- A-005: Execution is decomposed into five discrete pipeline stages: ingestion and masking, camera and scale calibration, geometry reconstruction, solidifying and printability verification, and export.
+  - definition: The first four are the heavy stages.
+  - rejected-alternatives: One monolithic process holding every intermediate tensor, point cloud, and mesh; per-operator process boundaries (multiply serialisation without isolating the heavy peaks); fewer, merged stages (combine incompatible memory peaks in one worker).
+  - rationale: Stage decomposition isolates peak memory across incompatible workloads and lets models and kernels be replaced independently.
+  - reopen-trigger: If a benchmark shows that a stage must keep two model weights resident together to meet its accuracy gate.
+  - evidence: `notes/Browser and On-Device 3D Models.md` infers, without a benchmark, that multi-stage pipelines above 4 GB fit a 32-bit browser runtime only by releasing one session per stage.
+- A-081: A stage that uses more than one model releases each model before it loads the next.
+  - decision: Recorded under `A-005`.
+  - evidence: The same inference as `A-005`; `T-001` tests the rule with mock models and `T-008` with real multi-model stages.
+- A-039: Stages exchange data exclusively as versioned, immutable, content-addressed artefacts persisted in a local artefact store.
+  - rejected-alternatives: In-memory hand-offs (prevent crash recovery and tier step-down from completed checkpoints); a mutable path-keyed store (risks stale reads and silent partial overwrites).
   - rationale: Persistent immutable hand-offs enable crash resumption, deterministic replay, and tier step-down from the last committed checkpoint.
-  - reopen-trigger: If inter-stage serialisation overhead (manifest reads/writes, hashing, encoding, and storage I/O) exceeds 15% of total wall-clock reconstruction time on the benchmark multi-view job (12 photos at 12 megapixels, default balanced quality tier, measured on either the reference desktop or mid-range mobile host defined in `configs/benchmark.json`); a breach reopens only the persistence hand-off mechanism, not stage isolation.
-  - evidence: Inter-stage persistence enables the recovery invariants in `A-017`, `A-018`, and `A-019`.
-- A-006: Each heavy pipeline stage (stages 1 through 4: ingestion and masking, camera and scale calibration, geometry reconstruction, and solidifying and printability verification; stage 5 export streams within bounded memory except optional exact boundary-representation export in its own isolated worker) executes inside a dedicated disposable memory boundary that is torn down when the stage exits, whether it succeeds, fails, or is aborted, before the next heavy stage allocates working memory.
-  - rejected-alternatives: Persistent warm worker pools or a shared allocator reset between heavy stages.
-  - rationale: Destroying the boundary reclaims retained and fragmented memory that sequential stages sharing one allocator accumulate until constrained or 32-bit heaps are exhausted; compliance requires that the prior worker or subprocess has terminated or exited before a fresh boundary allocates for the next heavy stage, checked against the target's peak-ceiling fixture.
-  - reopen-trigger: If a reusable boundary demonstrably returns to its pre-stage memory footprint after every heavy stage on the most constrained supported hosts.
-  - evidence: `updated-notes/Browser and On-Device 3D Models.md` reports post-processing exhausting a 4 GiB heap on large subjects and infers one session per stage for model totals above 4 GB; allocator retention across sequential stages is a design assumption, not measured there.
-  - fallback: If a host cannot isolate heavy stages into separate OS processes or workers, run sequential in-process execution with explicit allocator destruction and release of native-library and accelerator allocations between heavy stages (and before any aborted attempt retries) and drop the performance governor down one memory tier. Memory that allocator destruction cannot release, or where a host cannot confirm reclamation, is counted as headroom against the next stage's budget, relying on `A-019` step-down if allocation still fails.
-- A-007: Every segmenter, calibration solver, reconstruction model, inference runtime, parametric compiler, solid kernel, printability analyser, exporter, and compute backend binds behind a versioned stage or component contract and versioned persisted inter-stage artefact schemas under which any custom-trained or clean-room component conforming to the same major versions replaces it without modifying adjacent stages.
-  - rejected-alternatives: Tightly coupling orchestration logic to one specific pretrained model family or one third-party geometry library API; dynamically loading arbitrary runtime-discovered plugins across an unstable ABI (increases packaging complexity, security surface, and cross-target verification cost compared with versioned compile-time stage traits plus isolated optional workers).
-  - rationale: The user explicitly left clean-slate custom components in scope, and audited models churn across quality, size, and licence terms.
-  - reopen-trigger: Reopen a boundary if a conforming component cannot be expressed without changing an adjacent stage; revise contract fields when any artefact schema requires a major version bump.
-  - evidence: `updated-notes/Image-to-3D Printing in the Browser.md` documents licence conflicts, exclusions, one reclassification (`TripoSG`), and replacement choices across matting, multi-view, generative, CAD, and solid-kernel layers.
+  - reopen-trigger: If inter-stage serialisation (manifest access, hashing, encoding, and storage I/O) exceeds `serialise_share_max` of the benchmark multi-view job in `configs/benchmark.json`. A breach reopens only the persistence mechanism, not stage isolation.
+  - evidence: Storage capability and its sources are recorded under `A-018`, `A-027`, and `A-131`; hand-off overhead is unmeasured until `T-010` records it.
+  - fallback: Storage rejection, write errors, and eviction follow `A-017`, `A-101`, and `A-045`.
+- A-006: Each heavy stage executes in a dedicated disposable memory boundary that has ended before the next heavy stage or retry allocates working memory, however the stage exited.
+  - rejected-alternatives: Persistent warm worker pools; a shared allocator reset between heavy stages.
+  - rationale: Destroying the boundary reclaims the retained and fragmented memory that sequential stages sharing one allocator accumulate until constrained heaps are exhausted.
+  - reopen-trigger: If a reusable boundary returns to its pre-stage memory footprint after every heavy stage on the most constrained supported hosts.
+  - evidence: `notes/Browser and On-Device 3D Models.md` reports post-processing exhausting a 4 GiB heap on large subjects. Allocator retention across sequential stages is a design assumption, not measured there.
+  - fallback: Where a host cannot isolate heavy stages, run them in process, destroy the allocator and release native-library and accelerator allocations between stages and before any retry, and lower the governor by one memory tier. Memory not confirmed reclaimed is deducted from the next stage's budget, and `A-106` step-down follows if allocation still fails.
+- A-082: Printable-solid export holds a peak buffer within `export_buffer_max` whatever the mesh or output size.
+  - decision: Recorded under `A-006`; this bound is why export needs no disposable boundary of its own.
+  - evidence: Unmeasured until `T-006` exports meshes of increasing size.
+  - fallback: For a sink that cannot seek or accept a stream, export writes to the artefact store in bounded chunks and then copies the finished file out in chunks.
+- A-083: Optional exact boundary-representation export runs in its own isolated worker.
+  - decision: Recorded under `A-006`.
+  - evidence: Realised and tested under `A-029` and `A-144`.
+  - fallback: Hosts without isolated workers follow the `A-006` fallback and row 13 of the attempt-outcome table.
+- A-007: A custom-trained or clean-room component that conforms to the same major contract version replaces any pipeline component without changes to adjacent stages.
+  - definition: The nine component contracts are segmenter, calibration solver, reconstruction model, inference runtime, parametric compiler, solid kernel, printability analyser, exporter, and compute backend. A component that reads or writes a persisted inter-stage artefact also conforms to that artefact's versioned schema.
+  - rejected-alternatives: Coupling orchestration to one model family or geometry library; loading arbitrary plugins discovered at run time (larger security surface and cross-target verification cost than versioned compile-time contracts plus isolated optional workers).
+  - rationale: Custom components are in scope by requirement, and audited models change often in quality, size, and licence terms.
+  - reopen-trigger: If a conforming component cannot be expressed without changing an adjacent stage.
+  - evidence: `notes/Image-to-3D Printing in the Browser.md` documents licence conflicts, exclusions, and replacement choices across matting, multi-view, generative, parametric, and solid-kernel layers.
 
 ### Geometry Reconstruction, Parametric IR, Scale, and Printability
 
