@@ -38,9 +38,9 @@ This table is the only source of numeric thresholds. The implementation loads th
 | `measurement_span_min` | 80% | default | Share of the object's extent along the chosen major axis that a user measurement must span |
 | `corner_error_max` | 0.5 pixels | default | Largest distance between a detected scale-target corner and the same corner from the reference detector or the render |
 | `focal_error_max` | 2% | default | Largest relative error of a focal length recovered from one view of a scale target |
-| `dense_views_min` | 30 views | sourced, heuristic in `notes/Image-to-3D` | Registered views needed for the measured route; never configurable below 3 |
-| `dense_spread_min` | 120 degrees | default | Largest angle between any two registered viewing directions for the measured route |
-| `dense_overlap_min` | 60% | default | Median share of a view's matched features also seen by its best neighbour for the measured route |
+| `dense_views_min` | 30 views | sourced, heuristic in `notes/Image-to-3D` | Registered views needed to choose the measured route automatically; never configurable below 3 |
+| `dense_spread_min` | 120 degrees | default | Largest angle between any two registered viewing directions to choose the measured route automatically |
+| `dense_overlap_min` | 60% | default | Median share of a view's matched features also seen by its best neighbour to choose the measured route automatically |
 | `hull_views_min` | 4 views | default | Posed views needed for silhouette carving |
 | `hull_spread_min` | 90 degrees | default | Largest angle between any two viewing directions for silhouette carving |
 | `hull_reprojection_max` | 2 pixels | default | Largest per-view mean reprojection error for silhouette carving |
@@ -73,6 +73,7 @@ This table is the only source of numeric thresholds. The implementation loads th
 | `mobile_chunk_max` | 64 MiB | sourced, half the 128 MiB WebGPU default binding | Exclusive upper bound of one intermediate tensor chunk in a mobile browser |
 | `inflight_cap` | 512 MiB | default | Live compute allocations on a mobile host that reports no free-memory telemetry; a committed device record may raise it to at most half the lowest ceiling recorded |
 | `desktop_memory_bound` | 4 GiB | default | Memory budget assumed on any other host that reports no free-memory telemetry |
+| `stage_time_target` | 10 min | default | Time per heavy stage that turns measured compute throughput into the compute budget |
 | `work_budget_default` | 10^13 multiply-accumulates | default | Compute budget per heavy stage assumed on a host that reports no compute telemetry |
 | `export_buffer_max` | 64 MiB | default | Peak buffer of a streaming printable export |
 | `store_chunk_max` | 4 MiB | default | Largest stored chunk of an artefact |
@@ -171,6 +172,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - evidence: No cited demonstration; `T-003` tests it on each supported instruction set.
   - fallback: A vector kernel outside tolerance is replaced by the scalar kernel on that instruction set.
 - A-073: CPU fallback after a GPU failure runs at the `minimum` level of both governor ladders.
+  - definition: A GPU failure is any condition under which `A-002` requires the CPU, the absence of a GPU included.
   - rejected-alternatives: Keeping the tier that the GPU ran (may take many times longer on a CPU without warning); asking the user first (stalls an unattended job).
   - reopen-trigger: If the CPU backend runs a higher tier within the compute budget on the slowest supported host.
   - evidence: Unmeasured design choice; `T-003` tests the selection.
@@ -179,7 +181,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - reopen-trigger: If completed work proves a poor predictor of remaining time.
   - evidence: Progress is counted in the completed work units of `A-111`.
 - A-003: The performance governor responds to a measured host memory or compute budget by selecting runtime quality parameters, never by withdrawing a capability.
-  - definition: The parameters are grid resolution, numerical precision, sampling step count, tile size, and model weight tier. The compute budget and every configuration's cost are expressed in the same estimated work count, in multiply-accumulate operations. Each budget has its own ladder of four levels, `minimum`, `reduced`, `balanced`, and `full`: the memory tier and the quality tier step down independently.
+  - definition: The parameters are grid resolution, numerical precision, sampling step count, tile size, and model weight tier. The compute budget and every configuration's cost are expressed in the same estimated work count, in multiply-accumulate operations, and the budget of a heavy stage is the measured throughput times `stage_time_target`. Each budget has its own ladder of four levels, `minimum`, `reduced`, `balanced`, and `full`: the memory tier and the quality tier step down independently.
   - rejected-alternatives: Disabling features on mobile hosts (breaks `A-001`); one fixed desktop memory profile (crashes constrained devices); static device-class presets (cannot follow background memory pressure or differing adapters within a class); one combined ladder (a job short of memory alone would also lose sampling steps it has time for); stepping down only after running out of memory (wastes compute and risks the host ending the process first).
   - reopen-trigger: If the minimum tier fails to produce a valid closed solid on a baseline job inside a recorded device memory ceiling, or if measured budgets neither reduce out-of-memory failures nor raise the achieved tier relative to static presets. For the separate ladders, if recorded jobs nearly always step both down together.
   - evidence: `notes/Browser` documents mobile storage-binding limits, 32-bit address ceilings, FP32 widening when half precision is absent, quantised weight sizes, and reduced-step distilled checkpoints (separate weights; reducing steps on unmodified weights is not benchmarked). No source shows that hosts expose a usable memory budget, storage-binding limits are not memory budgets, and browsers do not report free GPU memory.
@@ -259,6 +261,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - evidence: `notes/Browser` reports post-processing exhausting a 4 GiB heap on large subjects. Allocator retention across stages is an assumption.
   - fallback: Where a host cannot isolate heavy stages, they run in process one memory tier lower, and the allocator is destroyed and native-library and accelerator allocations released between stages and before any retry. Memory not confirmed reclaimed, including that of a thread retired under `A-021`, is deducted from the next stage's budget, and `A-106` applies if allocation still fails.
 - A-082: Printable-solid export holds a peak buffer within `export_buffer_max` whatever the mesh or output size.
+  - definition: The buffer is everything that the export stage allocates, including the parts of the mesh and its tags that it reads from the artefact store.
   - rejected-alternatives: A disposable boundary for export as for the heavy stages (its start-up and hand-off buy nothing once the buffer is bounded); building the file in memory (its size grows with the mesh).
   - reopen-trigger: If an export format cannot be written in one pass within the bound.
   - evidence: Unmeasured until `T-006` exports meshes of increasing size.
@@ -291,14 +294,14 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - rationale: Measured reconstruction keeps true dimensions and generation invents unseen regions, so the photos decide.
   - reopen-trigger: If one learned model shows dimensional error below `scale_error_max` and 95th-percentile surface deviation on measured regions below `support_depth_max` for both dense and single-photo captures, on a benchmark named before the comparison.
   - evidence: `notes/Multi-View` distinguishes measuring methods, grounded sparse-view generation, and single-image methods that ignore extra user photos. Its WebSfM evaluation does not cover small tabletop objects, and checking single-view output against secondary views is a design choice with no cited feasibility evidence.
-  - fallback: When registration of such a set fails or its registered coverage is insufficient, the system diagnoses it and offers the sparse-view route, which starts only if the user accepts and then follows the sparse-view rules whatever the photo count. Without a sparse-view model, the job uses silhouette carving if it meets `hull_views_min`, `hull_spread_min`, `hull_reprojection_max`, and `hull_silhouette_min`, warning that concavities stay filled unless a depth prior shows them. Otherwise it generates from the primary view and checks every registered secondary view for scale within `scale_conflict_max` and silhouette overlap of at least `secondary_iou_min`, reporting each mismatch and each view that cannot be registered.
+  - fallback: When registration of such a set fails or its registered coverage is insufficient, the system diagnoses it and offers the sparse-view route, which starts only if the user accepts and then follows the sparse-view rules whatever the photo count. Without a sparse-view model, the job uses silhouette carving if it meets `hull_views_min`, `hull_spread_min`, `hull_reprojection_max`, and `hull_silhouette_min`, warning that concavities stay filled unless a depth prior shows them. Otherwise it generates from the primary view and checks every registered secondary view for scale (the factor that fits the model's projected outline to the view's) within `scale_conflict_max` of one and silhouette overlap of at least `secondary_iou_min`, reporting each mismatch and each view that cannot be registered.
 - A-084: An explicit user selection of relief reconstruction dispatches a fixed-view, multi-lighting photo set to the relief component, bypassing the automatic route selection.
   - definition: Relief is an organic sub-route. A set below `relief_images_min` is refused with a diagnostic, and a relief set is never dispatched to the measured or sparse-view routes.
   - rejected-alternatives: Detecting lighting stacks automatically (they look like failed multi-view captures).
   - reopen-trigger: If a lighting-stack detector separates the two cases without error on a named fixture set.
   - evidence: `notes/Non-Photogrammetric` describes photometric stereo as needing at least four stationary images and yielding only a single-view normal map.
 - A-041: A user's manual route selection replaces the dispatcher's automatically selected route on any job.
-  - definition: Provenance tagging, the topological gate, and the printability report apply to an overridden route unchanged. A route whose minimum inputs are missing is refused with a diagnostic.
+  - definition: Provenance tagging, the topological gate, and the printability report apply to an overridden route unchanged. A route whose minimum inputs are missing is refused with a diagnostic. They are `support_views_min` registered views for the measured route, two accepted photos for the sparse-view route, `relief_images_min` images for relief, and one accepted photo for any other. The remaining limits of `A-008` guide only the automatic choice.
   - rejected-alternatives: Automatic routing only (strands a job that the heuristics misclassify); a manual route that skips the checks (would export unverified geometry).
   - reopen-trigger: If recorded overrides almost never improve a result.
   - evidence: Coverage heuristics misclassify reflective, thin, or ambiguous captures.
@@ -926,7 +929,7 @@ Phase 1 uses existing open components and deterministic geometry. Phase 2 and Ph
   - rejected-alternatives: Extruding only the primary view when others are posed (ignores evidence the user supplied); fitting primitives to a silhouette hull (gives no sketch to edit under `A-010`).
   - reopen-trigger: If a promoted `A-068` decoder replaces it, or most real multi-view jobs end in the fallback below.
   - evidence: Multi-view contour intersection has no cited feasibility evidence until `T-008` tests it.
-  - fallback: With neither poses nor axes, or when the intersection is empty or fails, the primary view is extruded under `A-095`, secondary views with a pose or axis are checked for scale and contour, the others are reported `unused`, and unverified surfaces are tagged `inferred`. If that extrusion fails, `A-023` and `A-048` apply.
+  - fallback: With neither poses nor axes, or when the intersection is empty or fails, the primary view is extruded under `A-095`, secondary views with a pose or axis are checked for scale and contour as in the `A-008` fallback, the others are reported `unused`, and unverified surfaces are tagged `inferred`. If that extrusion fails, `A-023` and `A-048` apply.
 - A-152: Phase 1 hybrid jobs compose their sub-route solids by `manifold-3d` Booleans that preserve each region's provenance tag.
   - rejected-alternatives: Joining in the field representation (rounds the parametric part's edges to the grid); exporting separate bodies (breaks `A-093`).
   - reopen-trigger: If recorded compositions often fail the gate, or a joint model replaces the sub-routes.
