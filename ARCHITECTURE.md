@@ -995,7 +995,7 @@ Phase 1 uses existing open components and deterministic geometry. Phase 2 and Ph
   - reopen-trigger: If no candidate within the bound fits `mobile_weight_max`, or printed parts show that a smaller loss is visible.
   - evidence: Unmeasured until `T-009`.
 - A-070: Every custom desktop or native tier beats the corresponding mobile tier on every comparison metric fixed for it before training.
-  - definition: The metric is surface error on the sparse-view split for `A-031`, and compilation validity and solid overlap on the single-view and multi-view splits separately for `A-068`. Splits are never pooled.
+  - definition: The metric is surface error on the sparse-view split for `A-031`, and compilation validity and solid overlap on the single-view and multi-view splits separately for `A-068`. Splits are never pooled. Where the mobile tier has no compilation failure on a split, validity there is beaten by also having none.
   - rejected-alternatives: Shipping a larger tier that does not measurably improve on mobile (a longer download for no gain).
   - reopen-trigger: If one checkpoint meets every tier's gates.
   - evidence: The proxies cited under `A-068` cover parametric decoding only. No source shows a larger sparse-view tier beating a compact one.
