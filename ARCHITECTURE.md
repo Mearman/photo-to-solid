@@ -920,7 +920,7 @@ Phase 1 uses existing open components and deterministic geometry. Phase 2 and Ph
   - rejected-alternatives: Running upstream `WebSfM` unchanged (its JavaScript stages break `A-025`, and native hosts would need a WebView to run geometry); COLMAP on native hosts only (separate pipelines per target, with GPL and AGPL options in its default build).
   - reopen-trigger: If upstream moves these stages to Rust.
   - evidence: `notes/Multi-View Object Reconstruction for 3D Printing.md` lists the JavaScript stages. Fidelity to upstream is unverified until `T-011`, and accuracy on small tabletop objects until the `T-008` baseline report.
-  - fallback: Until the port passes its fixtures the dense route does not ship on any target, and dense photo sets follow the small-set rules of `A-066`.
+  - fallback: Until the dense stages pass their fixtures, the dense route does not ship on any target, and dense sets follow the small-set rules of `A-066`. Registration is tested apart from them and still ships. If it fails its own fixtures too, only a set with accepted pose priors is carved, and any other is generated from its primary view with the other views reported `unused`.
 - A-065: Phase 1 single-view parametric jobs trace the object's 2D contour and extrude it to the user-entered depth of `A-095`.
   - rejected-alternatives: Non-commercial or EU-excluded parametric models before Phase 3 ships (break `A-034` or `A-014`).
   - reopen-trigger: If the Phase 3 decoder passes its gate under `A-068`.
