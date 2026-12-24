@@ -167,7 +167,10 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - evidence: No cited demonstration; `T-003` tests it on each supported instruction set.
   - fallback: A vector kernel outside tolerance is replaced by the scalar kernel on that instruction set.
 - A-073: CPU fallback after a GPU failure runs at the performance governor's lowest resolution and precision tier.
-  - evidence: Design choice that bounds the time of an unplanned fallback; the user may choose a higher tier and rerun.
+  - rejected-alternatives: Keeping the tier that the GPU ran (may take many times longer on a CPU without warning); asking the user first (stalls an unattended job).
+  - rationale: It bounds the time of an unplanned fallback; the user may choose a higher tier and rerun.
+  - reopen-trigger: If the CPU backend runs a higher tier within the compute budget on the slowest supported host.
+  - evidence: Unmeasured design choice; `T-003` tests the selection.
 - A-074: A stage running on the CPU fallback backend emits progress reports whose completed fraction never decreases and whose estimated remaining duration is finite.
   - rejected-alternatives: An activity indicator without a fraction (cannot tell slow from hung).
   - reopen-trigger: If completed work proves a poor predictor of remaining time.
@@ -254,7 +257,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - rationale: Destroying the boundary reclaims the memory that a shared allocator retains or fragments.
   - reopen-trigger: If a reusable boundary returns to its pre-stage memory footprint after every heavy stage on the most constrained supported hosts.
   - evidence: `notes/Browser and On-Device 3D Models.md` reports post-processing exhausting a 4 GiB heap on large subjects. Allocator retention across stages is an assumption.
-  - fallback: Where a host cannot isolate heavy stages, they run in process one memory tier lower, and the allocator is destroyed and native-library and accelerator allocations released between stages and before any retry. Memory not confirmed reclaimed is deducted from the next stage's budget, and `A-106` applies if allocation still fails.
+  - fallback: Where a host cannot isolate heavy stages, they run in process one memory tier lower, and the allocator is destroyed and native-library and accelerator allocations released between stages and before any retry. Memory not confirmed reclaimed, including that of a thread retired under `A-021`, is deducted from the next stage's budget, and `A-106` applies if allocation still fails.
 - A-082: Printable-solid export holds a peak buffer within `export_buffer_max` whatever the mesh or output size.
   - decision: Recorded under `A-006`; this bound is why export needs no disposable boundary of its own.
   - evidence: Unmeasured until `T-006` exports meshes of increasing size.
@@ -549,14 +552,16 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - evidence: `notes/Multi-View Object Reconstruction for 3D Printing.md` records a browser device-loss bug that skipped remaining depth maps until a fix. It gives no evidence on native accelerators, submission abort, or re-acquisition.
   - fallback: An opaque error (one the backend adapter cannot classify as context loss) or a dispatch that the backend cannot abort ends the worker and continues on the CPU backend. A host without a terminable boundary retires the affected thread as in `A-021` and runs the CPU fallback outside it.
 - A-110: No output of a submission that was in flight at context loss is ever committed.
-  - decision: Recorded under `A-020`.
-  - evidence: Commits are fenced and digest-checked (`A-035`, `A-105`); tested by injected loss in `T-003`.
+  - definition: Every device acquisition gets a generation number that is never reused within the attempt. A submission carries the number it was made under, and its output is discarded unless that number is still current.
+  - rejected-alternatives: Relying on the fencing token (row 8 of the attempt-outcome table continues the same attempt, so its token stays valid); relying on the device to drop lost work (a late completion can still arrive).
+  - reopen-trigger: If every backend guarantees that a lost submission never completes.
+  - evidence: No backend's behaviour after loss is evidenced here; tested by injected loss in `T-003`.
 - A-021: On user cancellation or stage timeout, the active worker boundary has ended and its uncommitted buffers, handles, and scratch files are reclaimed before the stage and then its job are marked terminal.
   - definition: A boundary has ended when its exit is observed, or when termination was issued on a host that cannot observe exit. Rows 3 to 6 of the attempt-outcome table give the resulting states.
   - rejected-alternatives: Marking the job terminal at once and reclaiming later (starves the next job of memory); cooperative cancellation everywhere (a hung kernel never reaches a checkpoint).
   - reopen-trigger: If a host guarantees reclamation without ending the boundary.
   - evidence: [MDN `Worker.terminate()`](https://developer.mozilla.org/en-US/docs/Web/API/Worker/terminate) ([snapshot](http://web.archive.org/web/20261202035434/https://developer.mozilla.org/en-US/docs/Web/API/Worker/terminate)) states that a worker is stopped at once, and browsers give no exit event. Native process exit is observable by the parent; reclamation timing is untested until `T-004`.
-  - fallback: A scratch file that cannot be deleted is quarantined and deleted once exit is observed or on restart. Where a stage runs in a thread that cannot be ended, it checks for cancellation between work units at least every `cancel_interval_max`. Its attempt's commits are rejected at once and the terminal state is set, while the thread is retired: it takes no further work, no other attempt reads its buffers or scratch files, and both are reclaimed when it returns or the process restarts.
+  - fallback: A scratch file that cannot be deleted is quarantined and deleted once exit is observed or on restart. Where a stage runs in a thread that cannot be ended from outside, it checks for cancellation between work units at least every `cancel_interval_max`, and a thread that returns within that time has ended like any other boundary. One that does not is retired, which is the only case in which the terminal state is set before the boundary ends: its attempt's commits are rejected at once, it takes no further work, no other attempt reads its buffers or scratch files, both count as unreclaimed memory under `A-006`, and both are reclaimed when it returns or the process restarts.
 - A-111: A stage that exceeds its time limit is timed out by a watchdog outside the stage's worker.
   - definition: A stage that reports completed work units is limited only by `heartbeat_timeout` of active time without newly completed work, so a slow host that keeps progressing is never stopped. A stage that reports none has a deadline of active time instead: `brep_timeout` for an exact boundary-representation export and `stage_deadline` otherwise. Each limit is configurable, and every timeout offers a rerun with a longer one.
   - rejected-alternatives: A timer inside the worker (a hung worker never fires it); a deadline on a stage that is still progressing (takes a capability from slow hosts instead of only slowing it); counting suspended time (times out healthy stages on wake).
@@ -701,15 +706,19 @@ Replacing any choice below leaves the claims above intact.
   - evidence: The crates.io record for [`wgpu` 31.0.1](https://crates.io/api/v1/crates/wgpu/31.0.1) (no snapshot available) gives its MIT OR Apache-2.0 licence; see also its [documentation](https://docs.rs/wgpu/31.0.1/wgpu/) (no snapshot available). [ONNX Runtime PR 25181](https://github.com/microsoft/onnxruntime/pull/25181) ([snapshot](https://web.archive.org/web/20261222155209/https://github.com/microsoft/onnxruntime/pull/25181)) removed incomplete 64-bit builds. [WebNN implementation status](https://webmachinelearning.github.io/webnn-status/) ([snapshot](http://web.archive.org/web/20261205214301/https://webmachinelearning.github.io/webnn-status/)) shows its browser coverage. Bundle size and mobile browser behaviour are unmeasured until `T-003`.
   - fallback: Where WebAssembly SIMD or shared-memory threads are missing, CPU kernels run scalar and single-threaded.
 - A-124: Before dispatch, the portable backend requests the adapter's buffer and binding limits and plans every allocation within the granted values.
-  - decision: Recorded under `A-026`.
+  - rejected-alternatives: Assuming the default limits (wastes capable adapters and still fails on lesser ones); requesting the adapter's maximum without planning for less (fails when it grants less).
+  - reopen-trigger: If the specification guarantees one fixed limit on every adapter.
   - evidence: The [WebGPU specification](https://www.w3.org/TR/webgpu/) ([snapshot](https://web.archive.org/web/20261222154614/https://www.w3.org/TR/webgpu/)) defaults `maxBufferSize` to 256 MiB and `maxStorageBufferBindingSize` to 128 MiB, and [web3dsurvey](https://web3dsurvey.com/webgpu/limits/maxStorageBufferBindingSize) ([snapshot](https://web.archive.org/web/20261222154704/https://web3dsurvey.com/webgpu/limits/maxStorageBufferBindingSize)) shows 41% of Android and 82% of iOS reports reaching 1 GiB.
   - fallback: An adapter whose limits fall below `tile_min` is unusable under `A-002`.
 - A-125: The portable backend widens FP16 weights to FP32 per tile whenever the adapter lacks `shader-f16`.
-  - decision: Recorded under `A-026`.
+  - rejected-alternatives: Widening the whole model at load (doubles its memory); refusing adapters without the feature (drops them to the CPU).
+  - reopen-trigger: If every supported adapter offers `shader-f16`.
   - evidence: [web3dsurvey](https://web3dsurvey.com/webgpu/features/shader-f16) ([snapshot](https://web.archive.org/web/20261222160302/https://web3dsurvey.com/webgpu/features/shader-f16)) reports about 94% availability.
 - A-126: Every intermediate tensor chunk on a mobile adapter is smaller than `mobile_chunk_max`.
   - definition: A mobile adapter is one on an iOS, iPadOS, or Android host, detected without relying on a user agent that may request desktop sites. A host whose class cannot be determined counts as mobile. The rule holds whether or not `shader-f16` is present.
-  - decision: Recorded under `A-026`.
+  - rejected-alternatives: Sizing chunks from each adapter's granted binding limit (that limit says nothing about free memory, and a phone that grants 1 GiB can still end the tab); one chunk size for every host (slows desktops for no gain).
+  - rationale: A fixed bound is safe before any device has been measured.
+  - reopen-trigger: If device records show that a larger chunk fits on every mobile class, or that this one fails on any.
   - evidence: The bound is half the default binding limit cited under `A-124`, so several tile buffers fit beside runtime overhead. Device measurements that contradict it revise the value.
 - A-056: Native builds dispatch every kernel that the selected native backend implements through the shared `ComputeBackend` trait.
   - rejected-alternatives: Running native builds only through `wgpu`; separate per-vendor inference paths (break stage replaceability under `A-007`).
@@ -718,7 +727,8 @@ Replacing any choice below leaves the claims above intact.
   - evidence: The vendor interfaces are documented under `A-128` and `A-129`. No dispatch has been built.
   - fallback: Where a native backend is unavailable or fails to initialise, use `wgpu`, then the CPU backend.
 - A-127: `ComputeBackend` signatures expose no vendor-specific type.
-  - decision: Recorded under `A-056`.
+  - rejected-alternatives: Exposing vendor handles through the trait (ties callers to one backend and breaks `A-007`).
+  - reopen-trigger: If a required kernel cannot be expressed without a vendor type.
   - evidence: Checked over all Cargo features by a source rule proven with an injected violation in `T-003`.
 - A-128: Every native platform family ships its required native GPU backend.
   - definition: The required backends are Metal with MPS on Apple platforms, CUDA or Vulkan on desktop Linux and Windows, and Vulkan on Android. Vulkan is bound through `ash`. The CUDA backend loads only the interface that the user's NVIDIA driver installs, and ships no NVIDIA library. TensorRT is deferred until profiling shows that CUDA misses its workload targets.
@@ -740,7 +750,8 @@ Replacing any choice below leaves the claims above intact.
   - evidence: INT4 and INT8 per-tile kernels are unmeasured here. `notes/Browser and On-Device 3D Models.md` reports naive int8 and int4 quality failures in a native-runtime ONNX port of TripoSG, and slower weight-only quantisation of Step1X-3D on a desktop GPU; neither was measured in a browser.
   - fallback: Where an INT4 or INT8 kernel fails its gate on a backend, the same model runs from FP16 weights, widened per tile where needed, at a lower governor tier.
 - A-130: Every backend rejects a weight file with an incompatible format version before executing it.
-  - decision: Recorded under `A-057`.
+  - rejected-alternatives: Converting old files at load (needs memory for two copies and a converter for each version).
+  - reopen-trigger: If a published checkpoint can no longer be re-exported.
   - evidence: The format header carries its version; tested in `T-003`.
 - A-027: Browser hosts store artefact data through Origin Private File System synchronous access handles, or as chunked IndexedDB blobs where those handles are unavailable.
   - definition: In both cases the job manifest lives in IndexedDB, and one strict-durability transaction publishes staged data. Unavailable means that the interface is absent or that creating a handle is refused.
@@ -750,8 +761,9 @@ Replacing any choice below leaves the claims above intact.
   - evidence: [MDN `FileSystemSyncAccessHandle`](https://developer.mozilla.org/en-US/docs/Web/API/FileSystemSyncAccessHandle) ([snapshot](http://web.archive.org/web/20261212140229/https://developer.mozilla.org/en-US/docs/Web/API/FileSystemSyncAccessHandle)) documents the dedicated-worker and secure-context conditions. [ONNX Runtime large models](https://onnxruntime.ai/docs/tutorials/web/large-models.html) ([snapshot](https://web.archive.org/web/20261222154642/https://onnxruntime.ai/docs/tutorials/web/large-models.html)) documents the 4 GiB WebAssembly and roughly 2 GiB `ArrayBuffer` limits that force chunking. [MDN `StorageManager.persist()`](https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/persist) ([snapshot](http://web.archive.org/web/20261220195925/https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/persist)) notes that browsers may refuse persistence.
   - fallback: The application requests persistent storage before the first job, tells the user when it is refused, and then relies on `A-045`.
 - A-131: Native hosts write artefacts through error-returning file calls into physically preallocated files.
-  - rejected-alternatives: Writable memory mapping (a full disk or truncated file kills the process instead of returning an error).
-  - reopen-trigger: If a supported platform offers mapped writes that report capacity errors.
+  - rejected-alternatives: Writable memory mapping (a full disk or truncated file kills the process instead of returning an error); extending files as they are written (a multi-gigabyte artefact fails near its end, after its stage has done the work).
+  - rationale: Reserving the space first turns a full disk into an error before any data is written.
+  - reopen-trigger: If a supported platform offers mapped writes that report capacity errors, or preallocation costs more time than late failures lose.
   - evidence: [`posix_fallocate`](https://pubs.opengroup.org/onlinepubs/9799919799/functions/posix_fallocate.html) ([snapshot](http://web.archive.org/web/20260730161535/https://pubs.opengroup.org/onlinepubs/9799919799/functions/posix_fallocate.html)), [Apple `fcntl` preallocation](https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/fcntl.2.html) ([snapshot](http://web.archive.org/web/20261214213519/https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/fcntl.2.html)), and [Windows `SetFileInformationByHandle`](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-setfileinformationbyhandle) ([snapshot](http://web.archive.org/web/20261206120654/https://learn.microsoft.com/en-us/windows/win32/api/FileAPI/nf-fileapi-setfileinformationbyhandle)).
   - fallback: Where a file system cannot preallocate, writes still return capacity errors and `A-017` applies.
 - A-132: Native hosts memory-map only committed artefacts, read-only, in application-private storage that no other process can truncate.
