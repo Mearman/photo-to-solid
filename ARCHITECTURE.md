@@ -236,10 +236,12 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - definition: The first four are the heavy stages.
   - rejected-alternatives: One monolithic process holding every intermediate tensor, point cloud, and mesh; per-operator process boundaries (multiply serialisation without isolating the heavy peaks); fewer, merged stages (combine incompatible memory peaks in one worker).
   - rationale: Stage decomposition isolates peak memory across incompatible workloads and lets models and kernels be replaced independently.
-  - reopen-trigger: If a benchmark shows that a stage must keep two model weights resident together to meet its accuracy gate.
+  - reopen-trigger: If a benchmark shows that two adjacent stages must share memory to meet an accuracy gate.
   - evidence: `notes/Browser and On-Device 3D Models.md` infers, without a benchmark, that multi-stage pipelines above 4 GB fit a 32-bit browser runtime only by releasing one session per stage.
 - A-081: A stage that uses more than one model releases each model before it loads the next.
-  - decision: Recorded under `A-005`.
+  - rejected-alternatives: Keeping a stage's models resident together (adds their memory peaks, which is what stage isolation avoids).
+  - rationale: The largest single model then sets the peak, not the sum.
+  - reopen-trigger: If a benchmark shows that a stage must keep two models resident together to meet its accuracy gate.
   - evidence: The same inference as `A-005`; `T-001` tests the rule with mock models and `T-008` with real multi-model stages.
 - A-039: Stages exchange data exclusively as versioned, immutable, content-addressed artefacts persisted in a local artefact store.
   - rejected-alternatives: In-memory hand-offs (prevent crash recovery and tier step-down from completed checkpoints); a mutable path-keyed store (risks stale reads and silent partial overwrites).
