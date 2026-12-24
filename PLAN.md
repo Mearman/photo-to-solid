@@ -1,6 +1,6 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: 5e90b7f3b115d83ba2f65f11a68a0a95abc179d7a962d3aa29f7ccf96fc68072
+architecture-sha256: f2455a44325e8a16ae32fb41ed680dd1b8dea14ea4a9afc07856c7211d62e68b
 
 Every claim in `ARCHITECTURE.md` maps to an independently verifiable task. Threshold names in backticks such as `scale_error_max` are keys of the architecture's threshold table.
 
@@ -13,7 +13,7 @@ Every claim in `ARCHITECTURE.md` maps to an independently verifiable task. Thres
 - For a proposed change, `scripts/verify_task.py` takes the suite tables, thresholds, tolerances, benchmark jobs, licence allowlist, clearance records, support evidence, seeded faults, report signers, workflow files, and checker scripts from the base commit. It lists every edit the change makes to them and exits non-zero until a maintainer approves those edits.
 - A claim test is written as the claim, then `suite::test`, then what the test asserts. A task may define a prefix for several suites, and its tests must pass in each. Where several tasks list one claim, each proves the part its own test names, and the claim is established when all of them have passed.
 - Every threshold is read from `configs/limits.json` and every cross-backend tolerance from `configs/parity_tolerances.json`. No test restates a value.
-- Every claim test names after `Fault:` each seeded fault under which it must fail; faults are separated by semicolons and applied one at a time. A fault is a patch in `tests/faults/`, or an injected violation for a test that rejects something. Wherever a test is required, `scripts/verify_task.py` requires it to pass clean and its own assertion to fail under each fault alone; a fault naming a host or interface applies only where that exists. `T-002` uses its rejected cases instead, and `T-009` applies `eval` faults to stored outputs without retraining.
+- Every test a task names gives after `Fault:` each seeded fault under which it must fail; faults are separated by semicolons and applied one at a time. A fault is a patch in `tests/faults/`, or an injected violation for a test that rejects something. Wherever a test is required, `scripts/verify_task.py` requires it to pass clean and its own assertion to fail under each fault alone; a fault naming a host or interface applies only where that exists. `T-002` uses its rejected cases instead, and `T-009` applies `eval` faults to stored outputs without retraining.
 - `scripts/build_dist.sh <target>` empties `dist/<target>/`, builds there everything that target ships at the current commit, and lists each file with its digest. The targets are `pwa`, `linux`, and `android`, built on `linux-ci`, `windows` on `windows-ci`, and `macos` and `ios` on `macos-ci`. `licence` suites run on `linux-ci`, which rebuilds its own targets and accepts another environment's bundle only if its digests and commit match that environment's report. Each such suite is a Python test module in which every `licence::` test calls `scripts/check_licences.py` on those bundles, first requiring that they contain the files its text concerns. A test that adds or removes something does so on a copy.
 - Playwright drives desktop engines only. Mobile Safari and Chrome on Android are driven through WebdriverIO in a `webmobile` suite. Where a task has both, `web::` tests run in both suites, and `webmobile::` tests only in the second.
 - Photographic fixtures are openly licensed photographs whose source, licence, and digest are recorded in `tests/fixtures/PHOTOS.json`. No task needs a new photo shoot.
@@ -74,7 +74,7 @@ Build the Rust workspace that every other task extends.
 | `orch` | `cargo test -p orchestrator` | `linux-ci` |
 | `purity` | `scripts/check_purity.sh --self-test core-contracts artefact-store orchestrator`, with violations in `tests/fixtures/purity/` | `linux-ci` |
 | `targets` | `scripts/check_targets.sh core-contracts artefact-store orchestrator`, then `scripts/build_dist.sh` for each target of that environment | `linux-ci`, `windows-ci`, `macos-ci` |
-| `setup` | `scripts/setup_env.sh <environment>` in a fresh hosted image or an empty user prefix, then `scripts/setup_env.sh --check <environment>` | All six environments of the table above |
+| `setup` | `scripts/setup_env.sh <environment>` in a fresh hosted image or an empty user prefix, then `scripts/setup_env.sh --check <environment>` | `linux-ci`, `windows-ci`, `macos-ci`, `mac-local`, `arm-gpu`, `slurm-gpu` |
 
 Claim tests:
 
@@ -106,32 +106,37 @@ Further tests, required in the same way:
 ### T-002 UK and EU licence gate and provenance manifest
 depends: -
 implements: A-014 A-015 A-016 A-034 A-044 A-062 A-067 A-096 A-097 A-098 A-153
-verify: `python3 -m unittest -v tests.test_check_licences` exits 0 with zero skipped tests, and every test named below appears as `ok`; each test runs `python3 scripts/check_licences.py --manifest <manifest> --bundle <directory>` over one case directory per rule under `tests/fixtures/licences/`, asserting exit 0 on the accepted cases and a non-zero exit naming the rule on the rejected ones
+verify: `python3 -m unittest -v tests.test_check_licences` exits 0 with zero skipped tests, and every test named below appears as `ok`; unless its text says otherwise, each test runs `python3 scripts/check_licences.py --manifest <manifest> --bundle <directory>` over one case directory per rule under `tests/fixtures/licences/`, asserting exit 0 on the accepted cases and a non-zero exit naming the rule on the rejected ones
 
-Define the provenance manifest `manifests/deps.json` and its schema. It covers Rust crates, native C and C++ build manifests, Swift `Package.resolved`, Gradle lockfiles, vendored and statically linked libraries, JavaScript and WebAssembly packages, on-demand code and binaries, model weights, and datasets.
+Define the provenance manifest `manifests/deps.json` and its schema, and commit the manifest with an entry for every component that the architecture names. It covers Rust crates, native C and C++ build manifests, Swift `Package.resolved`, Gradle lockfiles, Python lockfiles, vendored and statically linked libraries, JavaScript and WebAssembly packages, on-demand code and binaries, model weights, and datasets.
 
-- Each weight entry lists its base checkpoints, teachers, and training datasets, transitively, or an attested `none` with its basis.
+- Each weight entry lists its base checkpoints, teachers, and training datasets, transitively, each with its licence and territory terms, or an attested `none` with its basis.
 - Each territory clearance pins the item's published terms by URL, retrieval date, and digest, with the scanned verdict. `unknown`, `unaudited`, `unresolved`, `pending`, and conflicting statuses count as excluded.
-- An optional legal-review record (reviewer, date, items covered, decision) documents human review. It never overrides a failing verdict, and only `A-120` store-signed distributions require one.
+- An optional legal-review record (reviewer, date, items covered, decision) documents human review. It never overrides a failing verdict, and only `A-120` store-signed distributions with a weak-copyleft module require one.
 - `scripts/check_licences.py` resolves the dependency graph per target, inspects built artefacts (chunk graph, preload and precache lists, linkage tables, integrity pins), compares declared licences with package metadata, embedded licence texts, nested notices, source headers, and model-card metadata, and fails on any undeclared file, lockfile entry, weight, or remote fetch.
 - Licence expressions follow the rules in `A-015`. The allowlist is `MIT`, `Apache-2.0`, `Apache-2.0 WITH LLVM-exception`, `BSD-2-Clause`, `BSD-3-Clause`, `BSL-1.0`, `ISC`, `Zlib`, `0BSD`, `Unicode-3.0`, `CC0-1.0`, and `Unlicense`. LGPL versions pass only as external modules under `A-016`, including `LGPL-2.1-only WITH OCCT-exception-1.0`.
-- `--profile research` checks the separate non-commercial build of `A-153`; the default profile is the shipped one.
+- An entry of kind `purchased-grant` passes only for the exact-kernel slot, with a `LicenseRef-` identifier and a pinned grant that has every term `A-034` requires. An entry of kind `host-provided` names a runtime that the operating system or driver supplies, and passes only while no file of that runtime is in the bundle or fetched by it.
+- `--profile research` checks the separate non-commercial build of `A-153`; the default profile is the shipped one. It adds `CC-BY-NC-4.0` and `CC-BY-NC-SA-4.0` to the allowlist for model weights, and nothing else. A checkpoint under any other terms stays out until a maintainer adds its identifier with pinned terms.
 
 Claim tests (all in `tests.test_check_licences`):
 
 - A-014 `test_territory`: accepts a fully cleared weight. Rejects an exclusion on code, weight, base, teacher, dataset, or a grandparent of any of them; an output or derivative exclusion; each unresolved status; a clean declaration without pinned terms; an on-demand entry absent from the bundle; an exclusion found only in a nested notice, source header, or model card; and an excluded item accompanied by an approving legal-review record.
 - A-015 `test_strong_copyleft`: accepts `MIT OR Apache-2.0`, `MIT AND Apache-2.0`, `Apache-2.0 WITH LLVM-exception`, and `MIT OR GPL-3.0-only` with `MIT` recorded as elected. Rejects the last without an election, `MIT AND GPL-3.0-only`, `GPL-2.0-only OR AGPL-3.0-only`, `GPL-2.0-only WITH Classpath-exception-2.0`, a GPL file declared `MIT`, an identifier outside the allowlist, and every strong-copyleft identifier in default, optional, isolated, and on-demand positions.
-- A-016 `test_weak_copyleft_module`: accepts an isolated, replaceable LGPL-2.1 module with a complete bundle. Rejects LGPL-2.0, LGPL-2.1, and LGPL-3.0 modules that share core files, are linked statically, or cannot be swapped by their target class's method.
-- A-034 `test_commercial_default`: accepts a default weight whose disclosed, territory-clean training dataset is non-commercial, in Phase 1, 2, and 3 cases. Rejects default code or weights that are non-commercial, unknown, pending, revocable, capped by revenue, users, or usage, or restricted in output use, redistribution, or modification, including on-demand defaults and defaults mislabelled optional.
-- A-044 `test_compliance_bundle`: rejects a module that lacks its licence text, exception text, corresponding source or offer, or modification and debugging terms, and a native mobile module that carries only a written offer.
-- A-062 `test_excluded_tools`: rejects one case per excluded tool, including a CMake cache without `-DGEOGRAM_WITH_TETGEN=OFF`.
-- A-067 `test_restricted_checkpoints`: rejects each listed checkpoint in default, optional, on-demand, and research registries.
-- A-096 `test_lineage_disclosure`: rejects a weight that omits its base, teacher, or dataset field, and an attested `none` without a basis.
-- A-097 `test_lazy_weak_copyleft`: rejects an LGPL module reachable from the entry chunk, preload list, precache list, or start-up linkage.
-- A-098 `test_mpl_ban`: rejects `MPL-2.0` in a default build when linked, isolated, or fetched on demand, on each target's own graph. Accepts a build-only macro dependency that is disclosed.
-- A-153 `test_research_profile`: rejects a non-commercial checkpoint in any default, optional, or on-demand registry of the shipped profile, and accepts it under the research profile when territory-clean.
+- A-016 `test_weak_copyleft_module`: accepts an isolated, replaceable LGPL-2.1 module with a complete bundle. Rejects LGPL-2.0, LGPL-2.1, and LGPL-3.0 modules that share core files, are linked statically, or cannot be swapped by their target class's method. `test_purchased_kernel`: accepts a purchased exact kernel with a complete grant. Rejects one whose grant lacks a required term, is capped, or can be revoked for distributed copies, and the same grant on any other component.
+- A-034 `test_commercial_default`: accepts a default weight whose disclosed, territory-clean training dataset is non-commercial, in Phase 1, 2, and 3 cases. Rejects default code or weights that are non-commercial, unknown, pending, revocable, capped by revenue, users, or usage, or restricted in output use, redistribution, or modification, including on-demand defaults and defaults mislabelled optional. `test_host_provided`: accepts a declared driver interface that the bundle only references. Rejects one whose library is bundled or downloaded, and an undeclared reference.
+- A-044 `test_compliance_bundle`: accepts a complete bundle. Rejects a module that lacks its licence text, exception text, corresponding source or offer, or modification and debugging terms, and a native mobile module that carries only a written offer.
+- A-062 `test_excluded_tools`: accepts a bundle with none of them. Rejects one case per excluded tool, including a CMake cache without `-DGEOGRAM_WITH_TETGEN=OFF`.
+- A-067 `test_restricted_checkpoints`: accepts a registry without them. Rejects each listed checkpoint in default, optional, on-demand, and research registries.
+- A-096 `test_lineage_disclosure`: accepts complete disclosure. Rejects a weight that omits its base, teacher, or dataset field, a listed ancestor or dataset without licence or territory terms, and an attested `none` without a basis.
+- A-097 `test_lazy_weak_copyleft`: accepts an LGPL module reachable only from exact export. Rejects one reachable from the entry chunk, preload list, precache list, or start-up linkage.
+- A-098 `test_mpl_ban`: accepts a build-only macro dependency that is disclosed. Rejects `MPL-2.0` in a default build when linked, isolated, or fetched on demand, on each target's own graph, and an undisclosed build-only one.
+- A-153 `test_research_profile`: accepts a territory-clean checkpoint under each added identifier in the research profile. Rejects the same checkpoint in any default, optional, or on-demand registry of the shipped profile, and rejects in the research profile a non-commercial code module, a territory-excluded checkpoint, and an identifier outside its list.
 
-`test_undeclared_items` also rejects an undeclared bundle file, lockfile entry, weight identifier, and remote fetch of code, WebAssembly, or a binary.
+Further tests in the same module:
+
+- `test_undeclared_items` rejects an undeclared bundle file, lockfile entry, weight identifier, and remote fetch of code, WebAssembly, or a binary.
+- `test_every_ecosystem` has one accepted and one rejected case for each kind of source that the manifest covers, the rejected one holding a single undeclared dependency visible only in that source.
+- `test_committed_manifest` runs the checker with `--manifest-only` on `manifests/deps.json` itself. It accepts the committed file, which names every weight of the Phase 1 component table and every pinned library of the architecture with a verdict, and rejects copies with one entry or one required field removed.
 
 ### T-003 Compute backends, performance governor, and context-loss recovery
 depends: T-001 T-004
