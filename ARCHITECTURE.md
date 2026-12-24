@@ -2,22 +2,130 @@
 
 ## Purpose and Scope
 
-This document specifies the implementation-agnostic architecture and the technology-specific realisation for a modular system that turns one or more photographs of an object into a solid, 3D-printable model (organic meshes and/or parametric mechanical parts) across desktop browsers, mobile browsers, and native installed applications. It is a design document only: no application source code, package installation, model weight download, or model execution is part of this artefact.
+This document specifies a modular system that turns one or more photographs of an object into a solid, 3D-printable model (organic meshes, parametric mechanical parts, or both) in desktop browsers, mobile browsers, and native installed applications. It has two parts: an implementation-agnostic architecture and a technology-specific realisation of it.
 
-Normative requirements are written as uniquely identified, single-statement, falsifiable claims (`A-001` through `A-070`). Claims `A-001` through `A-024` and `A-033` through `A-054` belong strictly to the implementation-agnostic core architecture and name no programming languages, libraries, operating systems, browser APIs, file-format brands, model product names, or cloud vendors. Claims `A-025` through `A-032` and `A-055` through `A-070` belong to the dedicated technology-specific realisation section. A companion DAG implementation plan (`PLAN.md`) pins this file's SHA-256 digest and traces every claim to a verifiable vertical-slice task.
+Normative requirements are uniquely identified, falsifiable claims of the form `A-NNN`, each stating one assertion. Claims under the heading "Implementation-Agnostic Architecture" name no programming language, library, operating system, browser API, file-format brand, model product, or cloud vendor in the claim sentence, its decision record, or its fallback; `evidence:` items may. Claims under the heading "Technology-Specific Realisation" name the chosen technologies. `PLAN.md` pins this file's SHA-256 digest and traces every claim to a task that verifies it.
+
+Conventions used throughout:
+
+- Indented items below a claim qualify it. `definition:` fixes the meaning of its terms, `evidence:` supports its feasibility, `fallback:` states the conservative behaviour where that support is missing, and `decision:` names the claim that records the rejected alternatives, rationale, and reopen trigger it shares.
+- Names in backticks such as `scale_error_max` are keys of the table under "Thresholds and Tolerances", which is the only place their values are stated.
+- `notes/` abbreviates `updated-notes/` and `audit/` abbreviates `audit/`.
 
 ## Requirements and Constraints
 
-The design answers the following fixed requirements stated by the user in this thread, alongside empirical constraints audited across 115 read papers and live read-only ecosystem metadata stored under `` (dated 22 December 2026):
+The first seven items are the user's requirements for this system. The last records where the empirical figures come from.
 
-- **Organic and parametric solids from 1 or more images:** The system must generate both organic 3D-printable solids and parametric mechanical solids from either a single image or multiple images of an object. Source: user request in this thread.
-- **Desktop and mobile in-browser execution:** The system must execute inside desktop and mobile web browsers using GPU compute where available and CPU compute fallback otherwise. Source: user request in this thread.
-- **Native installed application leveraging native resources:** The system must also ship as a native installed application able to exploit native memory, multi-core CPU, GPU matrix units, neural accelerators, and optional native capture hardware. Source: user request in this thread.
-- **Performance gates speed versus quality, not capability:** Resource-constrained hosts may reduce speed or fidelity parameters, never hide or drop user-facing capabilities. Source: user request in this thread.
-- **Non-monolithic modularity:** Execution must be decomposed into replaceable stages with isolated memory boundaries and narrow versioned contracts. Source: user request in this thread.
-- **Unconstrained clean-slate scope:** No component is limited to pre-existing libraries or models; custom-trained models, custom intermediate representations, custom runtimes, and custom geometry kernels are in scope alongside open components. Source: user request in this thread.
-- **UK and EU clean licensing:** The system targets a user likely located in the UK or EU and prohibits territory-excluded dependencies across code, weights, and training datasets (for example Hunyuan3D 2.x, FlashVDM, TripoSG EU provenance risk, UltraShape 1.0, Spe3DUp, and Llama 3.2 Vision EU multimodal bans), non-commercial default code modules or model weights (upstream training-dataset provenance disclosed across all phases per user decision D1), strong-copyleft code in any default, optional, or on-demand distribution, and weak-copyleft code (including `MPL-2.0` per user decision D3) in any default bundle or unisolated external module. Source: user brief and `updated-notes/Image-to-3D Printing in the Browser.md`.
-- **Empirical feasibility baseline (not independently benchmarked here):** All paper metrics, browser limits, bundle sizes, and licence findings derive from read-only audits in `updated-notes/` and `audit/`. Because no models were run or downloaded, unmeasured device performance claims carry explicit conservative fallbacks.
+- **Organic and parametric solids from 1 or more images:** The system generates both organic 3D-printable solids and parametric mechanical solids from either a single image or multiple images of an object. Relief reconstruction from several lightings of one viewpoint is an organic sub-route added by this design, not a separate user requirement.
+- **Desktop and mobile in-browser execution:** The system executes inside desktop and mobile web browsers using GPU compute where available and CPU compute otherwise.
+- **Native installed application leveraging native resources:** The system also ships as a native installed application able to exploit native memory, multi-core CPU, GPU matrix units, neural accelerators, and optional native capture hardware.
+- **Performance gates speed versus quality, not capability:** Resource-constrained hosts may reduce speed or fidelity, never hide or drop user-facing capabilities.
+- **Non-monolithic modularity:** Execution is decomposed into replaceable stages with isolated memory boundaries and narrow versioned contracts.
+- **Unconstrained clean-slate scope:** No component is limited to existing libraries or models; custom-trained models, intermediate representations, runtimes, and geometry kernels are in scope alongside open components.
+- **UK and EU clean licensing:** The user is likely located in the UK or EU. Three user decisions fix the policy. D1: commercial-use licences are enforced on code and model weights only, UK and EU territory exclusions are enforced on code, weights, and datasets, and dataset provenance is disclosed. D2: exact STEP export reaches every target with per-target LGPL-2.1 replaceability and a commercial or permissive kernel as fallback. D3: `MPL-2.0` is banned in default builds, and the mobile bindings are `swift-bridge` plus `diplomat` or JNI. Strong copyleft is banned from every distribution.
+- **Empirical baseline:** Paper metrics, browser limits, bundle sizes, and licence findings come from read-only audits of 115 papers and live ecosystem metadata dated 22 December 2026, stored under `notes/` and `audit/`. Nothing was run on a device, so every unmeasured performance or platform statement carries a conservative fallback.
+
+## Thresholds and Tolerances
+
+This table is the only source of numeric thresholds. The implementation loads the same keys from `configs/limits.json`, and `T-001` tests that the file and this table agree. `D` is the diagonal of the object's axis-aligned bounding box, so geometric tolerances apply equally to calibrated and uncalibrated jobs. Basis is `sourced` where the cited material supplies the value and `default` where the value is an unvalidated design default that measurements may revise.
+
+| Key | Value | Basis | Meaning |
+| --- | --- | --- | --- |
+| `scale_error_max` | 1% | default | Worst-case relative linear-dimension error over the acceptance fixtures (exclusive) |
+| `scale_conflict_max` | 2% | default | Largest accepted disagreement between two scale signals (difference divided by the smaller factor), so two signals that each meet `scale_error_max` do not block each other |
+| `measurement_span_min` | 80% | default | Share of the object's extent along the chosen major axis that a user measurement must span |
+| `dense_views_min` | 30 views | sourced, heuristic in `notes/Image-to-3D Printing in the Browser.md` | Registered views needed for the measured route; never configurable below 3 |
+| `dense_spread_min` | 120 degrees | default | Largest angle between any two registered viewing directions for the measured route |
+| `dense_overlap_min` | 60% | default | Median share of a view's matched features also seen by its best neighbour for the measured route |
+| `hull_views_min` | 4 views | default | Posed views needed for silhouette carving |
+| `hull_spread_min` | 90 degrees | default | Largest angle between any two viewing directions for silhouette carving |
+| `hull_reprojection_max` | 2 pixels | default | Largest per-view mean reprojection error for silhouette carving |
+| `hull_silhouette_min` | 100% | default | Share of used views whose silhouette is closed and clear of the image border |
+| `secondary_iou_min` | 0.85 | default | Silhouette intersection over union below which a secondary view is a mismatch |
+| `support_views_min` | 3 views | default | Accepted views that must triangulate a surface region for it to be `measured` |
+| `support_reprojection_max` | 2 pixels | default | Largest reprojection error for a supporting view |
+| `support_depth_max` | 1% of `D` | default | Largest disagreement between a surface region and an accepted calibrated depth prior that supports it |
+| `relief_images_min` | 4 images | sourced, `notes/Non-Photogrammetric Alternatives for 3D Printing.md` | Images of one fixed viewpoint under different lighting |
+| `edge_min` | 1e-6 of `D` | default | Shortest non-degenerate edge, vertex-merge distance, and exact-kernel tolerance |
+| `area_min` | 1e-12 of `D` squared | default | Smallest non-degenerate face area |
+| `volume_min` | 1e-9 of `D` cubed | default | Smallest positive volume, and smallest symmetric-difference volume that counts as a geometric effect |
+| `fold_angle_max` | 179.9 degrees | default | Largest turn between adjacent face normals before the pair counts as folded |
+| `repair_deviation_max` | 0.2% of `D` | default | Largest surface deviation that solidifying repair may introduce, independent of quality tier |
+| `tess_chord_max` | 0.01% of `D` | default | Chordal deflection for tessellating exact solids and for faceted fillets |
+| `tess_angle_max` | 5 degrees | default | Angular deflection for the same tessellations |
+| `contact_epsilon` | 0.01% of `D` | default | Height above the build plate within which a face counts as base contact |
+| `wall_spacing_max` | half of `wall_min` | default | Widest wall-thickness sample spacing on any host |
+| `wall_error_max` | 5% of `wall_min` | default | Largest wall-thickness error at a sample |
+| `wall_min` | 0.8 mm | default, user-configurable | Printer threshold: minimum wall thickness |
+| `overhang_max` | 45 degrees from vertical | default, user-configurable | Printer threshold: steepest unsupported overhang |
+| `components_max` | 1 body | default, user-configurable | Printer threshold: separate solid bodies |
+| `topple_min` | 10 degrees | default, user-configurable | Printer threshold: smallest toppling angle |
+| `build_volume` | 220 x 220 x 250 mm | default, user-configurable | Printer threshold: largest part extents |
+| `repair_retries_max` | 3 | default | Grammar-constrained repair retries per parametric compilation |
+| `tile_min` | 16 MiB | default | Smallest storage binding the tiled kernels accept |
+| `mobile_chunk_max` | 64 MiB | sourced, half the 128 MiB WebGPU default binding | Exclusive upper bound of one intermediate tensor chunk on a mobile adapter |
+| `inflight_cap` | 512 MiB | default | Live compute allocations where a host reports no free-memory telemetry; a committed device record may raise it to at most half the lowest ceiling recorded |
+| `export_buffer_max` | 64 MiB | default | Peak buffer of a streaming printable export |
+| `store_chunk_max` | 4 MiB | default | Largest stored chunk of an artefact |
+| `heartbeat_timeout` | 60 s | default | Silence allowed between completed work units of an instrumentable stage |
+| `stage_deadline` | 30 min | default | Active time allowed for a stage attempt |
+| `brep_timeout` | 120 s | default | Active time allowed for an exact boundary-representation export |
+| `watchdog_tick` | 5 s | default | Watchdog interval, and the most time counted for any one gap between ticks |
+| `cancel_interval_max` | 1 s | default | Longest gap between cooperative cancellation checkpoints |
+| `download_timeout` | 30 min | default | Total time allowed for one weight download |
+| `download_stall` | 30 s | default | Time without a received byte before a download fails |
+| `override_ratio_max` | 1.0 | default | Native override time divided by same-machine portable time on its named workload |
+| `multicore_ratio_min` | 1.5 | default | Throughput of four workers divided by one worker on the named workload |
+| `dequant_ratio_min` | 0.5 | default | INT4 or INT8 per-tile throughput divided by the same device's FP16 (or widened FP32) throughput |
+| `gpu_bundle_max` | 10,000,000 bytes | default | Uncompressed release size of the browser compute module |
+| `kernel_payload_max` | 1,000,000 bytes | sourced, sizes in `audit/browser-cad-kernels-n2.md` | Uncompressed size of the default browser solid and offset kernels together |
+| `serialise_share_max` | 15% | default | Share of benchmark-job time spent on inter-stage serialisation before `A-039` reopens |
+| `hash_share_max` | 2% | default | Share of stage I/O time spent on digests before `A-059` reopens |
+| `binding_copy_max` | 5% of peak stage memory | default | Mobile binding buffer copies on the benchmark job before `A-032` reopens |
+| `binding_delay_max` | 100 ms | default | Mobile binding transfer time on the benchmark job before `A-032` reopens |
+| `mobile_weight_max` | 250,000,000 bytes | default | Exclusive upper bound on a custom mobile checkpoint |
+| `mobile_loss_max` | 5% | default | Relative metric loss of a custom mobile checkpoint against its FP16 parent |
+| `encoder_params_max` | 7 billion | default | Exclusive upper bound on vision-encoder parameters in a custom tier |
+| `field_error_max` | 1% of `D` | default | Mean surface error a promoted sparse-view generator may show |
+| `field_closed_min` | 99% | default | Held-out generator outputs that are closed two-manifolds before repair |
+| `cad_invalid_max` | 10% | default | First-decode compilation failures a promoted parametric decoder may show |
+| `cad_iou_min` | 0.70 | default | Mean solid intersection over union a promoted parametric decoder must reach |
+| `split_objects_min` | 100 objects | sourced, the roughly 118-object test split in `audit/arxiv-2608.30617.md` | Objects in each held-out split |
+| `train_gain_min` | 5% | default | Relative drop in held-out distillation loss that shows distillation happened |
+| `reward_gain_min` | 2 percentage points | default | Rise in held-out compile reward that shows reinforcement learning happened |
+| `op_drop_max` | 20% | default | Share of training programs dropped for unsupported operations before `A-010` reopens |
+
+The parity tolerance manifest is `configs/parity_tolerances.json`. It holds these per-artefact tolerances (all `default`) for comparing backends, instruction sets, and targets:
+
+| Artefact | Tolerance |
+| --- | --- |
+| Tensor outputs, relative root-mean-square error | FP32 0.1%, FP16 1%, INT8 2%, INT4 5% |
+| Masks | Intersection over union of at least 0.99 |
+| Camera poses | 0.1 degrees rotation, 0.1% of `D` translation |
+| Calibration scale factor | 0.1% relative |
+| Fields and meshes | 95th-percentile surface deviation of 0.2% of `D` |
+| Printability metric values | 1% relative |
+| Verdicts, topology checks, provenance tags, routes, diagnostics, and job states | Exact match |
+
+## Attempt Outcomes
+
+Every stage attempt ends in one of the ways below. This table fixes the precedence between recovery claims: where a row applies, no other recovery claim overrides it. The attempt marker is a record in the job manifest (`A-019`). It names the fencing token, stage, step kind, last attempted step, memory tier, and backend. On relaunch the orchestrator acquires job ownership (`A-113`) and reconciles the committed manifest (`A-052`) before it acts on an unfinished marker.
+
+| Row | How the attempt ends | Marker | Outcome |
+| --- | --- | --- | --- |
+| 1 | Its complete final output is committed | Cleared | Stage succeeds |
+| 2 | It reports a diagnosed failure | Cleared | The diagnostic is shown and no tier changes |
+| 3 | The user cancels | Cleared | Row 1 applies to the stage if its output was already committed, otherwise the stage is `cancelled`; the job is `cancelled` either way (`A-021`, `A-052`) |
+| 4 | It times out, except as in rows 5 and 6 | Cleared | Row 1 if its output was already committed, otherwise stage and job are `timed-out` (`A-021`, `A-052`) |
+| 5 | Exact boundary-representation export times out, fails, or loses its worker | Cleared | Only the attempt ends; stage and job await the user's choice under `A-064` |
+| 6 | Parametric compilation times out or loses its worker | Cleared | `A-023` diagnostic |
+| 7 | Storage rejects or loses data | Cleared | Job enters `storage-exhausted`, `storage-error`, or `artefact-evicted` and later resumes at the same tier (`A-017`, `A-101`, `A-045`) |
+| 8 | The GPU or accelerator context is lost | Kept | Same attempt continues under `A-020` |
+| 9 | The host reports an allocation failure, except in row 5 | Cleared | New attempt one memory tier lower (`A-106`) |
+| 10 | Worker, tab, or process dies during any other step | Left unfinished | Resumes one memory tier lower (`A-106`) |
+| 11 | Process dies during parametric compilation | Left unfinished | `A-023` diagnostic naming the last attempted step, with a retry only if the user confirms it (`A-109`) |
+| 12 | Process dies during image decoding | Left unfinished, naming the image digest | That image alone is retried at the lowest tier and marked `rejected` if the process dies again (`A-109`) |
+| 13 | Process dies during exact boundary-representation export | Left unfinished | Stage and job await the user's choice under `A-064` (`A-109`) |
 
 ## Implementation-Agnostic Architecture
 
