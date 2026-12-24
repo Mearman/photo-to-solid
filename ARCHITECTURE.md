@@ -510,9 +510,9 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - decision: Recorded under `A-017`.
   - evidence: Device, permission, and backend errors are distinct from quota errors in the storage interfaces cited under `A-018`.
 - A-045: When a stored artefact, input, or weight is missing or unreadable and its job manifest is intact, the job enters a recoverable `artefact-evicted` state that names every missing item.
-  - definition: Unreadable includes bytes rejected under `A-103`, which are quarantined and removed from their address first.
-  - rejected-alternatives: Failing the job or restarting it from its inputs (both waste the artefacts that survive).
-  - reopen-trigger: If every supported host can exempt a job's data from eviction.
+  - definition: Unreadable includes bytes rejected under `A-103`, which are quarantined and removed from their address first. Where a host separates purgeable from durable private storage, only weights, which can be downloaded again, are kept in the purgeable part.
+  - rejected-alternatives: Failing the job or restarting it from its inputs (both waste the artefacts that survive); keeping job data in purgeable storage (the host may delete photographs that nothing can restore); keeping weights in durable storage (gigabytes that the host cannot reclaim).
+  - reopen-trigger: If every supported host can exempt a job's data from eviction, or if purged weights often stop jobs.
   - evidence: [WebKit storage policy](https://webkit.org/blog/14403/updates-to-storage-policy/) ([snapshot](http://web.archive.org/web/20261210125746/https://webkit.org/blog/14403/updates-to-storage-policy/)) and the quota pages cited under `A-017` document eviction of script-writable storage. Removal of native application caches under storage pressure is an assumption.
   - fallback: Browsers may evict a whole origin at once, which removes the manifest too and cannot be told apart from a first launch. The application then starts with an empty job store and offers job-bundle import and fresh input.
 - A-102: An `artefact-evicted` job resumes, once capacity allows, by re-running or re-requesting every missing item from the earliest affected stage.
