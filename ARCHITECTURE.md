@@ -343,7 +343,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
 - A-085: Any learned decoder that emits the parametric representation enforces its grammar at decode time.
   - rejected-alternatives: Checking the grammar only after decoding (spends a whole decode on output that cannot compile).
   - reopen-trigger: If unconstrained decoding reaches the same validity on the `A-068` splits.
-  - evidence: The invalidity rates cited under `A-010` come from decoders without grammar enforcement. The effect of enforcement on real photos is unmeasured until `T-009`.
+  - evidence: The invalidity rates cited under `A-010` come from decoders without grammar enforcement. The effect of enforcement on real photos is unmeasured until `T-009` has a trained decoder and a cleared real-photo split.
 - A-086: Structurally equal parametric representations serialise to byte-identical canonical form.
   - definition: Structural equality is judged after the schema normalises numerics, defaults, and ordering. It is not geometric equivalence.
   - rejected-alternatives: Comparing representations field by field (gives no stable content address under `A-039`).
@@ -971,7 +971,7 @@ Phase 1 uses existing open components and deterministic geometry. Phase 2 and Ph
   - evidence: `notes/Multi-View Object Reconstruction for 3D Printing.md` lists the JavaScript stages. Fidelity to upstream is unverified until `T-011`, and accuracy on small tabletop objects until the `T-008` baseline report.
   - fallback: Until the port passes its fixtures the dense route does not ship on any target, and dense photo sets follow the small-set rules of `A-066`.
 - A-065: Phase 1 single-view parametric jobs trace the object's 2D contour and extrude it to the user-entered depth of `A-095`.
-  - rejected-alternatives: Non-commercial or EU-excluded parametric models before Phase 3 ships.
+  - rejected-alternatives: Non-commercial or EU-excluded parametric models before Phase 3 ships (break `A-034` or `A-014`).
   - rationale: Contour extrusion is deterministic, exact in its sketch plane, and clean in licence.
   - reopen-trigger: If the Phase 3 decoder passes its gate under `A-068`.
   - evidence: `notes/Image-to-CAD and Parametric Reconstruction in the Browser.md` documents contour tracing, `clipper2-wasm`, and `manifold-3d` producing manifold meshes from known contours. No commercially usable, UK- and EU-clean multi-view parametric or hybrid model exists in the 115 audited papers.
@@ -1008,14 +1008,14 @@ Phase 1 uses existing open components and deterministic geometry. Phase 2 and Ph
   - evidence: `notes/Image-to-3D Printing in the Browser.md` and `notes/Multi-View Object Reconstruction for 3D Printing.md`.
 - A-031: A custom compact sparse-view generator replaces the `A-066` route behind the same contracts only after it passes the Phase 2 promotion gate.
   - definition: The gate, whose metrics, splits, and threshold keys are fixed in `configs/eval.json` before training starts, requires a sparse-view held-out split of at least `split_objects_min` objects that shares no object with training, surface error within `field_error_max`, a closed two-manifold rate of at least `field_closed_min`, and lower surface error than the `A-066` route on that split.
-  - rejected-alternatives: Depending permanently on single-view encoders that ignore secondary photos; refining only silhouette carving; promoting a checkpoint that does not beat Phase 1; training compact tiers without a teacher (no stronger signal than the scarce clean data itself).
+  - rejected-alternatives: Depending permanently on single-view encoders that ignore secondary photos; refining only silhouette carving (no refinement shows a concavity to a silhouette); promoting a checkpoint that does not beat Phase 1 (a download for no gain); training compact tiers without a teacher (no stronger signal than the scarce clean data itself).
   - rationale: The audits found no open sparse-view generator that is both compact and clean in the UK and EU. Conditional replacement means Phase 1 never regresses, and distillation from a cleared teacher makes better use of limited clean data.
   - reopen-trigger: If an open, cleared generator within `mobile_weight_max` passes the same gate, if no candidate converges, or if an undistilled candidate matches the distilled one.
   - evidence: The capability gap is described in `notes/Multi-View Object Reconstruction for 3D Printing.md`. Phase 2 has no named base checkpoint, dataset, or size proxy yet; `T-009` selects them and clears them through `T-002`.
   - fallback: The `A-066` route stays active, including when no base checkpoint, teacher, or dataset can be cleared.
 - A-068: A custom real-photo parametric decoder replaces the `A-065` and `A-151` parametric routes behind the same contracts only after it passes the Phase 3 promotion gate.
   - definition: The replacement also serves the parametric part of hybrid jobs, whose composition stays with `A-152`. The gate, fixed in the same way as that of `A-031`, is judged separately on single-view and multi-view held-out splits of real photographs, each with at least `split_objects_min` objects that share none with training. The two splits may use the same objects. On each split, first-decode compilation failures through the default mesh compiler with no repair retries stay within `cad_invalid_max`, mean solid overlap reaches `cad_iou_min`, and both beat the Phase 1 route and the checkpoint before reinforcement learning.
-  - rejected-alternatives: Supervised fine-tuning without execution feedback; synthetic training data only; unconstrained decoding; depending permanently on contour extrusion; training without a teacher (as for `A-031`).
+  - rejected-alternatives: Supervised fine-tuning without execution feedback (never penalises a program that fails to compile); synthetic training data only (the audited gap between renders and real photos, see `A-010`); unconstrained decoding (ruled out by `A-085`); depending permanently on contour extrusion (cannot recover depth, or a feature that no silhouette shows); training without a teacher (as for `A-031`).
   - rationale: Execution feedback and real photographs target the cause of the reported real-photo invalidity, and distillation carries that into a mobile size. Conditional replacement protects Phase 1 reliability.
   - reopen-trigger: If an open, cleared, grammar-constrained decoder passes the same gate, if validity plateaus below it, or if no cleared real-photo dataset fills the splits.
   - evidence: `audit/arxiv-2412.14042.md` (CAD-Recode with `Qwen2-0.5B`: point-cloud input, no photo evaluation, an estimated 300 to 400 MB at 4 bits, and a 1.4 to 2.4 IoU gap to the 1.5B model that is a model-size ablation, not a quantisation result); `audit/arxiv-2609.34494.md` (ConCAD with Apache-2.0 `Qwen3-VL-2B-Instruct` and `ADSKAILab/Zero-To-CAD` data, 23% invalidity on synthetic input after reinforcement learning, no real photos); `audit/arxiv-2410.03417.md` (compact wireframe transformer); `audit/arxiv-2608.30617.md` (OpenRealCAD: 392 printed parts photographed from four views, Apache-2.0 metadata). Zero-to-CAD programs also use lofts, sweeps, shells, and patterns that `A-010` excludes ([arXiv:2604.24479v1](https://arxiv.org/html/2604.24479v1), [snapshot](http://web.archive.org/web/20260517180258/https://arxiv.org/html/2604.24479v1)).
@@ -1043,7 +1043,7 @@ Phase 1 uses existing open components and deterministic geometry. Phase 2 and Ph
   - evidence: Unmeasured until `T-009`.
 - A-070: Every custom desktop or native tier beats the corresponding mobile tier on every comparison metric fixed for it before training.
   - definition: The metric is surface error on the sparse-view split for `A-031`, and compilation validity and solid overlap on the single-view and multi-view splits separately for `A-068`. Splits are never pooled.
-  - rejected-alternatives: Shipping a larger tier that does not measurably improve on mobile.
+  - rejected-alternatives: Shipping a larger tier that does not measurably improve on mobile (a longer download for no gain).
   - rationale: A second tier is worth its download only if it buys fidelity.
   - reopen-trigger: If one checkpoint meets every tier's gates.
   - evidence: The proxies cited under `A-068` cover parametric decoding only. No source shows a larger sparse-view tier beating a compact one.
