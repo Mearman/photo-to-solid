@@ -1,6 +1,6 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: 89af92c320252d67ffeac4b6f40db1b44f3b1ac30936ee9139dbf09487331bc9
+architecture-sha256: 1a681bd919cfd457367b1d135c2d46dd60f2dec489e84d3cab9d423c3245836e
 
 Threshold names in backticks such as `scale_error_max` are keys of the architecture's threshold table.
 
