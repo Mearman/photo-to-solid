@@ -1,6 +1,6 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: c9a467fe7fb42af6dfa66546ad5b41686c62e9c6718f1d65637b318005981ac4
+architecture-sha256: 2c4bdc88603557b74222ffb7884d238f60fe14781a3def11ce91b1fff1d4cf2d
 
 Threshold names and numbered rows are those of the architecture's tables.
 
@@ -115,7 +115,7 @@ depends: -
 implements: A-014 A-015 A-016 A-034 A-044 A-062 A-067 A-096 A-097 A-098 A-153
 verify: `python3 -m unittest -v tests.test_check_licences` exits 0 with zero skipped tests, and every test named below appears as `ok`; unless its text says otherwise, each test runs `python3 scripts/check_licences.py --manifest <manifest> --bundle <directory>` over one case directory per rule under `tests/fixtures/licences/`, asserting exit 0 on the accepted cases and a non-zero exit naming the rule on the rejected ones, where each rejection listed below is a case of its own that differs from an accepted one by that single violation
 
-Define the provenance manifest `manifests/deps.json` and its schema, which includes the four fields that `scripts/build_dist.sh` reads, and commit the manifest with an entry for each of these: a component of the Phase 1 table; an item of the lists in `A-062`, `A-067`, and `A-153`; a package for which the architecture states a version; and `truck`, OCCT, `ash`, LiteRT, OpenVINO, Windows ML, Core ML, Metal with MPS, Vulkan, and the CUDA driver interface. Anything else, a vendor library of `A-129` included, gets its entry from the first task whose `licence` suite meets it in a bundle or lockfile, and which otherwise fails it as undeclared. Each entry has a status: `shipped` (bundled, optional, or fetched on demand), `build-only` (build and test tools), `host-provided`, or `recorded` (in no default build, with the reason: excluded, research-only, uncleared, or not chosen). A registry holds the `shipped` entries only. The licence rules below judge `shipped` entries, and a file, registry entry, or fetch of any other status fails. The manifest covers Rust crates, native C and C++ build manifests, Swift `Package.resolved`, Gradle lockfiles, Python lockfiles, vendored, statically linked, and header-only libraries, JavaScript and WebAssembly packages, on-demand code and binaries, model weights, and datasets. `manifests/research.json` has the same schema and holds what the `A-153` build adds.
+Define the provenance manifest `manifests/deps.json` and its schema, which includes the four fields that `scripts/build_dist.sh` reads, and commit the manifest with an entry for each of these: a component of the Phase 1 table; an item of the lists in `A-062`, `A-067`, and `A-153`; a package for which the architecture states a version; and `truck`, OCCT, `ash`, LiteRT, OpenVINO, Windows ML, Core ML, Metal with MPS, Vulkan, and the CUDA driver interface. Anything else, a vendor library of `A-129` included, gets its entry from the first task whose `licence` suite meets it in a bundle or lockfile and otherwise fails it as undeclared. Each entry has a status: `shipped` (bundled, optional, or fetched on demand), `build-only` (build and test tools), `host-provided`, or `recorded` (in no default build, with the reason: excluded, research-only, uncleared, or not chosen). A registry holds the `shipped` entries only. The licence rules below judge `shipped` entries, and a file, registry entry, or fetch of any other status fails. The manifest covers Rust crates, native C and C++ build manifests, Swift `Package.resolved`, Gradle lockfiles, Python lockfiles, vendored, statically linked, and header-only libraries, JavaScript and WebAssembly packages, on-demand code and binaries, model weights, and datasets. `manifests/research.json` has the same schema and holds what the `A-153` build adds.
 
 - Each weight entry lists its base checkpoints, teachers, and training datasets, transitively, each with its licence and territory terms, or an attested `none` with its basis.
 - Each clearance pins the item's published terms by URL, retrieval date, and digest, with a territory verdict, for code and weights also a commercial one, and the term behind each failing verdict. `unknown`, `unaudited`, `unresolved`, `pending`, and conflicting statuses count as excluded.
@@ -296,7 +296,7 @@ Claim tests:
 
 Further tests:
 
-- `licence::decoders`: every bundle holds the decoders of `A-025` and passes, and the lockfiles name no other image decoder.
+- `licence::decoders`: every bundle holds the decoders of `A-025` and no other image decoder, and passes.
 - `ingest::masking_harness`: a mock segmenter receives every foreground and background click at its image position after the image has been scaled, a run without clicks reaches it with none, and changing a click changes the returned mask.
 - `ingest::fixture_manifest`: the calibration manifest has every field listed above for each fixture and for each signal type and target family at least three object sizes a factor of three apart, and at least three conditions of which it misses the bar in one. Printed targets also have photographs.
 - `ingest::work_units`: decoding, segmentation, and calibration.
