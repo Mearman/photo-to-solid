@@ -626,10 +626,14 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - reopen-trigger: If real-photo compilation failure falls below `cad_invalid_max` on every route.
   - evidence: `audit/arxiv-2410.03417.md` (34.7% real-photo invalidity), `audit/arxiv-2608.30617.md` (48.72%), and `audit/arxiv-2609.34494.md` (23% even on synthetic input after reinforcement learning).
 - A-115: The parametric stage makes at most `repair_retries_max` grammar-constrained repair retries per compilation before it reports failure.
-  - decision: Recorded under `A-023`.
-  - evidence: `audit/arxiv-2609.34494.md` supports retry loops in principle; the limit is an unvalidated default until `T-007` records retry outcomes.
+  - definition: Each retry gives the compiler's error to the component that produced the representation. Every retry, its error, and its result are recorded in the compile report artefact.
+  - rejected-alternatives: No retry (a single repairable error ends the job); retrying until success (an input that cannot compile never stops).
+  - rationale: A fixed limit bounds the wait before the user sees the reason for failure.
+  - reopen-trigger: If recorded retries show that a further one often succeeds, or that the last allowed one almost never does.
+  - evidence: `audit/arxiv-2609.34494.md` supports retry loops in principle; the limit is an unvalidated default until real decoder output is measured in `T-009`.
 - A-116: The result of a failed parametric compilation is never exported or repaired as geometry.
-  - decision: Recorded under `A-023`.
+  - rejected-alternatives: Repairing the failed result as an organic solid (would erase the features that make the part functional); exporting it marked as a draft (the mark is lost once it is sliced).
+  - reopen-trigger: If a repair can show that every declared feature survived it.
   - evidence: Solidifying repair would erase the exact features that make the part functional.
 - A-048: After a parametric failure diagnostic, the system offers a handoff to organic reconstruction that preserves views, masks, poses, calibration signals, and calibration status.
   - rejected-alternatives: Starting the organic job afresh (repeats masking and calibration); switching automatically (ruled out by `A-117`).
@@ -831,7 +835,8 @@ Replacing any choice below leaves the claims above intact.
   - reopen-trigger: If the tracer fails a contour fixture that `imagetracerjs` passes.
   - evidence: `audit/browser-cad-kernels-n2.md` records the GPL-2.0 trap and suggests a small custom Marching Squares or Moore-Neighbour tracer as a permissive option.
 - A-136: The contour tracer's output for one raster is byte-identical across repeat runs, `wasm32`, and native builds.
-  - decision: Recorded under `A-060`.
+  - rejected-alternatives: Floating-point interpolation (may differ in the last bit between instruction sets).
+  - reopen-trigger: If fixed-point precision limits a contour fixture.
   - evidence: The tracer works on integer pixel coordinates with fixed-point interpolation, so no instruction-set difference applies; unverified until `T-007`.
 - A-061: Printable 3MF and binary STL files are written by Rust code in `crates/solid-engine` using `zip` 9.10.1 and `quick-xml` 0.43.0.
   - rejected-alternatives: `@jscad/3mf-serializer` and `@jscad/stl-serializer` (JavaScript only, outside Rust under `A-025`).
@@ -844,10 +849,11 @@ Replacing any choice below leaves the claims above intact.
   - rejected-alternatives: Comparing files by parsed content only (gives no stable digest for the sidecar or for comparing targets).
   - reopen-trigger: If a format requires a field that must vary, such as a creation time.
   - evidence: Unverified until `T-006`.
-- A-141: Every printable export carries its `A-040` tags in a sidecar provenance manifest keyed by facet index and bound to the exported file's digest.
-  - rejected-alternatives: Encoding tags in STL attribute bytes (no standard meaning, and slicers discard them).
-  - rationale: Binary STL has no provenance field, so one sidecar serves both formats alike.
-  - reopen-trigger: If a printable format gains a standard provenance field.
+- A-141: Every solid export carries its `A-040` tags in a sidecar provenance manifest bound to the exported file's digest.
+  - definition: Tags are keyed by facet index in a printable file, and by the position of each face among the faces listed in an exact file.
+  - rejected-alternatives: Encoding tags in STL attribute bytes (no standard meaning, and slicers discard them); encoding them as STEP colours or names (readers rewrite or drop these).
+  - rationale: Binary STL has no provenance field, so one sidecar serves every format alike.
+  - reopen-trigger: If the export formats gain a standard provenance field.
   - evidence: The STL format page cited under `A-061` shows its fixed per-facet record.
 - A-137: Self-intersection detection is an exhaustive clean-room Rust test in `crates/solid-engine`.
   - definition: Every pair of facets whose bounds overlap is tested with exact predicates. Constrained hosts process pairs in smaller batches and never sample.
@@ -918,10 +924,13 @@ Replacing any choice below leaves the claims above intact.
   - fallback: If the mesh compile also fails, the `A-023` diagnostic is shown.
 - A-147: When the exact worker is unavailable or disabled by the user, the application reports that STEP is omitted and compiles directly to 3MF or STL without a confirmation prompt.
   - definition: Unavailable means that the module is not cached and cannot be fetched. Every target still ships or offers the worker.
-  - decision: Recorded under `A-064`; a prompt adds nothing when the user has already chosen or cannot change the outcome.
+  - rejected-alternatives: Prompting as for a run-time failure (the user has already chosen, or cannot change the outcome); refusing the export (withholds a usable mesh).
+  - reopen-trigger: If users report missing that STEP was omitted.
   - evidence: The default mesh compiler needs no network connection.
 - A-148: The `manifold-3d` compiler realises fillet and chamfer features as faceted approximations within `tess_chord_max` and `tess_angle_max` and reports the loss of analytic surfaces.
-  - decision: Recorded under `A-064`.
+  - rejected-alternatives: Compiling every parametric part through the exact kernel (every such job would load the weak-copyleft module, and none would compile where it is unavailable under `A-147`); dropping fillets and chamfers from mesh export (loses declared features).
+  - rationale: A printed layer cannot show a facet within these tolerances, and STEP export keeps the analytic surfaces for users who need them.
+  - reopen-trigger: If a permissive exact kernel replaces the `A-029` module, or a fillet fixture cannot be approximated within the tolerances.
   - evidence: Unverified until `T-007`.
   - fallback: A feature that cannot be approximated within tolerance fails compilation under `A-023`.
 

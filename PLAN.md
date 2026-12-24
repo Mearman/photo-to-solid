@@ -1,6 +1,6 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: 5196968a020d6dde52f2b70ca8250151c31f7259806f0fa9c4d2963db0cd3988
+architecture-sha256: 7f8faae0b2ad873fdc76001cfbe67f796d8bfa08eeeaa692e68b4ca1d8ca9bc0
 
 Every claim in `ARCHITECTURE.md` maps to an independently verifiable task. Threshold names in backticks such as `scale_error_max` are keys of the architecture's threshold table.
 
@@ -44,7 +44,7 @@ Every `depends:` edge consumes a concrete output of its upstream task:
 - `T-004` hosts the stage contracts of `T-001` and implements its storage, digest, and lock traits.
 - `T-005` uses the contracts and artefact schemas of `T-001`, and the isolated workers, attempt markers, and test-host applications of `T-004`.
 - `T-006` uses the mesh, field, and provenance schemas and the orchestrator of `T-001`, the licence gate of `T-002`, and the iOS and Android test-host applications of `T-004`.
-- `T-007` uses the contracts of `T-001`, the weak-copyleft rules of `T-002`, the isolated worker runtime and test-host applications of `T-004`, and the solid kernel, topological gate, and printability analyser of `T-006`.
+- `T-007` uses the contracts of `T-001`, the weak-copyleft rules of `T-002`, the isolated worker runtime and test-host applications of `T-004`, and the solid kernel, topological gate, printability analyser, and boundary checker of `T-006`.
 - `T-011` uses the reconstruction and segmenter contracts of `T-001`, the licence gate of `T-002` for its ported and clean-room code, the compute kernels of `T-003`, and the test-host applications of `T-004`.
 - `T-008` uses the contracts of `T-001`, the manifest and gate of `T-002`, the governor and backends of `T-003`, the runtime and store of `T-004`, ingestion and calibration of `T-005`, solidifying and export of `T-006`, the parametric compiler of `T-007`, and the measured and weight-free routes of `T-011`.
 - `T-009` uses the contracts of `T-001`, the clearance records of `T-002`, the INT4 format and kernels of `T-003`, the test-host applications of `T-004`, the compiler of `T-007` as its reward, and the Phase 1 routes of `T-008` as baseline and fallback.
@@ -342,67 +342,70 @@ Claim tests:
 
 ### T-007 Parametric representation, compiler, and exact CAD worker
 depends: T-001 T-002 T-004 T-006
-implements: A-007 A-010 A-012 A-013 A-016 A-021 A-023 A-029 A-040 A-044 A-048 A-055 A-060 A-062 A-063 A-064 A-083 A-086 A-087 A-088 A-097 A-109 A-115 A-116 A-117 A-123 A-135 A-136 A-143 A-144 A-146 A-147 A-148
+implements: A-007 A-010 A-012 A-013 A-016 A-021 A-023 A-029 A-040 A-044 A-048 A-055 A-060 A-062 A-063 A-064 A-083 A-086 A-087 A-088 A-097 A-109 A-111 A-115 A-116 A-117 A-123 A-135 A-136 A-141 A-143 A-144 A-146 A-147 A-148
 verify: `python3 scripts/verify_task.py T-007` exits 0
 
-Implement the parametric representation, its canonical serialisation, the contour tracer with its provenance record, the default `manifold-3d` compiler, and the shared boundary-representation trait in `crates/cad-ir`. Build the browser worker in `packages/brep-worker` and the native adapter in `crates/occt-adapter`.
+Implement the parametric representation, its canonical serialisation, the contour tracer with its provenance record, the default `manifold-3d` compiler, and the shared boundary-representation trait in `crates/cad-ir`. Build the browser worker in `packages/brep-worker` and the native adapter in `crates/occt-adapter`, and add that crate to `configs/kernel_adapters.json`.
 
-- The compiler records each step in the attempt marker, checks every declared feature for a geometric effect, reads the user's build volume, and makes at most `repair_retries_max` repair retries.
+- The compiler records each step in the attempt marker, checks every declared feature for a geometric effect, reads the user's build volume, and makes at most `repair_retries_max` repair retries, listed in the compile report artefact. Each compiled feature is one work unit.
 - The versioned bridge contract between Rust and the browser worker is part of the trait.
-- Exact solids are checked and measured as `A-012` and `A-013` define, with tessellation parameters pinned to `tess_chord_max` and `tess_angle_max`.
+- Exact solids are checked and measured as `A-012` and `A-013` define, with tessellation parameters pinned to `tess_chord_max` and `tess_angle_max`. After writing a STEP file each adapter reads it back, matches its faces to the tagged ones, and writes the `A-141` sidecar.
 - A user setting disables the exact worker.
 - The relink kits for iOS and Android contain the OCCT source, patches, build scripts, and a script that rebuilds, relinks, and re-signs with an identity passed as an argument.
+- For the `A-016` fallback, any crate that implements the trait fills the exact-kernel slot by a build setting that leaves OCCT out. `scripts/try_exact_kernels.sh` runs each permissively licensed candidate that the architecture names through the conformance fixture and writes `reports/exact_kernel_candidates.json` with the result of every case. A candidate that passes them all becomes the store-signed kernel; if none does, the report says that a commercial licence is needed.
 - `configs/brep_measurements.json` records payload, peak memory, and cold start of both kernels in every environment that runs them. `brep_timeout` stays at its default until a device record supplies a better value.
+- The conformance fixture `tests/fixtures/brep/conformance.json` covers sketches, extrusions, Booleans, fillets, and chamfers with expected geometry and analytic surface types.
+- A mock dispatcher with a mock organic route records every call and mesh it produces, because the real ones arrive in `T-008`. A mock proposer supplies repaired representations for retries.
 
 | Suite | Command | Environments |
 | --- | --- | --- |
 | `cad` | `cargo test -p cad-ir` | `linux-ci`, `windows-ci`, `macos-ci` |
-| `occt` | `scripts/native_occt.sh` (builds OCCT, then runs the conformance fixture) | All hosts |
+| `occt` | `scripts/native_occt.sh` (builds OCCT, then runs the fixtures, on mobile in the `T-004` test-host applications) | All hosts |
 | `wasm` | `node --test tests/cad-wasm.test.mjs` | `linux-ci` |
-| `web` | `npx playwright test tests/browser/brep-worker.spec.ts` | All browsers |
-| `sinks` | `python3 scripts/check_brep_sources.py --self-test` | `linux-ci` |
-| `licence` | `python3 scripts/check_licences.py --manifest manifests/deps.json --bundle dist/` | `linux-ci` |
+| `web` | `npx playwright test tests/browser/brep-worker.spec.ts` | Chromium, Firefox, and WebKit on `linux-ci` |
+| `webmobile` | `npx wdio tests/browser/brep-worker.mobile.conf.ts` | Mobile Safari on `macos-ci`, Chrome on the Android Emulator |
+| `kernelslot` | `scripts/try_exact_kernels.sh`, then `cargo test -p cad-ir --test kernel_slot` | `linux-ci` |
+| `sinks` | `python3 scripts/check_brep_sources.py --self-test`, then the same script on the workspace | `linux-ci` |
+| `licence` | `python3 -m unittest -v tests.licence.test_t007` on every target's bundle | `linux-ci` |
 | `purity` | `scripts/check_purity.sh --self-test cad-ir` | `linux-ci` |
 | `targets` | `scripts/check_targets.sh cad-ir` | `linux-ci`, `windows-ci`, `macos-ci` |
 
-The conformance fixture `tests/fixtures/brep/conformance.json` covers sketches, extrusions, Booleans, fillets, and chamfers with expected geometry and analytic surface types.
-
 Claim tests:
 
-- A-007 `cad::swap_compiler`: a parametric compiler and a boundary-representation kernel in separate crates replace the defaults, and another major version of either contract is rejected.
-- A-010 `cad::schema_and_fuzz`: valid fixtures compile to expected geometry, and a fuzz corpus is rejected without execution, panic, or hang. `sinks::no_dynamic_execution`: injected `eval`, `Function`, string timers, unpinned dynamic imports, process spawning, and untrusted library loading are each rejected in the compiler and the worker.
-- A-012 `web::exact_gate`, `occt::exact_gate`: a failing exact solid for each gate predicate blocks STEP on both kernels, judged on the exact solid and on its tessellation.
-- A-013 `web::exact_report`, `occt::exact_report`, `cad::fallback_report`: every STEP file and every faceted fallback carries a report, identical on repeat runs.
-- A-016 `web::swap_kernel_module`, `occt::swap_library`: replacing only the kernel module in the browser, and only the library on desktop hosts, works without rebuilding the core, with local re-signing on macOS. `occt::relink_kit`: on the iOS Simulator and Android Emulator the kit rebuilds, relinks, and re-signs a modified library with a throwaway identity and no core source, and STEP export then works.
-- A-021 `web::export_timeout`, `occt::export_timeout`: a hung export ends at `brep_timeout`, and stage and job await the user's choice instead of becoming `timed-out`.
-- A-023 `cad::failure_diagnostics`: error, timeout, crash, empty, below-`volume_min`, non-finite, over-`build_volume`, open, and non-manifold results, and partial solids whose feature failed, is missing, or has no effect, each give a reason. Attributable cases name the feature and operation, and the others name the last attempted step.
-- A-029 `web::lazy_worker`: STEP export runs `replicad` 1.2.2 with `replicad-opencascadejs` 1.2.1 in a worker, the byte sizes match, no `replicad_multi` file ships, and a mismatched bridge version is rejected before execution. `sinks::worker_glue_only`: the worker contains only `replicad`, the loader, and the bridge glue.
-- A-040 `cad::step_provenance`: exported STEP faces keep their tags in the sidecar manifest, with extruded side and rear faces `inferred`.
-- A-044 `licence::exact_kernels`: removing any part of either kernel's compliance bundle fails the check.
-- A-048 `cad::handoff`: accepting the offer starts the organic route with the same views, masks, poses, signals, and calibration status.
-- A-055 `targets::cad_ir`, A-123 `purity::cad_ir`: the crate compiles for every target and passes every purity rule.
-- A-060 `cad::contour_fixture`: a concave, holed, and curved raster traces to the expected contours and area, and the provenance record is complete. `sinks::tracer_is_rust`: an injected JavaScript tracer is rejected.
-- A-062 `licence::excluded_tools`: the built bundles with the exact worker contain no excluded tool.
-- A-063 `occt::step_conformance`: every host exports STEP with analytic surfaces from a dynamically linked OCCT that is not loaded at start-up.
-- A-064 `web::runtime_failure_prompt`, `occt::runtime_failure_prompt`: an injected crash, timeout, failed fillet, failed chamfer, failed Boolean, and gate failure each name the feature and the losses and wait for confirmation. Declining exports nothing. Confirming exports a gated mesh with no STEP, and a failing mesh compile gives the `A-023` diagnostic.
-- A-083 `occt::isolated_worker`, `web::isolated_worker`: a kernel crash leaves the orchestrator running wherever isolation exists.
-- A-086 `cad::canonical_form`, `wasm::canonical_form`: equal values built with different field order, signed zeros, and omitted defaults serialise to identical bytes on both builds.
-- A-087 `cad::repeat_compile`, `web::repeat_compile`, `occt::repeat_compile`: every fixture compiles to identical geometry and topology on repeat runs of each kernel.
-- A-088 `wasm::cross_target_compile`: every fixture matches native within tolerance with equal topology.
-- A-097 `web::organic_job_loads_no_kernel`: an organic job fetches no byte of the exact kernel.
-- A-109 `cad::compile_death`: a compile that kills an unisolated host process yields the `A-023` diagnostic with the last attempted step, and retries only after confirmation.
-- A-115 `cad::retry_limit`: a repairable fixture succeeds within the limit, and an unrepairable one stops exactly at it. Retry outcomes are recorded.
-- A-116 `cad::no_repair_no_export`: each failing result writes no file and never calls solidifying repair.
-- A-117 `cad::no_silent_substitution`: declining or ignoring the handoff produces no organic mesh.
-- A-135 `cad::contour_offset`, `wasm::contour_offset`: the traced contours are offset by `Clipper2` to the expected area.
-- A-136 `cad::contour_bytes`, `wasm::contour_bytes`: contour output is byte-identical across repeat runs and builds.
-- A-143 `web::no_shared_memory`: STEP export works on a server that sends no COOP or COEP header, and no `SharedArrayBuffer` is created.
-- A-144 `occt::isolation_mode`: desktop hosts and Android run OCCT in a helper process, and iOS reports the threaded framework.
-- A-146 `web::conformance`, `occt::conformance`: both kernels pass the one conformance fixture through the shared trait.
-- A-147 `web::worker_unavailable`, `occt::worker_unavailable`: an offline uncached worker and a worker disabled by the user each report that STEP is omitted and export 3MF or STL with no prompt.
-- A-148 `cad::faceted_fillets`: fillets and chamfers stay within the tessellation tolerances and the report names the lost analytic surfaces.
+- A-007 `cad::swap_compiler`: a parametric compiler and a boundary-representation kernel in separate crates replace the defaults, and another major version of either contract is rejected. Fault: the major version is ignored.
+- A-010 `cad::schema_and_fuzz`: valid fixtures compile to expected geometry, and a fuzz corpus is rejected without execution, panic, or hang. Fault: an unknown operation is skipped; nesting depth is unbounded. `sinks::no_dynamic_execution`: the compiler and the worker contain no `eval`, `Function`, string timer, unpinned dynamic import, process spawning, or untrusted library loading. Fault: each sink, in turn.
+- A-012 `web::exact_gate`, `occt::exact_gate`: a failing exact solid for each gate predicate blocks STEP on both kernels, whether the exact solid or only its tessellation fails. Fault: only the kernel's own check runs; only the tessellation is checked.
+- A-013 `web::exact_report`, `occt::exact_report`, `cad::fallback_report`: every STEP file and every faceted fallback carries a report, identical on repeat runs. Fault: the report is skipped for STEP; it is skipped for the fallback.
+- A-016 `web::swap_kernel_module`, `occt::swap_library`: replacing only the kernel module in the browser, and only the library on desktop hosts, with one that carries a marker string makes the next STEP export report that marker, without rebuilding the core and with local re-signing on macOS. Fault: the original is loaded from a second copy. `occt::relink_kit`: on the iOS Simulator and Android Emulator the kit rebuilds a marked library, relinks, and re-signs it with a throwaway identity and no core source, and STEP export then reports the marker. Fault: the kit packages the original library. `kernelslot::replacement_kernel`: with OCCT left out of the build, a mock kernel in the slot exports through the shared trait. Fault: exact export names OCCT directly. `kernelslot::permissive_candidates`: the candidate report holds a fresh result for every conformance case of each named candidate. Fault: a failed case is omitted.
+- A-021 `web::export_timeout`, `occt::export_timeout`, A-111 `web::export_rerun`, `occt::export_rerun`: a hung export ends at a shortened `brep_timeout`, stage and job await the user's choice instead of becoming `timed-out`, and a slow export that hit the limit completes when the user reruns it with a longer one. Fault, in turn: the job is marked `timed-out`; the rerun keeps the old limit.
+- A-023 `cad::failure_diagnostics`: error, timeout, crash, empty, below-`volume_min`, non-finite, over-`build_volume`, open, and non-manifold results, and partial solids whose feature failed, is missing, or has no effect, each give a reason. Attributable cases name the feature and operation, and the others name the last attempted step. Fault: the effect check is skipped; the feature name is dropped.
+- A-029 `web::lazy_worker`: STEP export runs `replicad` 1.2.2 with `replicad-opencascadejs` 1.2.1 in a worker, the byte sizes match, no `replicad_multi` file ships, and a mismatched bridge version is rejected before execution. Fault: another version; the bridge version is not compared. `sinks::worker_glue_only`: the worker contains only `replicad`, the loader, and the bridge glue. Fault: a geometry function in the glue.
+- A-040 `web::step_provenance`, `occt::step_provenance`, A-141 `web::step_sidecar`, `occt::step_sidecar`: a STEP file exported by each kernel from a fixture with both tags is read back, every face finds its tag in the sidecar, extruded side and rear faces are `inferred`, and a sidecar whose file digest differs is rejected. Fault, in turn: a fillet's new face is tagged `measured`; faces are keyed in the kernel's internal order.
+- A-044 `licence::exact_kernels`: each bundle that ships an exact kernel holds its complete compliance bundle. Fault: each part is removed, in turn, for each kernel.
+- A-048 `cad::handoff`: accepting the offer calls the mock organic route once with the same views, masks, poses, signals, and calibration status. Fault: the calibration status is reset.
+- A-055 `targets::cad_ir`, A-123 `purity::cad_ir`: the crate compiles for every target and passes every purity rule. Fault, in turn: a Unix-only import; a `cfg` gate.
+- A-060 `cad::contour_fixture`: a concave, holed, and curved raster traces to the expected contours and area, and the provenance record is complete. Fault: holes are dropped; a record field is empty. `sinks::tracer_is_rust`: contour tracing exists only in `crates/cad-ir`. Fault: a JavaScript tracer.
+- A-062 `licence::excluded_tools`: the bundles with an exact kernel contain no excluded tool. Fault: an excluded library is added.
+- A-063 `occt::step_conformance`: every host exports STEP with analytic surfaces from a dynamically linked OCCT that is not loaded at start-up. Fault: OCCT is linked at start-up; faces are exported as facets.
+- A-064 `web::runtime_failure_prompt`, `occt::runtime_failure_prompt`: an injected crash, timeout, failed fillet, failed chamfer, failed Boolean, and gate failure each name the feature and the losses and wait for confirmation. Declining exports nothing. Confirming exports a gated mesh with no STEP, and a failing mesh compile gives the `A-023` diagnostic. Fault: the mesh is exported without confirmation; the losses are not named.
+- A-083 `occt::isolated_worker`, `web::isolated_worker`: a kernel crash leaves the orchestrator running wherever isolation exists. Fault: the kernel runs in the orchestrator.
+- A-086 `cad::canonical_form`, `wasm::canonical_form`: equal values built with different field order, signed zeros, and omitted defaults serialise to identical bytes on both builds. Fault: signed zero is kept; defaults are omitted.
+- A-087 `cad::repeat_compile`, `web::repeat_compile`, `occt::repeat_compile`: every fixture compiles to identical geometry and topology on repeat runs of each kernel. Fault: features are applied in hash order.
+- A-088 `wasm::cross_target_compile`: every fixture matches native within tolerance with equal topology. Fault: one build uses a coarser tessellation.
+- A-097 `web::organic_job_loads_no_kernel`: a mock organic job that runs to a 3MF export fetches no byte of the exact kernel, and a STEP export in the same session does. Fault: the module is preloaded.
+- A-109 `cad::compile_death`: a compile that kills an unisolated host process yields the `A-023` diagnostic with the last attempted step, and retries only after confirmation. Fault: it is retried automatically one tier lower.
+- A-115 `cad::retry_limit`: a repairable fixture succeeds within the limit, an unrepairable one stops exactly at it, and the compile report artefact lists each retry with its error and result. Fault: one retry too many; the last retry is not recorded.
+- A-116 `cad::no_repair_no_export`: each failing result writes no file and never calls solidifying repair, which a control case does call. Fault: an open result is repaired.
+- A-117 `cad::no_silent_substitution`: declining or ignoring the handoff calls no organic route, while accepting it does. Fault: the route starts on failure.
+- A-135 `cad::contour_offset`, `wasm::contour_offset`: the traced contours are offset by `Clipper2` to the expected area. Fault: the offset is skipped.
+- A-136 `cad::contour_bytes`, `wasm::contour_bytes`: contour output equals the stored digest on repeat runs and on every build. Fault: interpolation uses floating point.
+- A-143 `web::no_shared_memory`: STEP export works on a server that sends no COOP or COEP header, and no `SharedArrayBuffer` is created. Fault: the worker creates shared memory when it can.
+- A-144 `occt::isolation_mode`: desktop hosts and Android run OCCT in a helper process, and iOS reports the threaded framework. Fault: outside iOS, OCCT runs in a thread.
+- A-146 `web::conformance`, `occt::conformance`: both kernels pass the one conformance fixture through the shared trait. Fault: one kernel skips chamfers.
+- A-147 `web::worker_unavailable`, `occt::worker_unavailable`: an exact worker that is offline and uncached (in browsers) or disabled by the user is reported as omitting STEP, and 3MF or STL is exported with no prompt. Fault: a prompt appears; the omission is not reported.
+- A-148 `cad::faceted_fillets`: fillets and chamfers stay within the tessellation tolerances and the report names the lost analytic surfaces. Fault: the angular tolerance is ignored; the loss is not reported.
 
-`web::measurements_recorded` and `occt::measurements_recorded` also fail when an environment's payload, peak memory, or cold-start record is missing from `configs/brep_measurements.json`.
+Two further tests, `web::measurements_recorded` and `occt::measurements_recorded`, fail when an environment's payload, peak memory, or cold-start record is missing from `configs/brep_measurements.json`. Fault: one record is deleted.
 
 ### T-011 Measured reconstruction in Rust and weight-free routes
 depends: T-001 T-002 T-003 T-004
