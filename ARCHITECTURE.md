@@ -8,7 +8,7 @@ Normative requirements are uniquely identified, falsifiable claims of the form `
 
 Conventions used throughout:
 
-- Indented items below a claim qualify it. `definition:` fixes the meaning of its terms, `evidence:` supports its feasibility, `fallback:` states the conservative behaviour where that support is missing, and `decision:` names the claim that records the rejected alternatives, rationale, and reopen trigger it shares.
+- Indented items below a claim qualify it. `definition:` fixes the meaning of its terms, `evidence:` supports its feasibility, `fallback:` states the conservative behaviour where that support is missing, and `decision:` names the claim whose rejected alternatives, reasons, and reopen trigger it shares.
 - Names in backticks such as `scale_error_max` are keys of the table under "Thresholds and Tolerances", which is the only place their values are stated.
 - `notes/` abbreviates `updated-notes/` and `audit/` abbreviates `audit/`.
 
@@ -446,7 +446,7 @@ This section defines behavioural invariants, architectural decisions, and failur
 - A-099: A rejected or failed persistent write leaves every previously committed artefact intact.
   - decision: Recorded under `A-018`.
 - A-100: The reclaim list lets the user delete any stored job, cached weight, or unreferenced blob, each shown with its size.
-  - definition: A blob is unreferenced when no job manifest names it and no unfinished attempt wrote it. Unreferenced blobs are also collected automatically when a job ends and when the store opens; cached weights never are. Deleting anything that a retained job references needs confirmation.
+  - definition: A blob is unreferenced when no job manifest names it and no unfinished attempt, input intake, or bundle import wrote it. Unreferenced blobs are also collected automatically when a job ends and when the store opens; cached weights never are. Deleting anything that a retained job references needs confirmation.
   - decision: Recorded under `A-017`.
 - A-101: A persistent-storage write error other than lack of capacity ends in a recoverable `storage-error` state that names the affected item and the error.
   - decision: Recorded under `A-017`.
@@ -484,8 +484,8 @@ This section defines behavioural invariants, architectural decisions, and failur
   - reopen-trigger: If hosts expose a reliable termination cause, or if deaths unrelated to memory are shown to cause most step-downs.
   - evidence: Heap exhaustion is cited under `A-006`. Marker durability across tab and operating-system kills is unproven until `T-004`, and the benefit of stepping down is assumed.
   - fallback: If the marker cannot be written, the stage does not launch and `A-017` or `A-101` applies.
-- A-106: Except for the steps covered by `A-109`, an attempt that ran out of memory or died with its marker unfinished resumes from the last committed checkpoint at the next lower memory tier.
-  - definition: Applies to rows 9 and 10 of the attempt-outcome table, including an allocation failure reported during parametric compilation or unisolated image decoding, and repeats until the stage completes or the minimum tier is reached.
+- A-106: An attempt that runs out of memory or dies, as rows 9 and 10 of the attempt-outcome table define, resumes from the last committed checkpoint at the next lower memory tier.
+  - definition: This repeats until the stage completes or the minimum tier is reached.
   - decision: Recorded under `A-019`.
 - A-109: An unfinished marker whose step is parametric compilation, image decoding, or exact boundary-representation export leads to that step's own outcome instead of a memory step-down.
   - definition: Rows 11 to 13 of the attempt-outcome table give the outcomes.
@@ -518,7 +518,7 @@ This section defines behavioural invariants, architectural decisions, and failur
   - evidence: [MDN `Worker.terminate()`](https://developer.mozilla.org/en-US/docs/Web/API/Worker/terminate) ([snapshot](http://web.archive.org/web/20261202035434/https://developer.mozilla.org/en-US/docs/Web/API/Worker/terminate)) states that a worker is stopped at once, and browsers give no exit event. Native process exit is observable by the parent; reclamation timing is untested until `T-004`.
   - fallback: A scratch file that cannot be deleted is quarantined and deleted once exit is observed or on restart. Where a stage runs in a thread that cannot be ended, it checks for cancellation between work units at least every `cancel_interval_max`. Its attempt's commits are rejected at once and the terminal state is set, while the thread is retired: it takes no further work, no other attempt reads its buffers or scratch files, and both are reclaimed when it returns or the process restarts.
 - A-111: A stage that exceeds its heartbeat or deadline limit is timed out by a watchdog outside the stage's worker.
-  - definition: The limits are `heartbeat_timeout` without a heartbeat and `stage_deadline` of active time, or `brep_timeout` for an exact boundary-representation export; all are configurable. A heartbeat is sent only when completed work advances. A stage that reports no work units has only the deadline.
+  - definition: The limits are `heartbeat_timeout` without a heartbeat and a deadline of active time, which is `brep_timeout` for an exact boundary-representation export and `stage_deadline` otherwise; all are configurable. A heartbeat is sent only when completed work advances. A stage that reports no work units has only the deadline.
   - rejected-alternatives: A timer inside the worker (a hung worker never fires it); a deadline alone (slow to notice a hang); counting suspended time (times out healthy stages on wake).
   - reopen-trigger: If most recorded timeouts end stages that were still progressing.
 - A-112: Time during which the host is suspended or the application is backgrounded does not count towards a stage timeout.
@@ -541,6 +541,7 @@ This section defines behavioural invariants, architectural decisions, and failur
   - definition: Adoption and token retirement are one atomic manifest update. A partial commit of tiles or views does not complete a stage.
   - rejected-alternatives: Discarding the commit (repeats finished work); adopting partial commits as well (a stage would pass with regions missing).
   - reopen-trigger: If a supported store cannot make adoption and token retirement one update.
+  - evidence: As for `A-018`.
 - A-022: The ingestion stage marks every unreadable, unsupported, or over-bound image `rejected` before allocating its pixel buffer.
   - definition: The supported encodings are the set declared in `T-005`, and over-bound means above `image_bytes_max` or `image_pixels_max`. Corruption that shows only during decoding also marks the image `rejected` and releases its buffer.
   - evidence: User photo sets mix corrupt files, unsupported encodings, and oversized images, and headers state dimensions before decoding.
@@ -708,7 +709,7 @@ This section maps the claims above onto concrete languages, runtimes, kernels, p
   - definition: Any other host uses in-process threads under the `A-006` fallback.
   - rejected-alternatives: Requiring helper processes on every host (some mobile sandboxes forbid them).
   - rationale: Process exit reclaims memory and contains native crashes.
-  - reopen-trigger: If mobile platforms permit helper processes for stage isolation.
+  - reopen-trigger: If every supported host permits helper processes.
   - evidence: [Apple App Sandbox](https://developer.apple.com/documentation/security/app-sandbox) ([snapshot](http://web.archive.org/web/20261205143127/https://developer.apple.com/documentation/security/app-sandbox)), [Android services](https://developer.android.com/guide/components/services) ([snapshot](http://web.archive.org/web/20231202231927/https://developer.android.com/guide/components/services)), and [Android SELinux](https://source.android.com/docs/security/features/selinux) ([snapshot](http://web.archive.org/web/20261220215156/https://source.android.com/docs/security/features/selinux)).
 - A-059: Every persistent-data digest is SHA-256.
   - definition: Browser hosts compute it with Web Crypto `SubtleCrypto.digest()` and native hosts with a native implementation, behind one digest trait.

@@ -1,6 +1,6 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: 9088def046d0998cdb30abcf6e7b54cea43f1b876c40341afb9f58d92909774f
+architecture-sha256: b54e365f186b69d67dafedf482936f5e1e325d4f60d640eb20d0a57a69dee642
 
 This plan turns every claim in `ARCHITECTURE.md` into independently verifiable tasks arranged in a directed acyclic graph. Threshold names in backticks such as `scale_error_max` are keys of the architecture's threshold table.
 
@@ -10,7 +10,7 @@ This plan turns every claim in `ARCHITECTURE.md` into independently verifiable t
 - `scripts/setup_env.sh <environment>` installs everything an environment needs from pinned versions, starting from a plain hosted runner image or a plain machine of that kind. On Linux it installs the Android Emulator and grants the runner access to KVM. No step relies on a tool, hook, or credential that a contributor happens to have.
 - `mac-local`, `arm-gpu`, and `slurm-gpu` are private hosts. They run only commits that are on the main branch or that a maintainer has approved at that exact commit, never an unapproved contribution. A contributor without them runs the hosted environments, and a maintainer supplies the remaining reports.
 - For a proposed change, `scripts/verify_task.py` takes the suite tables, thresholds, licence allowlist, clearance records, support evidence, and checker scripts from the base commit. It lists every edit the change makes to them and exits non-zero until a maintainer approves those edits, so a change cannot weaken the check that judges it. Reports count only when they were produced by the project's own runners.
-- A claim test is written as the claim, then `suite::test`, then what the test asserts. Where several tasks list one claim, each proves the part its own test names, and the claim is established when all of them have passed.
+- A claim test is written as the claim, then `suite::test`, then what the test asserts. A task may define a prefix for several suites, and its tests must pass in each. Where several tasks list one claim, each proves the part its own test names, and the claim is established when all of them have passed.
 - Every threshold is read from `configs/limits.json` and every cross-backend tolerance from `configs/parity_tolerances.json`. No test restates a value.
 - A test that rejects something is proven by an injected violation: the same check passes on the clean fixture and fails on the violating one.
 - Photographic fixtures are openly licensed photographs whose source, licence, and digest are recorded in `tests/fixtures/PHOTOS.json`. No task needs a new photo shoot.
@@ -184,7 +184,7 @@ Implement the stage runtime and the host adapters for the storage, digest, and l
 - Job ownership uses Web Locks in browsers and file locks on native hosts.
 - Tests drive mock stages that allocate, hang, crash, or finish on command, a mock exact-export worker, a mock parametric compiler, and a mock decoder.
 - Storage faults are injected at the operating-system call or browser interface beneath the adapter, so its own error classification is tested.
-- `tests/fixtures/storage/mapping_workload.json` is the named mapping workload: one generated 256 MiB artefact read in full with digests verified, in sequential and in seeded random chunk order. The baseline makes the same reads through error-returning calls, and the worse ratio counts. Every other mapping test forces mapping on.
+- `tests/fixtures/storage/mapping_workload.json` is the named mapping workload: one generated 256 MiB artefact read in full with digests verified, in sequential and in seeded random chunk order, from a warm file cache. The baseline makes the same reads through error-returning calls, and the worse ratio counts. Every other mapping test forces mapping on.
 - Minimal iOS and Android test-host applications run the native suite in the simulator and emulator.
 
 | Suite | Command | Environments |
@@ -194,7 +194,7 @@ Implement the stage runtime and the host adapters for the storage, digest, and l
 | `web` | `npx playwright test tests/browser/stage-runtime.spec.ts` | Chromium, Firefox, and WebKit on `linux-ci` |
 | `webmobile` | `npx wdio tests/browser/stage-runtime.mobile.conf.ts` | Mobile Safari on `macos-ci`, Chrome on the Android Emulator |
 
-The `web` and `webmobile` suites run the same test names, written below as `web::`. A `host::` test runs in the `runtime` suite and in both of them.
+A `web::` test runs in the `web` and `webmobile` suites, and a `host::` test runs in those two and `runtime`.
 
 Claim tests:
 
@@ -213,7 +213,7 @@ Claim tests:
 - A-080 `runtime::mmap_ratio`: the workload's ratio is recorded on each host, mapping is enabled there exactly when the ratio is within `override_ratio_max`, and a deliberately slowed mapping is disabled.
 - A-083 `recovery::export_worker_isolated`: a mock exact export runs in its own worker, and its timeout or crash ends only that attempt and leaves stage and job awaiting the user's choice.
 - A-099 `host::commits_survive_rejection`: capacity, permission, and device errors leave earlier commits readable and unchanged.
-- A-100 `recovery::reclaim`: the list shows jobs, weights, and unreferenced blobs with correct sizes. Deleting a chosen item frees space and the exhausted job then resumes. Nothing that a retained job references is removed without confirmation. `host::collect_unreferenced`: an unreferenced blob disappears when a job ends and when the store opens, while cached weights and the blobs of retained jobs and of unfinished attempts, live or interrupted, remain.
+- A-100 `recovery::reclaim`: the list shows jobs, weights, and unreferenced blobs with correct sizes. Deleting a chosen item frees space and the exhausted job then resumes. Nothing that a retained job references is removed without confirmation. `host::collect_unreferenced`: an unreferenced blob disappears when a job ends and when the store opens, while cached weights and the blobs of retained jobs and of unfinished attempts, intakes, and imports remain.
 - A-101 `host::storage_error`: permission and device errors enter `storage-error` naming the item and the error, and the job resumes once writes succeed.
 - A-102 `recovery::resume_earliest_stage`: with items missing from several stages, work and requests begin at the earliest affected stage.
 - A-103 `host::bit_flip_every_path`: a flipped bit is rejected through mapped, unmapped, Origin Private File System, and IndexedDB reads.
@@ -222,7 +222,7 @@ Claim tests:
 - A-107 `recovery::cpu_retry_once`: exhaustion at the minimum tier on a mock GPU backend retries once on the CPU at that tier, and exhaustion already on the CPU is not retried.
 - A-108 `recovery::clean_halt`: exhaustion with no retry left halts without relaunching, keeps the checkpoint, and reports the failed stage's estimated peak in bytes with its derivation. Diagnostic geometry is offered as unitless on an uncalibrated job, with no printable or exact export. An exported bundle resumes on a host with a larger budget without re-running committed stages. `recovery::hostile_bundle`: a bundle with path-like names, a malformed manifest, mismatched blobs, or a self-consistent but unknown weight is refused without writing outside the store.
 - A-109 `recovery::step_kind_routing`: process death during a mock parametric compile, image decode, and exact export follows rows 11, 12, and 13, loss of an isolated mock decoder row 14, and a reported allocation failure during a compile row 9.
-- A-111 `recovery::watchdog`: an instrumented stage times out by heartbeat when it is silent or repeats a heartbeat without progress, and an uninstrumented one by deadline, with default and changed limits.
+- A-111 `recovery::watchdog`: an instrumented stage times out by heartbeat when it is silent or repeats a heartbeat without progress, and an uninstrumented or still progressing one by deadline, with default and changed limits.
 - A-112 `host::suspended_time`: suspended or backgrounded time is not counted, and without a suspension signal a long gap counts as one `watchdog_tick`.
 - A-113 `host::single_owner`: a second process or tab opens a live job read-only and takes over only after the first dies.
 - A-131 `runtime::preallocated_writes`: the file's allocated size covers the payload before its first byte is written, a full disk returns an error rather than a signal, and an unsupported preallocation still reports capacity errors.
