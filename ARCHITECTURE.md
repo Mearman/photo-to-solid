@@ -50,6 +50,8 @@ This table is the only source of numeric thresholds. The implementation loads th
 | `support_reprojection_max` | 2 pixels | default | Largest reprojection error for a supporting view |
 | `support_depth_max` | 1% of `D` | default | Largest disagreement between a surface region and an accepted calibrated depth prior that supports it |
 | `relief_images_min` | 4 images | sourced, `notes/Non-Photogrammetric Alternatives for 3D Printing.md` | Images of one fixed viewpoint under different lighting |
+| `normal_error_max` | 10 degrees | default | Mean angular error of the weight-free relief component on rendered matt objects with known normals |
+| `mask_iou_min` | 0.90 | default | Overlap with the known mask that the weight-free segmenter must reach on plain-background fixtures |
 | `edge_min` | 1e-6 of `D` | default | Shortest non-degenerate edge, vertex-merge distance, and exact-kernel tolerance |
 | `area_min` | 1e-12 of `D` squared | default | Smallest non-degenerate face area |
 | `volume_min` | 1e-9 of `D` cubed | default | Smallest positive volume, and smallest symmetric-difference volume that counts as a geometric effect |
@@ -106,6 +108,7 @@ The parity tolerance manifest is `configs/parity_tolerances.json`. It holds thes
 | --- | --- |
 | Tensor outputs, relative root-mean-square error | FP32 0.1%, FP16 1%, INT8 2%, INT4 5% |
 | Masks | Intersection over union of at least 0.99 |
+| Normal maps | Mean angular error of 1 degree |
 | Camera poses | 0.1 degrees rotation, 0.1% of `D` translation |
 | Calibration scale factor | 0.1% relative |
 | Fields and meshes | 95th-percentile surface deviation of 0.2% of `D` |
@@ -295,7 +298,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - rationale: Measured reconstruction preserves dimensional truth, whereas generative completion invents unseen regions, so the route should match the evidence in the photos.
   - reopen-trigger: If one learned model shows dimensional error below `scale_error_max` and 95th-percentile surface deviation on measured regions below `support_depth_max` for both dense and single-photo captures, on a benchmark named before the comparison.
   - evidence: `notes/Multi-View Object Reconstruction for 3D Printing.md` distinguishes measuring methods, grounded sparse-view generation, and single-image methods that ignore extra user photos. Its WebSfM evaluation does not cover small tabletop objects, and checking single-view output against secondary views is a design choice with no cited feasibility evidence.
-  - fallback: When registration of such a set fails or its registered coverage is insufficient, the system diagnoses it and offers the sparse-view route, which starts only if the user accepts and then follows the sparse-view rules whatever the photo count. When no sparse-view model is available, the job uses silhouette carving if it meets `hull_views_min`, `hull_spread_min`, `hull_reprojection_max`, and `hull_silhouette_min`, warning that concavities stay filled. Otherwise it generates from the primary view and checks every registered secondary view for scale within `scale_conflict_max` and silhouette overlap of at least `secondary_iou_min`, reporting each mismatch and each view that cannot be registered.
+  - fallback: When registration of such a set fails or its registered coverage is insufficient, the system diagnoses it and offers the sparse-view route, which starts only if the user accepts and then follows the sparse-view rules whatever the photo count. When no sparse-view model is available, the job uses silhouette carving if it meets `hull_views_min`, `hull_spread_min`, `hull_reprojection_max`, and `hull_silhouette_min`, warning that concavities stay filled unless a depth prior shows them. Otherwise it generates from the primary view and checks every registered secondary view for scale within `scale_conflict_max` and silhouette overlap of at least `secondary_iou_min`, reporting each mismatch and each view that cannot be registered.
 - A-084: An explicit user selection of relief reconstruction dispatches a fixed-view, multi-lighting photo set to the relief component, bypassing the automatic route selection.
   - definition: Relief is an organic sub-route. A set below `relief_images_min` is refused with a diagnostic, and a relief set is never dispatched to the measured or sparse-view routes.
   - rejected-alternatives: Detecting lighting stacks automatically (indistinguishable from failed multi-view captures without user intent).
@@ -450,11 +453,11 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - evidence: The cards cited under `A-034` publish dataset lists for the default weights.
   - fallback: A weight whose ancestry is not published in full is not distributed.
 - A-122: Every Phase 1 neural slot has a deterministic, weight-free component that fills it whenever no candidate weight for the slot is cleared for distribution.
-  - definition: The choice is made at build time. A weight that is cleared but not yet downloaded leads to `A-119` instead, so quality never drops silently.
+  - definition: The choice is made at build time. The segmenter is clean-room code with a provenance record like that of `A-060`, since the audited graph-cut library is copyleft (`A-062`). A weight that is cleared but not yet downloaded leads to `A-119` instead, so quality never drops silently.
   - rejected-alternatives: Leaving the slot empty until a weight is cleared (drops a capability); shipping uncleared weights with a warning (breaks `A-014`).
   - rationale: The licence gate fails closed, so a capability that depended only on neural weights could disappear for reasons no engineering can fix.
   - reopen-trigger: If every slot has held at least two cleared weights across a full release cycle.
-  - evidence: The methods are textbook algorithms named under "Phase 1 Components"; their quality on real photos is unmeasured until `T-011`.
+  - evidence: The methods are textbook algorithms named under "Phase 1 Components". `T-011` checks them on rendered fixtures with known answers; their quality on real photos is unmeasured until the `T-008` baseline report.
 - A-015: No distribution contains a strong-copyleft component.
   - definition: Strong copyleft means `GPL-1.0`, `GPL-2.0`, `GPL-3.0`, `AGPL-1.0`, and `AGPL-3.0`, in their `-only` and `-or-later` forms, whether bundled, optional, or fetched on demand. In a licence expression, `AND` passes only if every operand passes. `OR` passes if at least one operand passes and the manifest records that operand as elected. `WITH` passes only for an allowlisted licence and exception pair and otherwise takes its base licence's class. No GPL or AGPL exception pair is allowlisted.
   - rejected-alternatives: Isolating strong-copyleft tools in optional workers or on-demand downloads; running them on a server; licensing the whole application as strong copyleft; rejecting every `OR` expression (refuses a permission the licensor grants); accepting linking exceptions on strong-copyleft licences (their scope varies and needs legal judgement).
@@ -960,7 +963,7 @@ Phase 1 uses existing open components and deterministic geometry. Phase 2 and Ph
   - rejected-alternatives: Running upstream `WebSfM` unchanged (its JavaScript stages break `A-025` and cannot run in native hosts); COLMAP on native hosts only (separate pipelines per target, with GPL and AGPL options in its default build).
   - rationale: Upstream WebSfM keeps these stages in JavaScript, so the dense route would otherwise exist only in browsers.
   - reopen-trigger: If upstream moves these stages to Rust.
-  - evidence: `notes/Multi-View Object Reconstruction for 3D Printing.md` lists the JavaScript stages. The port is unverified until `T-011`.
+  - evidence: `notes/Multi-View Object Reconstruction for 3D Printing.md` lists the JavaScript stages. Fidelity to upstream is unverified until `T-011`, and accuracy on small tabletop objects until the `T-008` baseline report.
   - fallback: Until the port passes its fixtures the dense route does not ship on any target, and dense photo sets follow the small-set rules of `A-066`.
 - A-065: Phase 1 single-view parametric jobs trace the object's 2D contour and extrude it to the user-entered depth of `A-095`.
   - rejected-alternatives: Non-commercial or EU-excluded parametric models before Phase 3 ships.

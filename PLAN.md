@@ -1,6 +1,6 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: 7f8faae0b2ad873fdc76001cfbe67f796d8bfa08eeeaa692e68b4ca1d8ca9bc0
+architecture-sha256: 9a295acd561269a26bebab3fd0acb76a974f1d861455544b5c4a0434c5a13fd2
 
 Every claim in `ARCHITECTURE.md` maps to an independently verifiable task. Threshold names in backticks such as `scale_error_max` are keys of the architecture's threshold table.
 
@@ -409,34 +409,43 @@ Two further tests, `web::measurements_recorded` and `occt::measurements_recorded
 
 ### T-011 Measured reconstruction in Rust and weight-free routes
 depends: T-001 T-002 T-003 T-004
-implements: A-007 A-025 A-040 A-055 A-066 A-122 A-123 A-150
+implements: A-007 A-025 A-038 A-040 A-055 A-066 A-122 A-123 A-150
 verify: `python3 scripts/verify_task.py T-011` exits 0
 
 Port the measured route of `WebSfM` `v1.2.0` (MIT) into the core crate `crates/measured-recon`, and build the weight-free components of the Phase 1 component table beside it.
 
 - Port track building, depth-map filtering and fusion, and export from upstream JavaScript to Rust, keeping upstream notices. Run feature matching and depth estimation on the `T-003` backends.
 - Expose registration on its own, returning poses and per-view reprojection errors, so that small sets can use it without dense reconstruction.
-- Implement silhouette carving, graph-cut segmentation with and without click seeds, silhouette inflation, and Lambertian photometric stereo, each behind its `T-001` contract and each deterministic.
-- Compute the `A-040` support test from the views that triangulate each region.
-- Reference outputs come from upstream `WebSfM` runs on the fixture photo sets, stored by digest under `tests/fixtures/measured/`.
+- Implement silhouette carving, clean-room graph-cut segmentation with and without click seeds, silhouette inflation, and Lambertian photometric stereo, each behind its `T-001` contract and each deterministic. `crates/measured-recon/PROVENANCE.md` names the sources consulted for the graph cut with their licences and the files it covers.
+- Use pose and depth priors as `A-038` defines: poses replace registration for a small set, and depth bounds the measured route's search and carves what silhouettes cannot show.
+- Compute the `A-040` support test from the views that triangulate each region and from an accepted calibrated depth prior where one exists.
+- Reference outputs under `tests/fixtures/measured/` come from upstream `WebSfM` runs on the fixture photo sets. `scripts/measured_references.sh` fetches the upstream source by pinned digest, runs it in Chromium, and records with each output that digest and those of its input photos.
+- The small scene is a photo set that fits the memory of every host. The rendered fixtures (masks, normals, silhouettes, and a bowl whose cavity no silhouette shows) come with known answers.
 
 | Suite | Command | Environments |
 | --- | --- | --- |
-| `recon` | `cargo test -p measured-recon` | `linux-ci`, `mac-local`, `arm-gpu` |
-| `web` | `npx playwright test tests/browser/measured-recon.spec.ts` | Chromium, Firefox, and WebKit on `linux-ci` |
-| `mobile` | `scripts/native_measured_recon.sh` | iOS Simulator, Android Emulator |
-| `boundary` | `python3 scripts/check_recon_boundary.py --self-test` | `linux-ci` |
+| `recon` | `cargo test -p measured-recon` | `linux-ci`, `windows-ci`, `macos-ci`, `mac-local`, `arm-gpu` |
+| `web` | `npx playwright test tests/browser/measured-recon.spec.ts` | Chromium, Firefox, and WebKit on `linux-ci` and `mac-local` |
+| `webmobile` | `npx wdio tests/browser/measured-recon.mobile.conf.ts` | Mobile Safari on `macos-ci`, Chrome on the Android Emulator |
+| `mobile` | `scripts/native_measured_recon.sh` in the `T-004` test-host applications | iOS Simulator, Android Emulator |
+| `reference` | `scripts/measured_references.sh --check` | `linux-ci` |
+| `boundary` | `python3 scripts/check_recon_boundary.py --self-test`, then the same script on the workspace | `linux-ci` |
+| `licence` | `python3 -m unittest -v tests.licence.test_t011` on every target's bundle | `linux-ci` |
 | `purity` | `scripts/check_purity.sh --self-test measured-recon` | `linux-ci` |
 | `targets` | `scripts/check_targets.sh measured-recon` | `linux-ci`, `windows-ci`, `macos-ci` |
 
 Claim tests:
 
-- A-007 `recon::swap_reconstruction_model`: a reconstruction model in a separate crate replaces the measured route, and another major version is rejected.
-- A-025 `boundary::no_script_geometry`, A-150 `recon::matches_upstream`, `web::small_scene`, `mobile::small_scene`: no upstream JavaScript stage is present or injectable, and the Rust route reproduces the reference poses, point counts, and surfaces within tolerance natively, and completes a small scene in browsers and on mobile hosts.
-- A-040 `recon::support_test`: regions on both sides of `support_views_min`, `support_reprojection_max`, and `support_depth_max` are tagged accordingly, and an interpolated region without support is `inferred`.
-- A-055 `targets::measured_recon`, A-123 `purity::measured_recon`: the crate compiles for every target and passes every purity rule.
-- A-066 `recon::registration_only`: a small set of raw photographs without pose priors yields poses and reprojection errors and reaches carving. `recon::carving`: the carved hull matches its reference and is identical on repeat runs.
-- A-122 `recon::weight_free_components`: with no network and no weights, each neural slot's component produces a valid mask, field, or normal map on two different photographs, with outputs that differ between them.
+- A-007 `recon::swap_reconstruction_model`: a reconstruction model in a separate crate replaces the measured route, and another major version is rejected. Fault: the major version is ignored.
+- A-025 `boundary::no_script_geometry`: no upstream JavaScript stage is present in the workspace. Fault: each ported stage's upstream file, in turn.
+- A-038 `recon::priors_used`: with rendered pose and depth priors, a small set is carved without registration running and the bowl's cavity is opened, with a depth prior of unknown scale as well. Without the depth prior the cavity stays filled, and in the measured route the prior narrows the logged depth search. Fault: the pose prior is ignored; the depth prior is ignored; its unfitted scale is used.
+- A-040 `recon::support_test`: regions on both sides of `support_views_min`, `support_reprojection_max`, and `support_depth_max` are tagged accordingly, and an interpolated region without support, and one seen only by an unqualified depth prior, are `inferred`. Fault: two views suffice; an unqualified prior counts as support.
+- A-055 `targets::measured_recon`, A-123 `purity::measured_recon`: the crate compiles for every target and passes every purity rule. Fault, in turn: a Unix-only import; a `cfg` gate.
+- A-066 `recon::registration_only`: a small set of raw photographs without pose priors yields poses and reprojection errors and reaches carving, with no dense stage run. Fault: dense matching runs. `recon::carving`: the carved hull matches its reference and is identical on repeat runs. Fault: one view is skipped.
+- A-122 `recon::weight_free_components`: with no network and no weights, on rendered fixtures with known answers, the segmenter reaches `mask_iou_min` with and without clicks and a click selects the object it falls on; inflation gives a closed field whose silhouette matches the mask within tolerance and which is thickest inside it; and photometric stereo on a stack of `relief_images_min` lightings stays within `normal_error_max`. Fault: the mask is inverted; clicks are ignored; inflation returns a slab; the light direction is fixed. `recon::weight_free_repeatable`: every component gives identical bytes on repeat runs, also with other worker counts. Fault: the graph cut is seeded from the clock.
+- A-150 `recon::matches_upstream`: the Rust route reproduces the reference poses and, compared in both directions so that missing surface counts, the reference surfaces, within tolerance. Fault: track building drops one view; fusion skips its filter. `recon::small_scene`, `web::small_scene`, `mobile::small_scene`: the small scene is reconstructed within tolerance of its reference on every host and browser, and the run reports the `T-003` backend that executed matching and depth estimation, which is WebGPU wherever the conventions require an adapter. Fault: matching runs outside the `ComputeBackend` contract; one stage is a stub. `reference::from_upstream`: a fresh upstream run agrees with every stored output within tolerance, and its recorded digests match. Fault: a stored output came from the port; one input photo differs.
+
+Two further tests, `licence::ported_code` and `licence::segmenter_record`: every bundle with the port carries the upstream MIT notice and passes the checker, and the graph cut's provenance record has every field and names files that exist. Fault, in turn: the notice is removed; a field is empty.
 
 ### T-008 Dispatcher, weight delivery, and Phase 1 pipeline
 depends: T-001 T-002 T-003 T-004 T-005 T-006 T-007 T-011
