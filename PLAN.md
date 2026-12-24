@@ -2,22 +2,45 @@
 
 architecture-sha256: 4ad1da38078c7f3e273f3dea699df6f65b74728f9e2f3068de830d6a1191f762
 
-This plan decomposes every normative claim (`A-001` through `A-070`) from `ARCHITECTURE.md` into 10 independently verifiable vertical-slice tasks arranged in a cycle-free directed acyclic graph (DAG). It is a planning document only; executing these tasks happens outside this documentation-only goal.
+This plan turns every claim in `ARCHITECTURE.md` into independently verifiable tasks arranged in a directed acyclic graph. Threshold names in backticks such as `scale_error_max` are keys of the architecture's threshold table.
 
-Expected parallel waves (`arch_plan.py order PLAN.md`): Wave 1 (`T-001 T-002`), Wave 2 (`T-003 T-004 T-005 T-006`), Wave 3 (`T-007`), Wave 4 (`T-008`), Wave 5 (`T-009 T-010`). Critical paths (6 tied paths, 5 waves): `T-001 -> T-006 -> T-007`, `T-002 -> T-006 -> T-007`, and `T-001 -> T-004 -> T-007`, each followed by `-> T-008 -> T-009` or `-> T-008 -> T-010`.
+## Verification Conventions
+
+- `python3 scripts/verify_task.py T-NNN` runs every suite in that task's suite table in the environments listed for it, then reads the task's claim tests from this file. It exits 0 only when every named test is reported as passed in every listed environment, no test in those suites is ignored, skipped, or filtered out, and every listed environment produced a report for the same commit. A missing environment, adapter, fixture, weight, or library is a failure. `T-001` builds it; `T-002` has no dependency on it and names its own command.
+- A claim test is written as the claim, then `suite::test`, then what the test asserts. Where several tasks list one claim, each proves the part its own test names, and the claim is established when all of them have passed.
+- Every threshold is read from `configs/limits.json` and every cross-backend tolerance from `configs/parity_tolerances.json`. No test restates a value.
+- A test that rejects something is proven by an injected violation: the same check passes on the clean fixture and fails on the violating one.
+- Photographic fixtures are openly licensed photographs whose source, licence, and digest are recorded in `tests/fixtures/PHOTOS.json`. No task needs a new photo shoot.
+- Facts that only a physical device or a qualified person can establish are never a pass condition. They are recorded through `A-120`, and until a record exists the class stays `unverified` and unadvertised while its capability stays in the build.
+
+| Environment | Host | What it exercises |
+| --- | --- | --- |
+| `linux-ci` | GitHub Actions Linux runner | Playwright Chromium, Firefox, and WebKit; software Vulkan adapter; Android Emulator with Chrome and a native test host; OpenVINO CPU device |
+| `windows-ci` | GitHub Actions Windows runner | Playwright Chromium and Firefox; Windows builds, file system, and process behaviour; Windows ML on its CPU device |
+| `macos-ci` | GitHub Actions macOS runner with Xcode | Playwright WebKit; iOS Simulator with Mobile Safari through WebDriver and a native test host; macOS builds |
+| `mac-local` | Apple Silicon Mac with Xcode selected through `DEVELOPER_DIR` | Metal, MPS, and Core ML on real hardware; WebGPU in desktop browsers on a real GPU. It can stand in for `macos-ci` simulator runs once a simulator runtime is downloaded |
+| `arm-gpu` | aarch64 Linux with an NVIDIA GPU | CUDA and Vulkan on real hardware; aarch64 CPU kernels |
+| `slurm-gpu` | SLURM cluster with H100 or H200 GPUs | Training, quantisation, and model evaluation |
+
+Emulators and simulators prove behaviour, not device memory ceilings, drivers, sensors, or phone performance. "All browsers" below means Chromium, Firefox, and WebKit on `linux-ci`, Mobile Safari on `macos-ci`, and Chrome on the Android Emulator. "All hosts" means native Linux, Windows, macOS, the Android Emulator test host, and the iOS Simulator test host. "Real GPUs" means `mac-local` and `arm-gpu`.
+
+## Order and Critical Path
+
+`arch_plan.py order PLAN.md` gives six waves: `T-001 T-002`, then `T-004 T-006`, then `T-003 T-005 T-007`, then `T-011`, then `T-008`, then `T-009 T-010`. The longest chain is `T-001 -> T-004 -> T-003 -> T-011 -> T-008`, followed by either `T-009` or `T-010`. No other chain is as long, so the runtime (`T-004`), compute (`T-003`), and dense-route port (`T-011`) decide the schedule.
 
 ## Dependency Edge Rationale
 
-Every `depends:` edge consumes a concrete output, interface, or gate from its upstream task:
+Every `depends:` edge consumes a concrete output of its upstream task:
 
-- `T-003` depends on `T-001` to implement `ComputeBackend` and performance-governor types against the versioned core stage contracts and Rust workspace.
-- `T-004` depends on `T-001` to host versioned stage contracts inside disposable workers, step down the shared `MemoryTier`/`QualityTier` contract on OOM, and persist content-addressed artefacts via the atomic digest-verified store contract.
-- `T-005` depends on `T-001` (stage contracts and artefact manifests).
-- `T-006` depends on `T-001` (artefact bus and mesh/SDF types) and `T-002` (territory, commercial-use, and copyleft licence gate).
-- `T-007` depends on `T-001` (Rust workspace, stage contracts, and artefact manifests), `T-002` (weak-copyleft external-module licence gate), `T-004` (disposable worker cancellation, timeout, and fencing harness for the isolated B-rep CAD worker), and `T-006` (`manifold-3d` solid-kernel integration and watertight gate).
-- `T-008` depends on `T-001` (stage bus), `T-002` (territory, commercial-use, and copyleft licence gate), `T-003` (`ComputeBackend` and governor), `T-004` (disposable stage runner and offline store), `T-005` (calibrated input and masking stage), `T-006` (solidifying and printability stage), and `T-007` (deterministic 2D contour-to-CAD IR route).
-- `T-009` depends on `T-001` (versioned stage contracts for drop-in replacement), `T-002` (territory, commercial-use, and copyleft licence gate covering training datasets and weights), `T-007` (grammar-constrained CAD IR compiler for execution-feedback RL rewards), and `T-008` (Phase 1 open modules retained as fallback).
-- `T-010` depends on `T-003` (`ComputeBackend` trait, `wgpu`/CPU and native accelerator backends, and the dynamic performance governor), `T-004` (OPFS/Web Worker and native error-returning write, read-only `mmap`, and helper-subprocess adapters), `T-007` (optional isolated B-rep CAD worker packaging, per `A-029`/`A-063`), and `T-008` (complete Phase 1 pipeline wired end-to-end).
+- `T-003` uses the `ComputeBackend` contract, tier types, and configuration files of `T-001`, and the worker teardown, attempt markers, and checkpoints of `T-004` for context-loss recovery.
+- `T-004` hosts the stage contracts of `T-001` and implements its storage, digest, and lock traits.
+- `T-005` uses the contracts and artefact schemas of `T-001`, and the isolated workers and attempt markers of `T-004` for decoder isolation.
+- `T-006` uses the mesh, field, and provenance schemas of `T-001` and the licence gate of `T-002`.
+- `T-007` uses the contracts of `T-001`, the weak-copyleft rules of `T-002`, the isolated worker runtime of `T-004`, and the solid kernel, topological gate, and printability analyser of `T-006`.
+- `T-011` uses the reconstruction and segmenter contracts of `T-001`, the licence gate of `T-002`, and the compute kernels of `T-003`.
+- `T-008` uses the contracts of `T-001`, the manifest and gate of `T-002`, the governor and backends of `T-003`, the runtime and store of `T-004`, ingestion and calibration of `T-005`, solidifying and export of `T-006`, the parametric compiler of `T-007`, and the measured and weight-free routes of `T-011`.
+- `T-009` uses the contracts of `T-001`, the clearance records of `T-002`, the INT4 format and kernels of `T-003`, the compiler of `T-007` as its reward, and the Phase 1 routes of `T-008` as baseline and fallback.
+- `T-010` uses the licence gate of `T-002`, the native backends and governor of `T-003`, the storage and isolation adapters of `T-004`, the sensor-prior ingest of `T-005`, the exact CAD worker of `T-007`, and the complete pipeline of `T-008`.
 
 ## Tasks
 
