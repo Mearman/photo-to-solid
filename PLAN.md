@@ -1,12 +1,12 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: 694456d11589ac5bd9e44e99a75577b5517df4ebe6f19503a7675b12acbf7b5a
+architecture-sha256: cdcdfa50bf09a85044d4ebd768dbc01c542514ebd722d8cb3057f23e59172136
 
 This plan turns every claim in `ARCHITECTURE.md` into independently verifiable tasks arranged in a directed acyclic graph. Threshold names in backticks such as `scale_error_max` are keys of the architecture's threshold table.
 
 ## Verification Conventions
 
-- `python3 scripts/verify_task.py T-NNN` runs every suite in that task's suite table in the environments listed for it, then reads the task's claim tests from this file. It exits 0 only when every named test is reported as passed in every listed environment, no test in those suites is ignored, skipped, or filtered out, and every listed environment produced a report for the same commit. A missing environment, adapter, fixture, weight, or library is a failure. `T-001` builds it; `T-002` has no dependency on it and names its own command.
+- `python3 scripts/verify_task.py T-NNN --env <environment>` runs that task's suites for one environment and writes a report for the current commit. `python3 scripts/verify_task.py T-NNN` then reads those reports and the task's claim tests from this file. It exits 0 only when every named test passed in every environment listed for its suite, no test in those suites was ignored, skipped, or filtered out, and every listed environment has a report for the same commit. A test whose text names particular environments or hosts is required only there. A missing environment, adapter, fixture, weight, or library is a failure. `T-001` builds it; `T-002` has no dependency on it and names its own command.
 - A claim test is written as the claim, then `suite::test`, then what the test asserts. Where several tasks list one claim, each proves the part its own test names, and the claim is established when all of them have passed.
 - Every threshold is read from `configs/limits.json` and every cross-backend tolerance from `configs/parity_tolerances.json`. No test restates a value.
 - A test that rejects something is proven by an injected violation: the same check passes on the clean fixture and fails on the violating one.
@@ -429,13 +429,13 @@ Build the dispatcher and the inference runtime in `crates/orchestrator`, the reg
 | `purity` | `scripts/check_purity.sh --self-test orchestrator` | `linux-ci` |
 | `targets` | `scripts/check_targets.sh orchestrator` | `linux-ci`, `windows-ci`, `macos-ci` |
 
-The `e2e` suite uses small deterministic mock models where a neural output is needed. The `weights` suite uses no mock.
+The `e2e` suite uses small deterministic mock models where a neural output is needed. The `weights` suite uses no mock. An assertion about a named weight applies once `T-002` has cleared that weight. Until then the same test asserts that the weight is absent from the build and that its slot runs the weight-free component, so the suite neither skips nor depends on a clearance it cannot obtain.
 
 Claim tests:
 
 - A-003 `weights::budgets_drive_stages`: at several budgets on one host, executed stages use the governor's five parameters and its chosen weight.
 - A-007 `e2e::swap_components`: a segmenter, reconstruction model, and inference runtime in separate crates replace the defaults, and another major version is rejected.
-- A-008 `e2e::route_selection`: fixtures on both sides of `dense_views_min`, `dense_spread_min`, and `dense_overlap_min`, including many photos without overlap, select the defined route, and a mock sparse-view model is chosen when present. `e2e::registration_failure`: a dense set that fails registration, and one with insufficient coverage, each give a diagnosis and an offer that starts the sparse-view route only when accepted.
+- A-008 `e2e::route_selection`: fixtures on both sides of `dense_views_min`, `dense_spread_min`, and `dense_overlap_min`, including many photos without overlap, select the defined route, sets without registered coverage never reach the measured route, and a mock sparse-view model is chosen when present. `e2e::registration_failure`: a dense set that fails registration, and one with insufficient coverage, each give a diagnosis and an offer that starts the sparse-view route only when accepted.
 - A-009 `e2e::field_lineage`: every organic route, including relief and the organic part of a hybrid job, exports a mesh whose digest lineage leads to its persisted field.
 - A-010 `e2e::parametric_lineage`: single-view, multi-view, and hybrid parametric outputs each compile from a persisted representation.
 - A-011 `e2e::scale_from_signal`: a model that emits a conflicting scale never changes the exported dimensions.
@@ -446,7 +446,7 @@ Claim tests:
 - A-023 `e2e::composition_failures` and A-048 `e2e::handoff`: failing multi-view intersections and hybrid compositions each block export with a diagnostic and offer the handoff, which preserves the listed state.
 - A-024 `fetch::rejected_downloads`, `webfetch::rejected_downloads`: HTTP 4xx and 5xx, stall, timeout, refused connection, transport-security error, captive-portal page, wrong or missing media type, truncation, wrong digest, a wrong payload with a matching served digest, a response without cross-origin permission, and a weight absent from the trust anchor each leave no entry in the artefact store, HTTP cache, or service-worker cache.
 - A-025 `licence::no_script_geometry`: the built bundle contains no geometry or export logic outside the Rust modules and the `A-025` exception.
-- A-030 `weights::component_roles`: default settings use `ormbg`, `BiRefNet_lite` loads only when selected, `TripoSR` replaces `TRELLIS v1` on a constrained desktop and on the mobile profile, and `MDT-dist` never loads unless selected. `weights::real_inference`: every cleared weight runs on two different photographs with input-dependent output that meets its slot's threshold, including click prompts in all three `SAM 2.1 tiny` precisions. `weights::baseline_report`: the baseline report covers every slot.
+- A-030 `e2e::role_selection` tests the rules below with mock weights whatever has been cleared. `weights::component_roles`: default settings use `ormbg`, `BiRefNet_lite` loads only when selected, `TripoSR` replaces `TRELLIS v1` on a constrained desktop and on the mobile profile, and `MDT-dist` never loads unless selected. `weights::real_inference`: every cleared weight runs on two different photographs with input-dependent output that meets its slot's threshold, including click prompts in all three `SAM 2.1 tiny` precisions. `weights::baseline_report`: the baseline report covers every slot.
 - A-033 `e2e::mode_routing`: each mode runs its own route, changing a hybrid job's marked regions changes what the parametric sub-route builds, and a hybrid job with none is diagnosed.
 - A-034 `licence::phase1_commercial`: every table entry, including optional ones, has a commercially usable licence.
 - A-036 `e2e::conflict_blocks_export`, A-049 `e2e::calibration_status`, A-050 `e2e::uncalibrated_blocks_export`: invalid and conflicting signals, including a conflict found after reconstruction, block export until resolved, and a job without a signal exports nothing printable.
@@ -482,7 +482,7 @@ Build the reproducible training, distillation, reinforcement-learning, and quant
 - Phase 3 trains the parametric decoder. It benchmarks a vision-language candidate and a wireframe-transformer candidate on the same held-out manifest and records the choice. `T-007` compile results on its default `manifold-3d` path supply the reward.
 - `configs/eval.json` fixes the teachers, comparison metrics, seeds, splits, and gate thresholds (copied from `configs/limits.json`) and is committed before training starts.
 - Data preparation converts CadQuery programs, for example from `ADSKAILab/Zero-To-CAD`, into the `A-010` representation and reports the share dropped for unsupported operations against `op_drop_max`.
-- Real-photo splits come from published datasets cleared by `T-002`. OpenRealCAD is the first candidate; its test objects are split so that single-view and multi-view evaluation each hold at least `split_objects_min` objects. If no cleared dataset fills a split, the affected model is not promoted.
+- Real-photo splits come from published datasets cleared by `T-002`. OpenRealCAD is the first candidate; its held-out objects fill both splits, with one of their four photos in the single-view split and all four in the multi-view split, provided that at least `split_objects_min` objects are clear of training. If no cleared dataset fills a split, the affected model is not promoted.
 - Each phase produces a block-wise INT4 mobile checkpoint and a larger desktop and native checkpoint. A larger cleared tier may teach the mobile one.
 - Each checkpoint carries a lineage manifest with its base, teacher identifiers and digests, every synthetic and real dataset, its distillation run, its reinforcement-learning run (Phase 3 only), and the digest of `configs/eval.json` at the start of training.
 
