@@ -832,8 +832,8 @@ Replacing any choice below leaves the claims above intact.
   - fallback: If the C++ library fails a target build, that target uses `manifold-rust` once it passes `T-002` and the same fixtures, or a clean-room Rust kernel.
 - A-135: Default 2D offsetting and polygon Booleans use `Clipper2` (`BSL-1.0`) through adapter crates outside the pure core.
   - definition: Browsers load `clipper2z.wasm` (0.20 MiB, excluding its loader) from `clipper2-wasm` 0.4.0. Native builds vendor `Clipper2_2.0.1`, the last release of the original, now archived, repository.
-  - rejected-alternatives: `clipper2-ts` 3.0.1 (duplicates geometry outside Rust under `A-025`); `Clipper2` 3.0.0 from the continuation at `PolyClipping/Clipper2` (no browser package of it was audited, and both builds should share one major version); `clipper2-rust` 2.0.4 (`BSL-1.0`, a Rust port of 3.0.0 whose claimed equal output has not been checked here), `i_overlay` 9.5.0, and `cavalier_contours` 0.9.0 (both MIT OR Apache-2.0, with other offset algorithms and no comparison with `Clipper2` here).
-  - rationale: It is small, permissive, and the only audited offsetter with a browser module, and the archived release is complete enough to vendor and patch.
+  - rejected-alternatives: the 2D offsetting inside `manifold-3d` (ties contour work to the Boolean kernel, so neither could be replaced alone under `A-007`); `clipper2-ts` 3.0.1 (duplicates geometry outside Rust under `A-025`); `Clipper2` 3.0.0 from the continuation at `PolyClipping/Clipper2` (no browser package of it was audited, and both builds should share one major version); `clipper2-rust` 2.0.4 (`BSL-1.0`, a Rust port of 3.0.0 whose claimed equal output has not been checked here), `i_overlay` 9.5.0, and `cavalier_contours` 0.9.0 (both MIT OR Apache-2.0, with other offset algorithms and no comparison with `Clipper2` here).
+  - rationale: It is small, permissive, and the only audited stand-alone offsetter with a WebAssembly build, and the archived release is complete enough to vendor and patch.
   - reopen-trigger: If `clipper2-rust` or another Rust offsetter passes the `T-006` offset fixtures on every target, or a defect in the vendored release cannot be patched locally.
   - evidence: `audit/browser-cad-kernels-n2.md`, [`Clipper2_2.0.1`](https://github.com/AngusJohnson/Clipper2/releases/tag/Clipper2_2.0.1) ([snapshot](http://web.archive.org/web/20260807122432/https://github.com/AngusJohnson/Clipper2/releases/tag/Clipper2_2.0.1)), the archived [repository](https://github.com/AngusJohnson/Clipper2) (its latest snapshot predates the archiving), its [continuation](https://github.com/PolyClipping/Clipper2) (no snapshot available), the crates.io records for [`clipper2-rust`](https://crates.io/crates/clipper2-rust) (no snapshot available), [`i_overlay`](https://crates.io/crates/i_overlay) ([snapshot](http://web.archive.org/web/20261127074425/https://crates.io/crates/i_overlay)), and [`cavalier_contours`](https://crates.io/crates/cavalier_contours) ([snapshot](http://web.archive.org/web/20260817163131/https://crates.io/crates/cavalier_contours)) read on 24 December 2026, and the [`clipper2-wasm` 0.4.0 registry record](https://registry.npmjs.org/clipper2-wasm/0.4.0) (no snapshot available).
   - fallback: If a target cannot build the C++ library, that target uses `clipper2-rust` once it passes `T-002` and the same fixtures.
@@ -863,22 +863,23 @@ Replacing any choice below leaves the claims above intact.
   - rejected-alternatives: Encoding tags in STL attribute bytes (no standard meaning, and slicers discard them); encoding them as STEP colours or names (readers rewrite or drop these).
   - rationale: Binary STL has no provenance field, so one sidecar serves every format alike.
   - reopen-trigger: If the export formats gain a standard provenance field.
-  - evidence: The STL format page cited under `A-061` shows its fixed per-facet record.
+  - evidence: The STL format page cited under `A-061` shows its fixed per-facet record. Matching the faces of an exact file after it is read back is unverified until `T-007`.
+  - fallback: A face of an exact file that matches no tagged face within `edge_min`, or several with different tags, is tagged `inferred`.
 - A-137: Self-intersection detection is an exhaustive clean-room Rust test in `crates/solid-engine`.
   - definition: Every pair of facets whose bounds overlap is tested with exact predicates. Constrained hosts process pairs in smaller batches and never sample.
-  - rejected-alternatives: Testing a sample of pairs on constrained hosts (can miss a defect); third-party C++ checkers (the audited ones are copyleft or, like `ManifoldPlus`, non-commercial, see `A-062`).
+  - rejected-alternatives: Testing a sample of pairs on constrained hosts (can miss a defect); third-party C++ checkers (`A-062` excludes each audited one by name and reason).
   - reopen-trigger: If a permissively licensed exhaustive test passes the same fixtures in fewer pair tests.
   - evidence: Cost on dense meshes is unmeasured until `T-006`.
   - fallback: A check that cannot finish blocks export under `A-012`.
 - A-138: Wall thickness is measured by clean-room Rust ray casting at sample spacings no wider than `wall_spacing_max`, with error within `wall_error_max` at each sample.
   - definition: The report states the sample count and spacing. Constrained hosts process samples in smaller batches, never at wider spacing.
-  - rejected-alternatives: Thickness from the canonical field alone (cannot resolve walls thinner than its grid); third-party mesh toolkits (as for `A-137`); wider spacing on constrained hosts (can miss a thin wall).
+  - rejected-alternatives: Thickness from the canonical field alone (cannot resolve walls thinner than its grid); third-party mesh toolkits (`PyMeshLab`, `libigl`, and `MeshLib`, all excluded by `A-062`); wider spacing on constrained hosts (can miss a thin wall).
   - rationale: A ray measures the wall on the exported surface itself, and owning a short algorithm adds no licence risk.
   - reopen-trigger: If a permissively licensed measure meets `wall_error_max` on the same fixtures with fewer samples, or recorded thin-wall failures pass this one.
   - evidence: `notes/Printable Watertight Mesh Production.md` describes inward ray casting as a design inference.
   - fallback: If sampling cannot finish, the wall-thickness verdict is `incomplete`, never a pass.
 - A-139: Solidifying repair re-voxelises the input into a closed field by winding number or flood fill, using clean-room Rust code in `crates/solid-engine`.
-  - rejected-alternatives: Third-party C++ repair tools (as for `A-137`).
+  - rejected-alternatives: Third-party C++ repair tools (`A-062` excludes each audited one by name and reason); the MIT library `sideeffects/WindingNumber` (computes winding numbers only, and its threading and vector code would need porting to `wasm32`).
   - rationale: Field extraction is already the canonical path under `A-009`, so repair reuses it.
   - reopen-trigger: As for `A-042`.
   - evidence: The methods are described in `notes/Printable Watertight Mesh Production.md`.
@@ -906,7 +907,7 @@ Replacing any choice below leaves the claims above intact.
   - decision: Recorded under `A-029`.
   - evidence: [MDN `crossOriginIsolated`](https://developer.mozilla.org/en-US/docs/Web/API/Window/crossOriginIsolated) ([snapshot](http://web.archive.org/web/20261218021739/https://developer.mozilla.org/en-US/docs/Web/API/Window/crossOriginIsolated)) ties shared memory to isolation. That the single-threaded build avoids it is unverified until `T-007`.
 - A-063: Native desktop and mobile shells export exact boundary representations and STEP through lazily loaded, dynamically linked native OCCT.
-  - definition: OCCT is LGPL-2.1 with the Open CASCADE Exception 1.0.
+  - definition: OCCT is LGPL-2.1 with the Open CASCADE Exception 1.0, and is built with its optional third-party libraries, Eigen among them (`A-098`), turned off.
   - rejected-alternatives: Running the WebAssembly kernel on every native target (translation overhead); static linking (cannot be loaded only when needed or replaced as `A-016` requires); omitting STEP on signed mobile applications (breaks `A-001` and user decision D2).
   - rationale: Dynamic libraries match operating-system packaging and keep the kernel replaceable.
   - reopen-trigger: As for `A-016`, or if native OCCT cannot be built for a target.
@@ -1108,7 +1109,8 @@ C4Container
     Rel(sensors, nativeShell, "Supplies optional depth and pose-only priors", "OS SDK")
     Rel(orchestrator, stageWorker, "Spawns, heartbeats, and terminates per heavy stage", "postMessage / channels")
     Rel(stageWorker, computeLayer, "Submits tiled neural and photogrammetry kernels", "ComputeBackend trait")
-    Rel(stageWorker, solidEngine, "Runs watertight Booleans, extraction, and 3MF/STL export", "WASM / Rust FFI")
+    Rel(stageWorker, solidEngine, "Runs extraction, repair, Booleans, gate, and report", "WASM / Rust FFI")
+    Rel(orchestrator, solidEngine, "Writes 3MF/STL within a bounded buffer (A-082)", "WASM / Rust FFI")
     Rel(orchestrator, cadWorker, "Invokes lazily only for B-rep or STEP export", "Isolated Worker / dynamic lib")
     Rel(stageWorker, store, "Reads immutable inputs and writes content-addressed blobs", "OPFS or IndexedDB / error-returning writes and read-only mapping")
     Rel(orchestrator, store, "Checks fencing tokens and atomically commits manifests", "Manifest swap / rename")
