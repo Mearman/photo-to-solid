@@ -1,12 +1,15 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: 61993dfb043253df52bfb42d6a611c984ef263d2496f696447d9ae1e428e86ba
+architecture-sha256: 3adbaf9f1c9a7dc6a9d2ece5fe5af5f98abce7d037e9adabed055d47698b850b
 
 This plan turns every claim in `ARCHITECTURE.md` into independently verifiable tasks arranged in a directed acyclic graph. Threshold names in backticks such as `scale_error_max` are keys of the architecture's threshold table.
 
 ## Verification Conventions
 
 - `python3 scripts/verify_task.py T-NNN --env <environment>` runs that task's suites for one environment and writes a report for the current commit. `python3 scripts/verify_task.py T-NNN` then reads those reports and the task's claim tests from this file. It exits 0 only when every named test passed in every environment listed for its suite, no test in those suites was ignored, skipped, or filtered out, and every listed environment has a report for the same commit. A test whose text names particular environments or hosts is required only there. A missing environment, adapter, fixture, weight, or library is a failure. `T-001` builds it; `T-002` has no dependency on it and names its own command.
+- `scripts/setup_env.sh <environment>` installs everything an environment needs from pinned versions, starting from a plain hosted runner image or a plain machine of that kind. On Linux it installs the Android Emulator and grants the runner access to KVM. No step relies on a tool, hook, or credential that a contributor happens to have.
+- `mac-local`, `arm-gpu`, and `slurm-gpu` are private hosts. They run only commits that are on the main branch or that a maintainer has approved at that exact commit, never an unapproved contribution. A contributor without them runs the hosted environments, and a maintainer supplies the remaining reports.
+- For a proposed change, `scripts/verify_task.py` takes the suite tables, thresholds, licence allowlist, clearance records, support evidence, and checker scripts from the base commit. It lists every edit the change makes to them and exits non-zero until a maintainer approves those edits, so a change cannot weaken the check that judges it. Reports count only when they were produced by the project's own runners.
 - A claim test is written as the claim, then `suite::test`, then what the test asserts. Where several tasks list one claim, each proves the part its own test names, and the claim is established when all of them have passed.
 - Every threshold is read from `configs/limits.json` and every cross-backend tolerance from `configs/parity_tolerances.json`. No test restates a value.
 - A test that rejects something is proven by an injected violation: the same check passes on the clean fixture and fails on the violating one.
@@ -49,7 +52,7 @@ Every `depends:` edge consumes a concrete output of its upstream task:
 ### T-001 Core stage contracts, artefact store, and Rust workspace
 depends: -
 implements: A-005 A-007 A-018 A-025 A-035 A-039 A-040 A-055 A-059 A-081 A-103 A-104 A-105 A-123 A-134
-verify: `python3 scripts/verify_task.py T-001` exits 0 (suites and claim tests below), and `python3 scripts/verify_task.py --self-test` exits 0 after proving that a removed, ignored, skipped, or failing test and a missing environment report each make it exit non-zero
+verify: `python3 scripts/verify_task.py T-001` exits 0 (suites and claim tests below), and `python3 scripts/verify_task.py --self-test` exits 0 after proving that a removed, ignored, skipped, or failing test a missing environment report, a report from an unknown runner, and an unapproved edit to a suite table, threshold, allowlist, clearance, evidence record, or checker each make it exit non-zero
 
 Build the Rust workspace that every other task extends.
 
@@ -59,7 +62,7 @@ Build the Rust workspace that every other task extends.
 - `crates/orchestrator` is the only manifest writer, and every commit is fenced by a strictly increasing per-job token.
 - Every stage that reconstructs, repairs, remeshes, composes, or exports geometry tags each output region, keeps existing tags, and marks a region without the support `A-040` requires `inferred`.
 - `configs/limits.json` and `configs/parity_tolerances.json` hold the architecture's two threshold tables. `configs/benchmark.json` names the desktop reference host (`mac-local`), the mobile reference profile (the Android Emulator image with its memory limit), the benchmark multi-view job (30 photos at 12 megapixels on the balanced tier), and the baseline single-photo organic job with each target's minimum memory.
-- `scripts/check_purity.sh` runs Clippy disallowed types and methods, `cargo-deny` bans, and a source rule against platform `cfg` gates and target-specific dependency tables. `scripts/check_targets.sh` runs `cargo check --lib` per crate for `wasm32-unknown-unknown`, `aarch64-apple-ios`, `aarch64-linux-android`, and the desktop hosts. `scripts/verify_task.py` is described under "Verification Conventions".
+- `scripts/check_purity.sh` runs Clippy disallowed types and methods, `cargo-deny` bans, and a source rule against platform `cfg` gates and target-specific dependency tables. `scripts/check_targets.sh` runs `cargo check --lib` per crate for `wasm32-unknown-unknown`, `aarch64-apple-ios`, `aarch64-linux-android`, and the desktop hosts. `scripts/setup_env.sh` and `scripts/verify_task.py` are described under "Verification Conventions".
 
 | Suite | Command | Environments |
 | --- | --- | --- |
@@ -216,7 +219,7 @@ Claim tests:
 - A-104 `runtime::no_overwrite`, `web::no_overwrite`, A-105 `runtime::bit_flip_commit`, `web::bit_flip_commit`, and A-134 `runtime::chunk_bound`, `web::chunk_bound`: the `T-001` conformance cases pass on every storage adapter.
 - A-106 `runtime::step_down`, `web::step_down`: killing the worker, tab, and whole process mid-stage each resumes one tier lower without re-running committed stages, and repeated kills reach the minimum tier. A kill between commit and marker clearing causes no step-down.
 - A-107 `recovery::cpu_retry_once`: exhaustion at the minimum tier retries once on the CPU backend at that tier.
-- A-108 `recovery::clean_halt`: a second exhaustion halts without relaunching, keeps the checkpoint, and reports the failed stage's estimated peak in bytes with its derivation. Diagnostic geometry is offered as unitless on an uncalibrated job, with no printable or exact export. An exported bundle is verified on import and resumes on a host with a larger budget without re-running committed stages.
+- A-108 `recovery::clean_halt`: a second exhaustion halts without relaunching, keeps the checkpoint, and reports the failed stage's estimated peak in bytes with its derivation. Diagnostic geometry is offered as unitless on an uncalibrated job, with no printable or exact export. An exported bundle is verified on import and resumes on a host with a larger budget without re-running committed stages. `recovery::hostile_bundle`: a bundle with path-like names, a malformed manifest, mismatched blobs, or a self-consistent but unknown weight is refused without writing outside the store.
 - A-109 `recovery::step_kind_routing`: process death during a mock parametric compile, image decode, and exact export follows rows 11, 12, and 13, the loss of an isolated mock decoder follows row 14, and an allocation failure reported by the host during a compile follows row 9.
 - A-111 `recovery::watchdog`: a silent instrumented stage times out by heartbeat, a stage that repeats a heartbeat without progress also times out, and an uninstrumented stage times out by deadline, with default and changed limits.
 - A-112 `runtime::suspended_time`, `web::suspended_time`: suspended or backgrounded time is not counted, and without a suspension signal a long gap counts as one `watchdog_tick`.
@@ -558,7 +561,7 @@ Claim tests:
 - A-097 `parity::kernel_not_loaded`: no target loads or fetches the exact kernel for a job that does not use it.
 - A-098 `licence::mpl_per_target`: each shipped graph contains no `MPL-2.0` crate, and restoring the unpatched `dirs-sys` fails the check. Build-only `MPL-2.0` crates are disclosed.
 - A-107 `parity::cpu_retry` and A-108 `parity::clean_halt`: exhausting memory during a full run retries once on the CPU at the minimum tier, and a second exhaustion halts cleanly on every target.
-- A-120 `support::advertised_only_with_evidence`: the application and release notes list a class as supported only when its record exists, matches the build digest, and shows a full run. A missing, stale, emulator-only, or partial record leaves the class `unverified`, and a store-signed distribution without clearance is not published.
+- A-120 `support::advertised_only_with_evidence`: the application and release notes list a class as supported only when its record exists, matches the build digest, and shows a full run. A missing, stale, emulator-only, partial, or unapproved record leaves the class `unverified`, and a store-signed distribution without clearance is not published.
 - A-128 `parity::gpu_backend_identity` and A-129 `parity::neural_path_present`: every native shell reports the backend it ran on, fails if a listed backend is missing from the build, and reports the device used by its neural path.
 - A-143 `parity::step_without_isolation`: STEP export runs in the served web application with no COOP or COEP header and no `SharedArrayBuffer`.
 - A-144 `parity::isolation_mode`: each native target reports its isolation mode and fails if it uses threads where helper processes are permitted.
