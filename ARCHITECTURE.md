@@ -70,15 +70,15 @@ This table is the only source of numeric thresholds. The implementation loads th
 | `desktop_memory_bound` | 4 GiB | default | Memory budget assumed on any other host that reports no free-memory telemetry |
 | `export_buffer_max` | 64 MiB | default | Peak buffer of a streaming printable export |
 | `store_chunk_max` | 4 MiB | default | Largest stored chunk of an artefact |
-| `heartbeat_timeout` | 60 s | default | Silence allowed between completed work units of an instrumentable stage |
-| `stage_deadline` | 30 min | default | Active time allowed for a stage attempt |
-| `brep_timeout` | 120 s | default | Active time allowed for an exact boundary-representation export |
+| `heartbeat_timeout` | 60 s | default | Active time without completed work allowed to a stage that reports work units, and to one image decode |
+| `stage_deadline` | 30 min | default | Active time allowed for an attempt of a stage that reports no work units |
+| `brep_timeout` | 120 s | default | Active time allowed for an exact boundary-representation export before the user is asked how to proceed |
 | `watchdog_tick` | 5 s | default | Watchdog interval, and the most time counted for any one gap between ticks |
 | `cancel_interval_max` | 1 s | default | Longest gap between cooperative cancellation checkpoints |
-| `download_timeout` | 30 min | default | Total time allowed for one weight download |
+| `download_timeout` | 30 min | default | Time allowed for each `store_chunk_max` of a weight download, so that a slow but steady connection can finish |
 | `download_stall` | 30 s | default | Time without a received byte before a download fails |
-| `override_ratio_max` | 1.0 | default | Native override time divided by same-machine portable time on its named workload |
-| `multicore_ratio_min` | 1.5 | default | Throughput of four workers divided by one worker on the named workload |
+| `override_ratio_max` | 1.0 | default | Native backend or mapped-read time divided by same-machine portable time on its named workload |
+| `multicore_ratio_min` | 1.5 | default | Throughput of four CPU workers divided by one worker on the compute workload |
 | `dequant_ratio_min` | 0.5 | default | INT4 or INT8 per-tile throughput divided by the same device's FP16 (or widened FP32) throughput |
 | `gpu_bundle_max` | 10,000,000 bytes | default | Uncompressed release size of the browser compute module |
 | `kernel_payload_max` | 1,000,000 bytes | sourced, sizes in `audit/browser-cad-kernels-n2.md` | Uncompressed size of the default browser solid and offset kernels together |
@@ -119,7 +119,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
 | 1 | Its complete final output is committed | Cleared | Stage succeeds |
 | 2 | It reports a diagnosed failure | Cleared | The diagnostic is shown and no tier changes |
 | 3 | The user cancels | Cleared | Row 1 applies to the stage if its output was already committed, otherwise the stage is `cancelled`; the job is `cancelled` either way (`A-021`, `A-052`) |
-| 4 | It times out, except as in rows 5 and 6 | Cleared | Row 1 if its output was already committed, otherwise stage and job are `timed-out` (`A-021`, `A-052`) |
+| 4 | It times out, except as in rows 5, 6, and 14 | Cleared | Row 1 if its output was already committed, otherwise stage and job are `timed-out` (`A-021`, `A-052`) |
 | 5 | Exact boundary-representation export times out, fails, or loses its worker | Cleared | Only the attempt ends; stage and job await the user's choice under `A-064` |
 | 6 | Parametric compilation times out or loses its worker | Cleared | `A-023` diagnostic |
 | 7 | Storage rejects or loses data | Cleared | Job enters `storage-exhausted`, `storage-error`, or `artefact-evicted` and later resumes at the same tier (`A-017`, `A-101`, `A-045`) |
@@ -129,7 +129,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
 | 11 | Process dies during parametric compilation | Left unfinished | `A-023` diagnostic naming the last attempted step, with a retry only if the user confirms it (`A-109`) |
 | 12 | Process dies during image decoding | Left unfinished, naming the image digest | That image alone is retried at the lowest tier and marked `rejected` if the process dies again (`A-109`) |
 | 13 | Process dies during exact boundary-representation export | Left unfinished | Stage and job await the user's choice under `A-064` (`A-109`) |
-| 14 | An isolated image decoder traps, dies, or exhausts its memory while the orchestrator survives | Cleared | That image is `rejected`, the decoder restarts, and the batch continues at the same tier (`A-114`) |
+| 14 | An image decoder traps, dies, reports exhausted memory, or finishes no image within `heartbeat_timeout`, while the orchestrator survives | Cleared | That image is `rejected` with that reason, the decoder restarts, and the batch continues at the same tier (`A-114`) |
 
 ## Implementation-Agnostic Architecture
 
@@ -137,6 +137,9 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
 
 - A-001: Desktop browser, mobile browser, and native installed deployment targets expose the identical set of user-visible capabilities.
   - definition: The capabilities are image ingestion, click-guided masking, explicit scale calibration, organic reconstruction, parametric reconstruction, hybrid reconstruction, relief reconstruction, manual route override, solidifying repair, printability reporting, printable-solid export, and user-selectable exact boundary-representation export.
+  - rejected-alternatives: Dropping hybrid, relief, or exact export from the smallest targets (the user ruled out gating capability by device).
+  - rationale: One capability list lets every target share one pipeline and one parity suite.
+  - reopen-trigger: Only if the user accepts a reduced target.
   - evidence: The user asked for desktop and mobile browsers plus a native application, with performance gating speed and quality rather than capability. Optional native depth and pose sensors are input signals, not capabilities: metric scale is available on every target through user calibration, while pose priors only assist routes that otherwise recover poses or use the small-set fallbacks.
 - A-120: A deployment target, accelerator path, depth-sensor model, or store-signed weak-copyleft distribution is advertised as supported only when a committed evidence record for that class exists.
   - definition: An evidence record names the class, build digest, host, date, and passing checks, and counts only once a maintainer has approved the change that adds it. A deployment target needs a full parity-suite run on that class of device or operating system, an accelerator path needs a run that reports execution on the accelerator, a depth-sensor model needs an `A-089` accuracy run, and a store-signed weak-copyleft distribution needs a recorded licence clearance by a qualified person.
@@ -146,23 +149,34 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - fallback: Without a record the class is labelled `unverified` in the application and release notes, its capabilities remain in the build, a depth sensor's signal is refused as a scale source (`A-090`), and a store-signed distribution is not published.
 - A-002: Every deployment target completes the reconstruction pipeline on a CPU fallback backend whenever GPU compute is unavailable or unusable.
   - definition: Unusable means initialisation failure, a missing required operator, shader or pipeline creation failure, a device validation error, adapter buffer or binding limits below `tile_min`, or context loss that `A-020` does not recover.
+  - rejected-alternatives: Requiring a GPU (excludes hosts without one, and strands a job whose GPU fails); sending work to a server (uploads the user's photographs and needs a connection).
+  - rationale: A CPU is the only compute resource present on every target.
+  - reopen-trigger: If every supported host exposes a GPU that never fails the conditions above.
   - evidence: `notes/Multi-View Object Reconstruction for 3D Printing.md` (WebSfM CPU depth fallback) and `notes/Browser and On-Device 3D Models.md` (single-stage CPU execution when GPU operators are absent) show CPU fallback for individual stages. Neither shows a complete neural pipeline on CPU, CPU fallback on mobile or native hosts, or fallback on the other triggers; `T-003` and `T-010` test those.
-  - fallback: If the minimum tier exhausts host memory on the CPU backend, the job ends in the `A-108` clean halt. The baseline single-photo organic job in `configs/benchmark.json` must complete without that halt on every target at its named minimum memory.
+  - fallback: If the minimum tier exhausts host memory on the CPU backend, the job ends in the `A-108` clean halt. `configs/benchmark.json` names one baseline job for each reconstruction route and mode and for exact export, and every one of them must complete without that halt on every target at its named minimum memory. Only a larger job may halt.
 - A-071: For identical inputs, build, and host, the CPU fallback backend produces byte-identical canonically serialised stage artefacts whatever the worker count or scheduling order.
-  - evidence: Design requirement with no cited demonstration; `T-003` tests it with differing worker counts and forced scheduling orders.
-  - fallback: A kernel that cannot be made order-independent runs single-threaded.
+  - rejected-alternatives: Accepting results that vary with scheduling (a parity failure could then not be told from noise).
+  - rationale: The CPU backend is the reference that `A-037` and `A-077` compare against, so its own output must not vary.
+  - reopen-trigger: If order independence is what keeps the compute workload below `multicore_ratio_min`.
+  - evidence: No cited demonstration; `T-003` tests it with differing worker counts and forced scheduling orders.
+  - fallback: A kernel that cannot be made order-independent runs single-threaded. The kernels of the `A-080` compute workload may not use this fallback, since they must also meet the multi-core bar.
 - A-072: CPU fallback outputs agree across instruction sets within the parity tolerance manifest.
-  - evidence: Design requirement with no cited demonstration; `T-003` tests it on each supported instruction set.
+  - rejected-alternatives: Requiring identical bytes on every instruction set (forbids fused and wide vector instructions); keeping a separate reference per instruction set (hides drift between targets).
+  - rationale: Every target compares itself with one CPU reference under `A-077`.
+  - reopen-trigger: If a supported instruction set cannot meet the tolerances even with scalar kernels.
+  - evidence: No cited demonstration; `T-003` tests it on each supported instruction set.
   - fallback: A vector kernel outside tolerance is replaced by the scalar kernel on that instruction set.
 - A-073: CPU fallback after a GPU failure runs at the performance governor's lowest resolution and precision tier.
   - evidence: Design choice that bounds the time of an unplanned fallback; the user may choose a higher tier and rerun.
 - A-074: A stage running on the CPU fallback backend emits progress reports whose completed fraction never decreases and whose estimated remaining duration is finite.
+  - rejected-alternatives: An activity indicator without a fraction (cannot tell slow from hung).
+  - reopen-trigger: If completed work proves a poor predictor of remaining time.
   - evidence: Progress is counted per completed tile, view, or stage step, which every stage contract exposes (`T-001`).
 - A-003: The performance governor responds to a measured host memory or compute budget by selecting runtime quality parameters, never by withdrawing a capability.
   - definition: The parameters are grid resolution, numerical precision, sampling step count, tile size, and model weight tier. The compute budget and every configuration's cost are expressed in the same estimated work count.
   - rejected-alternatives: Disabling multi-view, parametric, or high-detail reconstruction on mobile hosts; one fixed desktop memory profile (crashes constrained devices); static device-class presets (cannot follow background memory pressure or differing adapters within a class); stepping down only after running out of memory (wastes compute and risks the host ending the process first).
   - rationale: Capability parity requires scaling fidelity and latency in graduated steps inside the available limits rather than gating features by device class.
-  - reopen-trigger: If the minimum tier fails to produce a valid closed solid on the baseline job inside a recorded device memory ceiling, or if measured budgets neither reduce out-of-memory failures nor raise the achieved tier relative to static presets.
+  - reopen-trigger: If the minimum tier fails to produce a valid closed solid on a baseline job inside a recorded device memory ceiling, or if measured budgets neither reduce out-of-memory failures nor raise the achieved tier relative to static presets.
   - evidence: `notes/Browser and On-Device 3D Models.md` documents mobile storage-binding limits, 32-bit address ceilings, FP32 widening when half precision is absent, quantised weight sizes, and reduced-step distilled checkpoints (separate weights; reducing steps on unmodified weights is not benchmarked). No source shows that hosts expose a usable memory budget, storage-binding limits are not memory budgets, and browsers do not report free GPU memory.
   - fallback: Where a host exposes no memory or compute telemetry, use the documented conservative bound for the missing budget (`inflight_cap` for memory on a mobile host, `desktop_memory_bound` for memory elsewhere, the slowest supported host's work rate for compute) and keep adapting in graduated steps within it.
 - A-075: The selected configuration's estimated peak allocation never exceeds the memory budget.
@@ -176,9 +190,13 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - evidence: Property of the selection function, tested over generated budget pairs in `T-003`.
 - A-079: An executed configuration's measured peak allocation never exceeds its estimate.
   - definition: The estimate counts weights, activations, scratch, precision-widening buffers, and memory not confirmed reclaimed from earlier stages.
+  - rejected-alternatives: Relying on unmeasured estimates (an underestimate ends the host process).
+  - reopen-trigger: If every host enforces a per-stage allocation limit itself.
   - evidence: Unmeasured until `T-003` and `T-008` compare estimates with allocator records.
   - fallback: An overrun raises that kernel's recorded estimate to the measured peak before the next selection.
 - A-121: On a mobile host that reports no free-memory telemetry, live compute allocations never exceed `inflight_cap`.
+  - rejected-alternatives: Allocating until a request fails (may end the tab or process first).
+  - reopen-trigger: If mobile hosts report free memory, or a device record contradicts the default.
   - evidence: No device ceiling has been measured, so the cap is a fixed conservative default rather than a derived figure.
   - fallback: Weights larger than the remaining headroom are streamed from the artefact store block by block instead of being held whole.
 - A-004: Native installed hosts execute the same versioned core stage contracts as browser hosts.
@@ -188,7 +206,8 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - evidence: The user asked for a native application that uses resources better, not for a different product.
 - A-077: Matched inputs, calibration, and quality configuration produce matching results on every target.
   - definition: Stage order, routes, verdicts, provenance tags, diagnostics, and job states match exactly; numeric outputs match within the parity tolerance manifest.
-  - decision: Recorded under `A-004`.
+  - rejected-alternatives: Testing each target only against its own earlier results (targets could drift apart unseen).
+  - reopen-trigger: If a target cannot be forced to one shared quality configuration.
   - evidence: Unmeasured until `T-010` compares every target with the CPU reference backend at one forced configuration.
 - A-037: Optional native hardware-acceleration and memory-mapping overrides keep stage outputs within the parity tolerance manifest of the portable and CPU reference backends.
   - rejected-alternatives: Native-only pipeline forks that bypass stage contracts; vendor-specific numerics without a shared tolerance check.
@@ -196,16 +215,19 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - reopen-trigger: If no accelerator on a supported platform can keep stage outputs within the manifest.
   - evidence: No accelerator parity has been measured.
   - fallback: An override that breaches tolerance for a stage on a host is disabled for that stage, which runs on the portable or CPU reference backend.
-- A-080: Each enabled native override completes its named benchmark workload within `override_ratio_max` of the same-machine portable baseline.
+- A-080: Each enabled native override meets its speed bar on its named benchmark workload.
+  - definition: The overrides are native GPU and neural-accelerator backends, memory mapping, and multi-core CPU scheduling. For the first three the bar is time within `override_ratio_max` of the same-machine portable baseline. For multi-core scheduling it is a throughput with four workers of at least `multicore_ratio_min` times that of one worker.
   - rejected-alternatives: Enabling every override that passes parity (it may be slower); enabling by platform list (hosts within a platform differ).
+  - rationale: The native application exists to use native memory, processor cores, and accelerators, and only a measured gain shows that it does.
   - reopen-trigger: If workload ratios do not predict the ratios measured on the benchmark multi-view job.
-  - evidence: Unmeasured until `T-003` (compute) and `T-004` (memory mapping) record the ratios.
-  - fallback: An override that is slower than the baseline on a host is disabled there.
+  - evidence: Unmeasured until `T-003` (compute and processor cores) and `T-004` (memory mapping) record the ratios.
+  - fallback: An override that misses its bar on a host is disabled there; without multi-core scheduling, one worker runs.
 - A-038: Optional local depth and camera-pose sensors supply external input priors outside the with-and-without override parity requirement.
+  - definition: A pose prior replaces image-based registration in the small-set route. A depth prior bounds the depth search of the measured route and lets silhouette carving remove concavities that silhouettes cannot show; unless `A-090` accepts it, its scale is fitted to the camera poses.
   - rejected-alternatives: Making depth or pose sensors mandatory (breaks `A-001`); treating camera-pose priors as a scale signal (the metric-pose results cited under `A-011` still show 1% to 2% scale error, which does not meet its accuracy bar).
   - rationale: Sensors add capture data rather than compute acceleration, so they change inputs, not backends. Under `A-011`'s exclusive list a qualified depth prior can set scale and a camera-pose prior never can.
   - reopen-trigger: Never for browser parity; revisit the pose-only rule if camera-pose priors alone meet `scale_error_max` on the `A-089` fixtures.
-  - evidence: `notes/Printable Watertight Mesh Production.md` records one phone depth-sensor accuracy study (about 1 cm absolute error, about 5 cm detection limit). Native depth and pose capture is otherwise unverified.
+  - evidence: `notes/Printable Watertight Mesh Production.md` records one phone depth-sensor accuracy study (about 1 cm absolute error, about 5 cm detection limit). Native depth and pose capture is otherwise unverified. What both priors gain in reconstruction is unmeasured until `T-011`.
   - fallback: When a sensor is absent, fails, or is refused, the job uses user calibration and image-derived camera poses.
 
 ### Modular Stage Pipeline, Isolation, and Replaceable Contracts
@@ -273,6 +295,8 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - evidence: `notes/Non-Photogrammetric Alternatives for 3D Printing.md` describes photometric stereo as needing at least four stationary images and yielding only a single-view normal map.
 - A-041: A user's manual route selection replaces the dispatcher's automatically selected route on any job.
   - definition: Provenance tagging, the topological gate, and the printability report apply to an overridden route unchanged. A route whose minimum inputs are missing is refused with a diagnostic.
+  - rejected-alternatives: Automatic routing only (strands a job that the heuristics misclassify); a manual route that skips the checks (would export unverified geometry).
+  - reopen-trigger: If recorded overrides almost never improve a result.
   - evidence: Handles reflective, thin, or ambiguous captures that coverage heuristics misclassify.
 - A-051: The dispatcher forwards every accepted view to the selected route without pruning any at dispatch.
   - rejected-alternatives: Keyframe selection at dispatch (discards features visible only in secondary views).
@@ -282,7 +306,8 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - fallback: When a tier cannot hold every view at once, the route processes them in sequential batches or at reduced resolution, and follows `A-106` if allocation still fails.
 - A-094: Every job reports, per accepted view digest, whether the view was `conditioned`, `checked`, or `unused`.
   - definition: `conditioned` means the view was an input to the reconstruction, `checked` means it was compared with the result, and `unused` means it could not be registered and carries a diagnostic.
-  - decision: Recorded under `A-051`.
+  - rejected-alternatives: Reporting only the views that were rejected (hides accepted views that had no effect).
+  - reopen-trigger: If every route conditions on every accepted view.
   - evidence: Bookkeeping over view digests that the dispatcher already holds.
 - A-040: Every output surface region is tagged `measured` only where it passes the support test, and `inferred` everywhere else.
   - definition: Tags are held per triangle or face group on the output of every reconstruction, repair, remesh, composition, and export stage. The support test passes where at least `support_views_min` accepted photos triangulate the region within `support_reprojection_max`, or an accepted calibrated depth prior agrees with it within `support_depth_max`. Generated geometry is `inferred` even where a photo shows it.
@@ -303,19 +328,23 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - reopen-trigger: If a sandboxed scripting runtime shows no arbitrary-code exposure and a compilation failure rate no higher than the grammar-constrained route on the same real-photo benchmark; if direct boundary-representation prediction beats it on validity and on editability (the fraction of compiled faces changed outside the edited feature); or if dropped training programs exceed `op_drop_max` in the `T-009` data report.
   - evidence: `audit/arxiv-2410.03417.md` reports 34.7% invalid sequences on real photos and 9.27 times worse Chamfer distance than on synthetic renders, `audit/arxiv-2608.30617.md` reports 48.72% invalidity on real photos, `audit/arxiv-2412.14042.md` documents script-execution risks and kernel memory leaks, and `audit/browser-cad-kernels-n2.md` confirms that analytic fillets need a boundary-representation kernel.
 - A-085: Any learned decoder that emits the parametric representation enforces its grammar at decode time.
-  - decision: Recorded under `A-010`.
+  - rejected-alternatives: Checking the grammar only after decoding (spends a whole decode on output that cannot compile).
+  - reopen-trigger: If unconstrained decoding reaches the same validity on the `A-068` splits.
   - evidence: The invalidity rates cited under `A-010` come from decoders without grammar enforcement. The effect of enforcement on real photos is unmeasured until `T-009`.
 - A-086: Structurally equal parametric representations serialise to byte-identical canonical form.
   - definition: Structural equality is judged after the schema normalises numerics, defaults, and ordering. It is not geometric equivalence.
-  - decision: Recorded under `A-010`.
+  - rejected-alternatives: Comparing representations field by field (gives no stable content address under `A-039`).
+  - reopen-trigger: If the schema gains a value with no unique normal form.
   - evidence: Property of the schema's normal form, tested in `T-007`.
 - A-087: Equal parametric representations compile to identical geometry and topology on the same target and build.
   - definition: Export metadata that carries no geometry, such as timestamps, is excluded.
-  - decision: Recorded under `A-010`.
+  - rejected-alternatives: Accepting results that agree only within tolerance on one build (hides kernel races).
+  - reopen-trigger: If a kernel's variation survives single-threaded execution.
   - evidence: Unverified for either kernel until `T-007`.
   - fallback: A kernel that varies between runs is run single-threaded.
 - A-088: Equal parametric representations compile across targets within the geometric tolerances of the parity tolerance manifest.
-  - decision: Recorded under `A-010`.
+  - rejected-alternatives: Requiring identical geometry across targets (the browser and native kernels are separate builds).
+  - reopen-trigger: If one kernel build runs on every target.
   - evidence: Unverified until `T-007` and `T-010` compare targets.
 - A-095: A parametric route that extrudes a single-view profile takes its extrusion depth from a user-entered dimension.
   - definition: Export is blocked and the dimension requested until it is supplied. Side and rear faces of the extrusion are tagged `inferred`.
@@ -350,8 +379,12 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - reopen-trigger: If paired-signal benchmarks show that the default tolerance blocks valid pairs or passes mis-scaled ones.
   - evidence: Conflicting or mistyped measurements otherwise yield mis-scaled parts; the tolerance is unvalidated.
 - A-049: A job is `uncalibrated` if and only if it has no accepted `A-011` calibration signal, whatever its images' metadata says.
+  - rejected-alternatives: Deriving the status from image metadata (blocks a measured job and passes an unmeasured one).
+  - reopen-trigger: If image metadata becomes an accepted signal under `A-011`.
   - evidence: Stripped image metadata does not invalidate an explicit measurement, and complete lens metadata alone gives no millimetre scale.
 - A-050: Uncalibrated jobs are blocked from every printable-solid and exact boundary-representation export.
+  - rejected-alternatives: Exporting at an assumed scale with a warning (the file outlives the warning).
+  - reopen-trigger: If printable formats can mark a solid as unscaled and slicers honour it.
   - evidence: Prevents arbitrary-scale geometry from being shipped as dimensionally accurate parts.
 - A-012: Every exported printable solid and exact boundary-representation solid has passed the topological gate.
   - definition: The gate requires a solid that is watertight, a two-manifold, consistently outward-oriented, free of self-intersection, free of degenerate elements, and of positive volume. Degenerate means an edge below `edge_min`, a face below `area_min`, duplicate vertices within `edge_min`, or adjacent faces folded beyond `fold_angle_max`. Positive volume means above `volume_min`. Coincident faces with zero clearance count as self-intersection. Predicates are decided exhaustively with exact arithmetic on the exported coordinates, never by sampling. The orchestrator runs the gate before it invokes any exporter, so a replacement exporter cannot bypass it.
@@ -389,7 +422,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - evidence: `notes/Image-to-3D Printing in the Browser.md` lists UK- and EU-excluded code and models, and `notes/Browser and On-Device 3D Models.md` and `audit/arxiv-2611.34141.md` record output and derivative restrictions. None of these files audits the territory terms of the training datasets behind any Phase 1 neural checkpoint.
   - fallback: Unknown, unaudited, unresolved, or conflicting territory terms count as excluded. An item is cleared only when the published terms of it and of every ancestor are pinned by URL, retrieval date, and digest in the manifest and contain no exclusion. Until then the weight is not distributed and its slot follows `A-122`.
 - A-034: Every default code module and model weight carries a commercially usable licence.
-  - definition: Default means bundled, or fetched and used without an explicit opt-in to a non-commercial component. Commercially usable means irrevocable worldwide commercial use, redistribution, modification, and unrestricted output use, with no revenue, user-count, or usage cap. This gate does not apply to training datasets in any phase (user decision D1).
+  - definition: Default means bundled, or fetched and used without an explicit opt-in to a non-commercial component. Commercially usable means irrevocable worldwide commercial use, redistribution, modification, and unrestricted output use, with no revenue, user-count, or usage cap. An exact kernel bought under the `A-016` fallback passes instead on a recorded grant of worldwide commercial use, redistribution, and unrestricted output use that covers every distributed copy. A vendor runtime that a distribution bundles or fetches must pass like any other module; one that the host's operating system or driver supplies is not distributed, and the manifest lists it as host-provided. This gate does not apply to training datasets in any phase (user decision D1).
   - rejected-alternatives: Shipping research-only components by default; banning optional non-commercial components outright (blocks a user's own research use); requiring commercial licences of upstream training datasets (ruled out by D1, since some default model weights derive from non-commercial or research-only datasets).
   - rationale: Commercially usable defaults preserve open distribution and downstream manufacturing use.
   - reopen-trigger: Only if the user selects a non-commercial research build, buys a licence for a restricted component, or reinstates dataset licence gating.
@@ -412,14 +445,14 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - rationale: Client delivery distributes executables to end users and triggers source-disclosure duties across combined works.
   - reopen-trigger: Only if the whole application adopts a compatible strong-copyleft licence, a commercial alternative is bought, or a required component exists solely under such an exception pair.
   - evidence: `audit/browser-cad-kernels-n2.md` documents a GPL-2.0 client-side trigger for contour vectorisers, and `notes/Printable Watertight Mesh Production.md` records GPL-3.0 and AGPL-3.0 licences on repair and photogrammetry libraries. Licence texts: [GPL-2.0](https://www.gnu.org/licenses/old-licenses/gpl-2.0.txt) ([snapshot](http://web.archive.org/web/20261221152820/http://www.gnu.org/licenses/old-licenses/gpl-2.0.txt)), [GPL-3.0](https://www.gnu.org/licenses/gpl-3.0.txt) ([snapshot](http://web.archive.org/web/20261221152303/http://www.gnu.org/licenses/gpl-3.0.txt)), and [AGPL-3.0](https://www.gnu.org/licenses/agpl-3.0.txt) ([snapshot](http://web.archive.org/web/20261219083306/https://www.gnu.org/licenses/agpl-3.0.txt)).
-  - fallback: Any licence identifier outside the allowlist fails.
+  - fallback: Any licence identifier outside the allowlist fails, except a purchased grant recorded under `A-034`, and a non-commercial licence inside the separate `A-153` profile.
 - A-016: Every distributed weak-copyleft component is an external module that the user can replace without rebuilding the core application.
   - definition: Weak copyleft means any LGPL version or `MPL-2.0`. Replaceable means, in a browser, swapping the module behind its pinned wrapper; on a native desktop, swapping the dynamic library in place, with local re-signing where the operating system enforces signatures; and on native mobile, a shipped kit that rebuilds, relinks, and re-signs a modified module with the user's own identity and runs it without core source or vendor keys.
   - rejected-alternatives: Linking weak-copyleft kernels statically into the core or merging them into the primary bundle; static linking with relinkable object files (cannot be replaced in a running browser distribution or loaded only when needed); omitting weak-copyleft kernels (forfeits exact boundary-representation export, for which the audit found no permissive equivalent).
   - rationale: Separation and replaceability are conditions of weak-copyleft compliance, alongside the notices and source duties of `A-044`.
   - reopen-trigger: If a permissively licensed analytic kernel reaches equivalent coverage, or a commercial grant or relicensing removes the obligations.
-  - evidence: [LGPL-2.1](https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt) ([snapshot](http://web.archive.org/web/20261114143951/https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt)), [LGPL-2.0](https://www.gnu.org/licenses/old-licenses/lgpl-2.0.txt) ([snapshot](http://web.archive.org/web/20261219151347/http://www.gnu.org/licenses/old-licenses/lgpl-2.0.txt)), [LGPL-3.0](https://www.gnu.org/licenses/lgpl-3.0.txt) ([snapshot](http://web.archive.org/web/20261215005817/http://www.gnu.org/licenses/lgpl-3.0.txt)), and [MPL-2.0](https://www.mozilla.org/en-US/MPL/2.0/) ([snapshot](http://web.archive.org/web/20261222232631/https://www.mozilla.org/en-US/MPL/2.0/)). Signing: [macOS distribution signing](https://developer.apple.com/documentation/xcode/creating-distribution-signed-code-for-the-mac) ([snapshot](http://web.archive.org/web/20261017213312/https://developer.apple.com/documentation/xcode/creating-distribution-signed-code-for-the-mac/)), [Windows signing tools](https://learn.microsoft.com/en-us/windows/win32/seccrypto/cryptography-tools) (no snapshot available), [iOS provisioning profiles](https://developer.apple.com/documentation/technotes/tn3125-inside-code-signing-provisioning-profiles) ([snapshot](http://web.archive.org/web/20261217022358/https://developer.apple.com/documentation/technotes/tn3125-inside-code-signing-provisioning-profiles)), and [Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756) ([snapshot](http://web.archive.org/web/20261223120646/https://support.google.com/googleplay/android-developer/answer/9842756)). Whether a relink kit satisfies LGPL-2.1 section 6 on a store-signed platform is a legal question that no source here settles.
-  - fallback: A store-signed distribution that carries a weak-copyleft module is not published until `A-120` holds a licence clearance for it. If clearance is refused, or an operating system blocks a re-signed swap, that target uses a commercial licence for the kernel or a permissive exact kernel, keeping exact export.
+  - evidence: [LGPL-2.1](https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt) ([snapshot](http://web.archive.org/web/20261114143951/https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt)), [LGPL-2.0](https://www.gnu.org/licenses/old-licenses/lgpl-2.0.txt) ([snapshot](http://web.archive.org/web/20261219151347/http://www.gnu.org/licenses/old-licenses/lgpl-2.0.txt)), [LGPL-3.0](https://www.gnu.org/licenses/lgpl-3.0.txt) ([snapshot](http://web.archive.org/web/20261215005817/http://www.gnu.org/licenses/lgpl-3.0.txt)), and [MPL-2.0](https://www.mozilla.org/en-US/MPL/2.0/) ([snapshot](http://web.archive.org/web/20261222232631/https://www.mozilla.org/en-US/MPL/2.0/)). Signing: [macOS distribution signing](https://developer.apple.com/documentation/xcode/creating-distribution-signed-code-for-the-mac) ([snapshot](http://web.archive.org/web/20261017213312/https://developer.apple.com/documentation/xcode/creating-distribution-signed-code-for-the-mac/)), [Windows signing tools](https://learn.microsoft.com/en-us/windows/win32/seccrypto/cryptography-tools) (no snapshot available), [iOS provisioning profiles](https://developer.apple.com/documentation/technotes/tn3125-inside-code-signing-provisioning-profiles) ([snapshot](http://web.archive.org/web/20261217022358/https://developer.apple.com/documentation/technotes/tn3125-inside-code-signing-provisioning-profiles)), and [Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756) ([snapshot](http://web.archive.org/web/20261223120646/https://support.google.com/googleplay/android-developer/answer/9842756)). Whether a relink kit satisfies LGPL-2.1 section 6 on a store-signed platform is a legal question that no source here settles. The one permissive candidate found is [`truck`](https://github.com/ricosjp/truck) (Apache-2.0, no snapshot available), whose crates cover modelling, Booleans, and STEP files but advertise no fillets.
+  - fallback: A store-signed distribution is not published with a weak-copyleft module until `A-120` holds a licence clearance for it. While no clearance exists, or once it is refused, or if an operating system blocks a re-signed swap, that distribution fills the exact-kernel slot with a permissively licensed kernel or one under a commercial licence, keeping exact export, and is published once that kernel passes the shared conformance fixture. `T-007` proves the slot and tries the permissive candidates; buying a licence is a step that only the user can take.
 - A-097: No weak-copyleft module is fetched or loaded by a job that does not use it.
   - decision: Recorded under `A-016`; eager loading was rejected because it imposes a multi-megabyte download on organic jobs.
   - evidence: The exact kernel's browser size is recorded under `A-029`.
@@ -469,7 +502,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - definition: A committed address is a content-addressed blob key, not the manifest head, which is replaced atomically. Writing digest-valid bytes to an address vacated by quarantine or eviction is not an overwrite.
   - decision: Recorded under `A-039`.
 - A-105: A persistent write is committed only after its stored bytes match their reference digest.
-  - definition: A blob's reference digest is its address, or the per-chunk digests in the manifest. The manifest carries its own embedded digest, which also covers its attempt markers. A weight's reference digest comes from the trust anchor shipped with the application.
+  - definition: A blob's reference digest is its address, or the per-chunk digests in the manifest. The manifest carries its own embedded digest, which also covers its attempt markers. A weight's reference digests, one per `store_chunk_max` chunk, come from the trust anchor shipped with the application, so no weight is ever held whole to be checked.
   - decision: Recorded under `A-103`.
 - A-103: No read of persistent data returns bytes that fail their reference digest.
   - rejected-alternatives: Checking only at commit (misses later corruption); hashing only the bytes in memory (misses write faults); trusting the storage backend (none promises to detect silent corruption).
@@ -515,9 +548,9 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - reopen-trigger: If a host guarantees reclamation without ending the boundary.
   - evidence: [MDN `Worker.terminate()`](https://developer.mozilla.org/en-US/docs/Web/API/Worker/terminate) ([snapshot](http://web.archive.org/web/20261202035434/https://developer.mozilla.org/en-US/docs/Web/API/Worker/terminate)) states that a worker is stopped at once, and browsers give no exit event. Native process exit is observable by the parent; reclamation timing is untested until `T-004`.
   - fallback: A scratch file that cannot be deleted is quarantined and deleted once exit is observed or on restart. Where a stage runs in a thread that cannot be ended, it checks for cancellation between work units at least every `cancel_interval_max`. Its attempt's commits are rejected at once and the terminal state is set, while the thread is retired: it takes no further work, no other attempt reads its buffers or scratch files, and both are reclaimed when it returns or the process restarts.
-- A-111: A stage that exceeds its heartbeat or deadline limit is timed out by a watchdog outside the stage's worker.
-  - definition: The limits are `heartbeat_timeout` without a heartbeat and a deadline of active time, which is `brep_timeout` for an exact boundary-representation export and `stage_deadline` otherwise; all are configurable. A heartbeat is sent only when completed work advances. A stage that reports no work units has only the deadline.
-  - rejected-alternatives: A timer inside the worker (a hung worker never fires it); a deadline alone (slow to notice a hang); counting suspended time (times out healthy stages on wake).
+- A-111: A stage that exceeds its time limit is timed out by a watchdog outside the stage's worker.
+  - definition: A stage that reports completed work units is limited only by `heartbeat_timeout` of active time without newly completed work, so a slow host that keeps progressing is never stopped. A stage that reports none has a deadline of active time instead: `brep_timeout` for an exact boundary-representation export and `stage_deadline` otherwise. Each limit is configurable, and every timeout offers a rerun with a longer one.
+  - rejected-alternatives: A timer inside the worker (a hung worker never fires it); a deadline on a stage that is still progressing (takes a capability from slow hosts instead of only slowing it); counting suspended time (times out healthy stages on wake).
   - reopen-trigger: If most recorded timeouts end stages that were still progressing.
 - A-112: Time during which the host is suspended or the application is backgrounded does not count towards a stage timeout.
   - definition: Backgrounded means hidden or paused by a browser or mobile host. Native desktop applications use the fallback.
@@ -545,11 +578,18 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - definition: The supported encodings are the set declared in `T-005`, and over-bound means above `image_bytes_max` or `image_pixels_max`. Corruption that shows only during decoding also marks the image `rejected` and releases its buffer.
   - evidence: User photo sets mix corrupt files, unsupported encodings, and oversized images, and headers state dimensions before decoding.
 - A-114: No rejected, crashing, or metadata-poor image causes another valid image in its batch to be dropped.
+  - rejected-alternatives: Failing the whole batch (loses good photographs to one bad file); retrying every faulting image at a lower tier (a corrupt file faults again).
+  - rationale: A decoder fault depends on the file that caused it.
+  - reopen-trigger: If most images rejected by a decoder fault decode when submitted again.
   - evidence: Decoder isolation is unverified until `T-005`.
-  - fallback: Each image is decoded in an isolated decoder that is restarted after a fault, as row 14 of the attempt-outcome table states. Where the host cannot isolate a decoder, row 12 of the attempt-outcome table retries the suspect image alone and rejects it only if the process dies again.
+  - fallback: Each image is decoded in an isolated decoder that is restarted after a fault. Where the host cannot isolate a decoder, it runs in a thread: a fault that the orchestrator survives still follows row 14 of the attempt-outcome table, with a hung thread retired as in `A-021`, and row 12 retries the suspect image alone after a process death and rejects it only if the process dies again.
 - A-046: The ingestion stage marks an accepted image that lacks lens or scale metadata `uncalibrated`.
+  - rejected-alternatives: Rejecting such images (most shared photographs lack metadata); assuming a default lens (gives false scale).
+  - reopen-trigger: If a cleared estimator recovers lens and scale from pixels within `scale_error_max`.
   - evidence: Messaging and social applications routinely strip lens metadata from usable photographs.
 - A-047: A batch with no valid image ends in a diagnosed failure that names every submitted input with its own rejection reason.
+  - rejected-alternatives: A single generic error (does not tell the user which file to replace).
+  - reopen-trigger: If batches grow too large to list.
   - evidence: Continuing without an accepted image would only produce misleading downstream errors.
 - A-023: Every failed parametric compilation surfaces a diagnostic that states the failure reason.
   - definition: Failure means an error, crash, or timeout; an empty solid; a volume below `volume_min`; a non-finite coordinate; extents beyond `build_volume` on a calibrated job; a failed topological gate; or a partial solid, in which any declared feature failed, is missing, or had no geometric effect above `volume_min`. When the compiler reports an error on a declared feature, or the per-feature check flags one, the diagnostic names that feature and its operation. Otherwise it names the last attempted step.
@@ -564,8 +604,12 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - decision: Recorded under `A-023`.
   - evidence: Solidifying repair would erase the exact features that make the part functional.
 - A-048: After a parametric failure diagnostic, the system offers a handoff to organic reconstruction that preserves views, masks, poses, calibration signals, and calibration status.
+  - rejected-alternatives: Starting the organic job afresh (repeats masking and calibration); switching automatically (ruled out by `A-117`).
+  - reopen-trigger: If the two routes stop sharing input schemas.
   - evidence: All of these are committed artefacts that both routes read through the same schemas.
 - A-117: The system never substitutes an organic mesh for a parametric part without the user's explicit selection.
+  - rejected-alternatives: Substituting with a notice (the wrong part may already be printing).
+  - reopen-trigger: If an organic result meets the parametric route's dimensional accuracy.
   - evidence: Functional parts need exact dimensions, so a silent organic approximation risks an unusable print.
 - A-024: Every weight download that fails or does not match its expected digest is rejected without leaving a byte in the artefact store or any platform network cache.
   - definition: Failure covers protocol errors, connection or transport-security errors, `download_timeout`, `download_stall`, and a media type outside the configured accepted set, including a missing media-type header. A download with no expected digest in the trust anchor shipped with the application is refused.
@@ -579,11 +623,18 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - evidence: The queue is stored in the job store.
   - fallback: Queue writes follow `A-018`, `A-017`, and `A-045`.
 - A-053: Without network access, every route whose own weights and inputs are stored locally still completes.
+  - rejected-alternatives: Requiring a connection to start or finish a job (every stage runs locally, so nothing in it needs one).
+  - rationale: A design addition, not a separate user requirement: it follows from running the whole pipeline in the browser and in an installed application.
+  - reopen-trigger: If a stage gains a component that can only run remotely.
   - evidence: Stages read only stored artefacts (`A-039`), so they need no connection once their inputs are present; tested with networking disabled in `T-008`.
   - fallback: A cached weight that proves unreadable or evicted while offline counts as missing.
 - A-119: A job that no locally available route can serve because weights are missing ends in a resumable `missing-weights` state.
+  - rejected-alternatives: Failing the job (loses its committed stages); substituting another route silently (hides a drop in quality).
+  - reopen-trigger: If every weight ships inside the application.
   - evidence: Tested with empty and partly filled weight stores in `T-008`.
 - A-054: Whenever required weights are missing or a download is rejected, the application shows the exact identifier of each affected weight.
+  - rejected-alternatives: A generic download error (cannot be acted on offline).
+  - reopen-trigger: If weights gain a user-facing name that is as exact as the identifier.
   - evidence: Users need identifiers to retry or to provision weights before going offline.
 
 ### C4 System Context Diagram (Implementation-Agnostic)
@@ -661,16 +712,18 @@ Replacing any choice below leaves the claims above intact.
   - decision: Recorded under `A-056`.
   - evidence: Checked over all Cargo features by a source rule proven with an injected violation in `T-003`.
 - A-128: Every native platform family ships its required native GPU backend.
-  - definition: The required backends are Metal with MPS on Apple platforms, CUDA or Vulkan on desktop Linux and Windows, and Vulkan on Android. Vulkan is bound through `ash`. TensorRT is deferred until profiling shows that CUDA misses its workload targets.
-  - decision: Recorded under `A-056`.
+  - definition: The required backends are Metal with MPS on Apple platforms, CUDA or Vulkan on desktop Linux and Windows, and Vulkan on Android. Vulkan is bound through `ash`. The CUDA backend loads only the interface that the user's NVIDIA driver installs, and ships no NVIDIA library. TensorRT is deferred until profiling shows that CUDA misses its workload targets.
+  - rejected-alternatives: `wgpu` alone on native hosts (cannot reach vendor matrix units); bundling NVIDIA runtime libraries (NVIDIA may terminate their licence, so `A-034` rejects them); TensorRT now (another proprietary runtime with no measured need).
+  - rationale: Each platform family has one interface that reaches its GPU matrix units.
+  - reopen-trigger: If a required backend misses `override_ratio_max` on every host of its family.
   - evidence: [Apple Metal](https://developer.apple.com/metal/) ([snapshot](http://web.archive.org/web/20261222091141/https://developer.apple.com/metal/)), [CUDA Toolkit EULA](https://docs.nvidia.com/cuda/eula/index.html) ([snapshot](http://web.archive.org/web/20261221183010/https://docs.nvidia.com/cuda/eula/index.html)), [`ash`](https://github.com/ash-rs/ash) (`0.38.0+1.3.281`, MIT OR Apache-2.0, [snapshot](http://web.archive.org/web/20260629180204/https://github.com/ash-rs/ash)), and [Vulkan](https://www.vulkan.org/) ([snapshot](http://web.archive.org/web/20261221144205/https://www.vulkan.org/)).
 - A-129: Every native platform family ships one neural-accelerator execution path, used where the host exposes such an accelerator.
-  - definition: The paths are Core ML on Apple platforms, LiteRT delegates on Android, Windows ML on Windows, and OpenVINO on Linux. Each implements `ComputeBackend` and passes the same contract tests as the GPU backends.
+  - definition: The paths are Core ML on Apple platforms, LiteRT delegates on Android, Windows ML on Windows, and OpenVINO on Linux. Each implements `ComputeBackend` and passes the same contract tests as the GPU backends. Core ML belongs to the operating system, and Windows ML is used in its framework-dependent mode, so both runtimes are host-provided under `A-034`. LiteRT and OpenVINO are bundled under Apache-2.0, and a vendor plug-in for either is used only where the host supplies it.
   - rejected-alternatives: Deferring neural accelerators outside Apple platforms (the user's native requirement names them); NNAPI (deprecated in Android 15) and DirectML (in sustained engineering, with new work moved to Windows ML) as the long-term paths.
   - rationale: The native requirement names neural accelerators, so a GPU-only minimum on Android, Windows, and Linux would silently narrow it.
   - reopen-trigger: If a vendor retires one of these runtimes or a licence change makes it undistributable.
-  - evidence: [Core ML](https://developer.apple.com/documentation/coreml) ([snapshot](http://web.archive.org/web/20261216214612/https://developer.apple.com/documentation/coreml)); [NNAPI migration guide](https://developer.android.com/ndk/guides/neuralnetworks/migration-guide) ([snapshot](http://web.archive.org/web/20261221144725/https://developer.android.com/ndk/guides/neuralnetworks/migration-guide)); [LiteRT](https://github.com/google-ai-edge/LiteRT) (Apache-2.0, [snapshot](http://web.archive.org/web/20261212043434/https://github.com/google-ai-edge/LiteRT)); [DirectML status](https://learn.microsoft.com/en-us/windows/ai/directml/dml) ([snapshot](http://web.archive.org/web/20261213181138/https://learn.microsoft.com/en-us/windows/ai/directml/dml)); [Windows ML](https://learn.microsoft.com/en-us/windows/ai/new-windows-ml/overview) ([snapshot](http://web.archive.org/web/20261222055436/https://learn.microsoft.com/en-us/windows/ai/new-windows-ml/overview)); [OpenVINO](https://github.com/openvinotoolkit/openvino) (Apache-2.0, [snapshot](http://web.archive.org/web/20261208121107/https://github.com/openvinotoolkit/openvino)). None has been run here.
-  - fallback: Where no accelerator hardware is available to test, the path runs on its runtime's CPU device and stays unadvertised under `A-120`. A kernel that the accelerator lacks runs on the GPU or CPU backend.
+  - evidence: [Core ML](https://developer.apple.com/documentation/coreml) ([snapshot](http://web.archive.org/web/20261216214612/https://developer.apple.com/documentation/coreml)); [NNAPI migration guide](https://developer.android.com/ndk/guides/neuralnetworks/migration-guide) ([snapshot](http://web.archive.org/web/20261221144725/https://developer.android.com/ndk/guides/neuralnetworks/migration-guide)); [LiteRT](https://github.com/google-ai-edge/LiteRT) (Apache-2.0, [snapshot](http://web.archive.org/web/20261212043434/https://github.com/google-ai-edge/LiteRT)); [DirectML status](https://learn.microsoft.com/en-us/windows/ai/directml/dml) ([snapshot](http://web.archive.org/web/20261213181138/https://learn.microsoft.com/en-us/windows/ai/directml/dml)); [Windows ML](https://learn.microsoft.com/en-us/windows/ai/new-windows-ml/overview) ([snapshot](http://web.archive.org/web/20261222055436/https://learn.microsoft.com/en-us/windows/ai/new-windows-ml/overview)); [Windows ML deployment modes](https://learn.microsoft.com/en-us/windows/ai/new-windows-ml/distributing-your-app) ([snapshot](http://web.archive.org/web/20261125070456/https://learn.microsoft.com/en-us/windows/ai/new-windows-ml/distributing-your-app)); [OpenVINO](https://github.com/openvinotoolkit/openvino) (Apache-2.0, [snapshot](http://web.archive.org/web/20261208121107/https://github.com/openvinotoolkit/openvino)). None has been run here.
+  - fallback: Where no accelerator hardware is available to test, the path runs on its runtime's CPU device and stays unadvertised under `A-120`. Where a host lacks the runtime, or the accelerator lacks a kernel, the GPU or CPU backend runs instead.
 - A-057: The `wgpu` and CPU SIMD backends execute versioned block-wise INT4 and INT8 weights and FP16 weights tile by tile, without widening a whole model.
   - rejected-alternatives: Widening INT4 or INT8 weights to FP32 at load (exceeds mobile memory); leaving INT8 Phase 1 checkpoints unsupported.
   - rationale: Per-tile dequantisation fits compact custom tiers and INT8 Phase 1 checkpoints inside mobile memory without separate format converters.
@@ -818,7 +871,7 @@ Replacing any choice below leaves the claims above intact.
   - reopen-trigger: If a kernel capability cannot be expressed in the shared trait.
   - evidence: Both kernels wrap OCCT, so they share one feature set.
 - A-064: When exact export fails at run time, the application names the failure and the features that would be lost, and exports a faceted mesh only after the user confirms it.
-  - definition: Failure means a crash, a timeout, a failed fillet, chamfer, or Boolean, or a solid that does not pass the topological gate. The prompt names the failing feature. The faceted export has no STEP file and no analytic surfaces. Declining exports nothing and leaves the job open.
+  - definition: Failure means a crash, a timeout, a failed fillet, chamfer, or Boolean, or a solid that does not pass the topological gate. The prompt names the failing feature. The faceted export has no STEP file and no analytic surfaces. Declining exports nothing and leaves the job open. After a timeout the prompt also offers a rerun with a longer `brep_timeout`.
   - rejected-alternatives: Falling back silently (hides lost features); failing the job (discards a usable mesh).
   - rationale: Only the user can judge whether a faceted part is good enough.
   - reopen-trigger: If users accept the faceted export in nearly every recorded case.
@@ -953,7 +1006,9 @@ Phase 1 uses existing open components and deterministic geometry. Phase 2 and Ph
   - evidence: [Tauri v2](https://v2.tauri.app/) ([snapshot](http://web.archive.org/web/20261220155635/https://v2.tauri.app/)), [Progressive Web Apps](https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps) ([snapshot](http://web.archive.org/web/20261220225416/https://developer.mozilla.org/en-US/docs/Web/Progressive_web_apps)), [Diplomat](https://rust-diplomat.github.io/diplomat/) ([snapshot](http://web.archive.org/web/20261207191936/https://rust-diplomat.github.io/diplomat/)), and [`swift-bridge`](https://github.com/chinedufn/swift-bridge) (no snapshot available). Resolving Tauri 2.13.1 with Cargo on 24 December 2026 for macOS, Windows, and Linux showed one `MPL-2.0` crate linked into the application, `option-ext` 0.2.0, reached through `dirs` 7.0.0 and `dirs-sys` 0.5.0. The `MPL-2.0` crates `cssparser`, `cssparser-macros`, `selectors`, and `dtoa-short` are reached only through the build-time macro crate `tauri-codegen` and are disclosed under `A-098`. No shell has been prototyped.
   - fallback: If an `MPL-2.0` crate cannot be removed from a shipped desktop graph, that desktop shell binds the system WebView directly from an adapter crate. The Progressive Web App serves every platform while a native shell is unverified.
 - A-159: After one complete online visit, the installed browser application starts offline for as long as its service worker and caches are retained.
-  - decision: Recorded under `A-032`.
+  - rejected-alternatives: Loading the application from the network on each start (makes `A-053` useless in a browser).
+  - rationale: A design addition, not a separate user requirement: without it an installed browser application would depend on a server that its jobs do not need.
+  - reopen-trigger: If browsers stop offering service workers to installed applications.
   - evidence: [MDN Service Worker API](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API) ([snapshot](http://web.archive.org/web/20261221152933/https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API)). Eviction behaviour on each browser is untested until `T-010`.
   - fallback: After eviction, the next online visit explains what was lost, provisions the application and chosen weights again, and restores offline start. The application recommends a native install where eviction recurs.
 
@@ -997,7 +1052,13 @@ C4Container
 
 ## Assumptions and Open Evidence Gaps
 
-- **Nothing has been benchmarked:** No physical iOS or Android device is available, so emulators, simulators, and browser engines verify behaviour, and any fact that needs a device keeps its target `unverified` under `A-120`.
-- **Territory status of Phase 1 weights:** No source here audits the terms of the datasets behind the Phase 1 weights, so each stays out of every distribution until `T-002` clears it (`A-014`, `A-122`).
-- **Training-dataset provenance (user decision D1):** `ormbg` and `SAM 2.1 tiny` have restricted training datasets (`A-034`), and `BiRefNet` carries a non-binding December 2026 commercial-use note. D1 allows these for commercially licensed weights. They are disclosed under `A-096`, and their territory terms are still checked.
-- **Weak copyleft on signed platforms (user decision D2):** No reviewer is available to settle the open question under `A-016`, so the store-signed iOS distribution stays unpublished under `A-120`, and iOS users have the browser application meanwhile.
+- **Nothing has been benchmarked:** Latency, memory, and bundle figures come from model cards, papers, and package metadata read on 22 December 2026. No physical iOS or Android device is available, so emulators, simulators, and browser engines verify behaviour, and any fact that needs a device keeps its target `unverified` under `A-120`. This covers mobile memory ceilings, `inflight_cap`, driver behaviour, neural-accelerator execution on phones, depth-sensor accuracy, and mobile timings of the exact CAD worker.
+- **Territory status of Phase 1 weights:** No source here audits the territory terms of the datasets behind the Phase 1 weights, so each stays out of every distribution until `T-002` clears it (`A-014`), and its slot uses the weight-free component of `A-122` meanwhile. The quality of those components on real photos is unmeasured until `T-008`.
+- **Training-dataset provenance (user decision D1):** `ormbg` lists datasets with non-commercial mattes, `SAM 2.1 tiny` derives from the research-only `SA-1B`, and `BiRefNet` carries a non-binding December 2026 commercial-use note. D1 allows these for commercially licensed weights. They are disclosed under `A-096`, and their territory terms are still checked.
+- **Weak copyleft on signed platforms (user decision D2):** Whether a dynamic OCCT framework with source, build scripts, and a relink kit satisfies LGPL-2.1 section 6 on a store-signed iOS application needs legal judgement, and no reviewer is available. That application therefore needs the replacement kernel of the `A-016` fallback. No permissive kernel is known to pass the conformance fixture, and no commercial licence has been bought, so it stays unpublished until one of these changes; iOS users have the browser application meanwhile.
+- **Native OCCT builds:** The release version, library sizes, Rust bindings, and mobile cross-compilation have no build evidence until `T-007`.
+- **Host shells (user decision D3):** Tauri v2, `swift-bridge`, `diplomat`, and service-worker eviction have not been prototyped; `T-010` tests them.
+- **Cross-compilation:** `manifold-3d` and `Clipper2` C++ builds for iOS and Android are unproven until `T-006`, with Rust replacements described under `A-028` and `A-135`.
+- **Dense route port:** The Rust port of WebSfM's JavaScript stages is new work of unknown size. `T-011` shows how faithful it is to upstream, and `T-008` measures its accuracy on small tabletop objects.
+- **Custom models:** The mobile size target exceeds what either sized proxy shows to be possible, and Phase 2 has no base checkpoint, dataset, or proxy. OpenRealCAD is the only audited real-photo parametric dataset with permissive metadata; it holds 392 controlled captures of printed parts from four views and must still pass `T-002`. If no candidate passes its gate, Phase 1 remains the product.
+- **Thresholds:** Every value marked `default` is a design judgement. A measurement that contradicts one changes the table and `configs/limits.json` together.

@@ -1,6 +1,6 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: 04b54dabe3d0c16511f91aa74381499752cf50e9660616b775eb26a19eb66412
+architecture-sha256: cbc053308e8b02ddaeaeffebf07138738f55475692528ce397914b40448706a4
 
 Every claim in `ARCHITECTURE.md` maps to an independently verifiable task. Threshold names in backticks such as `scale_error_max` are keys of the architecture's threshold table.
 
@@ -31,7 +31,7 @@ Browser GPU cases must run on a WebGPU adapter in Chromium on both `linux-ci` (s
 
 ## Order and Critical Path
 
-`arch_plan.py order PLAN.md` gives six waves: `T-001 T-002`, then `T-004 T-006`, then `T-003 T-005 T-007`, then `T-011`, then `T-008`, then `T-009 T-010`. The longest chain is `T-001 -> T-004 -> T-003 -> T-011 -> T-008`, followed by either `T-009` or `T-010`.
+`arch_plan.py order PLAN.md` gives six waves: `T-001 T-002`, then `T-004`, then `T-003 T-005 T-006`, then `T-007 T-011`, then `T-008`, then `T-009 T-010`. Two chains are longest, `T-001 -> T-004 -> T-003 -> T-011 -> T-008` and `T-001 -> T-004 -> T-006 -> T-007 -> T-008`, each followed by either `T-009` or `T-010`, so compute with the dense-route port and solid geometry with the exact kernel decide the schedule together.
 
 ## Dependency Edge Rationale
 
@@ -39,12 +39,12 @@ Every `depends:` edge consumes a concrete output of its upstream task:
 
 - `T-003` uses the `ComputeBackend` contract, tier types, and configuration files of `T-001`, and the worker teardown, attempt markers, and checkpoints of `T-004` for context-loss recovery.
 - `T-004` hosts the stage contracts of `T-001` and implements its storage, digest, and lock traits.
-- `T-005` uses the contracts and artefact schemas of `T-001`, and the isolated workers and attempt markers of `T-004` for decoder isolation.
-- `T-006` uses the mesh, field, and provenance schemas of `T-001` and the licence gate of `T-002`.
-- `T-007` uses the contracts of `T-001`, the weak-copyleft rules of `T-002`, the isolated worker runtime of `T-004`, and the solid kernel, topological gate, and printability analyser of `T-006`.
-- `T-011` uses the reconstruction and segmenter contracts of `T-001`, the licence gate of `T-002`, and the compute kernels of `T-003`.
+- `T-005` uses the contracts and artefact schemas of `T-001`, and the isolated workers, attempt markers, and test-host applications of `T-004`.
+- `T-006` uses the mesh, field, and provenance schemas and the orchestrator of `T-001`, the licence gate of `T-002`, and the iOS and Android test-host applications of `T-004`.
+- `T-007` uses the contracts of `T-001`, the weak-copyleft rules of `T-002`, the isolated worker runtime and test-host applications of `T-004`, and the solid kernel, topological gate, and printability analyser of `T-006`.
+- `T-011` uses the reconstruction and segmenter contracts of `T-001`, the licence gate of `T-002` for its ported and clean-room code, the compute kernels of `T-003`, and the test-host applications of `T-004`.
 - `T-008` uses the contracts of `T-001`, the manifest and gate of `T-002`, the governor and backends of `T-003`, the runtime and store of `T-004`, ingestion and calibration of `T-005`, solidifying and export of `T-006`, the parametric compiler of `T-007`, and the measured and weight-free routes of `T-011`.
-- `T-009` uses the contracts of `T-001`, the clearance records of `T-002`, the INT4 format and kernels of `T-003`, the compiler of `T-007` as its reward, and the Phase 1 routes of `T-008` as baseline and fallback.
+- `T-009` uses the contracts of `T-001`, the clearance records of `T-002`, the INT4 format and kernels of `T-003`, the test-host applications of `T-004`, the compiler of `T-007` as its reward, and the Phase 1 routes of `T-008` as baseline and fallback.
 - `T-010` uses the licence gate of `T-002`, the native backends and governor of `T-003`, the storage and isolation adapters of `T-004`, the sensor-prior ingest of `T-005`, the exact CAD worker of `T-007`, and the complete pipeline of `T-008`.
 
 ## Tasks
@@ -273,7 +273,7 @@ Claim tests:
 - A-158 `fiducial::detects_both_families`: rendered and photographed oblique views of `DICT_6X6_250` and `tag36h11` targets match the reference detectors' corners, cluttered negative images give no detection, and lens intrinsics are recovered from a single view without metadata. `fiducial::clean_room_record`: the provenance record is present and complete.
 
 ### T-006 Solid geometry engine, topological gate, printability, and printable export
-depends: T-001 T-002
+depends: T-001 T-002 T-004
 implements: A-007 A-009 A-012 A-013 A-028 A-040 A-042 A-043 A-055 A-061 A-062 A-082 A-092 A-123 A-135 A-137 A-138 A-139 A-140 A-141 A-142
 verify: `python3 scripts/verify_task.py T-006` exits 0
 
@@ -383,7 +383,7 @@ Claim tests:
 `web::measurements_recorded` and `occt::measurements_recorded` also fail when an environment's payload, peak memory, or cold-start record is missing from `configs/brep_measurements.json`.
 
 ### T-011 Measured reconstruction in Rust and weight-free routes
-depends: T-001 T-002 T-003
+depends: T-001 T-002 T-003 T-004
 implements: A-007 A-025 A-040 A-055 A-066 A-122 A-123 A-150
 verify: `python3 scripts/verify_task.py T-011` exits 0
 
@@ -478,7 +478,7 @@ Claim tests:
 - A-151 `e2e::multi_view_parametric`: posed views, user-assigned axes without poses, neither, and an empty intersection each give the expected geometry and tags.
 
 ### T-009 Custom compact sparse-view and parametric models
-depends: T-001 T-002 T-003 T-007 T-008
+depends: T-001 T-002 T-003 T-004 T-007 T-008
 implements: A-007 A-008 A-010 A-014 A-031 A-033 A-034 A-040 A-068 A-069 A-070 A-085 A-096 A-154 A-155 A-156 A-157
 verify: `python3 scripts/verify_task.py T-009` exits 0; a candidate that misses a promotion gate does not fail the task, provided that the training-effect tests pass for every phase whose inputs were cleared and the Phase 1 route is shown to stay active
 
