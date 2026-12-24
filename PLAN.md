@@ -1,6 +1,6 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: c5d37c75e50fc01f4c196d5f9beb8e480a9713c6b024800df9394b5cf282b24d
+architecture-sha256: 95f4b6fa188a4e2c17f6183126e50c39c14b7ada8e84a603d065bb2db229e18c
 
 Threshold names in backticks such as `scale_error_max` are keys of the architecture's threshold table, and a row cited by number is one of its attempt-outcome table.
 
@@ -48,7 +48,7 @@ Browser GPU cases must run on a WebGPU adapter in Chromium on both `linux-ci` (s
 
 - `T-003` uses the `ComputeBackend` contract, tier types, and configuration files of `T-001`, and the worker teardown, attempt markers, and checkpoints of `T-004` for context-loss recovery.
 - `T-004` hosts the stage contracts of `T-001` and implements its storage, digest, and lock traits.
-- `T-005` uses the contracts of `T-001` and the isolated workers, attempt markers, and test hosts of `T-004`.
+- `T-005` uses the contracts of `T-001`, the licence gate of `T-002` for its image decoders and test tools, and the isolated workers, attempt markers, and test hosts of `T-004`.
 - `T-006` uses the schemas and orchestrator of `T-001`, the licence gate of `T-002`, and the stage runtime, attempt markers, and test hosts of `T-004`.
 - `T-007` uses the contracts of `T-001`, the weak-copyleft rules of `T-002`, the isolated worker runtime and test-host applications of `T-004`, and the solid kernel, topological gate, printability analyser, and boundary checker of `T-006`.
 - `T-011` uses the reconstruction and segmenter contracts of `T-001`, the licence gate of `T-002` for its ported and clean-room code, the tiling, dispatch, and context-loss handling of the CPU, `wgpu`, and native GPU backends of `T-003`, to which it adds the matching and depth kernels, and the test-host applications of `T-004`.
@@ -114,7 +114,7 @@ depends: -
 implements: A-014 A-015 A-016 A-034 A-044 A-062 A-067 A-096 A-097 A-098 A-153
 verify: `python3 -m unittest -v tests.test_check_licences` exits 0 with zero skipped tests, and every test named below appears as `ok`; unless its text says otherwise, each test runs `python3 scripts/check_licences.py --manifest <manifest> --bundle <directory>` over one case directory per rule under `tests/fixtures/licences/`, asserting exit 0 on the accepted cases and a non-zero exit naming the rule on the rejected ones, where each rejection listed below is a case of its own that differs from an accepted one by that single violation
 
-Define the provenance manifest `manifests/deps.json` and its schema, which includes the four fields that `scripts/build_dist.sh` reads, and commit the manifest with an entry for each of these: a component of the Phase 1 table; an item of the lists in `A-062`, `A-067`, and `A-153`; a package for which the architecture states a version; and `truck`, OCCT, `ash`, LiteRT, OpenVINO, Windows ML, Core ML, Metal with MPS, Vulkan, and the CUDA driver interface. Anything else, a vendor library of `A-129` included, gets its entry from the first task that puts it in a bundle checked by its own `licence` suite, which otherwise fails it as undeclared. Each entry has a status: `shipped` (bundled, optional, or fetched on demand), `build-only` (build and test tools), `host-provided`, or `recorded` (in no default build, with the reason: excluded, research-only, uncleared, or not chosen). A registry holds the `shipped` entries only. The licence rules below judge `shipped` entries, and a file, registry entry, or fetch of any other status fails. The manifest covers Rust crates, native C and C++ build manifests, Swift `Package.resolved`, Gradle lockfiles, Python lockfiles, vendored, statically linked, and header-only libraries, JavaScript and WebAssembly packages, on-demand code and binaries, model weights, and datasets. `manifests/research.json` has the same schema and holds what the `A-153` build adds.
+Define the provenance manifest `manifests/deps.json` and its schema, which includes the four fields that `scripts/build_dist.sh` reads, and commit the manifest with an entry for each of these: a component of the Phase 1 table; an item of the lists in `A-062`, `A-067`, and `A-153`; a package for which the architecture states a version; and `truck`, OCCT, `ash`, LiteRT, OpenVINO, Windows ML, Core ML, Metal with MPS, Vulkan, and the CUDA driver interface. Anything else, a vendor library of `A-129` included, gets its entry from the first task whose `licence` suite meets it in a bundle or lockfile, and which otherwise fails it as undeclared. Each entry has a status: `shipped` (bundled, optional, or fetched on demand), `build-only` (build and test tools), `host-provided`, or `recorded` (in no default build, with the reason: excluded, research-only, uncleared, or not chosen). A registry holds the `shipped` entries only. The licence rules below judge `shipped` entries, and a file, registry entry, or fetch of any other status fails. The manifest covers Rust crates, native C and C++ build manifests, Swift `Package.resolved`, Gradle lockfiles, Python lockfiles, vendored, statically linked, and header-only libraries, JavaScript and WebAssembly packages, on-demand code and binaries, model weights, and datasets. `manifests/research.json` has the same schema and holds what the `A-153` build adds.
 
 - Each weight entry lists its base checkpoints, teachers, and training datasets, transitively, each with its licence and territory terms, or an attested `none` with its basis.
 - Each clearance pins the item's published terms by URL, retrieval date, and digest, with a territory verdict, for code and weights also a commercial one, and the term behind each failing verdict. `unknown`, `unaudited`, `unresolved`, `pending`, and conflicting statuses count as excluded.
@@ -253,13 +253,13 @@ Claim tests:
 - A-133 `runtime::helper_process`: on Linux, Windows, macOS, and Android each heavy stage has its own process ID, and the iOS test host reports the threaded fallback that `A-133` gives every iOS version.
 
 ### T-005 Image ingestion, click-guided masking harness, and scale calibration
-depends: T-001 T-004
-implements: A-007 A-011 A-022 A-036 A-038 A-046 A-047 A-049 A-050 A-055 A-089 A-090 A-091 A-109 A-114 A-123 A-158
+depends: T-001 T-002 T-004
+implements: A-007 A-011 A-022 A-025 A-036 A-038 A-046 A-047 A-049 A-050 A-055 A-089 A-090 A-091 A-109 A-114 A-123 A-158
 verify: `python3 scripts/verify_task.py T-005` exits 0
 
 Implement ingestion and calibration in `crates/ingestion-calibration` and the scale-target detector in `crates/fiducial`.
 
-- The required encodings are JPEG, PNG, and WebP, decoded by the same permissively licensed Rust decoders on every target. Any other, including HEIC and AVIF, is `rejected` everywhere. The pre-decode bounds are `image_bytes_max` and `image_pixels_max`, checked against the encoded size and the header's width times height.
+- Images are decoded as `A-025` defines. The pre-decode bounds are `image_bytes_max` and `image_pixels_max`, checked against the encoded size and the header's width times height.
 - A host-neutral decoder-isolation trait has adapters built on the `T-004` worker and helper-process runtime. A host without isolation decodes in a thread, with rows 12 and 14 covering a fault.
 - The calibration solver recovers a missing focal length from the detector's corners (`A-158`). Scale solvers cover user measurements (endpoints on a posed view, or a reconstructed major axis), printed targets, and depth priors with a sensor error bound looked up by capture range in `configs/support_matrix.json`, from a record that counts under `A-120`. This task creates that file with no qualified sensor, and `T-010` extends it.
 - The masking harness runs any segmenter behind its contract, with and without click prompts, and hands foreground and background clicks to it in image coordinates.
@@ -271,20 +271,22 @@ Implement ingestion and calibration in `crates/ingestion-calibration` and the sc
 | `fiducial` | `cargo test -p fiducial` | `linux-ci` |
 | `web`, `webmobile` | `ingestion` | As the conventions state |
 | `native` | `scripts/native_ingestion.sh`, on mobile in the `T-004` test-host applications | All hosts |
+| `licence` | As the conventions state | `linux-ci` |
 | `purity`, `targets` | On `ingestion-calibration`, `fiducial` | As the conventions state |
 
 Claim tests:
 
 - A-007 `ingest::swap_components`: the segmenter and the calibration solver are replaced.
 - A-011 `ingest::scale_sources`: monocular depth, pose priors alone, metric tags, and pixel-only markers never set scale, while each listed signal does.
-- A-022 `ingest::pre_decode_rejection`, `web::pre_decode_rejection`, `native::pre_decode_rejection`: unreadable, unsupported, over-byte, and over-pixel images are `rejected` with no pixel allocation recorded, the diagnostic for HEIC and AVIF suggests converting the file, and an image that proves corrupt during decoding is `rejected` with its buffer released. `ingest::required_encodings`, `web::required_encodings`, `native::required_encodings`: one valid file per required encoding decodes to the stored size and pixel digest, the same on every host.
+- A-022 `ingest::pre_decode_rejection`, `web::pre_decode_rejection`, `native::pre_decode_rejection`: unreadable, unsupported, over-byte, and over-pixel images are `rejected` with no pixel allocation recorded, the diagnostic for HEIC and AVIF suggests converting the file, and an image that proves corrupt during decoding is `rejected` with its buffer released.
+- A-025 `ingest::required_encodings`, `web::required_encodings`, `native::required_encodings`: one valid file per required encoding decodes to the stored size and pixel digest, the same on every host.
 - A-036 `ingest::conflicting_signals`: same-type and cross-type pairs around `scale_conflict_max` block or allow export, before and after reconstruction, until resolved.
 - A-038 `native::sensor_priors`: with a mock sensor bridge, valid depth and pose priors are ingested, and absent, failed, or invalid ones fall back to user calibration and image poses.
 - A-046 `ingest::missing_metadata`: images lacking lens metadata, scale metadata, or both are marked `uncalibrated`, and one with both is not.
 - A-047 `ingest::empty_batch`: the failure names every submitted input with its own reason.
 - A-049 `ingest::job_calibration_status`, A-050 `ingest::uncalibrated_blocks_export`: images without metadata but with an accepted signal can export, and images with full metadata but no signal are blocked from every printable and exact export request.
 - A-055 `targets::ingestion_crates`, A-123 `purity::ingestion_crates`.
-- A-089 `ingest::signal_accuracy`: each signal type keeps error below `scale_error_max`, judged on a dimension other than the reference, on every fixture whose condition it accepts, and one in a condition where it misses the bar is refused with the guidance of `A-089`. The depth case uses rendered depth with a known error.
+- A-089 `ingest::signal_accuracy`: each signal type keeps error below `scale_error_max`, judged on a dimension other than the reference, on every fixture whose condition it accepts, which for each signal type and target family includes at least two conditions at every object size and, for printed targets, a photograph. One in a condition where it misses the bar is refused with the guidance of `A-089`. The depth case uses rendered depth with a known error.
 - A-090 `ingest::depth_qualification`: with a synthetic qualifying record, a prior is accepted at a qualified range where its bound is below the limit for the object's size. It is refused when its sensor has no record, when the record is unapproved, emulated, partial, or for another build, at a range the record does not cover, at a qualified range whose bound reaches the limit, and when metadata is valid but accuracy is not. `ingest::support_matrix`: the committed `configs/support_matrix.json` parses and calls no sensor qualified without a record that counts.
 - A-091 `ingest::invalid_signals`: each kind of invalid value that `A-091` lists is refused with its own diagnostic.
 - A-109 `native::decoder_death`: on the threaded iOS test host, an image that kills the process is retried alone and `rejected` after a second death, while one unrelated death rejects nothing.
@@ -293,6 +295,7 @@ Claim tests:
 
 Further tests, required in the same way:
 
+- `licence::decoders`: every bundle holds the decoders of `A-025` and passes, and the lockfiles name no other image decoder.
 - `ingest::masking_harness`: a mock segmenter receives every foreground and background click at its image position after the image has been scaled, a run without clicks reaches it with none, and changing a click changes the returned mask.
 - `ingest::fixture_manifest`: the calibration manifest has every field listed above for each fixture and for each signal type and target family at least three object sizes a factor of three apart, and at least three conditions of which it misses the bar in one. Printed targets also have photographs.
 - `ingest::work_units`: decoding, segmentation, and calibration.

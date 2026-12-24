@@ -575,10 +575,10 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - reopen-trigger: If a supported store cannot make adoption and token retirement one update.
   - evidence: As for `A-018`.
 - A-022: The ingestion stage marks every unreadable, unsupported, or over-bound image `rejected` before allocating its pixel buffer.
-  - definition: The supported encodings are the set declared in `T-005`, decoded by the same code on every target. Over-bound means above `image_bytes_max` or `image_pixels_max`. Corruption that shows only during decoding also marks the image `rejected` and releases its buffer.
-  - rejected-alternatives: Using each platform's own decoders (the accepted set and the decoded pixels would differ between targets, against `A-001` and `A-077`); starting to decode and handling the failure (an oversized header can exhaust memory first).
-  - reopen-trigger: If a further encoding gains a decoder that passes the licence gate in a default build and compiles for every target.
-  - evidence: User photo sets mix corrupt files, unsupported encodings, and oversized images, and headers state dimensions before decoding. HEIC, which phones commonly write, stays outside the set until such a decoder is found; users convert those files first.
+  - definition: The supported encodings are those of `A-025`. Over-bound means above `image_bytes_max` or `image_pixels_max`. Corruption that shows only during decoding also marks the image `rejected` and releases its buffer.
+  - rejected-alternatives: Starting to decode and handling the failure (an oversized header can exhaust memory first).
+  - reopen-trigger: If a supported encoding stops stating its dimensions in its header.
+  - evidence: User photo sets mix corrupt files, unsupported encodings, and oversized images, and headers state dimensions before decoding.
 - A-114: No rejected, crashing, or metadata-poor image causes another valid image in its batch to be dropped.
   - rejected-alternatives: Failing the whole batch (loses good photographs to one bad file); retrying every faulting image at a lower tier (a corrupt file faults again).
   - reopen-trigger: If most images rejected by a decoder fault decode when submitted again.
@@ -671,9 +671,9 @@ Replacing any choice below leaves the claims above intact.
 ### Core, Compute, and Storage
 
 - A-025: Orchestration, calibration, geometry, and printability logic is implemented exclusively in one modular Rust workspace.
-  - definition: A thin binding satisfies this when it only marshals calls to an existing third-party C or C++ library behind a Rust trait. MIT `replicad` inside the optional `A-029` worker, with its loader and pinned bridge glue, is the only JavaScript geometry exception. Any other geometry, calibration, printability, or export logic in JavaScript, TypeScript, Swift, or Kotlin breaks the claim.
-  - rejected-alternatives: TypeScript or JavaScript core (poor SIMD and GPU access, garbage collection on geometry); Python core (no practical browser runtime); C++ through Emscripten (gives up memory safety on untrusted input and Cargo's licence transparency).
-  - reopen-trigger: If a critical geometry or inference dependency cannot be bound or compiled from Rust on both `wasm32` and mobile targets.
+  - definition: A thin binding satisfies this when it only marshals calls to an existing third-party C or C++ library behind a Rust trait. MIT `replicad` inside the optional `A-029` worker, with its loader and pinned bridge glue, is the only JavaScript geometry exception. Image decoding belongs to the core too: JPEG, PNG, and WebP are the accepted encodings, and the same permissively licensed Rust decoders read them on every target. Any other geometry, calibration, printability, or export logic in JavaScript, TypeScript, Swift, or Kotlin breaks the claim.
+  - rejected-alternatives: TypeScript or JavaScript core (poor SIMD and GPU access, garbage collection on geometry); Python core (no practical browser runtime); C++ through Emscripten (gives up memory safety on untrusted input and Cargo's licence transparency); each platform's own image decoders (the accepted set and the decoded pixels would differ between targets, against `A-001` and `A-077`); accepting HEIC, which phones commonly write, AVIF, or other encodings (no Rust decoder of them that passes the licence gate and compiles for every target has been identified, and users can convert those files).
+  - reopen-trigger: If a critical geometry or inference dependency cannot be bound or compiled from Rust on both `wasm32` and mobile targets. For the encodings, if such a decoder is identified.
   - evidence: WebSfM `v1.0.0` ([arXiv:2612.31255](https://arxiv.org/abs/2612.31255), snapshot 20261222154516) and `v1.2.0` ([`fdahle/websfm`](https://github.com/fdahle/websfm), snapshot 20261222154540) show Rust photogrammetry compiled to WebAssembly and WebGPU. WebSfM keeps track building, filtering and fusion, georeferencing, and exporters in JavaScript, so it is not precedent for a Rust-only logic boundary; `A-150` covers the port. No mobile build evidence exists yet.
   - fallback: Where a C++ binding fails a target build, a Rust implementation behind the same `A-007` contract replaces it. `manifold-rust` is one candidate whose version, licence, and target builds are unaudited and must pass `T-002` first.
 - A-055: Core workspace crates compile for `wasm32-unknown-unknown`, `aarch64-apple-ios`, `aarch64-linux-android`, and every host desktop target.
