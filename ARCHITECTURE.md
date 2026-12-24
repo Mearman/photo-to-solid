@@ -952,7 +952,7 @@ Phase 1 uses existing open components and deterministic geometry. Phase 2 and Ph
 | Relief reconstruction | `LINO-UniPS` (MIT, 354 MB) | None | Lambertian photometric stereo with estimated light directions |
 
 - A-030: Phase 1 fills each neural and photogrammetry slot with a component that the Phase 1 component table names for it.
-  - definition: Every component in the table, including optional and user-selected ones, carries a commercially usable licence. Its UK and EU status is provisional: a weight ships only once `T-002` clears it and its ancestors under `A-014`, and until then its slot follows `A-122`. `MDT-dist` replaces the two `TRELLIS v1` flow models to save compute at lower fidelity, so ample memory alone never selects it.
+  - definition: Every component in the table, including optional and user-selected ones, carries a commercially usable licence. Its UK and EU status is provisional: a weight ships only once `T-002` clears it and its ancestors under `A-014`, and until then its slot follows `A-122`, as it does when no cleared weight beats the slot's weight-free component in the `T-008` baseline report. `MDT-dist` replaces the two `TRELLIS v1` flow models to save compute at lower fidelity, so ample memory alone never selects it.
   - rejected-alternatives: Matting: `BEN2` (MIT, 219 MB fp16) and `U-2-Net` (Apache-2.0, 176 MB), both larger than either listed model, and `MODNet` (Apache-2.0, a portrait model that is weak on general objects). Click guidance: no other clean click-guided model was audited. Photogrammetry: `DA3-SMALL` and `DA3-BASE` (weak unposed accuracy, an open dataset query, and a GPL-3.0 evaluation dependency). Single image: multi-view diffusion ports (exceed mobile memory) and `InstantMesh` (non-commercial Zero123++ derivative weights and `nvdiffrast`). Relief: `Depth Pro` ([README](https://github.com/apple/ml-depth-pro) and [model card](https://huggingface.co/apple/DepthPro) state conflicting licences; no snapshots available).
   - rationale: Open components give every route a first implementation without waiting for custom training.
   - reopen-trigger: If an open component that passes `T-002` beats an incumbent on that slot's quality metric in the `T-008` baseline report without exceeding its size or memory.
@@ -1005,14 +1005,14 @@ Phase 1 uses existing open components and deterministic geometry. Phase 2 and Ph
   - reopen-trigger: If a listed checkpoint is relicensed for commercial use.
   - evidence: `notes/Image-to-3D Printing in the Browser.md` and `notes/Multi-View Object Reconstruction for 3D Printing.md`.
 - A-031: A custom compact sparse-view generator replaces the `A-066` route behind the same contracts only after it passes the Phase 2 promotion gate.
-  - definition: The gate, fixed in `configs/eval.json` before training starts, requires a sparse-view held-out split of at least `split_objects_min` objects that shares no object with training, surface error within `field_error_max`, a closed two-manifold rate of at least `field_closed_min`, and lower surface error than the `A-066` route on that split.
+  - definition: The gate, whose metrics, splits, and threshold keys are fixed in `configs/eval.json` before training starts, requires a sparse-view held-out split of at least `split_objects_min` objects that shares no object with training, surface error within `field_error_max`, a closed two-manifold rate of at least `field_closed_min`, and lower surface error than the `A-066` route on that split.
   - rejected-alternatives: Depending permanently on single-view encoders that ignore secondary photos; refining only silhouette carving; promoting a checkpoint that does not beat Phase 1; training compact tiers without a teacher (no stronger signal than the scarce clean data itself).
   - rationale: The audits found no open sparse-view generator that is both compact and clean in the UK and EU. Conditional replacement means Phase 1 never regresses, and distillation from a cleared teacher makes better use of limited clean data.
   - reopen-trigger: If an open, cleared generator within `mobile_weight_max` passes the same gate, if no candidate converges, or if an undistilled candidate matches the distilled one.
   - evidence: The capability gap is described in `notes/Multi-View Object Reconstruction for 3D Printing.md`. Phase 2 has no named base checkpoint, dataset, or size proxy yet; `T-009` selects them and clears them through `T-002`.
   - fallback: The `A-066` route stays active, including when no base checkpoint, teacher, or dataset can be cleared.
 - A-068: A custom real-photo parametric decoder replaces the `A-065` and `A-151` parametric routes behind the same contracts only after it passes the Phase 3 promotion gate.
-  - definition: The replacement also serves the parametric part of hybrid jobs, whose composition stays with `A-152`. The gate, fixed in `configs/eval.json` before training starts, is judged separately on single-view and multi-view held-out splits of real photographs, each with at least `split_objects_min` objects that share none with training. The two splits may use the same objects. On each split, first-decode compilation failures through the default mesh compiler with no repair retries stay within `cad_invalid_max`, mean solid overlap reaches `cad_iou_min`, and both beat the Phase 1 route and the checkpoint before reinforcement learning.
+  - definition: The replacement also serves the parametric part of hybrid jobs, whose composition stays with `A-152`. The gate, fixed in the same way as that of `A-031`, is judged separately on single-view and multi-view held-out splits of real photographs, each with at least `split_objects_min` objects that share none with training. The two splits may use the same objects. On each split, first-decode compilation failures through the default mesh compiler with no repair retries stay within `cad_invalid_max`, mean solid overlap reaches `cad_iou_min`, and both beat the Phase 1 route and the checkpoint before reinforcement learning.
   - rejected-alternatives: Supervised fine-tuning without execution feedback; synthetic training data only; unconstrained decoding; depending permanently on contour extrusion; training without a teacher (as for `A-031`).
   - rationale: Execution feedback and real photographs target the cause of the reported real-photo invalidity, and distillation carries that into a mobile size. Conditional replacement protects Phase 1 reliability.
   - reopen-trigger: If an open, cleared, grammar-constrained decoder passes the same gate, if validity plateaus below it, or if no cleared real-photo dataset fills the splits.
@@ -1030,10 +1030,14 @@ Phase 1 uses existing open components and deterministic geometry. Phase 2 and Ph
   - reopen-trigger: As for `A-069`.
   - evidence: As for `A-057` and `A-069`.
 - A-155: Every custom mobile checkpoint runs with a measured peak allocation within `inflight_cap`.
-  - decision: Recorded under `A-069`.
+  - definition: A candidate above the cap is not promoted; it does not fail the training task.
+  - rejected-alternatives: Judging by file size alone (activations can exceed the weights); streaming blocks from storage to fit a larger checkpoint (slows every step on phones).
+  - reopen-trigger: If device records raise `inflight_cap`.
   - evidence: Unmeasured until `T-009`, whose emulated hosts report allocator peaks but not real device ceilings.
 - A-156: Every custom mobile checkpoint loses at most `mobile_loss_max` on each gate metric against its FP16 parent.
-  - decision: Recorded under `A-069`.
+  - rejected-alternatives: No bound beyond the promotion gate (a checkpoint could pass it while hiding a faulty quantisation); requiring no loss at all (four-bit weights cannot promise that).
+  - rationale: A fixed loss separates damage done by quantisation from the quality of the parent model.
+  - reopen-trigger: If no candidate within the bound fits `mobile_weight_max`, or printed parts show that a smaller loss is visible.
   - evidence: Unmeasured until `T-009`.
 - A-070: Every custom desktop or native tier beats the corresponding mobile tier on every comparison metric fixed for it before training.
   - definition: The metric is surface error on the sparse-view split for `A-031`, and compilation validity and solid overlap on the single-view and multi-view splits separately for `A-068`. Splits are never pooled.
