@@ -202,7 +202,7 @@ Claim tests:
 - A-052 `recovery::adopt_final_commit`: a complete commit just before a timeout or cancellation completes the stage, with only the job `cancelled` in the second case. A partial tile commit does not complete it.
 - A-058 `web::one_worker_per_stage`: each heavy stage runs in its own terminated worker.
 - A-059 `web::web_crypto_digest`: chunk verification calls `SubtleCrypto.digest()` with SHA-256.
-- A-080 `runtime::mmap_ratio`: mapped reads of the benchmark artefact meet `override_ratio_max` on `mac-local`-class and Linux hosts, or mapping is disabled.
+- A-080 `runtime::mmap_ratio`: mapped reads of the benchmark artefact meet `override_ratio_max` on each host, or mapping is disabled there.
 - A-083 `recovery::export_worker_isolated`: a mock exact export runs in its own worker, and its timeout or crash ends only that attempt and leaves stage and job awaiting the user's choice.
 - A-099 `runtime::commits_survive_rejection`, `web::commits_survive_rejection`: quota, disk-full, permission, and device errors leave earlier commits readable and unchanged.
 - A-100 `recovery::reclaim`: the list shows jobs, weights, and unreferenced blobs with correct sizes. Deleting a chosen item frees space and the exhausted job then resumes. Nothing referenced by a retained job is removed without confirmation.
@@ -221,26 +221,154 @@ Claim tests:
 - A-132 `runtime::mapping_policy`: files on removable, shared, or unowned storage and uncommitted files are read without mapping, and a writable mapping request is refused.
 - A-133 `runtime::helper_process`: hosts that permit helper processes never run a heavy stage in a thread, and the iOS test host reports the threaded fallback.
 
-### T-005 Input ingestion diagnostics, masking harness, and explicit scale calibration
-depends: T-001
-implements: A-004 A-007 A-011 A-022 A-025 A-036 A-038 A-046 A-047 A-049 A-050 A-055 A-089 A-090 A-091 A-114 A-123 A-158
-verify: `cargo test -p ingestion-calibration --test acceptance` (passing `--include-ignored` to libtest and asserting every named test function appears in `--list`) passes: mixed corrupt/unreadable-file I/O error/unsupported-encoding/decoder-trap-or-OOM batches isolating healthy images; separate fixtures missing only lens metadata, missing only scale metadata, and having both present (not marked `uncalibrated`); pre-decode encoded-byte-bound and header `width * height` pixel-bound rejections before pixel-buffer allocation without aborting valid images; zero-valid-image failure diagnosis; uncalibrated monocular depth refusal and pose-prior-only jobs staying `uncalibrated` (plus camera-pose-prior ingest, accuracy, and invalid-pose rejection tests); invalid-signal rejection per type (NaN/Inf/zero/negative, degenerate measurement endpoints or fiducial corners, missing marker size, missing depth calibration metadata); pairwise conflict checks (both cross-type and same-type, default 2% and non-default tolerance, pre-reconstruction endpoint-marked and post-reconstruction major-axis reconciliation) keeping conflicting jobs blocked until user resolution; both directions of `A-049` (per-image `uncalibrated` metadata with an accepted signal exports; complete metadata with no accepted signal is blocked from every printable-solid and CAD export); linear-measurement major-axis accuracy, named ArUco dictionary and AprilTag `tag36h11` detection on rendered and photographed perspective targets (plus cluttered negative fixtures with zero false positives and intrinsics recovery check on stripped-lens single-view fiducials), and calibrated native depth-prior ingest each hitting under 1% relative error in a known object dimension (matching `configs/parity_tolerances.json`); separate-crate mock swaps and major-version-mismatch rejection for the masking (`Segmenter`) and `CalibrationSolver` contracts; and `cargo check -p ingestion-calibration --lib --target wasm32-unknown-unknown` plus `T-001` purity checks (including fiducial binding build checks on `wasm32`, iOS, and Android)
+### T-005 Image ingestion, click-guided masking harness, and scale calibration
+depends: T-001 T-004
+implements: A-007 A-011 A-022 A-036 A-038 A-046 A-047 A-049 A-050 A-055 A-089 A-090 A-091 A-109 A-114 A-123 A-158
+verify: `python3 scripts/verify_task.py T-005` exits 0 (suites and claim tests below)
 
-Implement image decoding and metadata ingestion inside `crates/ingestion-calibration` declaring the required image-encoding set (unsupported encodings `rejected` identically on every target), named configurable pre-decode bounds with defaults (encoded file bytes and header `width * height`), per-image decoder fault isolation/restart, the scale-metadata schema (explicitly naming lens and scale fields and treating uncalibrated depth tags and pixel-only fiducials as non-calibrating), and structured per-image diagnostics (`rejected` for unreadable/corrupt/unsupported/over-bound inputs, `uncalibrated` for missing lens/scale metadata). Fail zero-valid-image batches with a diagnosis, refuse invalid or pairwise conflicting calibration signals (default 2% unvalidated design default, supporting both user-marked pre-reconstruction endpoints and post-reconstruction major-axis reconciliation), and block every printable-solid and CAD export on uncalibrated jobs (`A-049`, `A-050`). Implement the pluggable masking stage harness and explicit metric-scale solvers (user linear measurement, named ArUco dictionary and AprilTag `tag36h11` printed fiducial scale bar with declared physical size, and optional native calibrated depth-prior ingest under `A-038`), keeping camera-pose priors explicitly pose-only and disallowing uncalibrated monocular depth from ever setting exported millimetre scale.
+Implement ingestion and calibration in `crates/ingestion-calibration` and the scale-target detector in `crates/fiducial`.
 
-### T-006 Permissive solid geometry engine, watertight gate, and printability analyser
+- The required encodings are JPEG, PNG, WebP, HEIC, and AVIF, accepted or rejected identically on every target. The default pre-decode bounds are 100 MB of encoded bytes and 100 megapixels of header width times height, and both are configurable.
+- A host-neutral decoder-isolation trait has adapters built on the `T-004` worker and helper-process runtime. A host without isolation uses the per-image marker of row 12.
+- The metadata schema names lens and scale fields. Uncalibrated depth tags and pixel-only marker detections are never calibration signals.
+- Scale solvers cover user measurements (endpoints on a posed view, or a reconstructed major axis), printed targets, and depth priors with a sensor error bound looked up in `configs/support_matrix.json`, which starts with no qualified sensor. Camera-pose priors supply pose only.
+- The masking harness runs any segmenter behind its contract, with and without click prompts.
+- `tests/fixtures/calibration/manifest.json` states each fixture's object size, capture conditions, sample count, and origin (rendered or openly licensed photograph).
+
+| Suite | Command | Environments |
+| --- | --- | --- |
+| `ingest` | `cargo test -p ingestion-calibration` | `linux-ci`, `windows-ci`, `macos-ci` |
+| `fiducial` | `cargo test -p fiducial` | `linux-ci` |
+| `web` | `npx playwright test tests/browser/ingestion.spec.ts` | All browsers |
+| `mobile` | `scripts/native_ingestion.sh` | iOS Simulator, Android Emulator |
+| `purity` | `scripts/check_purity.sh --self-test ingestion-calibration fiducial` | `linux-ci` |
+| `targets` | `scripts/check_targets.sh ingestion-calibration fiducial` | `linux-ci`, `windows-ci`, `macos-ci` |
+
+Claim tests:
+
+- A-007 `ingest::swap_components`: a segmenter and a calibration solver in separate crates replace the defaults with no sibling edits, and another major version is rejected.
+- A-011 `ingest::scale_sources`: monocular depth, pose priors alone, metric tags, and pixel-only markers never set scale, while each listed signal does.
+- A-022 `ingest::pre_decode_rejection`: unreadable, unsupported, over-byte, and over-pixel images are `rejected` with no pixel allocation recorded, and an image that proves corrupt during decoding is `rejected` with its buffer released. `web::required_encodings`, `ingest::required_encodings`: one valid file per required encoding decodes to its known size and pixels.
+- A-036 `ingest::conflicting_signals`: same-type and cross-type pairs on both sides of `scale_conflict_max` and of a changed tolerance block or allow export, before and after reconstruction, until resolved.
+- A-038 `mobile::sensor_priors`: with a mock sensor bridge, valid depth and pose priors are ingested, and absent, failed, or invalid ones fall back to user calibration and image poses.
+- A-046 `ingest::missing_metadata`: images lacking lens metadata, scale metadata, and neither are marked or not marked `uncalibrated` accordingly.
+- A-047 `ingest::empty_batch`: the failure names every submitted input with its own reason.
+- A-049 `ingest::job_calibration_status` and A-050 `ingest::uncalibrated_blocks_export`: stripped metadata with an accepted signal can export, and full metadata without a signal is blocked from every printable and exact export request.
+- A-055 `targets::ingestion_crates`, A-123 `purity::ingestion_crates`: both crates compile for every target and pass every purity rule.
+- A-089 `ingest::signal_accuracy`: each signal type keeps error below `scale_error_max` on every fixture, judged on a dimension other than the reference. The depth case uses rendered depth with a known error, since no sensor is qualified.
+- A-090 `ingest::depth_qualification`: a prior is refused when its sensor has no record, when its bound reaches the limit for the object's size, and when metadata is valid but accuracy is not, and it is accepted with a synthetic qualifying record.
+- A-091 `ingest::invalid_signals`: non-finite, zero, and negative values, degenerate endpoints and corners, a measurement shorter than `measurement_span_min`, a missing marker size, and missing depth metadata are each refused with their own diagnostic.
+- A-109 `mobile::decoder_death`: on the threaded iOS test host, an image that kills the process is retried alone and `rejected` after a second death, while one unrelated death rejects nothing.
+- A-114 `ingest::mixed_batch`, `web::mixed_batch`: corrupt, unreadable, unsupported, trapping, memory-exhausting, and metadata-poor images in one batch leave every valid image accepted.
+- A-158 `fiducial::detects_both_families`: rendered and photographed oblique views of `DICT_6X6_250` and `tag36h11` targets match the reference detectors' corners, cluttered negative images give no detection, and lens intrinsics are recovered from a single view without metadata. `fiducial::clean_room_record`: the provenance record is present and complete.
+
+### T-006 Solid geometry engine, topological gate, printability, and printable export
 depends: T-001 T-002
-implements: A-007 A-009 A-012 A-013 A-025 A-028 A-040 A-042 A-043 A-055 A-061 A-062 A-082 A-092 A-123 A-135 A-137 A-138 A-139 A-140 A-141 A-142
-verify: `cargo test -p solid-engine` verifies: native closed SDF and occupancy-field extraction (exterior-padded closure invariant, boundary-touching and saddle-ambiguity fixtures, zero boundary edges, two faces per edge, no non-manifold vertices, consistent outward winding, no self-intersections, negative fixtures proving directly generated closed organic meshes and raw triangle soups are converted through the canonical field and splat clouds are rejected as canonical inputs); `manifold-3d` union/difference/intersection and native `Clipper2` offset/Boolean fixtures through the `T-001` `SolidKernel` adapter (plus separate-crate mock swap and major-version-mismatch rejection for `SolidKernel`, `PrintabilityAnalyser`, and `Exporter` contracts); automatic repair invocation when repairable open, non-manifold, reversed-patch, or self-intersecting meshes hit any export path (producing byte-identical repaired geometry across repeat runs and re-passing the full `A-012` gate, falling back to flood fill or blocking when orientation fails, and blocking export with zero emitted printable file plus defect report and best-effort user-confirmed thickened-shell rebuild warning on a sub-voxel fin fixture exceeding the named tier-independent deviation tolerance); deterministic printability reporting identical across repeat runs within named numeric tolerances (located unsupported overhang zones against declared build orientation, threshold-flip fixture per metric, and populated non-wall-thickness metrics plus `blocked (uncalibrated)` wall thickness on uncalibrated jobs); clean-room provenance record check and byte-identical Rust 3MF/STL export round-trip across repeat runs preserving facet topology, millimetre dimensions, volume, and watertightness; `cargo check -p solid-engine --lib --target wasm32-unknown-unknown` (plus `aarch64-apple-ios` and `aarch64-linux-android` adapter build checks) and `T-001` purity checks; `node tests/manifold-wasm.test.mjs` loads the `wasm32`-built Rust `solid-engine` crate and confirms WASM `manifold-3d`, `clipper2-wasm`, and Rust-exported 3MF/STL are byte-identical to native fixtures; `python3 scripts/check_licences.py --manifest manifests/deps.json --bundle dist/` rejects fixtures for all `A-062` exclusions (including `CadQuery` and `BiNI`), inspects native link and CMake flags (rejecting `-DGEOGRAM_WITH_TETGEN=ON`), and a dependency/source check rejects `imagetracerjs`, `clipper2-ts`, `@jscad/*-serializer`, and equivalent shell logic (proven by injected violation)
+implements: A-007 A-009 A-012 A-013 A-028 A-040 A-042 A-043 A-055 A-061 A-062 A-082 A-092 A-123 A-135 A-137 A-138 A-139 A-140 A-141 A-142
+verify: `python3 scripts/verify_task.py T-006` exits 0 (suites and claim tests below)
 
-Integrate `manifold-3d` (`4.0.0`, Apache-2.0) and `Clipper2` (`BSL-1.0` / `clipper2-wasm` `0.4.0`) in thin FFI/WASM adapter crates outside the pure core behind the `T-001` `SolidKernel` contract, and implement clean-room deterministic Rust 3MF (`zip` `9.10.1` MIT + `quick-xml` `0.43.0` MIT) and binary STL serialisers, clean-room Rust BVH/ray-cast wall-thickness and self-intersection checks (with bounded-work sampling fallback for constrained hosts), and provenance records inside `crates/solid-engine` (zero JS/TS-only serialiser or geometry logic outside Rust). Implement canonical closed volumetric SDF/occupancy extraction (with exterior padding), winding-number/flood-fill solidifying repair (detecting sub-voxel thin-feature loss against pre-repair geometry within a named tier-independent tolerance), the mandatory pre-export `A-012` topological gate (blocking printable export and offering best-effort user-confirmed thickened-shell rebuild), and the deterministic `A-013`/`A-043` printability analyser defining build direction, wall-thickness sampling and accuracy bound, overhang angle datum, uniform density and contact epsilon, stray-component and toppling-angle stability thresholds, and numeric tolerances.
+Implement field extraction, repair, the topological gate, the printability analyser, normal integration, and the 3MF and STL writers in `crates/solid-engine`. Bind the kernels in the adapter crates `crates/manifold-adapter` and `crates/clipper-adapter`.
 
-### T-007 Grammar-constrained parametric CAD IR and isolated optional B-rep worker
+- Pad fields on the outside so that extraction always closes, and convert every generated mesh or triangle soup through the canonical field. Radiance and splat clouds are refused as input.
+- The orchestrator calls the gate and the analyser before it invokes any exporter.
+- The printability analyser implements the definitions in `A-013`. All four printer thresholds and the build volume are user settings.
+- Provenance records in `crates/solid-engine/PROVENANCE.md` cover the writers, repair, ray casting, self-intersection test, and normal integration.
+- `scripts/check_geometry_boundary.py` rejects any geometry, repair, or serialisation dependency or module outside the Rust workspace apart from the `A-025` exception, and any kernel binding outside the two adapter crates.
+
+| Suite | Command | Environments |
+| --- | --- | --- |
+| `solid` | `cargo test -p solid-engine` | `linux-ci`, `windows-ci`, `macos-ci` |
+| `kernels` | `scripts/native_kernels.sh` (Boolean and offset fixtures through the adapter crates) | All hosts |
+| `wasm` | `node --test tests/solid-wasm.test.mjs` | `linux-ci` |
+| `boundary` | `python3 scripts/check_geometry_boundary.py --self-test` | `linux-ci` |
+| `licence` | `python3 scripts/check_licences.py --manifest manifests/deps.json --bundle dist/` | `linux-ci` |
+| `purity` | `scripts/check_purity.sh --self-test solid-engine` | `linux-ci` |
+| `targets` | `scripts/check_targets.sh solid-engine` | `linux-ci`, `windows-ci`, `macos-ci` |
+
+Claim tests:
+
+- A-007 `solid::swap_components`: a solid kernel, printability analyser, and exporter in separate crates replace the defaults, and another major version is rejected.
+- A-009 `solid::field_extraction`: signed-distance and occupancy fields, including boundary-touching and ambiguous-saddle cases, extract to gate-passing meshes, a directly generated closed mesh and a triangle soup are converted through the field, and a splat cloud is refused.
+- A-012 `solid::gate_predicates` and `wasm::gate_predicates`: for each of open, non-manifold, misoriented, self-intersecting, degenerate (short edge, small face, duplicate vertices, folded faces), and non-positive-volume input, an unrepairable fixture is detected and blocked with the same verdict on both builds. A coincident zero-clearance contact fails. `solid::exporter_cannot_bypass`: a permissive mock exporter never receives a failing solid.
+- A-013 `solid::known_answers`: analytic solids with known wall thickness, overhang area, body count, and toppling angle match within tolerance, including a flat base, an enclosed void, a point contact, an already unstable solid, and two bodies. Each verdict flips when its threshold changes. `solid::report_required`: 3MF and STL export each fail when the report cannot be produced.
+- A-028 `kernels::booleans`: union, difference, and intersection fixtures pass on every host, and against any substituted kernel. `wasm::booleans`: results agree with native within tolerance with equal topology. `wasm::kernel_payload`: locked versions and file sizes match, within `kernel_payload_max`. `boundary::kernel_isolation`: a binding injected into the core is rejected.
+- A-040 `solid::provenance_survives`: a mixed fixture keeps its tags through repair, re-voxelisation, thickened rebuild, Booleans, and export, and every new face is `inferred`.
+- A-042 `solid::automatic_repair`: repairable input for each gate predicate is repaired identically on repeat runs and passes the gate. Unorientable input uses flood fill. A thin fin that moves beyond `repair_deviation_max` blocks export with a defect report. `solid::thickened_rebuild`: declining emits nothing, confirming exports only if the rebuilt solid passes, and a rebuild that still fails emits nothing.
+- A-043 `solid::uncalibrated_report`: the report differs only in the millimetre-based verdicts.
+- A-055 `targets::solid_engine`, A-123 `purity::solid_engine`: the crate compiles for every target and passes every purity rule.
+- A-061 `solid::export_round_trip`: 3MF and STL files re-read to the same facets, dimensions, and volume. `solid::clean_room_records`: every listed record is present.
+- A-062 `licence::real_bundle`: the built bundle passes. `boundary::excluded_packages`: each excluded JavaScript package is rejected when injected.
+- A-082 `solid::export_buffer`: peak buffer stays within `export_buffer_max` as mesh size grows, for seekable and non-seekable sinks.
+- A-092 `solid::report_repeatable`: repeat runs give exactly equal reports.
+- A-135 `kernels::offsets`, `wasm::offsets`: offset and polygon Boolean fixtures pass on every host and in WebAssembly, and native builds link the vendored `Clipper2_2.0.1`.
+- A-137 `solid::self_intersection_exhaustive`, `wasm::self_intersection_exhaustive`: a single tiny crossing in a dense mesh is found with a constrained budget, a check stopped early blocks export, and the pair count is recorded for the densest fixture.
+- A-138 `solid::wall_sampling`, `wasm::wall_sampling`: a thin fin narrower than the default grid is found, spacing and error stay within `wall_spacing_max` and `wall_error_max` under a constrained budget, and an unfinished run reports `incomplete`.
+- A-139 `solid::repair_methods`, `wasm::repair_methods`: winding-number and flood-fill repair pass on both builds within tolerance of each other's native result.
+- A-140 `solid::relief_from_normals`: a normal map with depth discontinuities becomes a slab that passes the gate, matches a known height field, and is tagged as `A-140` states.
+- A-141 `solid::provenance_sidecar`: every facet's tag is recovered from the sidecar of a 3MF and an STL file, and a sidecar whose file digest differs is rejected.
+- A-142 `solid::serialise_identical`, `wasm::serialise_identical`: the same mesh gives byte-identical files across repeat runs and builds.
+
+### T-007 Parametric representation, compiler, and exact CAD worker
 depends: T-001 T-002 T-004 T-006
-implements: A-007 A-010 A-012 A-013 A-016 A-021 A-023 A-025 A-028 A-029 A-040 A-042 A-044 A-048 A-055 A-060 A-062 A-063 A-064 A-086 A-087 A-088 A-097 A-115 A-116 A-117 A-123 A-135 A-136 A-143 A-144 A-146 A-147 A-148
-verify: `cargo test -p cad-ir` verifies: schema-rejection tests, sketch/extrusion/Boolean/fillet/chamfer/feature-dimension fixtures with expected geometry and repeated-run equality (IR serialisation, contour-to-IR extrusion, and native/browser OCCT ignoring STEP header timestamps); a fuzz corpus rejected without execution, panic, or hang plus a static check banning all dynamic-execution sinks in `cad-ir` and the B-rep worker; clean-room provenance record check and deterministic 2D contour-to-IR extrusion via Rust Marching Squares on a concave, holed, and curved raster fixture (contour/area checks, watertight solid, identical repeat-run output); empty/zero-volume/out-of-bounds/partial solid fixtures (partial defined as any declared IR feature missing or having no geometric effect), repairable fixture succeeding within 3 grammar-validated retries, and `manifold-3d` compile-error, timeout, and crash fixtures (both direct and after B-rep failure) ending in `A-023` diagnostics with no export and `A-048` handoff (declining yields no organic mesh; selecting preserves views/masks/poses/signals/status); three-step `A-064` precedence (requiring confirmation before fallback `manifold-3d` compile, watertight output with no STEP, `A-023` on invalid fallback, and `A-012`/`A-013` gating blocking open/invalid STEP and attaching a printability report computed from STEP tessellation); separate-crate mock swap and major-version-mismatch rejection for `ParametricCompiler`; and CAD worker cancellation/timeout/taint/scratch-clear/lost-reply reconciliation/stale fencing token rejection; `cargo check -p cad-ir --lib --target wasm32-unknown-unknown` and `T-001` purity checks pass alongside a `wasm32` run of the concave/holed/curved contour raster fixture matching native output; `node tests/cad-brep-wasm.test.mjs` drives one shared conformance fixture through the Rust B-rep trait on `replicad-opencascadejs` (asserting analytic fillet/chamfer/Boolean STEP surfaces) and verifies replacing only `replicad-opencascadejs` beneath pinned `replicad`; `npx playwright test tests/browser/cad-brep-offline.spec.ts` asserts zero OCCT download on default jobs, offline fallback to 3MF/STL, an online STEP export without COOP/COEP headers confirming `replicad`, Web Worker execution, and zero `SharedArrayBuffer`, and an injected runtime fillet failure prompting confirmation; `cargo test -p cad-ir --test native_occt` drives the same shared conformance fixture asserting analytic STEP surfaces, dynamic linkage table inspection, native worker crash isolation (plus sandboxed iOS `A-019` crash-relaunch confirmation path), and payload/peak-memory/cold-start measurement deriving mobile timeouts; `python3 scripts/check_licences.py --manifest manifests/deps.json --bundle dist/` verifies isolated `replicad-opencascadejs` and native OCCT carry `LGPL-2.1`, `Open CASCADE Exception 1.0`, corresponding source/written offer (pinned commit, patches, build scripts), and modification/debugging terms, failing when any notice or source artefact is removed
+implements: A-007 A-010 A-012 A-013 A-016 A-021 A-023 A-029 A-040 A-044 A-048 A-055 A-060 A-062 A-063 A-064 A-083 A-086 A-087 A-088 A-097 A-109 A-115 A-116 A-117 A-123 A-135 A-136 A-143 A-144 A-146 A-147 A-148
+verify: `python3 scripts/verify_task.py T-007` exits 0 (suites and claim tests below)
 
-Design and implement inside `crates/cad-ir` the canonically serialised, typed, grammar-constrained CAD intermediate representation (sketch profiles, extrusions, Boolean operations, analytic fillets and chamfers, feature dimensions, zero arbitrary script execution), pinned Rust-to-JS bridge contract, and clean-room Rust Marching Squares 2D contour vectoriser with provenance record (feeding `Clipper2` and `manifold-3d` across `wasm32` and native targets). Implement bounded grammar-constrained repair retries (maximum 3) and `A-012`/`A-013` gating for STEP exports following the three-step `A-064` precedence (treating default `manifold-3d` compile timeouts, crashes, and errors through `A-023`/`A-048` diagnostic and user-confirmed calibrated organic handoff). Package `replicad` (`1.2.2`, MIT) plus replaceable `replicad-opencascadejs` (`1.2.1`, LGPL-2.1 plus Open CASCADE Exception 1.0, `22,942,327 B` WASM + `60,483 B` loader) in browser Web Workers and dynamically linked native OCCT (per-target replaceability under `A-063`, including corresponding source, patches, build scripts, and relinkable/re-sign kit) behind one shared Rust B-rep trait.
+Implement the parametric representation, its canonical serialisation, the contour tracer with its provenance record, the default `manifold-3d` compiler, and the shared boundary-representation trait in `crates/cad-ir`. Build the browser worker in `packages/brep-worker` and the native adapter in `crates/occt-adapter`.
+
+- The compiler records each step in the attempt marker, checks every declared feature for a geometric effect, reads the user's build volume, and makes at most `repair_retries_max` repair retries.
+- The versioned bridge contract between Rust and the browser worker is part of the trait.
+- Exact solids are checked and measured as `A-012` and `A-013` define, with tessellation parameters pinned to `tess_chord_max` and `tess_angle_max`.
+- A user setting disables the exact worker.
+- The relink kits for iOS and Android contain the OCCT source, patches, build scripts, and a script that rebuilds, relinks, and re-signs with an identity passed as an argument.
+- `configs/brep_measurements.json` records payload, peak memory, and cold start of both kernels in every environment that runs them. `brep_timeout` stays at its default until a device record supplies a better value.
+
+| Suite | Command | Environments |
+| --- | --- | --- |
+| `cad` | `cargo test -p cad-ir` | `linux-ci`, `windows-ci`, `macos-ci` |
+| `occt` | `scripts/native_occt.sh` (builds OCCT, then runs the conformance fixture) | All hosts |
+| `wasm` | `node --test tests/cad-wasm.test.mjs` | `linux-ci` |
+| `web` | `npx playwright test tests/browser/brep-worker.spec.ts` | All browsers |
+| `sinks` | `python3 scripts/check_brep_sources.py --self-test` | `linux-ci` |
+| `licence` | `python3 scripts/check_licences.py --manifest manifests/deps.json --bundle dist/` | `linux-ci` |
+| `purity` | `scripts/check_purity.sh --self-test cad-ir` | `linux-ci` |
+| `targets` | `scripts/check_targets.sh cad-ir` | `linux-ci`, `windows-ci`, `macos-ci` |
+
+The conformance fixture `tests/fixtures/brep/conformance.json` covers sketches, extrusions, Booleans, fillets, and chamfers with expected geometry and analytic surface types.
+
+Claim tests:
+
+- A-007 `cad::swap_compiler`: a parametric compiler and a boundary-representation kernel in separate crates replace the defaults, and another major version of either contract is rejected.
+- A-010 `cad::schema_and_fuzz`: valid fixtures compile to expected geometry, and a fuzz corpus is rejected without execution, panic, or hang. `sinks::no_dynamic_execution`: injected `eval`, `Function`, string timers, unpinned dynamic imports, process spawning, and untrusted library loading are each rejected in the compiler and the worker.
+- A-012 `web::exact_gate`, `occt::exact_gate`: a failing exact solid for each gate predicate blocks STEP on both kernels, judged on the exact solid and on its tessellation.
+- A-013 `web::exact_report`, `occt::exact_report`, `cad::fallback_report`: every STEP file and every faceted fallback carries a report, identical on repeat runs.
+- A-016 `web::swap_kernel_module`, `occt::swap_library`: replacing only the kernel module in the browser, and only the library on desktop hosts, works without rebuilding the core, with local re-signing on macOS. `occt::relink_kit`: on the iOS Simulator and Android Emulator the kit rebuilds, relinks, and re-signs a modified library with a throwaway identity and no core source, and STEP export then works.
+- A-021 `web::export_timeout`, `occt::export_timeout`: a hung export ends at `brep_timeout`, and stage and job await the user's choice instead of becoming `timed-out`.
+- A-023 `cad::failure_diagnostics`: error, timeout, crash, empty, below-`volume_min`, non-finite, over-`build_volume`, open, and non-manifold results, and partial solids whose feature failed, is missing, or has no effect, each give a reason. Attributable cases name the feature and operation, and the others name the last attempted step.
+- A-029 `web::lazy_worker`: STEP export runs `replicad` 1.2.2 with `replicad-opencascadejs` 1.2.1 in a worker, the byte sizes match, no `replicad_multi` file ships, and a mismatched bridge version is rejected before execution. `sinks::worker_glue_only`: the worker contains only `replicad`, the loader, and the bridge glue.
+- A-040 `cad::step_provenance`: exported STEP faces keep their tags in the sidecar manifest, with extruded side and rear faces `inferred`.
+- A-044 `licence::exact_kernels`: removing any part of either kernel's compliance bundle fails the check.
+- A-048 `cad::handoff`: accepting the offer starts the organic route with the same views, masks, poses, signals, and calibration status.
+- A-055 `targets::cad_ir`, A-123 `purity::cad_ir`: the crate compiles for every target and passes every purity rule.
+- A-060 `cad::contour_fixture`: a concave, holed, and curved raster traces to the expected contours and area, and the provenance record is complete. `sinks::tracer_is_rust`: an injected JavaScript tracer is rejected.
+- A-062 `licence::excluded_tools`: the built bundles with the exact worker contain no excluded tool.
+- A-063 `occt::step_conformance`: every host exports STEP with analytic surfaces from a dynamically linked OCCT that is not loaded at start-up.
+- A-064 `web::runtime_failure_prompt`, `occt::runtime_failure_prompt`: an injected crash, timeout, failed fillet, failed chamfer, failed Boolean, and gate failure each name the feature and the losses and wait for confirmation. Declining exports nothing. Confirming exports a gated mesh with no STEP, and a failing mesh compile gives the `A-023` diagnostic.
+- A-083 `occt::isolated_worker`, `web::isolated_worker`: a kernel crash leaves the orchestrator running wherever isolation exists.
+- A-086 `cad::canonical_form`, `wasm::canonical_form`: equal values built with different field order, signed zeros, and omitted defaults serialise to identical bytes on both builds.
+- A-087 `cad::repeat_compile`, `web::repeat_compile`, `occt::repeat_compile`: every fixture compiles to identical geometry and topology on repeat runs of each kernel.
+- A-088 `wasm::cross_target_compile`: every fixture matches native within tolerance with equal topology.
+- A-097 `web::organic_job_loads_no_kernel`: an organic job fetches no byte of the exact kernel.
+- A-109 `cad::compile_death`: a compile that kills an unisolated host process yields the `A-023` diagnostic with the last attempted step, and retries only after confirmation.
+- A-115 `cad::retry_limit`: a repairable fixture succeeds within the limit, and an unrepairable one stops exactly at it. Retry outcomes are recorded.
+- A-116 `cad::no_repair_no_export`: each failing result writes no file and never calls solidifying repair.
+- A-117 `cad::no_silent_substitution`: declining or ignoring the handoff produces no organic mesh.
+- A-135 `cad::contour_offset`, `wasm::contour_offset`: the traced contours are offset by `Clipper2` to the expected area.
+- A-136 `cad::contour_bytes`, `wasm::contour_bytes`: contour output is byte-identical across repeat runs and builds.
+- A-143 `web::no_shared_memory`: STEP export works on a server that sends no COOP or COEP header, and no `SharedArrayBuffer` is created.
+- A-144 `occt::isolation_mode`: desktop hosts and Android run OCCT in a helper process, and iOS reports the threaded framework.
+- A-146 `web::conformance`, `occt::conformance`: both kernels pass the one conformance fixture through the shared trait.
+- A-147 `web::worker_unavailable`, `occt::worker_unavailable`: an offline uncached worker and a worker disabled by the user each report that STEP is omitted and export 3MF or STL with no prompt.
+- A-148 `cad::faceted_fillets`: fillets and chamfers stay within the tessellation tolerances and the report names the lost analytic surfaces.
 
 ### T-008 Unified multi-image dispatcher, offline cache, and Phase 1 open modules
 depends: T-001 T-002 T-003 T-004 T-005 T-006 T-007
