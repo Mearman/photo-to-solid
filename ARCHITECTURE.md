@@ -132,7 +132,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
 | 6 | Parametric compilation times out or loses its worker | Cleared | `A-023` diagnostic |
 | 7 | Storage rejects or loses data | Cleared | Job enters `storage-exhausted`, `storage-error`, or `artefact-evicted` and later resumes at the same tier (`A-017`, `A-101`, `A-045`) |
 | 8 | The GPU or accelerator context is lost, or work submitted to it does not finish within `heartbeat_timeout` | Kept | Same attempt continues under `A-020` |
-| 9 | The host reports an allocation failure, except in rows 5 and 14 | Cleared | New attempt one memory tier lower (`A-106`); at the minimum tier, one CPU retry unless already on the CPU (`A-107`), then the clean halt (`A-108`) |
+| 9 | The host reports an allocation failure, except in rows 5 and 14, or the minimum tier's estimate exceeds the memory budget | Cleared | New attempt one memory tier lower (`A-106`); at the minimum tier, one CPU retry unless already on the CPU (`A-107`), then the clean halt (`A-108`) |
 | 10 | Worker, tab, or process dies during a step not covered by rows 5, 6, and 11 to 14 | Left unfinished | Resumes one memory tier lower (`A-106`); at the minimum tier, as row 9 |
 | 11 | Process dies during parametric compilation | Left unfinished | `A-023` diagnostic naming the last attempted step, with a retry only if the user confirms it (`A-109`) |
 | 12 | Process dies during image decoding | Left unfinished, naming the image digest | That image alone is retried at the lowest tier and marked `rejected` if the process dies again (`A-109`) |
@@ -185,11 +185,12 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - evidence: `notes/Browser` documents mobile storage-binding limits, 32-bit address ceilings, FP32 widening when half precision is absent, quantised weight sizes, and reduced-step distilled checkpoints (separate weights; reducing steps on unmodified weights is not benchmarked). No source shows that hosts expose a usable memory budget, storage-binding limits are not memory budgets, and browsers do not report free GPU memory.
   - fallback: Where a host exposes no memory or compute telemetry, use the bound for the missing budget (`inflight_cap` for memory on a mobile host, `desktop_memory_bound` for memory elsewhere, `work_budget_default` for compute) and keep adapting within it.
 - A-075: The selected configuration's estimated peak allocation never exceeds the memory budget.
+  - definition: Where no configuration fits, none is selected and row 9 applies at the minimum tier.
   - decision: Recorded under `A-003`.
-  - evidence: Checked by construction, since the governor rejects any configuration whose estimate exceeds the budget.
+  - evidence: Checked by construction.
 - A-078: The selected configuration's estimated work count stays within the compute budget whenever some configuration at or above the minimum tier meets it.
   - decision: Recorded under `A-003`.
-  - evidence: Checked by construction. When no configuration meets the budget the minimum tier runs and its longer estimated duration is reported.
+  - evidence: Checked by construction. When none meets the compute budget the minimum tier runs, if `A-075` allows it, and its longer estimated duration is reported.
 - A-076: Tightening a budget never raises the selected configuration's estimated use of the resource that budget limits.
   - decision: Recorded under `A-003`.
   - evidence: Property of the selection function, tested over generated budget pairs in `T-003`.
