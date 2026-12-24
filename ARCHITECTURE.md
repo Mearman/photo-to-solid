@@ -45,10 +45,10 @@ This table is the only source of numeric thresholds. The implementation loads th
 | `hull_spread_min` | 90 degrees | default | Largest angle between any two viewing directions for silhouette carving |
 | `hull_reprojection_max` | 2 pixels | default | Largest per-view mean reprojection error for silhouette carving |
 | `hull_silhouette_min` | 100% | default | Share of used views whose silhouette is closed and clear of the image border |
-| `secondary_iou_min` | 0.85 | default | Silhouette intersection over union below which a secondary view is a mismatch |
+| `secondary_iou_min` | 0.85 | default | Silhouette intersection over union below which a secondary view, or part of a hybrid, is a mismatch |
 | `support_views_min` | 3 views | default | Accepted views that must triangulate a surface region for it to be `measured` |
 | `support_reprojection_max` | 2 pixels | default | Largest reprojection error for a supporting view |
-| `support_depth_max` | 1% of `D` | default | Largest disagreement between a surface region and an accepted calibrated depth prior that supports it, and between a depth prior and the features or second view that check it |
+| `support_depth_max` | 1% of `D` | default | Largest distance of a surface point from its support, and spacing of the points tested (`A-040`); largest disagreement of a depth prior with what checks it (`A-038`) |
 | `relief_images_min` | 4 images | sourced, `notes/Non-Photogrammetric` | Images of one fixed viewpoint under different lighting |
 | `normal_error_max` | 10 degrees | default | Mean angular error of the weight-free relief component on rendered matt objects with known normals |
 | `relief_error_max` | 1% of `D` | default | Largest height error of relief integration on rendered normal maps with known height |
@@ -57,7 +57,7 @@ This table is the only source of numeric thresholds. The implementation loads th
 | `area_min` | 1e-12 of `D` squared | default | Smallest non-degenerate face area |
 | `volume_min` | 1e-9 of `D` cubed | default | Smallest positive volume, and smallest symmetric-difference volume that counts as a geometric effect |
 | `fold_angle_max` | 179.9 degrees | default | Largest turn between adjacent face normals before the pair counts as folded |
-| `repair_deviation_max` | 0.2% of `D` | default | Largest surface deviation that solidifying repair may introduce, independent of quality tier |
+| `repair_deviation_max` | 0.2% of `D` | default | Largest distance that solidifying repair may move a surface (`A-042`) or a tag be carried (`A-040`), independent of quality tier |
 | `tess_chord_max` | 0.01% of `D` | default | Chordal deflection for tessellating exact solids and for faceted curved features |
 | `tess_angle_max` | 5 degrees | default | Angular deflection for the same tessellations |
 | `contact_epsilon` | 0.01% of `D` | default | Height above the build plate within which a face counts as base contact |
@@ -94,7 +94,7 @@ This table is the only source of numeric thresholds. The implementation loads th
 | `binding_delay_max` | 100 ms | default | Mobile binding transfer time on the benchmark job before `A-032` reopens |
 | `mobile_weight_max` | 250,000,000 bytes | default | Exclusive upper bound on a custom mobile checkpoint |
 | `mobile_loss_max` | 5% | default | Relative metric loss of a custom mobile checkpoint against its FP16 parent |
-| `encoder_params_max` | 7 billion | default | Exclusive upper bound on vision-encoder parameters in a custom tier |
+| `encoder_params_max` | 6 billion | default | Exclusive upper bound on vision-encoder parameters in a custom tier |
 | `field_error_max` | 1% of `D` | default | Mean surface error a promoted sparse-view generator may show |
 | `field_closed_min` | 99% | default | Held-out generator outputs that are closed two-manifolds before repair |
 | `cad_invalid_max` | 10% | default | First-decode compilation failures a promoted parametric decoder may show |
@@ -284,6 +284,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
 - A-093: A hybrid job's organic and parametric sub-route outputs are composed into one solid in one shared calibrated frame.
   - decision: Recorded under `A-033`.
   - evidence: Design choice with no cited feasibility evidence in the audits; realised and tested under `A-152`.
+  - fallback: Both outputs are placed by the job's camera poses and scale. One whose silhouette misses `secondary_iou_min` against its marked regions in any posed view, the primary included, is a failed composition (`A-152`). The user of a single view is told that an offset in depth cannot be checked.
 - A-008: For organic reconstruction, the dispatcher automatically selects the measured, sparse-view, or single-image route from the number and registered coverage of the accepted photos.
   - definition: One accepted photo selects single-image generation. From two photos up to one fewer than `dense_views_min` select sparse-view conditioned generation. With `dense_views_min` or more, registration is attempted, and measurement-first reconstruction runs when the registered views meet `dense_views_min`, `dense_spread_min`, and `dense_overlap_min` together. A set that misses any of these follows the fallback below.
   - rejected-alternatives: Treating every multi-image input as single-view hallucination; manual selection only (users cannot judge registered coverage); refusing small photo sets (the user asked for one or more images); permanent silhouette carving for small sets (never shows a concavity, and needs well-spread views).
@@ -312,12 +313,12 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - reopen-trigger: If every route conditions on every accepted view.
   - evidence: Bookkeeping over view digests that the dispatcher already holds.
 - A-040: Every output surface region is tagged `measured` only where it passes the support test, and `inferred` everywhere else.
-  - definition: Tags are held per triangle or face group on the output of every reconstruction, repair, remesh, composition, and export stage. The support test passes where at least `support_views_min` accepted photos triangulate the region within `support_reprojection_max`, or an accepted calibrated depth prior agrees with it within `support_depth_max`. Generated geometry is `inferred` even where a photo shows it.
+  - definition: Tags are held per triangle or face group on the output of every reconstruction, repair, remesh, composition, and export stage. The support test passes only if every corner of the region, and interior points no farther apart than `support_depth_max`, each lie within that distance of a point that at least `support_views_min` accepted photos triangulate within `support_reprojection_max`, or of a reading of an accepted calibrated depth prior. When a stage replaces a face, the new one passes only if the nearest point of the old surface to each such point is `measured` and within `repair_deviation_max`. Generated geometry is `inferred` even where a photo shows it.
   - rejected-alternatives: Mixing invented and measured surfaces without labels; dropping tags during repair or export.
   - rationale: Makers must know which faces rest on measurement.
   - reopen-trigger: Only if no surface region is ever inferred.
   - evidence: `notes/Multi-View` separates measured from hallucinated regions. Deriving support per triangle and carrying it through re-extraction is unverified until `T-011`, `T-006`, and `T-008`.
-  - fallback: A region whose support cannot be established, or is lost in repair, re-extraction, or export, is tagged `inferred`.
+  - fallback: A region whose support cannot be established is tagged `inferred`.
 - A-009: Organic solids are represented canonically as a closed volumetric signed-distance or occupancy field from which the exported mesh is extracted.
   - rejected-alternatives: Open surface meshes, unstructured triangle soups, or view-dependent radiance or splat clouds as the printable representation; a directly generated closed mesh as the canonical form.
   - rationale: Slicers need closed oriented solids, and one field gives one extraction path for every generator.
@@ -399,7 +400,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - rejected-alternatives: Local surface repair that preserves untouched facets (no closure guarantee on open or tangled input); asking the user before every repair (interrupts the common case without giving a better choice).
   - reopen-trigger: If a permissively licensed local repair passes the same fixtures with lower surface deviation.
   - evidence: `notes/Printable` describes winding-number and flood-fill re-voxelisation as standard routes, with winding numbers needing consistent triangle orientation. The realisation is `A-139`.
-  - fallback: If orientation cannot be made consistent, use flood fill. If repair moves the surface by more than `repair_deviation_max` or still fails the gate, block printable export, show the defect report, and offer a thickened-shell rebuild that runs only if the user confirms it, warns that openings, clearances, and small parts may close or vanish, and must itself pass the gate.
+  - fallback: If orientation cannot be made consistent, use flood fill. If repair moves the surface by more than `repair_deviation_max`, measured to the result from every input point reachable from outside without crossing the input, or still fails the gate, block printable export, show the defect report, and offer a thickened-shell rebuild that runs only if the user confirms it, warns that openings, clearances, and small parts may close or vanish, and must itself pass the gate. Surface that repair adds, such as a closed hole, has no such limit and is `inferred`.
 - A-013: Every exported printable solid and exact boundary-representation solid is accompanied by a geometric printability report.
   - definition: The report gives minimum wall thickness, unsupported overhang zones against the declared build orientation, separate solid bodies, and static base stability as a toppling angle at uniform density, with verdicts against the user-configured `wall_min`, `overhang_max`, `components_max`, `topple_min`, and `build_volume`. Faces within `contact_epsilon` of the build plate are contact, not overhang. Enclosed voids are listed separately from solid bodies. A centre of mass outside the base, or a base contact without area, gives a toppling angle of zero; with several bodies, stability is reported per body. An exact solid is measured on its gate tessellation. Export fails if its report cannot be produced.
   - rejected-alternatives: Relying on the topological gate alone (closed solids can still be unprintable); leaving printability to slicers (the user learns of a thin wall only after export, and each slicer judges differently); neural printability estimation (an unexplained verdict that needs a cleared weight).
@@ -439,7 +440,8 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - definition: The choice is made at build time. The segmenter is clean-room code with a provenance record like that of `A-060`, since the audited graph-cut library is copyleft (`A-062`). A weight that is cleared but not yet downloaded leads to `A-119` instead, so quality never drops silently.
   - rejected-alternatives: Leaving the slot empty until a weight is cleared (drops a capability); shipping uncleared weights with a warning (breaks `A-014`).
   - reopen-trigger: If every slot has held at least two cleared weights across a full release cycle.
-  - evidence: The methods are textbook algorithms named under "Phase 1 Components". `T-011` checks them on rendered fixtures with known answers; their quality on real photos is unmeasured until the `T-008` baseline report.
+  - evidence: The methods are textbook algorithms named under "Phase 1 Components". `T-011` checks them on rendered fixtures with known answers; their quality on real photos is unmeasured until the `T-008` baseline report. Unknown lights leave a relief open to the [bas-relief ambiguity](https://arxiv.org/abs/1809.06933) (20250317190529). A numerical check on 24 December 2026, assuming a continuous surface and equally strong random lights, left one to three shapes, each raised or sunk, from four lights and one from five.
+  - fallback: The relief component assumes equally strong lights, tells the user so, and lets the user choose among the shapes left.
 - A-015: No distribution contains a strong-copyleft component.
   - definition: Strong copyleft means `GPL-1.0`, `GPL-2.0`, `GPL-3.0`, `AGPL-1.0`, and `AGPL-3.0`, in their `-only` and `-or-later` forms, whether bundled, optional, or fetched on demand. In a licence expression, `AND` passes only if every operand passes. `OR` passes if at least one operand passes and the manifest records that operand as elected. `WITH` passes only for an allowlisted licence and exception pair and otherwise takes its base licence's class. The only GPL pairs allowlisted are `GPL-3.0-or-later WITH Bison-exception-2.2` for generated parsers and `GPL-3.0-or-later WITH GCC-exception-3.1` for compiler runtime code. Neither counts as strong copyleft, since both let such output be distributed under any terms.
   - rejected-alternatives: Isolating strong-copyleft tools in optional workers or on-demand downloads; running them on a server (uploads the user's photographs, and AGPL duties reach network use); licensing the whole application as strong copyleft (binds every commercial user); rejecting every `OR` expression (refuses a permission the licensor grants); accepting any other exception to a strong-copyleft licence (their scope varies and needs legal judgement).
@@ -588,6 +590,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - evidence: Decoder isolation is unverified until `T-005`.
   - fallback: Each image is decoded in an isolated decoder that is restarted after a fault. Where the host cannot isolate a decoder, it runs in a thread: a fault follows row 14, with a hung thread retired as `A-021` defines, or row 12 if the process dies. An image rejected for time or memory can be submitted again under a longer limit or with more memory free.
 - A-046: The ingestion stage marks an accepted image that lacks lens or scale metadata `uncalibrated`.
+  - definition: Lens metadata gives a focal length convertible to pixels, and scale metadata a metric distance to the subject. `A-049`, not this mark, decides the job's status.
   - rejected-alternatives: Rejecting such images (most shared photographs lack metadata); assuming a default lens (gives false scale).
   - reopen-trigger: If a cleared estimator recovers lens and scale from pixels within `scale_error_max`.
   - evidence: Messaging and social applications routinely strip lens metadata from usable photographs.
@@ -923,7 +926,7 @@ Phase 1 uses existing open components and deterministic geometry. Phase 2 and Ph
   - rejected-alternatives: Extruding only the primary view when others are posed (ignores evidence the user supplied); fitting primitives to a silhouette hull (gives no sketch to edit under `A-010`).
   - reopen-trigger: If a promoted `A-068` decoder replaces it, or most real multi-view jobs end in the fallback below.
   - evidence: Multi-view contour intersection has no cited feasibility evidence until `T-008` tests it.
-  - fallback: With neither poses nor axes, or when the intersection is empty or fails, the primary view is extruded under `A-095`, secondary views are checked for scale and contour, and unverified surfaces are tagged `inferred`. If that extrusion fails, `A-023` and `A-048` apply.
+  - fallback: With neither poses nor axes, or when the intersection is empty or fails, the primary view is extruded under `A-095`, secondary views with a pose or axis are checked for scale and contour, the others are reported `unused`, and unverified surfaces are tagged `inferred`. If that extrusion fails, `A-023` and `A-048` apply.
 - A-152: Phase 1 hybrid jobs compose their sub-route solids by `manifold-3d` Booleans that preserve each region's provenance tag.
   - rejected-alternatives: Joining in the field representation (rounds the parametric part's edges to the grid); exporting separate bodies (breaks `A-093`).
   - reopen-trigger: If recorded compositions often fail the gate, or a joint model replaces the sub-routes.
@@ -984,7 +987,7 @@ Phase 1 uses existing open components and deterministic geometry. Phase 2 and Ph
 - A-157: No custom tier contains a vision encoder of `encoder_params_max` parameters or more.
   - rejected-alternatives: Retraining encoders of that size (too large for browsers and compact local installs).
   - reopen-trigger: If such an encoder fits the measured desktop memory budget, or every smaller encoder fails the desktop gates.
-  - evidence: `notes/Image-to-3D` lists the 26.86 GB encoder that RealCAD needs.
+  - evidence: `notes/Image-to-3D` lists the 26.86 GB encoder that RealCAD needs, about 6.7 billion parameters of four bytes.
 - A-158: Printed scale targets are detected by a clean-room Rust detector in `crates/fiducial` that accepts `ArUco` dictionary `DICT_6X6_250` and `AprilTag` family `tag36h11`.
   - definition: A detection gives the corners within `corner_error_max`. Where an image has no lens metadata, the calibration solver recovers the focal length from one oblique detection within `focal_error_max`, assuming square pixels and a centred principal point.
   - rejected-alternatives: Binding OpenCV (a multi-megabyte dependency for one detector) or the AprilTag C library (a further cross-compilation risk) as the shipped detector; QR codes (poor sub-pixel corners at oblique angles); plain checkerboards (large print area, ambiguous when cropped); `ChArUco` boards only (too large for small parts).
