@@ -647,14 +647,16 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - reopen-trigger: If an organic result meets the parametric route's dimensional accuracy.
   - evidence: Functional parts need exact dimensions, so a silent organic approximation risks an unusable print.
 - A-024: Every weight download that fails or does not match its expected digest is rejected without leaving a byte in the artefact store or any platform network cache.
-  - definition: Failure covers protocol errors, connection or transport-security errors, `download_timeout`, `download_stall`, and a media type outside the configured accepted set, including a missing media-type header. A download with no expected digest in the trust anchor shipped with the application is refused.
+  - definition: A weight is received in `store_chunk_max` chunks, each checked against its own trust-anchor digest and published only once all have passed. Failure covers protocol errors, connection or transport-security errors, `download_timeout`, `download_stall`, and a media type outside the configured accepted set, including a missing media-type header. A download with no expected digest in the trust anchor shipped with the application is refused.
   - rejected-alternatives: Trusting digests served by the registry (a compromised registry can serve a matching pair); caching first and verifying later.
   - rationale: Captive networks and outages are common in workshops, and a poisoned cache would outlive them.
   - reopen-trigger: If the application adopts signed registry metadata whose key is part of the trust anchor.
   - evidence: [MDN `Request.cache`](https://developer.mozilla.org/en-US/docs/Web/API/Request/cache) ([snapshot](http://web.archive.org/web/20261216223020/https://developer.mozilla.org/en-US/docs/Web/API/Request/cache)) documents that `no-store` neither reads nor updates the browser cache. Native client cache behaviour is unverified until `T-008`.
   - fallback: Where a platform cache cannot be bypassed, downloads use an HTTP client that has no cache.
 - A-118: A failed weight download is retried only on the user's action, from a queue that survives relaunch.
-  - decision: Recorded under `A-024`; automatic retry loops were rejected because they waste metered connections and hide outages.
+  - rejected-alternatives: Automatic retry loops (waste metered connections and hide outages).
+  - rationale: Only the user knows whether the connection is worth using now.
+  - reopen-trigger: If hosts report reliably that a connection is unmetered.
   - evidence: The queue is stored in the job store.
   - fallback: Queue writes follow `A-018`, `A-017`, and `A-045`.
 - A-053: Without network access, every route whose own weights and inputs are stored locally still completes.
@@ -957,7 +959,8 @@ Phase 1 uses existing open components and deterministic geometry. Phase 2 and Ph
   - evidence: `notes/Image-to-3D Printing in the Browser.md`, `notes/Browser and On-Device 3D Models.md`, `notes/Multi-View Object Reconstruction for 3D Printing.md`, and `notes/Non-Photogrammetric Alternatives for 3D Printing.md`. Component pages: [`TRELLIS-webgpu`](https://huggingface.co/needle-tools/TRELLIS-webgpu) ([snapshot](http://web.archive.org/web/20261222155105/https://huggingface.co/needle-tools/TRELLIS-webgpu)); [`MDT-dist`](https://github.com/Zanue/MDT-dist) ([snapshot](http://web.archive.org/web/20250905144643/https://github.com/Zanue/MDT-dist)); [`ormbg-ONNX`](https://huggingface.co/onnx-community/ormbg-ONNX) ([snapshot](http://web.archive.org/web/20261222160010/https://huggingface.co/onnx-community/ormbg-ONNX)); [`sam2.1-hiera-tiny-ONNX`](https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX) ([snapshot](http://web.archive.org/web/20261116143803/https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX)). The SAM sizes were read on 24 December 2026 from the [Hugging Face file listing](https://huggingface.co/api/models/onnx-community/sam2.1-hiera-tiny-ONNX?blobs=true) (no snapshot available): vision encoder and prompt decoder with their data files total 67,320,429 plus 10,683,815 bytes for fp16, 53,013,511 plus 8,951,901 for int8, and 28,859,844 plus 4,807,566 for q4f16. The notes record that `MDT-dist` lowers sampling cost and worsens `FD-DINOv2` against its teacher. They give no browser or mobile run and no peak memory for `LINO-UniPS`, and no download size, phone run, or small-object accuracy for `WebSfM`; `T-008` and `T-010` measure these.
   - fallback: A component that cannot run on the GPU of a target runs on the CPU backend under `A-002`, and halts under `A-108` if memory still fails.
 - A-149: The manifest `manifests/deps.json` pins every Phase 1 component's version, precision, and digest.
-  - decision: Recorded under `A-030`.
+  - rejected-alternatives: Pinning by name and version only (a registry can change the file behind a version).
+  - reopen-trigger: If every source offers immutable, digest-addressed releases.
   - evidence: `T-002` defines the manifest and `T-008` fills and checks the entries, including `WebSfM` `v1.2.0` and all three `SAM 2.1 tiny` variants.
 - A-150: The dense measured route runs its track building, depth filtering and fusion, and export in Rust on every target.
   - rejected-alternatives: Running upstream `WebSfM` unchanged (its JavaScript stages break `A-025` and cannot run in native hosts); COLMAP on native hosts only (separate pipelines per target, with GPL and AGPL options in its default build).
@@ -971,11 +974,15 @@ Phase 1 uses existing open components and deterministic geometry. Phase 2 and Ph
   - reopen-trigger: If the Phase 3 decoder passes its gate under `A-068`.
   - evidence: `notes/Image-to-CAD and Parametric Reconstruction in the Browser.md` documents contour tracing, `clipper2-wasm`, and `manifold-3d` producing manifold meshes from known contours. No commercially usable, UK- and EU-clean multi-view parametric or hybrid model exists in the 115 audited papers.
 - A-151: Phase 1 multi-view parametric jobs intersect per-view contour extrusions when calibrated poses or user-assigned orthographic view axes are available.
-  - decision: Recorded under `A-065`.
+  - rejected-alternatives: Extruding only the primary view when others are posed (ignores evidence the user supplied); fitting primitives to a silhouette hull (gives no sketch to edit under `A-010`).
+  - rationale: Each view's contour is an exact sketch, and their intersection is deterministic and stays in the parametric representation.
+  - reopen-trigger: If a promoted `A-068` decoder replaces it, or most real multi-view jobs end in the fallback below.
   - evidence: Multi-view contour intersection has no cited feasibility evidence until `T-008` tests it.
   - fallback: With neither poses nor axes, or when the intersection is empty or fails, the primary view is extruded under `A-095`, secondary views are checked for scale and contour, and unverified surfaces are tagged `inferred`. If that extrusion fails, `A-023` and `A-048` apply.
 - A-152: Phase 1 hybrid jobs compose their sub-route solids by `manifold-3d` Booleans that preserve each region's provenance tag.
-  - decision: Recorded under `A-065`.
+  - rejected-alternatives: Joining in the field representation (rounds the parametric part's edges to the grid); exporting separate bodies (breaks `A-093`).
+  - rationale: Mesh Booleans keep the parametric faces exact to their tessellation and carry a tag for each face.
+  - reopen-trigger: If recorded compositions often fail the gate, or a joint model replaces the sub-routes.
   - evidence: Hybrid Boolean composition has no cited feasibility evidence until `T-008` tests it.
   - fallback: A failed composition blocks export and follows `A-023` and `A-048`.
 - A-066: Until Phase 2 passes its gate, small photo sets use silhouette carving where it is eligible and checked primary-view generation otherwise.
