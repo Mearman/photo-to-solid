@@ -1,6 +1,6 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: a737b130910e26509fd68142afb027e787f94039554ba1948bbd0172e5d3dbe6
+architecture-sha256: 9cf2c561efc652df6ee69a52e8bbdad97f1b34d2b6b5a8eb70ba3ea2173b8ccb
 
 Threshold names and numbered rows are those of the architecture's tables.
 
@@ -237,7 +237,7 @@ Claim tests:
 - A-080 `runtime::mmap_ratio`: the workload's ratio is measured on each host, mapping is on there exactly when it is within `override_ratio_max`, and stays off before the measurement, after one that was killed part-way, and for a deliberately slowed mapping.
 - A-083 `recovery::export_worker_isolated`: a mock exact export runs in its own worker, and its timeout or crash ends only that attempt and leaves stage and job awaiting the user's choice.
 - A-099 `host::commits_survive_rejection`: injected capacity, permission, and device errors leave earlier commits readable and unchanged.
-- A-100 `recovery::reclaim`: the list shows jobs, weights, and unreferenced blobs with correct sizes. Deleting one frees space and the exhausted job then resumes. Nothing that a retained job references goes without confirmation. `host::collect_unreferenced`: when a job ends and when the store opens, exactly the blobs and staged data that `A-100` calls unreferenced disappear, including what a process killed in mid-write left behind, while retained jobs, cached weights, unfinished attempts, intakes, and imports, and the staged data of a second live instance, stay. With both manifest generations of one job damaged, nothing is collected until the user deletes that job.
+- A-100 `recovery::reclaim`: the list shows jobs, weights, and unreferenced blobs with correct sizes. Deleting one frees space and the exhausted job then resumes. Nothing that a retained job references goes without confirmation. `host::collect_unreferenced`: when a job ends and when the store opens, exactly the blobs and staged data that `A-100` calls unreferenced disappear, including what a process killed in mid-write left behind, while retained jobs, cached weights, unfinished attempts, intakes, and imports, and the staged data of a second live instance, stay. With the newest manifest generation of one job damaged, or both, nothing is collected until the user deletes that job, also after a later commit.
 - A-101 `host::storage_error`: permission and device errors enter `storage-error` naming the item and the error, and the job resumes once writes succeed.
 - A-102 `recovery::resume_earliest_stage`: with items missing from several stages, work and requests begin at the earliest affected stage.
 - A-103 `host::bit_flip_every_path`: a flipped bit is rejected through each read path, logged as used: mapped and unmapped natively, and IndexedDB and any available file handle in browsers.
