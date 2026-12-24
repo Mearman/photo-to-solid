@@ -417,7 +417,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - fallback: If orientation cannot be made consistent, use flood fill. If repair moves the surface by more than `repair_deviation_max` or still fails the gate, block printable export, show the defect report, and offer a thickened-shell rebuild that runs only if the user confirms it, warns that openings, clearances, and small parts may close or vanish, and must itself pass the gate.
 - A-013: Every exported printable solid and exact boundary-representation solid is accompanied by a geometric printability report.
   - definition: The report gives minimum wall thickness, unsupported overhang zones against the declared build orientation, separate solid bodies, and static base stability as a toppling angle at uniform density, with verdicts against the user-configured `wall_min`, `overhang_max`, `components_max`, `topple_min`, and `build_volume`. Faces within `contact_epsilon` of the build plate are contact, not overhang. Enclosed voids are listed separately from solid bodies. A solid whose centre of mass lies outside its base, or whose base contact has no area, reports a toppling angle of zero; with several bodies, stability is reported per body. An exact solid is measured on its gate tessellation. Export fails if its report cannot be produced.
-  - rejected-alternatives: Relying on the topological gate alone; leaving printability to slicers; neural printability estimation.
+  - rejected-alternatives: Relying on the topological gate alone (closed solids can still be unprintable); leaving printability to slicers (the user learns of a thin wall only after export, and each slicer judges differently); neural printability estimation (an unexplained verdict that needs a cleared weight).
   - rationale: Closed solids can still be unprintable, and these four properties follow from geometry without a neural model.
   - reopen-trigger: If representative print failures show a defect class that the four metrics cannot detect.
   - evidence: `notes/Printable Watertight Mesh Production.md` notes that closure does not guarantee printability and that all four checks are plain geometry (design inference).
@@ -830,11 +830,11 @@ Replacing any choice below leaves the claims above intact.
   - fallback: If the C++ library fails a target build, that target uses `manifold-rust` once it passes `T-002` and the same fixtures, or a clean-room Rust kernel.
 - A-135: Default 2D offsetting and polygon Booleans use `Clipper2` (`BSL-1.0`) through adapter crates outside the pure core.
   - definition: Browsers load `clipper2z.wasm` (0.20 MiB, excluding its loader) from `clipper2-wasm` 0.4.0. Native builds vendor the final upstream release `Clipper2_2.0.1`, since upstream is archived.
-  - rejected-alternatives: `clipper2-ts` 3.0.1 (duplicates geometry outside Rust under `A-025`).
-  - rationale: It is small and permissive, and the archived release is complete enough to vendor and patch.
-  - reopen-trigger: If a defect in the vendored release cannot be patched locally, or a Rust offsetter passes the same fixtures.
-  - evidence: `audit/browser-cad-kernels-n2.md`, [`Clipper2_2.0.1`](https://github.com/AngusJohnson/Clipper2/releases/tag/Clipper2_2.0.1) ([snapshot](http://web.archive.org/web/20260807122432/https://github.com/AngusJohnson/Clipper2/releases/tag/Clipper2_2.0.1)), the archived [repository](https://github.com/AngusJohnson/Clipper2) (its latest snapshot predates the archiving), and the [`clipper2-wasm` 0.4.0 registry record](https://registry.npmjs.org/clipper2-wasm/0.4.0) (no snapshot available).
-  - fallback: No Rust 2D offsetter has been identified, so a clean-room one would be new work if a target cannot build the C++ library.
+  - rejected-alternatives: `clipper2-ts` 3.0.1 (duplicates geometry outside Rust under `A-025`); `Clipper2` 3.0.0 from the continuation at `PolyClipping/Clipper2` (no browser package of it was audited, and both builds should share one major version); `clipper2-rust` 2.0.4 (`BSL-1.0`, a Rust port of 3.0.0 whose claimed equal output has not been checked here), `i_overlay` 9.5.0, and `cavalier_contours` 0.9.0 (both MIT OR Apache-2.0, with other offset algorithms and no comparison with `Clipper2` here).
+  - rationale: It is small, permissive, and the only audited offsetter with a browser module, and the archived release is complete enough to vendor and patch.
+  - reopen-trigger: If `clipper2-rust` or another Rust offsetter passes the `T-006` offset fixtures on every target, or a defect in the vendored release cannot be patched locally.
+  - evidence: `audit/browser-cad-kernels-n2.md`, [`Clipper2_2.0.1`](https://github.com/AngusJohnson/Clipper2/releases/tag/Clipper2_2.0.1) ([snapshot](http://web.archive.org/web/20260807122432/https://github.com/AngusJohnson/Clipper2/releases/tag/Clipper2_2.0.1)), the archived [repository](https://github.com/AngusJohnson/Clipper2) (its latest snapshot predates the archiving), its [continuation](https://github.com/PolyClipping/Clipper2), the crates.io records for [`clipper2-rust`](https://crates.io/crates/clipper2-rust), [`i_overlay`](https://crates.io/crates/i_overlay), and [`cavalier_contours`](https://crates.io/crates/cavalier_contours) read on 24 December 2026 (no snapshots of those versions available), and the [`clipper2-wasm` 0.4.0 registry record](https://registry.npmjs.org/clipper2-wasm/0.4.0) (no snapshot available).
+  - fallback: If a target cannot build the C++ library, that target uses `clipper2-rust` once it passes `T-002` and the same fixtures.
 - A-060: 2D contour vectorisation uses a clean-room Rust Marching Squares tracer in `crates/cad-ir`.
   - definition: Clean-room means that a committed provenance record names the sources consulted and confirms that none was copyleft code.
   - rejected-alternatives: `esm-potrace-wasm` (GPL-2.0); `imagetracerjs` 1.2.6 (JavaScript only, outside Rust under `A-025`); OpenCV.js `findContours` (Apache-2.0, but a 12.68 MiB payload for contour extraction alone).
@@ -864,19 +864,19 @@ Replacing any choice below leaves the claims above intact.
   - evidence: The STL format page cited under `A-061` shows its fixed per-facet record.
 - A-137: Self-intersection detection is an exhaustive clean-room Rust test in `crates/solid-engine`.
   - definition: Every pair of facets whose bounds overlap is tested with exact predicates. Constrained hosts process pairs in smaller batches and never sample.
-  - rejected-alternatives: Testing a sample of pairs on constrained hosts (can miss a defect); third-party C++ checkers (the audited ones are copyleft, see `A-062`).
+  - rejected-alternatives: Testing a sample of pairs on constrained hosts (can miss a defect); third-party C++ checkers (the audited ones are copyleft or, like `ManifoldPlus`, non-commercial, see `A-062`).
   - reopen-trigger: If a permissively licensed exhaustive test passes the same fixtures in fewer pair tests.
   - evidence: Cost on dense meshes is unmeasured until `T-006`.
   - fallback: A check that cannot finish blocks export under `A-012`.
 - A-138: Wall thickness is measured by clean-room Rust ray casting at sample spacings no wider than `wall_spacing_max`, with error within `wall_error_max` at each sample.
   - definition: The report states the sample count and spacing. Constrained hosts process samples in smaller batches, never at wider spacing.
-  - rejected-alternatives: Thickness from the canonical field alone (cannot resolve walls thinner than its grid); third-party mesh toolkits (the audited ones are copyleft, see `A-062`); wider spacing on constrained hosts (can miss a thin wall).
+  - rejected-alternatives: Thickness from the canonical field alone (cannot resolve walls thinner than its grid); third-party mesh toolkits (as for `A-137`); wider spacing on constrained hosts (can miss a thin wall).
   - rationale: A ray measures the wall on the exported surface itself, and owning a short algorithm adds no licence risk.
   - reopen-trigger: If a permissively licensed measure meets `wall_error_max` on the same fixtures with fewer samples, or recorded thin-wall failures pass this one.
   - evidence: `notes/Printable Watertight Mesh Production.md` describes inward ray casting as a design inference.
   - fallback: If sampling cannot finish, the wall-thickness verdict is `incomplete`, never a pass.
 - A-139: Solidifying repair re-voxelises the input into a closed field by winding number or flood fill, using clean-room Rust code in `crates/solid-engine`.
-  - rejected-alternatives: Third-party C++ repair tools (copyleft, see `A-062`).
+  - rejected-alternatives: Third-party C++ repair tools (as for `A-137`).
   - rationale: Field extraction is already the canonical path under `A-009`, so repair reuses it.
   - reopen-trigger: As for `A-042`.
   - evidence: The methods are described in `notes/Printable Watertight Mesh Production.md`.
