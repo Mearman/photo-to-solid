@@ -36,6 +36,8 @@ This table is the only source of numeric thresholds. The implementation loads th
 | `scale_error_max` | 1% | default | Worst-case relative linear-dimension error over the acceptance fixtures (exclusive) |
 | `scale_conflict_max` | 2% | default | Largest accepted disagreement between two scale signals (difference divided by the smaller factor), so two signals that each meet `scale_error_max` do not block each other |
 | `measurement_span_min` | 80% | default | Share of the object's extent along a user measurement's own direction that the measurement must span |
+| `capture_span_floor` | 1,000 pixels | default | Length in the photo of a printed target's side, or between marked endpoints, from which its signal may not be refused for its capture condition (`A-089`) |
+| `capture_angle_floor` | 45 degrees | default | Tilt of a printed target up to which, and angle between two views with marked endpoints from which, the same holds |
 | `corner_error_max` | 0.5 pixels | default | Largest distance between a detected scale-target corner and the same corner from the reference detector or the render |
 | `mark_error_max` | 2 pixels | default | Error that the acceptance fixtures put into each user-marked endpoint, in the view where it is marked |
 | `focal_error_max` | 2% | default | Largest relative error of a focal length recovered from one view of a scale target |
@@ -369,7 +371,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - reopen-trigger: If a commercially clean monocular scale estimator meets `scale_error_max` on independent close-range rigid-object benchmarks.
   - evidence: `notes/Printable` cites MoGe-2 unaligned metric depth error of 15.7% overall and 26.9% on close-range data, about 1 cm absolute error for one phone depth sensor, a 1.68 mm width outlier after manual scaling, and volume bias above 1% for marker-scaled phone stills but within it for video. `notes/Multi-View` and `audit/arxiv-2509.13414.md` cite 13% images-only scale error and 22% to 31% unposed depth error for MapAnything, falling to 1% to 2% only with external metric poses or depth.
 - A-089: Every accepted calibration signal type keeps worst-case linear-dimension error below `scale_error_max` on the versioned acceptance fixtures.
-  - definition: The fixture manifest states each fixture's object size, capture conditions, sample count, and whether it is a photograph or a render. The error is that of a known dimension of the fixture's reference geometry, other than the one used for calibration, once the signal's scale factor is applied to it; errors of reconstruction are not in it.
+  - definition: The fixture manifest states each fixture's object size, capture conditions, sample count, and whether it is a photograph or a render. The error is that of a known dimension of the fixture's reference geometry, other than the one used for calibration, once the signal's scale factor is applied to it; errors of reconstruction are not in it. In a sharp, evenly lit photo that meets `capture_span_floor` and `capture_angle_floor`, with views no more than a right angle apart, a signal other than a depth prior is never refused for its condition, so the bar cannot be met by refusing.
   - rejected-alternatives: One accuracy bar averaged over all signal types (hides a poor one behind good ones).
   - reopen-trigger: If printed parts show that a different bar decides whether they fit.
   - evidence: Unmeasured until `T-005`. The marker and manual-scaling results cited under `A-011` show that the bar is demanding.
