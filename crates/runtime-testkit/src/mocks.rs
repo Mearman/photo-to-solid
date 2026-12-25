@@ -192,7 +192,13 @@ impl Mocks {
                     self.edge.repeat_progress(1);
                 }
             }
-            "wait" => self.edge.wait(number(argument)).await,
+            "wait" => {
+                // In parts, so that a frozen stage still has work to do when it goes on.
+                const PARTS: u64 = 5;
+                for _ in 0..PARTS {
+                    self.edge.wait(number(argument).div_ceil(PARTS)).await;
+                }
+            }
             "poll" => {
                 while !context.is_cancelled() {
                     self.edge.wait(100).await;
@@ -214,8 +220,10 @@ impl Mocks {
             }
             "bulk" => {
                 let mut writer = context.create().await?;
-                let piece = [stage.name().len() as u8; 1 << 16];
-                for _ in 0..number(argument) / piece.len() as u64 {
+                let mut piece = [0; 1 << 16];
+                for number in 0..number(argument) / piece.len() as u64 {
+                    // No two chunks are the same, since the store would keep only one of them.
+                    piece[..8].copy_from_slice(&number.to_le_bytes());
                     writer.append(&piece).await?;
                 }
                 writer.finish().await?;
