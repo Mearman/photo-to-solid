@@ -8,7 +8,7 @@ Exit status: 0 when nothing breaks a rule, 1 when something does, 2 when the che
 
 A bundle is a directory that holds the shipped files and:
 
-    bundle.json   {"target", "profile", "origin", "slots": {slot: entry}, "files": [{"path", "sha256", "entry", "evidence"}], "fetches": [{"url", "sha256", "entry", "path"}]}
+    bundle.json   {"target", "profile", "origin", "slots": {slot: entry}, "files": [{"path", "sha256", "entry", "evidence"}], "fetches": [{"url", "sha256", "entry", "path", "evidence"}]}
                   "origin" is the place that serves the distribution. "evidence" names the directory under evidence/compiled/ and the map under evidence/linked/ of a binary, by default its path. "path" is set on a fetch that brings a file of licences/.
     licences/<entry>/   LICENSE*, COPYRIGHT* unless the licence text holds the notice, NOTICE* where upstream has one, and EXCEPTION* for a weak-copyleft module with one
     evidence/     what the build tools wrote. It is read, not shipped:
@@ -17,6 +17,7 @@ A bundle is a directory that holds the shipped files and:
         maps/<file>.map              the source map of each JavaScript file
         compiled/<name>/**/*.d       the dependency files of every compiler run that went into a binary, with each opened file at compiled/<name>/sources/<its path>
         linked/<name>.map            the linker map (GNU ld, lld, ld64, or MSVC)
+        fetched/<host>/<path>        what each fetch of code or of a notice brings, by its address
         archives/<sha256>            the pinned source of a prebuilt library, downloaded when absent
         cards/<entry>.md             the model card of a weight
         statements/<entry>.txt       a publisher's statement of third-party code
@@ -706,7 +707,14 @@ class Gate:
                 self.report.add("schema", name, f"lacks the required field {key}")
         if entry["status"] != "recorded" and "reason" in entry:
             self.report.add("schema", name, "gives a reason for exclusion although it is not recorded")
-        for terms in tables(table(entry.get("clearance", {})).get("terms", [])):
+        clearance = table(entry.get("clearance", {}))
+        if clearance and "commercial" not in clearance and entry["kind"] != "dataset":
+            self.report.add("A-034", name, "has no commercial verdict")
+        for key in ("territory", "commercial"):
+            verdict = table(clearance.get(key, {"verdict": "cleared"}))
+            if verdict["verdict"] != "cleared" and "term" not in verdict:
+                self.report.add("schema", name, f"does not state the term behind its {key} verdict")
+        for terms in tables(clearance.get("terms", [])):
             try:
                 datetime.date.fromisoformat(text(terms["retrieved"]))
             except ValueError:
@@ -935,6 +943,12 @@ class Bundle:
         self.fetches = tables(index["fetches"])
         self.evidence = root / "evidence"
         self.used: set[pathlib.Path] = set()
+        # What the application fetches is judged like a file of the bundle, from the copy that the evidence keeps.
+        for fetch in self.fetches:
+            path = self.fetched_path(text(fetch["url"]))
+            if (root / path).is_file():
+                self.used.add(root / path)
+                self.files[path] = {"entry": fetch.get("entry", ""), "sha256": fetch.get("sha256"), "evidence": fetch.get("evidence", path.removeprefix("evidence/fetched/"))}
         self.owners = [(pattern, name) for name, entry in self.entries.items() for pattern in owned_patterns(entry)]
         self.packages = {package: name for name, entry in self.entries.items() for package in texts(entry.get("packages", []))}
         hosts = [entry for entry in self.entries.values() if entry["status"] == "host-provided" and self.target in items(entry["targets"])]
@@ -1037,8 +1051,19 @@ class Bundle:
                 self.report.add("integrity", url, "is fetched without a pinned digest")
             elif name in self.entries and "path" not in fetch and fetch["sha256"] not in {pin["sha256"] for pin in self.pins(name)}:
                 self.report.add("integrity", url, f"its digest is none of those that the manifest pins for {name}")
+            elif self.needs_content(fetch) and self.fetched_path(url) not in self.files:
+                self.report.add("evidence", url, "the code or notice that it fetches is not kept")
             if not url.startswith("https://"):
                 self.report.add("integrity", url, "is not fetched over HTTPS")
+
+    def needs_content(self, fetch: Table) -> bool:
+        """Whether a fetch brings code or a notice of a shipped entry. A weight is judged by its pins and its model card."""
+        entry = self.entries.get(text(fetch.get("entry", "")))
+        return entry is not None and entry["status"] == "shipped" and ("path" in fetch or entry["kind"] != "weight")
+
+    @staticmethod
+    def fetched_path(url: str) -> str:
+        return "evidence/fetched/" + re.sub(r"^\w+://", "", url)
 
     # Dependency graphs.
 
@@ -1111,7 +1136,7 @@ class Bundle:
         name = self.packages.get(package)
         if name is None or not isinstance(stated, str):
             return
-        declared = text(self.entries[name].get("licence", ""))
+        declared = text(self.entries[name].get("stated_licence", self.entries[name].get("licence", "")))
         try:
             if canonical(stated) != canonical(declared):
                 self.report.add("declared-licence", package, f"states {stated}, but {name} is declared as {declared}")
@@ -1235,7 +1260,7 @@ class Bundle:
                 self.check_source(path, label, file.read_bytes().decode("utf-8", "replace"))
 
     def check_script(self, path: str) -> None:
-        file = self.evidence / "maps" / f"{path}.map"
+        file = self.evidence / "maps" / f"{self.files[path].get('evidence', path)}.map"
         if not file.is_file():
             self.report.add("undeclared", path, "has no source map, so what it contains is unknown")
             return
@@ -1305,7 +1330,7 @@ class Bundle:
     def chunk_graph(self) -> dict[str, Chunk]:
         file = self.evidence / "chunks.json"
         if not file.is_file():
-            if any(path.endswith(SCRIPTS) for path in self.files):
+            if any(path.endswith(SCRIPTS) for path in self.listed):
                 self.report.add("evidence", file.name, "is missing, so what the application loads at the start is unknown")
             return {}
         manifest = {key: table(chunk) for key, chunk in table(json.loads(self.read_evidence(file))).items()}
@@ -1322,7 +1347,7 @@ class Bundle:
             for chunk in manifest.values()
         }
         for path in self.files:
-            if path.endswith(SCRIPTS) and path not in graph and self.precache_list(path) is None:
+            if path.endswith(SCRIPTS) and path in self.listed and path not in graph and self.precache_list(path) is None:
                 self.report.add("evidence", path, "the bundler's manifest does not list the script")
         return graph
 
@@ -1429,9 +1454,10 @@ class Bundle:
                 continue
             prefix = f"licences/{name}/"
             files = {path.removeprefix(prefix).upper(): self.content(path) for path in self.files if path.startswith(prefix)}
-            # The content of a notice that is fetched beside a weight is pinned by its digest and not read here.
-            fetched = [text(fetch.get("path", "")) for fetch in self.fetches if fetch.get("entry") == name]
-            files |= {path.removeprefix(prefix).upper(): "Copyright" for path in fetched if path.startswith(prefix)}
+            for fetch in self.fetches:
+                path, kept = text(fetch.get("path", "")), self.fetched_path(text(fetch["url"]))
+                if path.startswith(prefix) and kept in self.files:
+                    files[path.removeprefix(prefix).upper()] = self.content(kept)
             held = {kind: "\n".join(content for file, content in files.items() if file.startswith(kind)).strip() for kind in ("LICENSE", "COPYRIGHT", "NOTICE", "EXCEPTION")}
             if not held["LICENSE"]:
                 self.report.add("A-044", name, "lacks its licence text")

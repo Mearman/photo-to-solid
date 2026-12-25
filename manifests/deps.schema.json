@@ -11,6 +11,7 @@
   },
   "$defs": {
     "text": { "type": "string", "minLength": 1 },
+    "territories": { "type": "array", "items": { "type": "string", "pattern": "^[A-Z]{2,3}$" } },
     "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
     "texts": { "type": "array", "items": { "$ref": "#/$defs/text" } },
     "target": { "enum": ["pwa", "linux", "windows", "macos", "ios", "android"] },
@@ -50,6 +51,7 @@
           "description": "Pinned digests of published files."
         },
         "licence": { "$ref": "#/$defs/text", "description": "SPDX expression, or for a dataset or a recorded entry the name of its terms." },
+        "stated_licence": { "$ref": "#/$defs/text", "description": "The licence field of the package's metadata, where it differs from the terms that its publisher grants." },
         "elected": { "$ref": "#/$defs/texts", "description": "The operand chosen from each OR of the expression." },
         "conflicting_licences": { "type": "array", "items": { "$ref": "#/$defs/text" }, "description": "Every licence that the publisher states, where its statements conflict." },
         "notice_file": { "type": "boolean", "description": "Whether upstream has a NOTICE file, which the bundle must then carry." },
@@ -114,8 +116,8 @@
           "additionalProperties": false,
           "properties": {
             "verdict": { "$ref": "#/$defs/verdict" },
-            "excludes": { "$ref": "#/$defs/texts", "description": "Territories in which the item itself may not be used." },
-            "excludes_outputs": { "$ref": "#/$defs/texts", "description": "Territories in which its outputs or derivatives may not be used." },
+            "excludes": { "$ref": "#/$defs/territories", "description": "Country codes, or EU, EEA, or UK, in which the item itself may not be used." },
+            "excludes_outputs": { "$ref": "#/$defs/territories", "description": "Country codes, or EU, EEA, or UK, in which its outputs or derivatives may not be used." },
             "term": { "$ref": "#/$defs/text" }
           }
         },
