@@ -11,8 +11,9 @@ import shutil
 import subprocess
 import sys
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -571,9 +572,18 @@ def isolate(home: Path) -> None:
     }
 
 
+@contextmanager
+def scratch_folder() -> Iterator[Path]:
+    """A temporary folder. What cannot be removed from it at the end is left there."""
+    folder = Path(tempfile.mkdtemp(prefix="verify-self-test-"))
+    try:
+        yield folder
+    finally:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
 def main() -> int:
-    with tempfile.TemporaryDirectory(prefix="verify-self-test-", ignore_cleanup_errors=True) as name:
-        folder = Path(name)
+    with scratch_folder() as folder:
         keys, template = folder / "keys", folder / "template"
         keys.mkdir()
         isolate(folder)
