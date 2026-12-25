@@ -12,6 +12,7 @@ license = "MIT OR Apache-2.0"
 [workspace.dependencies]
 artefact-store = { path = "crates/artefact-store" }
 core-contracts = { path = "crates/core-contracts" }
+js-sys = "=0.3.107"
 libc = "0.2.191"
 memmap2 = "0.9.12"
 orchestrator = { path = "crates/orchestrator" }
@@ -19,8 +20,14 @@ pollster = "1.0.3"
 runtime-testkit = { path = "crates/runtime-testkit" }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
+stage-runtime = { path = "crates/stage-runtime" }
 store-native = { path = "crates/store-native" }
+store-web = { path = "crates/store-web" }
 sha2 = { version = "0.11.3", default-features = false }
+# The command-line tool that writes the glue must have exactly this version, and the crates beside it follow.
+wasm-bindgen = "=0.2.130"
+wasm-bindgen-futures = "=0.4.80"
+web-sys = "=0.3.107"
 windows-sys = "0.101.0"
 
 [workspace.lints.rust]
@@ -39,3 +46,10 @@ debug = "line-tables-only"
 # Every stored byte is digested several times, which an unoptimised digest makes the slowest part of the storage tests.
 [profile.dev.package.sha2]
 opt-level = 3
+
+# The browser suites build their module for each fault, so it is built incrementally, and small enough to start in every worker.
+[profile.browser-test]
+inherits = "dev"
+opt-level = 1
+debug = false
+strip = "debuginfo"
