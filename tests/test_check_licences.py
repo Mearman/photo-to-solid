@@ -432,6 +432,23 @@ class CheckLicences(unittest.TestCase):
                     path.write_text(json.dumps({"records": [{key: value for key, value in record.items() if key != missing}]}), encoding="utf-8")
                     self.judge_manifest(["--manifest", str(ROOT / "manifests" / "deps.json"), "--legal-review", str(path)], {"schema"} if missing else set())
 
+    def test_command_line(self) -> None:
+        manifest = str(ROOT / "manifests" / "deps.json")
+        with tempfile.TemporaryDirectory(prefix="licence-command-") as directory:
+            pathlib.Path(directory, "broken.json").write_text("{", encoding="utf-8")
+            pathlib.Path(directory, "bundle.json").write_text("{}", encoding="utf-8")
+            for arguments, expected in (
+                (["--manifest", manifest, "--manifest-only"], (0, "passed")),
+                (["--manifest", str(pathlib.Path(directory, "gone.json")), "--manifest-only"], (2, "gone.json: No such file")),
+                (["--manifest", str(pathlib.Path(directory, "broken.json")), "--manifest-only"], (2, "is not JSON")),
+                (["--manifest", manifest, "--bundle", directory], (2, "lacks the field 'target'")),
+                (["--manifest", manifest], (2, "--bundle --manifest-only is required")),
+            ):
+                with self.subTest(arguments):
+                    code, out, err = run(arguments)
+                    self.assertEqual((code, out), (expected[0], ""))
+                    self.assertIn(expected[1], err)
+
     def test_expressions(self) -> None:
         for source, shown in (
             ("MIT OR Apache-2.0 AND ISC", "MIT OR (Apache-2.0 AND ISC)"),

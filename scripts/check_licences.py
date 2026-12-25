@@ -152,8 +152,10 @@ def texts(value: object) -> list[str]:
 def load_json(path: pathlib.Path) -> object:
     try:
         value: object = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as error:
-        raise CannotCheck(f"{path}: {error}") from error
+    except OSError as error:
+        raise CannotCheck(f"{path}: {error.strerror}") from error
+    except ValueError as error:
+        raise CannotCheck(f"{path} is not JSON: {error}") from error
     return value
 
 
@@ -1581,16 +1583,19 @@ def check_legal_review(path: pathlib.Path, report: Report) -> None:
 
 
 def main(arguments: Iterable[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Judge a provenance manifest and the bundle built from it.")
+    parser = argparse.ArgumentParser(
+        description="Judge a provenance manifest and the bundle built from it.",
+        epilog="Exits 0 when nothing breaks a rule, 1 with one line for each violation, and 2 when the check could not run. The head of this script describes what a bundle holds.",
+    )
     parser.add_argument("--manifest", type=pathlib.Path, required=True, help="the manifest of the shipped profile")
     parser.add_argument("--research-manifest", type=pathlib.Path, default=ROOT / "manifests" / "research.json", help="what a research build adds")
-    parser.add_argument("--profile", choices=("shipped", "research"), default="shipped")
+    parser.add_argument("--profile", choices=("shipped", "research"), default="shipped", help="shipped (the default) judges what users get, research the separate non-commercial build")
     parser.add_argument("--effective-manifest", type=pathlib.Path, help="write the manifest that the profile results in to this file")
     parser.add_argument("--components", type=pathlib.Path, default=COMPONENTS, help="the entries that each manifest must hold, read with --manifest-only")
     parser.add_argument("--legal-review", type=pathlib.Path, help="a support matrix whose legal-review records are checked for completeness and change no verdict")
     what = parser.add_mutually_exclusive_group(required=True)
-    what.add_argument("--bundle", type=pathlib.Path)
-    what.add_argument("--manifest-only", action="store_true")
+    what.add_argument("--bundle", type=pathlib.Path, help="the directory of one built target, with its bundle.json and evidence")
+    what.add_argument("--manifest-only", action="store_true", help="judge the manifest alone, and require every component that the architecture names")
     options = parser.parse_args(None if arguments is None else list(arguments))
     report, research = Report(), options.profile == "research"
     try:
@@ -1612,10 +1617,13 @@ def main(arguments: Iterable[str] | None = None) -> int:
         if options.effective_manifest and not broken:
             options.effective_manifest.write_text(json.dumps({"schema": 1, "entries": list(entries.values())}, indent=2) + "\n", encoding="utf-8")
     except (CannotCheck, OSError, KeyError, ValueError, tarfile.TarError) as error:
-        print(f"check_licences.py: {type(error).__name__}: {error}", file=sys.stderr)
+        detail = f"the bundle or its evidence lacks the field {error}" if isinstance(error, KeyError) else str(error)
+        print(f"check_licences.py: could not check: {detail}", file=sys.stderr)
         return 2
     for rule, subject, message in report.violations:
         print(f"{rule}: {subject}: {message}")
+    count, what_was_judged = len(report.violations), f"{len(entries)} entries, {options.bundle or 'manifest only'}, {options.profile} profile"
+    print(f"check_licences.py: {f'{count} violations' if count else 'passed'} ({what_was_judged})", file=sys.stderr)
     return 1 if report.violations else 0
 
 
