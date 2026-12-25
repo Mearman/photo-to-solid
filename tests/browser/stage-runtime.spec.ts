@@ -86,7 +86,10 @@ for (const name of JSON.parse(module().test_names()) as string[]) {
     } finally {
       driver.close();
       // A browser that does not close would hide what went wrong in the test.
-      await within(context.close(), 'closing the browser').catch(() => processes(profile).forEach((pid) => process.kill(pid, 'SIGKILL')));
+      await within(context.close(), 'closing the browser').catch((error: Error) => {
+        console.warn(`${name} [${information.project.name}]: ${error.message}`);
+        processes(profile).forEach((pid) => process.kill(pid, 'SIGKILL'));
+      });
       await rm(profile, { recursive: true, force: true });
     }
   });
