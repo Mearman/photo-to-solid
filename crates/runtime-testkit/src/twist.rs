@@ -84,11 +84,11 @@ impl Twisted {
         }
         match (self.twist.message, message) {
             (Fate::ArrivesLate, Message::Progress(_)) => {
-                self.edge.log("interrupted before the message");
+                self.edge.reached("interrupted before the message").await;
                 self.interruption()
             }
             (fate, message @ Message::Finished { .. }) if fate != Fate::ArrivesLate => {
-                self.edge.log("interrupted after the message");
+                self.edge.reached("interrupted after the message").await;
                 let kept = self.changed(message);
                 self.kept.borrow_mut().extend(kept);
                 self.interruption()

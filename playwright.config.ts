@@ -1,0 +1,18 @@
+// The browser suites of PLAN.md. Playwright reads this file only from the folder in which it is started.
+import { defineConfig } from '@playwright/test';
+
+export default defineConfig({
+  testDir: 'tests/browser',
+  globalSetup: './tests/browser/build.ts',
+  outputDir: 'target/playwright',
+  reporter: [['./scripts/reporters/playwright.ts']],
+  projects: ['chromium', 'firefox', 'webkit'].map((name) => ({ name, metadata: { browser: name } })),
+  fullyParallel: true,
+  forbidOnly: true,
+  retries: 0,
+  // One suite's command serves clean runs and runs under a fault, for which the verifier names the only test that matters.
+  grep: process.env.PHOTO_TO_SOLID_ONLY ? new RegExp(`${process.env.PHOTO_TO_SOLID_ONLY}$`) : undefined,
+  workers: process.env.CI ? 4 : 3,
+  // A test under a fault may wait for a line that never comes.
+  timeout: 300_000,
+});

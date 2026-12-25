@@ -60,8 +60,8 @@ def without_comments(text: str, strings: bool = True) -> str:
 
 
 def shipped(path: str) -> bool:
-    """Whether a file can reach a user: all but scripts, tests, and a crate's own tests."""
-    return not path.startswith(UNSHIPPED) and not re.match(r"crates/[^/]+/(?:tests|benches|examples)/", path)
+    """Whether a file can reach a user: all but scripts, tests, a crate's own tests, and Playwright's configuration, which has to lie in the root."""
+    return path != "playwright.config.ts" and not path.startswith(UNSHIPPED) and not re.match(r"crates/[^/]+/(?:tests|benches|examples)/", path)
 
 
 def line_of(text: str, position: int) -> int:

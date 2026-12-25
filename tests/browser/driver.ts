@@ -1,0 +1,196 @@
+// What a test runner gives the harness in crates/web-test-host/src/rig.rs, on any driver that can open pages and evaluate in them.
+import { Site } from './server';
+
+/** One open page. */
+export interface Tab {
+  evaluate<T>(code: string): Promise<T>;
+  close(): Promise<void>;
+}
+
+/** What Playwright and WebdriverIO do differently. */
+export interface Browser {
+  open(address: string): Promise<Tab>;
+  /** Waits for downloads that a page has started, and returns each file's name and bytes. */
+  downloaded(count: number): Promise<[string, Uint8Array][]>;
+  /** Gives up downloads that nobody waited for, as those of a page that was closed. */
+  forget(): void;
+  /** Stops every process of the browser for some milliseconds. */
+  freeze(milliseconds: number): Promise<void>;
+  /** Hides a page for some milliseconds, with another application or by its own word. */
+  hide(tab: Tab, milliseconds: number): Promise<void>;
+}
+
+const PATIENCE = 180_000;
+const sleep = (milliseconds: number) => new Promise((done) => setTimeout(done, milliseconds));
+
+interface App {
+  tab: Tab;
+  ended: boolean;
+}
+
+export class Driver {
+  private readonly site = new Site();
+  private readonly apps = new Map<number, App>();
+  private bare?: Tab;
+  private holder?: Tab;
+  private address = '';
+  private next = 0;
+  private files: [string, Uint8Array][] = [];
+
+  constructor(private readonly browser: Browser) {}
+
+  async open(): Promise<void> {
+    this.address = `http://localhost:${await this.site.open()}`;
+    this.bare = await this.page('bare.html', 'window.harness !== undefined');
+    await this.fresh();
+  }
+
+  close(): void {
+    this.site.close();
+  }
+
+  private async page(name: string, ready: string): Promise<Tab> {
+    const tab = await this.browser.open(`${this.address}/${name}`);
+    const started = Date.now();
+    while (!(await tab.evaluate<boolean>(ready))) {
+      if (Date.now() - started > PATIENCE) throw new Error(`${name} does not load`);
+      await sleep(10);
+    }
+    return tab;
+  }
+
+  private harness<T>(call: string, ...parameters: unknown[]): Promise<T> {
+    if (!this.bare) throw new Error('the harness is not open');
+    return this.bare.evaluate<T>(`window.harness.${call}(${parameters.map((value) => JSON.stringify(value)).join(', ')})`);
+  }
+
+  // ---- The interface of rig.rs
+
+  async fresh(): Promise<void> {
+    for (const number of [...this.apps.keys()]) await this.kill(number);
+    await this.holder?.close();
+    this.holder = undefined;
+    await this.harness('call', 'clear');
+    await this.harness('forget');
+    if (await this.harness<boolean>('call', 'handles')) await this.harness('note', 'harness can have handles');
+    await this.clearDelivered();
+  }
+
+  clearOrigin(): Promise<void> {
+    return this.harness('call', 'clear');
+  }
+
+  async start(scenario: string): Promise<number> {
+    const number = this.next;
+    this.next += 1;
+    this.site.scenarios.set(number, scenario);
+    const app = { tab: await this.page(`app.html?app=${number}`, 'window.ended !== undefined'), ended: false };
+    this.apps.set(number, app);
+    // It settles when the page is closed, too, and nobody then waits for it.
+    app.tab.evaluate('window.ended').then(() => { app.ended = true; }, () => { app.ended = true; });
+    return number;
+  }
+
+  async log(): Promise<string> {
+    // A line of one worker may arrive after a later one of another, so the last ones get a moment.
+    await sleep(30);
+    return JSON.stringify(await this.harness('log'));
+  }
+
+  private async lines(): Promise<string[]> {
+    return JSON.parse(await this.log()) as string[];
+  }
+
+  async wait(number: number, text: string, from: number): Promise<number> {
+    const started = Date.now();
+    for (;;) {
+      const ended = this.apps.get(number)?.ended ?? true;
+      const lines = await this.lines();
+      const index = lines.findIndex((line, at) => at >= from && line.includes(text));
+      if (index >= 0) return index;
+      const tail = JSON.stringify(lines.slice(-12), undefined, 1);
+      if (ended) {
+        await this.finish(number);
+        throw new Error(`the application ended without ${text}: ${tail}`);
+      }
+      if (Date.now() - started > PATIENCE) throw new Error(`no ${text} came: ${tail}`);
+    }
+  }
+
+  private async finish(number: number): Promise<void> {
+    const app = this.apps.get(number);
+    if (!app) return;
+    this.apps.delete(number);
+    await app.tab.close();
+    await this.harness('gone', number);
+  }
+
+  kill(number: number): Promise<void> {
+    return this.finish(number);
+  }
+
+  async ended(number: number): Promise<void> {
+    const started = Date.now();
+    const app = this.apps.get(number);
+    if (!app) return;
+    while (!app.ended) {
+      if (Date.now() - started > PATIENCE) {
+        throw new Error(`the application does not end: ${JSON.stringify((await this.lines()).slice(-12), undefined, 1)}`);
+      }
+      await sleep(10);
+    }
+    const count = await app.tab.evaluate<number>('window.downloads');
+    if (count > 0) {
+      this.files.push(...(await this.browser.downloaded(count)));
+    }
+    await this.finish(number);
+  }
+
+  say(number: number, word: string): Promise<void> {
+    return this.harness('say', number, word);
+  }
+
+  async release(): Promise<void> {
+    for (const number of this.apps.keys()) await this.say(number, 'go');
+  }
+
+  freeze(_number: number, milliseconds: number): Promise<void> {
+    return this.browser.freeze(milliseconds);
+  }
+
+  async hide(number: number, milliseconds: number): Promise<void> {
+    const app = this.apps.get(number);
+    if (app) await this.browser.hide(app.tab, milliseconds);
+  }
+
+  async stored(): Promise<string> {
+    return JSON.stringify(await this.harness('call', 'stored'));
+  }
+
+  async read(key: string): Promise<Uint8Array | null> {
+    const bytes = await this.harness<number[] | null>('call', 'read', key);
+    return bytes && Uint8Array.from(bytes);
+  }
+
+  flip(key: string): Promise<void> {
+    return this.harness('call', 'flip', key);
+  }
+
+  remove(key: string): Promise<void> {
+    return this.harness('call', 'remove', key);
+  }
+
+  async hold(key: string): Promise<void> {
+    this.holder = await this.page('bare.html', 'window.harness !== undefined');
+    await this.holder.evaluate(`window.harness.call('hold', ${JSON.stringify(key)})`);
+  }
+
+  async delivered(): Promise<[string, Uint8Array][]> {
+    return this.files;
+  }
+
+  async clearDelivered(): Promise<void> {
+    this.files = [];
+    this.browser.forget();
+  }
+}

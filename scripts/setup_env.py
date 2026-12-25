@@ -133,6 +133,10 @@ ARCHIVES: dict[str, dict[str, tuple[str, str]]] = {
     "cargo-deny": {
         "x86_64-unknown-linux-gnu": ("https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.3/cargo-deny-0.22.3-x86_64-unknown-linux-musl.tar.gz", "f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c"),
     },
+    "wasm-bindgen": {
+        "x86_64-unknown-linux-gnu": ("https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz", "9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f"),
+        "aarch64-apple-darwin": ("https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-aarch64-apple-darwin.tar.gz", "b90ddb9357f584b1af897d58ad77e4cce2b48fc17e2a967bc249a87f72809444"),
+    },
     "android-emulator": {
         "x86_64-unknown-linux-gnu": ("https://dl.google.com/android/repository/emulator-linux_x64-16970787.zip", "a4405349d8a9c52136ab7861e5331dc40e85574bd91cb8889a298a2ff4c52e26"),
     },
@@ -293,6 +297,8 @@ def install(environment: str) -> None:
             install_python(environment, prefix, variables, scratch)
         if "cargo-deny" in missing:
             install_binary("cargo-deny", prefix, scratch)
+        if "wasm-bindgen" in missing:
+            install_binary("wasm-bindgen", prefix, scratch)
         if missing & {"node", "playwright", "chromium", "firefox", "webkit", "webdriverio", "appium", "appium-uiautomator2-driver", "appium-xcuitest-driver"}:
             install_node(environment, prefix, variables, scratch)
         if missing & {"adb", "android-emulator", "android-system-image", "android-platform", "android-build-tools", "android-ndk"}:
@@ -385,6 +391,7 @@ def reports(prefix: Path) -> dict[str, Callable[[], str]]:
         "cargo": program(r"cargo ([\d.]+)", "cargo", "--version"),
         "clippy": program(r"clippy ([\d.]+)", "cargo", "clippy", "--version"),
         "cargo-deny": program(r"cargo-deny ([\d.]+)", "cargo", "deny", "--version"),
+        "wasm-bindgen": program(r"wasm-bindgen ([\d.]+)", "wasm-bindgen", "--version"),
         "uv": program(r"uv ([\d.]+)", "uv", "--version"),
         "python": program(r"Python ([\d.]+)", "python3", "--version"),
         "node": program(r"v([\d.]+)", "node", "--version"),
@@ -456,6 +463,7 @@ NAMED_TOOLS = (
     ("xvfb-run", "xvfb", ("linux-ci",)),
     ("software Vulkan adapter", "lavapipe", ("linux-ci",)),
     ("cargo-deny", "cargo-deny", ("linux-ci",)),
+    ("`wasm-bindgen`", "wasm-bindgen", ("linux-ci", "macos-ci")),
     ("OpenVINO CPU device", "openvino", ("linux-ci",)),
     ("pinned PyTorch", "torch", ("linux-ci",)),
     ("Training, quantisation, and model evaluation", "torch", ("slurm-gpu",)),

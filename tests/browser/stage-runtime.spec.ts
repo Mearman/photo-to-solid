@@ -1,0 +1,92 @@
+// The suite `web` of T-004: the `host::` tests of the kit and the `web::` tests, in desktop browsers.
+import { execFileSync } from 'node:child_process';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { type BrowserContext, type Download, chromium, firefox, test, webkit } from '@playwright/test';
+import { BUILT } from './build';
+import { type Browser, Driver, type Tab } from './driver';
+
+const ENGINES = { chromium, firefox, webkit };
+const NAMES = 'nodejs/web_test_host.js';
+
+/** The processes of the browser that uses a profile: the one that names it, and all that this one has started. */
+function processes(profile: string): number[] {
+  const listed = execFileSync('ps', ['-axww', '-o', 'pid=,ppid=,command='], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  const all = listed.split('\n').map((line) => /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(line)).filter((found) => found !== null);
+  const found = new Set(all.filter(([, , , command]) => command.includes(profile)).map(([, pid]) => Number(pid)));
+  for (let before = -1; before !== found.size;) {
+    before = found.size;
+    for (const [, pid, parent] of all) if (found.has(Number(parent))) found.add(Number(pid));
+  }
+  return [...found].filter((pid) => pid !== process.pid);
+}
+
+class Desktop implements Browser {
+  private readonly waiting: Download[] = [];
+
+  constructor(private readonly context: BrowserContext, private readonly profile: string) {}
+
+  async open(address: string): Promise<Tab> {
+    const page = await this.context.newPage();
+    page.on('download', (download) => this.waiting.push(download));
+    await page.goto(address);
+    return {
+      evaluate: <T>(code: string) => page.evaluate<T>(code),
+      close: () => page.close({ runBeforeUnload: false }),
+    };
+  }
+
+  async downloaded(count: number): Promise<[string, Uint8Array][]> {
+    while (this.waiting.length < count) await new Promise((done) => setTimeout(done, 10));
+    const files: [string, Uint8Array][] = [];
+    for (const download of this.waiting.splice(0, count)) {
+      files.push([download.suggestedFilename(), new Uint8Array(await readFile(await download.path()))]);
+    }
+    return files;
+  }
+
+  forget(): void {
+    this.waiting.length = 0;
+  }
+
+  async freeze(milliseconds: number): Promise<void> {
+    const all = processes(this.profile);
+    if (all.length === 0) throw new Error('no process of the browser was found');
+    // Nothing is asked of the browser while it stands still, so the runner's own connection does not notice.
+    all.forEach((pid) => process.kill(pid, 'SIGSTOP'));
+    await new Promise((done) => setTimeout(done, milliseconds));
+    all.forEach((pid) => process.kill(pid, 'SIGCONT'));
+  }
+
+  // Playwright cannot hide a page, so the page says that it is hidden and the browser's event is fired by hand.
+  async hide(tab: Tab, milliseconds: number): Promise<void> {
+    const report = (state: string) => `
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => '${state}' });
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => ${state === 'hidden'} });
+      document.dispatchEvent(new Event('visibilitychange'));`;
+    await tab.evaluate(report('hidden'));
+    await new Promise((done) => setTimeout(done, milliseconds));
+    await tab.evaluate(report('visible'));
+  }
+}
+
+// The list of tests comes from the module itself, so no test can be missing here. It is read when the runner collects the tests, after the build.
+const module = () => require(join(BUILT, NAMES)) as { test_names(): string; run_test(name: string, driver: Driver): Promise<void> };
+
+for (const name of JSON.parse(module().test_names()) as string[]) {
+  test(name, async ({}, information) => {
+    const engine = ENGINES[information.project.name as keyof typeof ENGINES];
+    const profile = await mkdtemp(join(tmpdir(), 'photo-to-solid-'));
+    const context = await engine.launchPersistentContext(profile, { acceptDownloads: true });
+    const driver = new Driver(new Desktop(context, profile));
+    try {
+      await driver.open();
+      await module().run_test(name, driver);
+    } finally {
+      driver.close();
+      await context.close();
+      await rm(profile, { recursive: true, force: true });
+    }
+  });
+}
