@@ -1,0 +1,4946 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "name": "photo-to-solid",
+      "kind": "project",
+      "source": "crates",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "note": "The project's own code.",
+      "delivery": "bundled",
+      "owns": [
+        "crates/*",
+        "apps/*",
+        "packages/*",
+        "../src/*"
+      ]
+    },
+    {
+      "name": "graph-cut-segmenter",
+      "kind": "project",
+      "source": "crates/measured-recon",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "note": "Clean-room graph-cut segmentation, with and without clicks (A-122).",
+      "delivery": "bundled"
+    },
+    {
+      "name": "silhouette-inflation",
+      "kind": "project",
+      "source": "crates/measured-recon",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "note": "Silhouette inflation into a closed field (A-122).",
+      "delivery": "bundled"
+    },
+    {
+      "name": "photometric-stereo",
+      "kind": "project",
+      "source": "crates/measured-recon",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "note": "Lambertian photometric stereo with estimated light directions (A-122).",
+      "delivery": "bundled"
+    },
+    {
+      "name": "wgpu",
+      "kind": "rust-crate",
+      "version": "31.0.1",
+      "source": "https://crates.io/crates/wgpu/31.0.1",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/wgpu/wgpu-31.0.1.crate",
+            "retrieved": "2026-12-25",
+            "sha256": "317ad7329421c30fe5a69a906f730dc07af8a20df6341d9289fcff9af7a9b4cf"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/wgpu@31.0.1"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "ash",
+      "kind": "rust-crate",
+      "version": "0.38.0+1.3.281",
+      "source": "https://crates.io/crates/ash/0.38.0+1.3.281",
+      "targets": [
+        "linux",
+        "windows",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/ash/ash-0.38.0+1.3.281.crate",
+            "retrieved": "2026-12-25",
+            "sha256": "0bb44936d800fea8f016d7f2311c6a4f97aebd5dc86f09906139ec848cf3a46f"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/ash@0.38.0+1.3.281"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "dirs",
+      "kind": "rust-crate",
+      "version": "7.0.0",
+      "source": "https://crates.io/crates/dirs/7.0.0",
+      "targets": [
+        "linux",
+        "windows",
+        "macos"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/dirs/dirs-7.0.0.crate",
+            "retrieved": "2026-12-25",
+            "sha256": "8d57d423b3c82e89b9a24ca3091fee61f456a26edbd28d26c65906f4bc1dcd8f"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/dirs@7.0.0"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "dirs-sys",
+      "kind": "rust-crate",
+      "version": "0.5.0",
+      "source": "https://crates.io/crates/dirs-sys/0.5.0",
+      "targets": [
+        "linux",
+        "windows",
+        "macos"
+      ],
+      "status": "shipped",
+      "note": "Shipped from a patched source that removes option-ext (A-032).",
+      "delivery": "bundled",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/dirs-sys/dirs-sys-0.5.0.crate",
+            "retrieved": "2026-12-25",
+            "sha256": "e01a3366d27ee9890022452ee61b2b63a67e6f13f58900b651ff5665f0bb1fab"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/dirs-sys@0.5.0"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "diplomat",
+      "kind": "rust-crate",
+      "version": "0.18.1",
+      "source": "https://crates.io/crates/diplomat/0.18.1",
+      "targets": [
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/diplomat/diplomat-0.18.1.crate",
+            "retrieved": "2026-12-25",
+            "sha256": "98977bdcba38d25c665f8cef85606fd6c35a9832da67b489aeee8824e0a5ba59"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/diplomat@0.18.1"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "swift-bridge",
+      "kind": "rust-crate",
+      "version": "0.1.59",
+      "source": "https://crates.io/crates/swift-bridge/0.1.59",
+      "targets": [
+        "ios"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/swift-bridge/swift-bridge-0.1.59.crate",
+            "retrieved": "2026-12-25",
+            "sha256": "384ed39ea10f1cefabb197b7d8e67f0034b15a94ccbb1038b8e020da59bfb0be"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/swift-bridge@0.1.59"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "wasm-bindgen",
+      "kind": "rust-crate",
+      "version": "0.2.131",
+      "source": "https://crates.io/crates/wasm-bindgen/0.2.131",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/wasm-bindgen/wasm-bindgen-0.2.131.crate",
+            "retrieved": "2026-12-25",
+            "sha256": "18e5f814917065b8ddd19846d13f505774b4a5467eecb0bbe8d4b09212855868"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/wasm-bindgen@0.2.131"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "tauri",
+      "kind": "rust-crate",
+      "version": "2.13.1",
+      "source": "https://crates.io/crates/tauri/2.13.1",
+      "targets": [
+        "linux",
+        "windows",
+        "macos"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/tauri/tauri-2.13.1.crate",
+            "retrieved": "2026-12-25",
+            "sha256": "f32140a0823ba467697848cbe41f0b5dd1f90daf82bcef4ac35f37c59ad220cf"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/tauri@2.13.1"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "zip",
+      "kind": "rust-crate",
+      "version": "9.10.1",
+      "source": "https://crates.io/crates/zip/9.10.1",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/zip/zip-9.10.1.crate",
+            "retrieved": "2026-12-25",
+            "sha256": "2818a6b0a5ec71ca380f55ac6af397b26bfdb8e3764115e2e628245e096a6611"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/zip@9.10.1"
+      ]
+    },
+    {
+      "name": "quick-xml",
+      "kind": "rust-crate",
+      "version": "0.43.0",
+      "source": "https://crates.io/crates/quick-xml/0.43.0",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/quick-xml/quick-xml-0.43.0.crate",
+            "retrieved": "2026-12-25",
+            "sha256": "d2163a4eb88ec81db00536d33b0a98bc395555c95c6df9da1e5e12b9733b40d7"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/quick-xml@0.43.0"
+      ]
+    },
+    {
+      "name": "windows-bindgen",
+      "kind": "rust-crate",
+      "version": "0.104.0",
+      "source": "https://crates.io/crates/windows-bindgen/0.104.0",
+      "targets": [
+        "windows"
+      ],
+      "status": "build-only",
+      "note": "Generates the Windows ML bindings (A-129).",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/windows-bindgen/windows-bindgen-0.104.0.crate",
+            "retrieved": "2026-12-25",
+            "sha256": "5e867aa8d7088b0ca33e438ae436aef51e8ba6d7149ffe63172baab57e5edeb5"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/windows-bindgen@0.104.0"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "tauri-codegen",
+      "kind": "rust-crate",
+      "version": "2.8.1",
+      "source": "https://crates.io/crates/tauri-codegen/2.8.1",
+      "targets": [
+        "linux",
+        "windows",
+        "macos"
+      ],
+      "status": "build-only",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/tauri-codegen/tauri-codegen-2.8.1.crate",
+            "retrieved": "2026-12-25",
+            "sha256": "9c8908ff0e39e23bcec88b9a4690378b1065b33e087d2fbf1d36c2401afab899"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/tauri-codegen@2.8.1"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "cssparser",
+      "kind": "rust-crate",
+      "version": "0.38.0",
+      "source": "https://crates.io/crates/cssparser/0.38.0",
+      "targets": [
+        "linux",
+        "windows",
+        "macos"
+      ],
+      "status": "build-only",
+      "note": "Reached only through the build-time macro crate tauri-codegen (A-032). T-010 sets the version that the lockfile of the desktop shell resolves.",
+      "licence": "MPL-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/cssparser/cssparser-0.38.0.crate",
+            "retrieved": "2026-12-25",
+            "sha256": "11119743ad110e8c1bdccd930d7f5c30c99e5fc76a7b63ec9807e84eef0c5f59"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/cssparser@0.38.0"
+      ]
+    },
+    {
+      "name": "cssparser-macros",
+      "kind": "rust-crate",
+      "version": "0.7.1",
+      "source": "https://crates.io/crates/cssparser-macros/0.7.1",
+      "targets": [
+        "linux",
+        "windows",
+        "macos"
+      ],
+      "status": "build-only",
+      "note": "Reached only through the build-time macro crate tauri-codegen (A-032). T-010 sets the version that the lockfile of the desktop shell resolves.",
+      "licence": "MPL-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/cssparser-macros/cssparser-macros-0.7.1.crate",
+            "retrieved": "2026-12-25",
+            "sha256": "d045de693cb712d0b22c6a64be5b953f67b3ce00ab5ad3dd5d8b441886ab8e1a"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/cssparser-macros@0.7.1"
+      ]
+    },
+    {
+      "name": "selectors",
+      "kind": "rust-crate",
+      "version": "0.44.0",
+      "source": "https://crates.io/crates/selectors/0.44.0",
+      "targets": [
+        "linux",
+        "windows",
+        "macos"
+      ],
+      "status": "build-only",
+      "note": "Reached only through the build-time macro crate tauri-codegen (A-032). T-010 sets the version that the lockfile of the desktop shell resolves.",
+      "licence": "MPL-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/selectors/selectors-0.44.0.crate",
+            "retrieved": "2026-12-25",
+            "sha256": "d6845295259c08120cd6e56c8f4e1ac45b121c9ea348ab7d437dda0cd9917a4a"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/selectors@0.44.0"
+      ]
+    },
+    {
+      "name": "dtoa-short",
+      "kind": "rust-crate",
+      "version": "0.4.0",
+      "source": "https://crates.io/crates/dtoa-short/0.4.0",
+      "targets": [
+        "linux",
+        "windows",
+        "macos"
+      ],
+      "status": "build-only",
+      "note": "Reached only through the build-time macro crate tauri-codegen (A-032). T-010 sets the version that the lockfile of the desktop shell resolves.",
+      "licence": "MPL-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/dtoa-short/dtoa-short-0.4.0.crate",
+            "retrieved": "2026-12-25",
+            "sha256": "8734e50d5a9ec306710fed0e239194674b4e3dd71bff6230fa9cb0d219103fe5"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/dtoa-short@0.4.0"
+      ]
+    },
+    {
+      "name": "option-ext",
+      "kind": "rust-crate",
+      "version": "0.2.0",
+      "source": "https://crates.io/crates/option-ext/0.2.0",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "note": "MPL-2.0 (A-098). The patched dirs-sys removes it.",
+      "licence": "MPL-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/option-ext/option-ext-0.2.0.crate",
+            "retrieved": "2026-12-25",
+            "sha256": "04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/option-ext@0.2.0"
+      ]
+    },
+    {
+      "name": "uniffi",
+      "kind": "rust-crate",
+      "version": "0.33.0",
+      "source": "https://crates.io/crates/uniffi/0.33.0",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "note": "MPL-2.0 (A-098, user decision D3).",
+      "licence": "MPL-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/uniffi/uniffi-0.33.0.crate",
+            "retrieved": "2026-12-25",
+            "sha256": "555ca4a960ec148b0448352af0e06b41c11c553c544cf729d6309ce5fc31841b"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/uniffi@0.33.0"
+      ]
+    },
+    {
+      "name": "clipper2-rust",
+      "kind": "rust-crate",
+      "version": "2.0.4",
+      "source": "https://crates.io/crates/clipper2-rust/2.0.4",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "Fallback of A-135.",
+      "licence": "BSL-1.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/clipper2-rust/clipper2-rust-2.0.4.crate",
+            "retrieved": "2026-12-25",
+            "sha256": "e2051deceb1032218f832cefd81bcfb63522641251ab1a9bdf96ff2f43767e6f"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/clipper2-rust@2.0.4"
+      ]
+    },
+    {
+      "name": "i_overlay",
+      "kind": "rust-crate",
+      "version": "9.5.0",
+      "source": "https://crates.io/crates/i_overlay/9.5.0",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "Rejected alternative of A-135.",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/i_overlay/i_overlay-9.5.0.crate",
+            "retrieved": "2026-12-25",
+            "sha256": "9ea6d146a0109540379a0675cda4672426091ed788416d9e084f4e2d6d24ee7b"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/i_overlay@9.5.0"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "cavalier_contours",
+      "kind": "rust-crate",
+      "version": "0.9.0",
+      "source": "https://crates.io/crates/cavalier_contours/0.9.0",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "Rejected alternative of A-135.",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/cavalier_contours/cavalier_contours-0.9.0.crate",
+            "retrieved": "2026-12-25",
+            "sha256": "85e06038a969c5e4d93565f12b044814d3b1a48d50c4ef868d588e79956fea51"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/cavalier_contours@0.9.0"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "manifold-rust",
+      "kind": "rust-crate",
+      "version": "0.19.10",
+      "source": "https://crates.io/crates/manifold-rust/0.19.10",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "Fallback of A-028.",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/manifold-rust/manifold-rust-0.19.10.crate",
+            "retrieved": "2026-12-25",
+            "sha256": "384dd7f4b2a33567b9b33bf3e28ba157e78c1f767a7f8f363bd6e492f14b307f"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/manifold-rust@0.19.10"
+      ]
+    },
+    {
+      "name": "monstertruck",
+      "kind": "rust-crate",
+      "version": "0.4.3",
+      "source": "https://crates.io/crates/monstertruck/0.4.3",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "Candidate for the exact-kernel slot (A-016), tried by T-007.",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/monstertruck/monstertruck-0.4.3.crate",
+            "retrieved": "2026-12-25",
+            "sha256": "ccc48f49bfb42bad10974aecd0f7eeee7dbb1e76332e666d83a17013b2a68882"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/monstertruck@0.4.3",
+        "pkg:github/virtualritz/monstertruck@467ac2f50bdca4dd75c6f3d220909443d8853d04"
+      ]
+    },
+    {
+      "name": "truck",
+      "kind": "rust-crate",
+      "source": "https://github.com/ricosjp/truck/tree/32d7780b57d2d2b68f25962a256f01e9eef907ce",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "Candidate for the exact-kernel slot (A-016), tried by T-007.",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/ricosjp/truck/32d7780b57d2d2b68f25962a256f01e9eef907ce/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/ricosjp/truck@32d7780b57d2d2b68f25962a256f01e9eef907ce",
+        "pkg:generic/github.com/ricosjp/truck",
+        "pkg:cargo/truck-modeling@0.6.0",
+        "pkg:cargo/truck-stepio@0.3.0",
+        "pkg:cargo/truck-shapeops@0.4.0"
+      ]
+    },
+    {
+      "name": "manifold-3d",
+      "kind": "wasm-module",
+      "version": "4.0.0",
+      "source": "https://www.npmjs.com/package/manifold-3d/v/4.0.0",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://registry.npmjs.org/manifold-3d/-/manifold-3d-4.0.0.tgz",
+            "retrieved": "2026-12-25",
+            "sha256": "156cb8f8e693d1b13bf3702618cd17ba0e3779133584d1160d4b3295ef4bfa65"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:npm/manifold-3d@4.0.0"
+      ]
+    },
+    {
+      "name": "manifold",
+      "kind": "native-library",
+      "version": "4.0.0",
+      "source": "https://github.com/elalish/manifold/tree/2800e3b453e4c16b4c28530d8cdaa6451d423369",
+      "targets": [
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/elalish/manifold/2800e3b453e4c16b4c28530d8cdaa6451d423369/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/elalish/manifold@2800e3b453e4c16b4c28530d8cdaa6451d423369",
+        "pkg:generic/github.com/elalish/manifold",
+        "pkg:cmake/manifold"
+      ]
+    },
+    {
+      "name": "clipper2-wasm",
+      "kind": "wasm-module",
+      "version": "0.4.0",
+      "source": "https://www.npmjs.com/package/clipper2-wasm/v/0.4.0",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The package holds no licence text, which the bundle takes from its repository (A-044).",
+      "delivery": "bundled",
+      "licence": "BSL-1.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://registry.npmjs.org/clipper2-wasm/-/clipper2-wasm-0.4.0.tgz",
+            "retrieved": "2026-12-25",
+            "sha256": "22b3afe094024bd1c864bc30fbcaf9ce8919b294788c935a59bbda8dc9d5f158"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/ErikSom/Clipper2-WASM/3c244f3edd0adae6c851460fc409c15f3d235395/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:npm/clipper2-wasm@0.4.0"
+      ]
+    },
+    {
+      "name": "clipper2",
+      "kind": "native-library",
+      "version": "2.0.1",
+      "source": "https://github.com/AngusJohnson/Clipper2/tree/21ebba05db8894f0c7217ad35ea518080f324946",
+      "targets": [
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "BSL-1.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/AngusJohnson/Clipper2/21ebba05db8894f0c7217ad35ea518080f324946/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/angusjohnson/clipper2@21ebba05db8894f0c7217ad35ea518080f324946",
+        "pkg:generic/github.com/angusjohnson/clipper2",
+        "pkg:cmake/clipper2"
+      ]
+    },
+    {
+      "name": "clipper2-continuation",
+      "kind": "native-library",
+      "version": "3.0.0",
+      "source": "https://github.com/PolyClipping/Clipper2/tree/7f9b3ac6161372e73c741c08b7342a96367a4170",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "Rejected alternative of A-135.",
+      "licence": "BSL-1.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/PolyClipping/Clipper2/7f9b3ac6161372e73c741c08b7342a96367a4170/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/polyclipping/clipper2@7f9b3ac6161372e73c741c08b7342a96367a4170",
+        "pkg:generic/github.com/polyclipping/clipper2",
+        "pkg:github/polyclipping/clipper2@3.0.0"
+      ]
+    },
+    {
+      "name": "replicad",
+      "kind": "js-package",
+      "version": "1.2.2",
+      "source": "https://www.npmjs.com/package/replicad/v/1.2.2",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://registry.npmjs.org/replicad/-/replicad-1.2.2.tgz",
+            "retrieved": "2026-12-25",
+            "sha256": "c9a3573966a78e1aab046592850a8f2d93d4d8aa6d2ce06ab59e0da342810ac7"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:npm/replicad@1.2.2"
+      ]
+    },
+    {
+      "name": "replicad-opencascadejs",
+      "kind": "wasm-module",
+      "version": "1.2.1",
+      "source": "https://www.npmjs.com/package/replicad-opencascadejs/v/1.2.1",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The package declares LGPL-2.1-only and omits the text of the Open CASCADE exception, which the bundle adds (A-044). T-007 confirms the bundle paths under module.",
+      "delivery": "bundled",
+      "licence": "LGPL-2.1-only WITH OCCT-exception-1.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://registry.npmjs.org/replicad-opencascadejs/-/replicad-opencascadejs-1.2.1.tgz",
+            "retrieved": "2026-12-25",
+            "sha256": "07b6fb17a26a0be2de35be298fe3401852446a8cbb7306605b63c07d1d4207c2"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/Open-Cascade-SAS/OCCT/bac8398664193b20ae1c9d19f9fa7807b725ce0f/OCCT_LGPL_EXCEPTION.txt",
+            "retrieved": "2026-12-25",
+            "sha256": "04580a884ea6cea294402649ff7b5cbb167d47462d1340a4ed33e550db10a81b"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:npm/replicad-opencascadejs@1.2.1"
+      ],
+      "module": {
+        "loaded_by": [
+          "assets/brep-worker.js"
+        ],
+        "replace": {
+          "pwa": {
+            "method": "module-picker",
+            "files": [
+              "kernel/replicad_single.wasm",
+              "kernel/replicad_single.js"
+            ]
+          }
+        },
+        "source": {
+          "commit": "341fa789f49ce73db76a0209d89ae518cc64a52d",
+          "archive": "licences/replicad-opencascadejs/SOURCE/source.tar.gz",
+          "patches": [],
+          "build_scripts": [
+            "licences/replicad-opencascadejs/SOURCE/build.sh"
+          ]
+        },
+        "terms": "licences/replicad-opencascadejs/TERMS.txt"
+      }
+    },
+    {
+      "name": "opencascade.js",
+      "kind": "native-library",
+      "version": "3.1.0",
+      "source": "https://github.com/taucad/opencascade.js/tree/341fa789f49ce73db76a0209d89ae518cc64a52d",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "Upstream of replicad-opencascadejs. Binding it directly is a rejected alternative of A-029.",
+      "licence": "LGPL-2.1-only WITH OCCT-exception-1.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/taucad/opencascade.js/341fa789f49ce73db76a0209d89ae518cc64a52d/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "20c17d8b8c48a600800dfd14f95d5cb9ff47066a9641ddeab48dc54aec96e331"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/taucad/opencascade.js@341fa789f49ce73db76a0209d89ae518cc64a52d",
+        "pkg:generic/github.com/taucad/opencascade.js"
+      ]
+    },
+    {
+      "name": "occt",
+      "kind": "native-library",
+      "source": "https://github.com/Open-Cascade-SAS/OCCT/tree/bac8398664193b20ae1c9d19f9fa7807b725ce0f",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "The native exact kernel of A-063. T-007 chooses its release and then makes the entry shipped, with its module fields.",
+      "licence": "LGPL-2.1-only WITH OCCT-exception-1.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/Open-Cascade-SAS/OCCT/bac8398664193b20ae1c9d19f9fa7807b725ce0f/LICENSE_LGPL_21.txt",
+            "retrieved": "2026-12-25",
+            "sha256": "e237fa56668030e928551ddd60f05df5fe957f75eab874bbd017e085ed722e7c"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/Open-Cascade-SAS/OCCT/bac8398664193b20ae1c9d19f9fa7807b725ce0f/OCCT_LGPL_EXCEPTION.txt",
+            "retrieved": "2026-12-25",
+            "sha256": "04580a884ea6cea294402649ff7b5cbb167d47462d1340a4ed33e550db10a81b"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/open-cascade-sas/occt@bac8398664193b20ae1c9d19f9fa7807b725ce0f",
+        "pkg:generic/github.com/open-cascade-sas/occt"
+      ]
+    },
+    {
+      "name": "occt-step-parser",
+      "kind": "generated-parser",
+      "source": "https://github.com/Open-Cascade-SAS/OCCT/blob/bac8398664193b20ae1c9d19f9fa7807b725ce0f/src/DataExchange/TKDESTEP/StepFile/step.tab.cxx",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "Part of occt, and shipped with it.",
+      "licence": "GPL-3.0-or-later WITH Bison-exception-2.2",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/Open-Cascade-SAS/OCCT/bac8398664193b20ae1c9d19f9fa7807b725ce0f/src/DataExchange/TKDESTEP/StepFile/step.tab.cxx",
+            "retrieved": "2026-12-25",
+            "sha256": "9a9fd08bec2f5f4cecebc9a053f24d64074ce15b9036682ceb0e0f4383eb05fa"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      }
+    },
+    {
+      "name": "litert",
+      "kind": "native-library",
+      "source": "https://github.com/google-ai-edge/LiteRT/tree/5ae4deebf290bbf0d095cf4a2b91a1354778a134",
+      "targets": [
+        "android"
+      ],
+      "status": "shipped",
+      "note": "Built without its CPU kernels, which compile in Eigen (A-129).",
+      "delivery": "bundled",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/google-ai-edge/LiteRT/5ae4deebf290bbf0d095cf4a2b91a1354778a134/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/google-ai-edge/litert@5ae4deebf290bbf0d095cf4a2b91a1354778a134",
+        "pkg:generic/github.com/google-ai-edge/litert"
+      ]
+    },
+    {
+      "name": "openvino",
+      "kind": "native-library",
+      "source": "https://github.com/openvinotoolkit/openvino/tree/3dfbf91e308eec0f959a65ecaa3697e2dc8c20e9",
+      "targets": [
+        "linux"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/openvinotoolkit/openvino/3dfbf91e308eec0f959a65ecaa3697e2dc8c20e9/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/openvinotoolkit/openvino/3dfbf91e308eec0f959a65ecaa3697e2dc8c20e9/licensing/runtime-third-party-programs.txt",
+            "retrieved": "2026-12-25",
+            "sha256": "caf4040a8c3043c9fdc7638ccc61078b40ce623e69e3bcd2bc544ae70a368b2f"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/openvinotoolkit/openvino@3dfbf91e308eec0f959a65ecaa3697e2dc8c20e9",
+        "pkg:generic/github.com/openvinotoolkit/openvino"
+      ]
+    },
+    {
+      "name": "windows-ml",
+      "kind": "native-library",
+      "source": "https://learn.microsoft.com/en-us/windows/ai/new-windows-ml/overview",
+      "targets": [
+        "windows"
+      ],
+      "status": "host-provided",
+      "note": "The shared system package (A-129), which a package dependency joins to the process and no import table names.",
+      "licence": "LicenseRef-Windows-ML",
+      "clearance": {
+        "terms": [],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        },
+        "commercial": {
+          "verdict": "unaudited"
+        }
+      }
+    },
+    {
+      "name": "core-ml",
+      "kind": "native-library",
+      "source": "https://developer.apple.com/documentation/coreml",
+      "targets": [
+        "macos",
+        "ios"
+      ],
+      "status": "host-provided",
+      "note": "Part of the operating system.",
+      "licence": "LicenseRef-Apple-SDK",
+      "clearance": {
+        "terms": [],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        },
+        "commercial": {
+          "verdict": "unaudited"
+        }
+      },
+      "provides": [
+        "/System/Library/Frameworks/CoreML.framework/Versions/A/CoreML",
+        "/System/Library/Frameworks/CoreML.framework/CoreML"
+      ]
+    },
+    {
+      "name": "metal-mps",
+      "kind": "native-library",
+      "source": "https://developer.apple.com/metal/",
+      "targets": [
+        "macos",
+        "ios"
+      ],
+      "status": "host-provided",
+      "note": "Part of the operating system.",
+      "licence": "LicenseRef-Apple-SDK",
+      "clearance": {
+        "terms": [],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        },
+        "commercial": {
+          "verdict": "unaudited"
+        }
+      },
+      "provides": [
+        "/System/Library/Frameworks/Metal.framework/Versions/A/Metal",
+        "/System/Library/Frameworks/Metal.framework/Metal",
+        "/System/Library/Frameworks/MetalPerformanceShaders.framework/Versions/A/MetalPerformanceShaders",
+        "/System/Library/Frameworks/MetalPerformanceShaders.framework/MetalPerformanceShaders",
+        "/System/Library/Frameworks/MetalPerformanceShadersGraph.framework/Versions/A/MetalPerformanceShadersGraph",
+        "/System/Library/Frameworks/MetalPerformanceShadersGraph.framework/MetalPerformanceShadersGraph"
+      ]
+    },
+    {
+      "name": "vulkan",
+      "kind": "native-library",
+      "source": "https://www.vulkan.org/",
+      "targets": [
+        "linux",
+        "windows",
+        "android"
+      ],
+      "status": "host-provided",
+      "note": "The loader and driver that the host installs. ash holds the bindings.",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/KhronosGroup/Vulkan-Headers/b32b336a4e540ca06c830c48deee337b6f5bca20/LICENSE.md",
+            "retrieved": "2026-12-25",
+            "sha256": "95ad366d23fadf701d355bc45fb8b82ae2d700239471d35d41286ac3b08ff903"
+          }
+        ],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        },
+        "commercial": {
+          "verdict": "unaudited"
+        }
+      },
+      "provides": [
+        "libvulkan.so.1",
+        "libvulkan.so",
+        "vulkan-1.dll"
+      ]
+    },
+    {
+      "name": "cuda-driver",
+      "kind": "native-library",
+      "source": "https://docs.nvidia.com/cuda/eula/index.html",
+      "targets": [
+        "linux",
+        "windows"
+      ],
+      "status": "host-provided",
+      "note": "The interface that the user's NVIDIA driver installs (A-128). No NVIDIA library ships.",
+      "licence": "LicenseRef-NVIDIA-Driver",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://docs.nvidia.com/cuda/eula/index.html",
+            "retrieved": "2026-12-25",
+            "sha256": "53b5796f01acbf6ec3de7bd794aa89dbe63719e19ecb152c0177c1128f100b0c"
+          }
+        ],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        },
+        "commercial": {
+          "verdict": "unaudited"
+        }
+      },
+      "provides": [
+        "libcuda.so.1",
+        "nvcuda.dll"
+      ]
+    },
+    {
+      "name": "microsoft-windows-ai-machinelearning",
+      "kind": "native-library",
+      "version": "2.6.93",
+      "source": "https://www.nuget.org/packages/Microsoft.Windows.AI.MachineLearning/2.6.93",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "licence": "LicenseRef-Windows-ML",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://api.nuget.org/v3-flatcontainer/microsoft.windows.ai.machinelearning/2.6.93/microsoft.windows.ai.machinelearning.nuspec",
+            "retrieved": "2026-12-25",
+            "sha256": "62ad89383680fe9406b886141a952688e313a05945a4b8fe58c91e0e08bbc5fd"
+          }
+        ],
+        "territory": {
+          "verdict": "unaudited"
+        },
+        "commercial": {
+          "verdict": "excluded",
+          "term": "The licence permits redistribution and grants no right to modify (A-129)."
+        }
+      },
+      "packages": [
+        "pkg:nuget/Microsoft.Windows.AI.MachineLearning@2.6.93"
+      ]
+    },
+    {
+      "name": "apriltag",
+      "kind": "tool",
+      "source": "https://github.com/AprilRobotics/apriltag/tree/8948f956fe271014948eeb87f7f9bbc25646fd0a",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Reference detector of the T-005 tests.",
+      "licence": "BSD-2-Clause",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/AprilRobotics/apriltag/8948f956fe271014948eeb87f7f9bbc25646fd0a/LICENSE.md",
+            "retrieved": "2026-12-25",
+            "sha256": "9b6baf7627d6a4b0f1f79cf72253ddd8ad7ca55a52aa47331c45f2628c910c11"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/aprilrobotics/apriltag@8948f956fe271014948eeb87f7f9bbc25646fd0a",
+        "pkg:generic/github.com/aprilrobotics/apriltag"
+      ]
+    },
+    {
+      "name": "opencv",
+      "kind": "tool",
+      "source": "https://github.com/opencv/opencv/tree/3b97711e5f3006badbf7a6bd03fc7fc9f192571b",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Reference detector of the T-005 tests.",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/opencv/opencv/3b97711e5f3006badbf7a6bd03fc7fc9f192571b/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/opencv/opencv@3b97711e5f3006badbf7a6bd03fc7fc9f192571b",
+        "pkg:generic/github.com/opencv/opencv"
+      ]
+    },
+    {
+      "name": "esm-potrace-wasm",
+      "kind": "wasm-module",
+      "version": "0.5.1",
+      "source": "https://www.npmjs.com/package/esm-potrace-wasm/v/0.5.1",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "note": "Strong copyleft (A-062).",
+      "licence": "GPL-2.0-only",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://registry.npmjs.org/esm-potrace-wasm/-/esm-potrace-wasm-0.5.1.tgz",
+            "retrieved": "2026-12-25",
+            "sha256": "bac0718253b8f8438633a6b41cda5900fff297fd31c89afe1c0b18e42f6f15d8"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:npm/esm-potrace-wasm@0.5.1"
+      ]
+    },
+    {
+      "name": "cgal-alpha-wrapping",
+      "kind": "native-library",
+      "source": "https://github.com/CGAL/cgal/tree/6884afb24ac5937ff067d279b839423b33d61441",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "note": "Strong copyleft (A-062).",
+      "licence": "GPL-3.0-or-later",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/CGAL/cgal/6884afb24ac5937ff067d279b839423b33d61441/Alpha_wrap_3/package_info/Alpha_wrap_3/license.txt",
+            "retrieved": "2026-12-25",
+            "sha256": "8b3ab823ba427de53ff34e5bbf2159f02088079b2a151f20c9adae6f333c72aa"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/cgal/cgal@6884afb24ac5937ff067d279b839423b33d61441",
+        "pkg:generic/github.com/cgal/cgal"
+      ]
+    },
+    {
+      "name": "meshfix",
+      "kind": "native-library",
+      "source": "https://github.com/MarcoAttene/MeshFix-V2.1/tree/ac8c0c990555f26cdad31bf712286b85b20af384",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "note": "Strong copyleft (A-062).",
+      "licence": "GPL-3.0-or-later",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/MarcoAttene/MeshFix-V2.1/ac8c0c990555f26cdad31bf712286b85b20af384/README.txt",
+            "retrieved": "2026-12-25",
+            "sha256": "16535ac2475a33d972f0f288eae4b7eced261dfb1376e43bb733a211ce9227d2"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/MarcoAttene/MeshFix-V2.1/ac8c0c990555f26cdad31bf712286b85b20af384/gpl-3.0.txt",
+            "retrieved": "2026-12-25",
+            "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/marcoattene/meshfix-v2.1@ac8c0c990555f26cdad31bf712286b85b20af384",
+        "pkg:generic/github.com/marcoattene/meshfix-v2.1"
+      ]
+    },
+    {
+      "name": "pymeshlab",
+      "kind": "python-package",
+      "source": "https://github.com/cnr-isti-vclab/PyMeshLab/tree/9c30334547750bcbe7126278b16739349643d04b",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "note": "Strong copyleft (A-062).",
+      "licence": "GPL-3.0-only",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/cnr-isti-vclab/PyMeshLab/9c30334547750bcbe7126278b16739349643d04b/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/cnr-isti-vclab/pymeshlab@9c30334547750bcbe7126278b16739349643d04b",
+        "pkg:generic/github.com/cnr-isti-vclab/pymeshlab"
+      ]
+    },
+    {
+      "name": "pymaxflow",
+      "kind": "python-package",
+      "source": "https://github.com/pmneila/PyMaxflow/tree/ce18d01171fe3a8f5b9ec808beb87cfcc1610081",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "note": "Strong copyleft (A-062).",
+      "licence": "GPL-3.0-or-later",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/pmneila/PyMaxflow/ce18d01171fe3a8f5b9ec808beb87cfcc1610081/pyproject.toml",
+            "retrieved": "2026-12-25",
+            "sha256": "95b63302d0846978d7b27a89350d02b5801f6dd0a9422983901b3e1b67f42945"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/pmneila/PyMaxflow/ce18d01171fe3a8f5b9ec808beb87cfcc1610081/README.rst",
+            "retrieved": "2026-12-25",
+            "sha256": "a985b01b2decdb2bd6d984099ee1ecf7e799d1590c3fbd966eadb75408049004"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/pmneila/pymaxflow@ce18d01171fe3a8f5b9ec808beb87cfcc1610081",
+        "pkg:generic/github.com/pmneila/pymaxflow"
+      ]
+    },
+    {
+      "name": "tetgen",
+      "kind": "native-library",
+      "source": "https://github.com/TetGen/TetGen/tree/258776e1e61ed6b13fa8c6348d7729a77dbc5f01",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "note": "Strong copyleft (A-062).",
+      "licence": "AGPL-3.0-or-later",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/TetGen/TetGen/258776e1e61ed6b13fa8c6348d7729a77dbc5f01/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "4a8a051671e2b25acbadd6997875f4b7aca33283d2c9e37a63b62b267fa892a3"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/tetgen/tetgen@258776e1e61ed6b13fa8c6348d7729a77dbc5f01",
+        "pkg:generic/github.com/tetgen/tetgen"
+      ]
+    },
+    {
+      "name": "openmvs",
+      "kind": "native-library",
+      "source": "https://github.com/cdcseacave/openMVS/tree/663dfe49549cbca15194f91345b942c0d20ed61c",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "note": "Strong copyleft (A-062).",
+      "licence": "AGPL-3.0-only",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/cdcseacave/openMVS/663dfe49549cbca15194f91345b942c0d20ed61c/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "0f072d4a0ef59e7f6864bb45629c37417ccef63025b58f4073109d1c830bc55f"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/cdcseacave/openmvs@663dfe49549cbca15194f91345b942c0d20ed61c",
+        "pkg:generic/github.com/cdcseacave/openmvs"
+      ]
+    },
+    {
+      "name": "bini",
+      "kind": "python-package",
+      "source": "https://github.com/xucao-42/bilateral_normal_integration/tree/93ad6d5b2fdc4d1eeafaaa4c4ae1251a039ec216",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "note": "Strong copyleft (A-062).",
+      "licence": "GPL-3.0-only",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/xucao-42/bilateral_normal_integration/93ad6d5b2fdc4d1eeafaaa4c4ae1251a039ec216/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/xucao-42/bilateral_normal_integration@93ad6d5b2fdc4d1eeafaaa4c4ae1251a039ec216",
+        "pkg:generic/github.com/xucao-42/bilateral_normal_integration"
+      ]
+    },
+    {
+      "name": "libigl",
+      "kind": "header-library",
+      "source": "https://github.com/libigl/libigl/tree/6ef11ac680bb75910698443206ef8de21899f03d",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "note": "MPL-2.0 (A-062, A-098).",
+      "licence": "MPL-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/libigl/libigl/6ef11ac680bb75910698443206ef8de21899f03d/LICENSE.MPL2",
+            "retrieved": "2026-12-25",
+            "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/libigl/libigl@6ef11ac680bb75910698443206ef8de21899f03d",
+        "pkg:generic/github.com/libigl/libigl"
+      ]
+    },
+    {
+      "name": "ftetwild",
+      "kind": "native-library",
+      "source": "https://github.com/wildmeshing/fTetWild/tree/8118f810478e0e65a7bf2d8cecdc5e203a876e97",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "note": "MPL-2.0 (A-062, A-098).",
+      "licence": "MPL-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/wildmeshing/fTetWild/8118f810478e0e65a7bf2d8cecdc5e203a876e97/LICENSE.MPL2",
+            "retrieved": "2026-12-25",
+            "sha256": "fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/wildmeshing/ftetwild@8118f810478e0e65a7bf2d8cecdc5e203a876e97",
+        "pkg:generic/github.com/wildmeshing/ftetwild"
+      ]
+    },
+    {
+      "name": "manifoldplus",
+      "kind": "native-library",
+      "source": "https://github.com/hjwdzh/ManifoldPlus/tree/a0cc6d9817f81efff63b704a2fed53567ea44cbd",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "note": "Non-commercial (A-062).",
+      "licence": "LicenseRef-ManifoldPlus",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/hjwdzh/ManifoldPlus/a0cc6d9817f81efff63b704a2fed53567ea44cbd/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "15d5e90e0cf5970bb6e760f8a2b3494f37b76c4af6c1f5957d57830ee939e847"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "excluded",
+          "term": "This software is distributed for free for non-commercial use only."
+        }
+      },
+      "packages": [
+        "pkg:github/hjwdzh/manifoldplus@a0cc6d9817f81efff63b704a2fed53567ea44cbd",
+        "pkg:generic/github.com/hjwdzh/manifoldplus"
+      ]
+    },
+    {
+      "name": "meshlib",
+      "kind": "native-library",
+      "source": "https://github.com/MeshInspector/MeshLib/tree/20884b84b305000664635e411033c0655d9acbea",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "note": "Non-commercial (A-062).",
+      "licence": "LicenseRef-MeshLib",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/MeshInspector/MeshLib/20884b84b305000664635e411033c0655d9acbea/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "ac21f36ea61bcdf888f7424a61709cc977e11913fd8d1b1258d4d290c0a0f9b2"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "excluded",
+          "term": "Non-commercial and education licence agreement."
+        }
+      },
+      "packages": [
+        "pkg:github/meshinspector/meshlib@20884b84b305000664635e411033c0655d9acbea",
+        "pkg:generic/github.com/meshinspector/meshlib"
+      ]
+    },
+    {
+      "name": "cadquery",
+      "kind": "python-package",
+      "source": "https://github.com/CadQuery/cadquery/tree/5d71e5f8fefd399a12443bba4a87f6506992d7a0",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "note": "Python runtime outside A-025 (A-062).",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/CadQuery/cadquery/5d71e5f8fefd399a12443bba4a87f6506992d7a0/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "7345486c76eb0160046e06c9c77797294979e15fc7cd1502d5c9cb650931bb84"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/cadquery/cadquery@5d71e5f8fefd399a12443bba4a87f6506992d7a0",
+        "pkg:generic/github.com/cadquery/cadquery"
+      ]
+    },
+    {
+      "name": "cadquery-ocp",
+      "kind": "python-package",
+      "source": "https://github.com/CadQuery/ocp-build-system/tree/eace4e42cfa2c162ac39bc36864534fe5f5787a6",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "note": "Python runtime outside A-025 (A-062).",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/CadQuery/ocp-build-system/eace4e42cfa2c162ac39bc36864534fe5f5787a6/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/cadquery/ocp-build-system@eace4e42cfa2c162ac39bc36864534fe5f5787a6",
+        "pkg:generic/github.com/cadquery/ocp-build-system"
+      ]
+    },
+    {
+      "name": "casadi",
+      "kind": "python-package",
+      "source": "https://github.com/casadi/casadi/tree/9d64e80e964800d3ec4175c22d293b49a1d23cb4",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "note": "Python runtime outside A-025 (A-062).",
+      "licence": "LGPL-3.0-or-later",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/casadi/casadi/9d64e80e964800d3ec4175c22d293b49a1d23cb4/LICENSE.txt",
+            "retrieved": "2026-12-25",
+            "sha256": "da7eabb7bafdf7d3ae5e9f223aa5bdc1eece45ac569dc21b3b037520b4464768"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/casadi/casadi@9d64e80e964800d3ec4175c22d293b49a1d23cb4",
+        "pkg:generic/github.com/casadi/casadi"
+      ]
+    },
+    {
+      "name": "nlopt",
+      "kind": "python-package",
+      "source": "https://github.com/stevengj/nlopt/tree/846cfa555641872cfaa8050334abe7ed068e53c6",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "note": "Python runtime outside A-025 (A-062).",
+      "licence": "LGPL-2.1-or-later",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/stevengj/nlopt/846cfa555641872cfaa8050334abe7ed068e53c6/COPYING",
+            "retrieved": "2026-12-25",
+            "sha256": "44039a06cc56e0e29e5c8563502ba143bd12bcd9163c00ffa2e1f15a7462cd07"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/stevengj/nlopt@846cfa555641872cfaa8050334abe7ed068e53c6",
+        "pkg:generic/github.com/stevengj/nlopt"
+      ]
+    },
+    {
+      "name": "numba",
+      "kind": "python-package",
+      "source": "https://github.com/numba/numba/tree/89d7314aa5ba1598b404d801870bfd3cd86830a8",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "note": "Python runtime outside A-025 (A-062).",
+      "licence": "BSD-2-Clause",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/numba/numba/89d7314aa5ba1598b404d801870bfd3cd86830a8/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "3a70e0a21cad03147246f6363d07bf76fae216c72779707f4ae5db06bcacf067"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/numba/numba@89d7314aa5ba1598b404d801870bfd3cd86830a8",
+        "pkg:generic/github.com/numba/numba"
+      ]
+    },
+    {
+      "name": "trame-vtk",
+      "kind": "python-package",
+      "source": "https://github.com/Kitware/trame-vtk/tree/e439d1835727dfad45615e3ee2c9806106f2d905",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "note": "Python runtime outside A-025 (A-062).",
+      "licence": "BSD-3-Clause",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/Kitware/trame-vtk/e439d1835727dfad45615e3ee2c9806106f2d905/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "27198113c2a9a21461dbdba5a9a22639ba4e65f97c15203fbc701a15d6f4d600"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/kitware/trame-vtk@e439d1835727dfad45615e3ee2c9806106f2d905",
+        "pkg:generic/github.com/kitware/trame-vtk"
+      ]
+    },
+    {
+      "name": "imagetracerjs",
+      "kind": "js-package",
+      "version": "1.2.6",
+      "source": "https://www.npmjs.com/package/imagetracerjs/v/1.2.6",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "note": "JavaScript geometry outside Rust (A-062).",
+      "licence": "Unlicense",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://registry.npmjs.org/imagetracerjs/-/imagetracerjs-1.2.6.tgz",
+            "retrieved": "2026-12-25",
+            "sha256": "bf25c789f213869b8df1a577c2cada6a4c307ecf239857ee21150d0eeca80bab"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:npm/imagetracerjs@1.2.6"
+      ]
+    },
+    {
+      "name": "clipper2-ts",
+      "kind": "js-package",
+      "version": "3.0.1",
+      "source": "https://www.npmjs.com/package/clipper2-ts/v/3.0.1",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "note": "JavaScript geometry outside Rust (A-062).",
+      "licence": "BSL-1.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://registry.npmjs.org/clipper2-ts/-/clipper2-ts-3.0.1.tgz",
+            "retrieved": "2026-12-25",
+            "sha256": "96e92022dfc913d847f56aab90aa0c97cc1c3291398d03806e08d8dad6223245"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:npm/clipper2-ts@3.0.1"
+      ]
+    },
+    {
+      "name": "jscad-3mf-serializer",
+      "kind": "js-package",
+      "version": "2.1.17",
+      "source": "https://www.npmjs.com/package/@jscad/3mf-serializer/v/2.1.17",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "note": "JavaScript geometry outside Rust (A-062).",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://registry.npmjs.org/@jscad/3mf-serializer/-/3mf-serializer-2.1.17.tgz",
+            "retrieved": "2026-12-25",
+            "sha256": "6ff8504d91d46493a9f31a176b8a931c9d99dd83b969e418f210a23a8962e2f2"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:npm/%40jscad/3mf-serializer@2.1.17"
+      ]
+    },
+    {
+      "name": "jscad-stl-serializer",
+      "kind": "js-package",
+      "version": "2.1.23",
+      "source": "https://www.npmjs.com/package/@jscad/stl-serializer/v/2.1.23",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "note": "JavaScript geometry outside Rust (A-062).",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://registry.npmjs.org/@jscad/stl-serializer/-/stl-serializer-2.1.23.tgz",
+            "retrieved": "2026-12-25",
+            "sha256": "38ee86ac494147025690c2039416d04c84c32980e80a91f5b592bc6a866a40fe"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:npm/%40jscad/stl-serializer@2.1.23"
+      ]
+    },
+    {
+      "name": "objaverse",
+      "kind": "dataset",
+      "source": "https://huggingface.co/datasets/allenai/objaverse",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "licence": "ODC-By 1.0 for the whole, and for its objects CC BY 4.0, CC BY-NC 4.0, CC BY-NC-SA 4.0, CC BY-SA 4.0, or CC0 1.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/datasets/allenai/objaverse/raw/d77892b9b88fbd7967754d6f022fe8fe2bec15a9/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "6a789df95f01e8586f80cc6fa8cb82ef2dd0605683f9c53041b16506225e1663"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        }
+      },
+      "packages": [
+        "pkg:huggingface/allenai/objaverse"
+      ]
+    },
+    {
+      "name": "imagenet-1k",
+      "kind": "dataset",
+      "source": "https://www.image-net.org/",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "licence": "ImageNet terms of access: non-commercial research and educational purposes",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://web.archive.org/web/2026id_/https://image-net.org/download.php",
+            "retrieved": "2026-12-25",
+            "sha256": "275647ff587098083f5c53ccf5aa07a4732ca08b81822964c88e5ab40ad07ad4"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        }
+      },
+      "packages": [
+        "pkg:huggingface/imagenet-1k"
+      ]
+    },
+    {
+      "name": "dis5k",
+      "kind": "dataset",
+      "source": "https://github.com/xuebinqin/DIS",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "licence": "DIS5K terms of use: non-commercial research or education",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/xuebinqin/DIS/b6764e20381f6f42a70f83fa3324181529ed1403/DIS5K-Dataset-Terms-of-Use.pdf",
+            "retrieved": "2026-12-25",
+            "sha256": "d509ad2249225d698921e1e4ce5497ca2d987cb7cc476b81c3b3094b26b9af96"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        }
+      }
+    },
+    {
+      "name": "schirrmacher-humans",
+      "kind": "dataset",
+      "source": "https://huggingface.co/datasets/schirrmacher/humans",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [],
+        "territory": {
+          "verdict": "unresolved",
+          "term": "Made with Stable Diffusion, LayerDiffuse, and IC-Light, whose terms on outputs are not pinned here."
+        }
+      },
+      "packages": [
+        "pkg:huggingface/schirrmacher/humans"
+      ]
+    },
+    {
+      "name": "ppm-100",
+      "kind": "dataset",
+      "source": "https://github.com/ZHKKKe/PPM",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "licence": "CC BY-NC-SA 4.0",
+      "clearance": {
+        "terms": [],
+        "territory": {
+          "verdict": "unknown",
+          "term": "The publisher's territory terms are not pinned here."
+        }
+      }
+    },
+    {
+      "name": "p3m-10k",
+      "kind": "dataset",
+      "source": "https://github.com/JizhiziLi/P3M",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "licence": "unknown",
+      "clearance": {
+        "terms": [],
+        "territory": {
+          "verdict": "unknown",
+          "term": "The publisher's territory terms are not pinned here."
+        }
+      }
+    },
+    {
+      "name": "aim-500",
+      "kind": "dataset",
+      "source": "https://github.com/JizhiziLi/AIM",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "licence": "unknown",
+      "clearance": {
+        "terms": [],
+        "territory": {
+          "verdict": "unknown",
+          "term": "The publisher's territory terms are not pinned here."
+        }
+      }
+    },
+    {
+      "name": "sa-1b",
+      "kind": "dataset",
+      "source": "https://ai.meta.com/datasets/segment-anything/",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "licence": "SA-1B research licence",
+      "clearance": {
+        "terms": [],
+        "territory": {
+          "verdict": "unknown",
+          "term": "The publisher's territory terms are not pinned here."
+        }
+      }
+    },
+    {
+      "name": "sa-v",
+      "kind": "dataset",
+      "source": "https://ai.meta.com/datasets/segment-anything-video/",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "licence": "unknown",
+      "clearance": {
+        "terms": [],
+        "territory": {
+          "verdict": "unknown",
+          "term": "The publisher's territory terms are not pinned here."
+        }
+      }
+    },
+    {
+      "name": "lvd-142m",
+      "kind": "dataset",
+      "source": "https://arxiv.org/abs/2304.07193",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "licence": "unknown",
+      "clearance": {
+        "terms": [],
+        "territory": {
+          "verdict": "unknown",
+          "term": "The publisher's territory terms are not pinned here."
+        }
+      }
+    },
+    {
+      "name": "ps-verse",
+      "kind": "dataset",
+      "source": "https://github.com/houyuanchen111/LINO_UniPS",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "licence": "unknown",
+      "clearance": {
+        "terms": [],
+        "territory": {
+          "verdict": "unknown",
+          "term": "The publisher's territory terms are not pinned here."
+        }
+      }
+    },
+    {
+      "name": "trellis-500k",
+      "kind": "dataset",
+      "source": "https://huggingface.co/datasets/JeffreyXiang/TRELLIS-500K",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "licence": "MIT for the metadata, and for the assets the terms of Objaverse-XL, ABO, 3D-FUTURE, and HSSD",
+      "clearance": {
+        "terms": [],
+        "territory": {
+          "verdict": "unknown",
+          "term": "The publisher's territory terms are not pinned here."
+        }
+      }
+    },
+    {
+      "name": "duts",
+      "kind": "dataset",
+      "source": "https://github.com/ZhengPeng7/BiRefNet",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "licence": "unknown",
+      "clearance": {
+        "terms": [],
+        "territory": {
+          "verdict": "unknown",
+          "term": "The publisher's territory terms are not pinned here."
+        }
+      }
+    },
+    {
+      "name": "hrsod",
+      "kind": "dataset",
+      "source": "https://github.com/ZhengPeng7/BiRefNet",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "licence": "unknown",
+      "clearance": {
+        "terms": [],
+        "territory": {
+          "verdict": "unknown",
+          "term": "The publisher's territory terms are not pinned here."
+        }
+      }
+    },
+    {
+      "name": "uhrsd",
+      "kind": "dataset",
+      "source": "https://github.com/ZhengPeng7/BiRefNet",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "licence": "unknown",
+      "clearance": {
+        "terms": [],
+        "territory": {
+          "verdict": "unknown",
+          "term": "The publisher's territory terms are not pinned here."
+        }
+      }
+    },
+    {
+      "name": "hrs10k",
+      "kind": "dataset",
+      "source": "https://github.com/ZhengPeng7/BiRefNet",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "licence": "unknown",
+      "clearance": {
+        "terms": [],
+        "territory": {
+          "verdict": "unknown",
+          "term": "The publisher's territory terms are not pinned here."
+        }
+      }
+    },
+    {
+      "name": "ormbg-blenderproc-10k",
+      "kind": "dataset",
+      "source": "https://huggingface.co/schirrmacher/ormbg",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "licence": "unknown",
+      "clearance": {
+        "terms": [],
+        "territory": {
+          "verdict": "unknown",
+          "term": "The publisher describes the set and publishes no terms for it."
+        }
+      }
+    },
+    {
+      "name": "sam2-internal",
+      "kind": "dataset",
+      "source": "https://arxiv.org/abs/2408.00714",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "licence": "unknown",
+      "clearance": {
+        "terms": [],
+        "territory": {
+          "verdict": "unknown",
+          "term": "An internal set of the publisher without published terms."
+        }
+      }
+    },
+    {
+      "name": "dino-vitb16",
+      "kind": "weight",
+      "source": "https://huggingface.co/facebook/dino-vitb16/tree/f205d5d8e640a89a2b8ef0369670dfc37cc07fc2",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "The image encoder that TripoSR starts from.",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/facebook/dino-vitb16/raw/f205d5d8e640a89a2b8ef0369670dfc37cc07fc2/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "b6f423a18490fff28fa9a80fb2ba13c2e970c14dc532a63249e3cb3ce58c8c49"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": {
+          "none": "The model card describes self-supervised pre-training on ImageNet-1k."
+        },
+        "teachers": {
+          "none": "DINO distils a network with itself: its teacher is a running average of the student."
+        },
+        "datasets": [
+          "imagenet-1k"
+        ]
+      },
+      "packages": [
+        "pkg:huggingface/facebook/dino-vitb16"
+      ]
+    },
+    {
+      "name": "triposr-upstream",
+      "kind": "weight",
+      "source": "https://huggingface.co/stabilityai/TripoSR/tree/5b521936b01fbe1890f6f9baed0254ab6351c04a",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "The published weight from which the ONNX conversion is made.",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/stabilityai/TripoSR/raw/5b521936b01fbe1890f6f9baed0254ab6351c04a/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "5c12ef5b850c6ee2aa7454b1a264f6f8dfa95164384dbb1ab374acd917aa558b"
+          },
+          {
+            "url": "https://huggingface.co/stabilityai/TripoSR/raw/5b521936b01fbe1890f6f9baed0254ab6351c04a/config.yaml",
+            "retrieved": "2026-12-25",
+            "sha256": "74ca708ce086bf68e97709ea6b3d91f14717921c04691e84043f0eb8fcc68e62"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/VAST-AI-Research/TripoSR/107cefdc244c39106fa830359024f6a2f1c78871/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "ade0a66629bdd7e01e46b3296b3851cff0fd27989bca53da470ad6e96ed620fb"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": [
+          "dino-vitb16"
+        ],
+        "teachers": {
+          "none": "The technical report (arXiv:2403.02151) describes supervision by rendered images only."
+        },
+        "datasets": [
+          "objaverse"
+        ]
+      },
+      "packages": [
+        "pkg:huggingface/stabilityai/TripoSR"
+      ]
+    },
+    {
+      "name": "triposr",
+      "kind": "weight",
+      "source": "https://huggingface.co/cgb/triposr-onnx-webgpu/tree/6f63d20348a169e9a2f04bdd8c520816dd3200e0",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "note": "Alternative of the single-image slot (A-030).",
+      "delivery": "on-demand",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/cgb/triposr-onnx-webgpu/raw/6f63d20348a169e9a2f04bdd8c520816dd3200e0/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "839f152930d3becf14d4fc5e37a594929eaf3708ec09f7226f555364b0e27a8d"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": [
+          "triposr-upstream"
+        ],
+        "teachers": {
+          "none": "A conversion and quantisation without training."
+        },
+        "datasets": [
+          "objaverse"
+        ]
+      },
+      "files": [
+        {
+          "path": "decoder.onnx",
+          "sha256": "6ff43581f1d2b46aa61764c2729a8d33985b51cb6c8088cf36ffee3fd70355eb",
+          "bytes": 173796,
+          "precision": "int8"
+        },
+        {
+          "path": "triplane_q8.onnx",
+          "sha256": "7721f5a45e79e02de8c6e909c21fb8e922fd0b594038a8fc1cfefa42c79ad6d5",
+          "bytes": 885712,
+          "precision": "int8"
+        },
+        {
+          "path": "triplane_q8.onnx.data",
+          "sha256": "50bf9b1c1218dc2c7fb6051d0d2cb7a48a1c5f75cc86e67a9d0e09a931298e35",
+          "bytes": 483785728,
+          "precision": "int8"
+        }
+      ]
+    },
+    {
+      "name": "ormbg-upstream",
+      "kind": "weight",
+      "source": "https://huggingface.co/schirrmacher/ormbg/tree/6253b318240ef7a8670017b88d242f9f87f5abeb",
+      "targets": [],
+      "status": "recorded",
+      "reason": "uncleared",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/schirrmacher/ormbg/raw/6253b318240ef7a8670017b88d242f9f87f5abeb/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "da0785977a0ca8d83fa023882930def8ce95c42d84b31999c26b034b942aa75b"
+          }
+        ],
+        "territory": {
+          "verdict": "unresolved",
+          "term": "The card does not say whether training began from published weights, and the terms of several datasets are not pinned."
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": [
+          "schirrmacher-humans",
+          "ormbg-blenderproc-10k",
+          "p3m-10k",
+          "aim-500",
+          "ppm-100"
+        ]
+      },
+      "packages": [
+        "pkg:huggingface/schirrmacher/ormbg"
+      ]
+    },
+    {
+      "name": "ormbg",
+      "kind": "weight",
+      "source": "https://huggingface.co/onnx-community/ormbg-ONNX/tree/034e2d884afbab897e10e78fc5bb566b29533fd6",
+      "targets": [],
+      "status": "recorded",
+      "reason": "uncleared",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/onnx-community/ormbg-ONNX/raw/034e2d884afbab897e10e78fc5bb566b29533fd6/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "da991adb0d6bcb729193e8b34d52a1f400de8f3695dd8016fdd04ac65d677b91"
+          }
+        ],
+        "territory": {
+          "verdict": "unresolved",
+          "term": "Its base is not cleared."
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": [
+          "ormbg-upstream"
+        ],
+        "teachers": {
+          "none": "A conversion and quantisation without training."
+        },
+        "datasets": [
+          "schirrmacher-humans",
+          "ormbg-blenderproc-10k",
+          "p3m-10k",
+          "aim-500",
+          "ppm-100"
+        ]
+      },
+      "files": [
+        {
+          "path": "onnx/model_int8.onnx",
+          "sha256": "905f6c0d4e10d64e9ee54216ab2ae0f6ee01f5ee017dadedaba120c4eb854714",
+          "bytes": 44315136,
+          "precision": "int8"
+        }
+      ]
+    },
+    {
+      "name": "birefnet-lite-upstream",
+      "kind": "weight",
+      "source": "https://huggingface.co/ZhengPeng7/BiRefNet_lite/tree/2ae66b9b0d60c56f52edeb37328a1fa5e425bfcc",
+      "targets": [],
+      "status": "recorded",
+      "reason": "uncleared",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/ZhengPeng7/BiRefNet_lite/raw/2ae66b9b0d60c56f52edeb37328a1fa5e425bfcc/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "22fe432bdd706e8079ee1c53dcd6192962291d023c84d5416df3c983f6e665a2"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/ZhengPeng7/BiRefNet/f795b9a2a2a864aee77c33c8fe4d51348f720fbf/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "5fa12a4312a0988c79625e5dada0648e1d4310e73b80deff47f580dd73735a23"
+          }
+        ],
+        "territory": {
+          "verdict": "unresolved",
+          "term": "The publisher's two dataset lists differ, and the terms of several sets are not pinned."
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": [
+          "dis5k",
+          "duts",
+          "hrsod",
+          "uhrsd",
+          "hrs10k",
+          "p3m-10k",
+          "schirrmacher-humans"
+        ],
+        "incomplete": "The model card names DIS-TR alone, the repository a longer list for its general-use checkpoint with the same backbone, and neither names the version of the backbone weights."
+      },
+      "packages": [
+        "pkg:huggingface/ZhengPeng7/BiRefNet_lite"
+      ]
+    },
+    {
+      "name": "birefnet-lite",
+      "kind": "weight",
+      "source": "https://huggingface.co/onnx-community/BiRefNet_lite-ONNX/tree/de15b22ba131738a16dff04aab8bdf8dc32e3ac1",
+      "targets": [],
+      "status": "recorded",
+      "reason": "uncleared",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/onnx-community/BiRefNet_lite-ONNX/raw/de15b22ba131738a16dff04aab8bdf8dc32e3ac1/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "95be7ac786fc40352e1405c397767af132e3e44f7eb6b924391bb145a2446542"
+          }
+        ],
+        "territory": {
+          "verdict": "unresolved",
+          "term": "Its base is not cleared."
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": [
+          "birefnet-lite-upstream"
+        ],
+        "teachers": {
+          "none": "A conversion and quantisation without training."
+        },
+        "datasets": [
+          "dis5k",
+          "duts",
+          "hrsod",
+          "uhrsd",
+          "hrs10k",
+          "p3m-10k",
+          "schirrmacher-humans"
+        ]
+      },
+      "files": [
+        {
+          "path": "onnx/model_fp16.onnx",
+          "sha256": "d39b897ceb16ae654c1731f3dba0cf9b368d9cae74b5a57459b455cc8bfec402",
+          "bytes": 114538221,
+          "precision": "fp16"
+        }
+      ]
+    },
+    {
+      "name": "sam2.1-tiny-upstream",
+      "kind": "weight",
+      "source": "https://huggingface.co/facebook/sam2.1-hiera-tiny/tree/de431c4043854a71d8101e17995dfe596bf101a5",
+      "targets": [],
+      "status": "recorded",
+      "reason": "uncleared",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/facebook/sam2.1-hiera-tiny/raw/de431c4043854a71d8101e17995dfe596bf101a5/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "dfa401b1b9358b9650ae487dd2f2bb336fd745c3609e3244adf2e97a22343857"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/facebookresearch/sam2/2b90b9f5ceec907a1c18123530e92e794ad901a4/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+          }
+        ],
+        "territory": {
+          "verdict": "unresolved",
+          "term": "The paper names an internal training set without published terms."
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": [
+          "sa-1b",
+          "sa-v",
+          "sam2-internal"
+        ],
+        "incomplete": "The paper says that the image encoder starts from an MAE pre-trained Hiera, which it does not pin, and no source states the data of the 2.1 checkpoints."
+      },
+      "packages": [
+        "pkg:huggingface/facebook/sam2.1-hiera-tiny"
+      ]
+    },
+    {
+      "name": "sam2.1-tiny-int8",
+      "kind": "weight",
+      "source": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/tree/b9034919d2d898944252ac8984061e0efa48ed21",
+      "targets": [],
+      "status": "recorded",
+      "reason": "uncleared",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/raw/b9034919d2d898944252ac8984061e0efa48ed21/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "cb2c4117ffd83834c21ee1f41b7c5c2fc61b1b23c1e890f577595f3b9e04a4c0"
+          }
+        ],
+        "territory": {
+          "verdict": "unresolved",
+          "term": "Its base is not cleared."
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": [
+          "sam2.1-tiny-upstream"
+        ],
+        "teachers": {
+          "none": "A conversion and quantisation without training."
+        },
+        "datasets": [
+          "sa-1b",
+          "sa-v",
+          "sam2-internal"
+        ]
+      },
+      "files": [
+        {
+          "path": "onnx/prompt_encoder_mask_decoder_int8.onnx",
+          "sha256": "e53727dc441a3c8716dd4a606d5bbf920e33e7545d1a6ff843c9fb804c7d19b6",
+          "bytes": 289885,
+          "precision": "int8"
+        },
+        {
+          "path": "onnx/prompt_encoder_mask_decoder_int8.onnx_data",
+          "sha256": "fdb3179a32388267a944a416c0f992c77a138b69a4bfd94f0bbf7089430d7489",
+          "bytes": 8662016,
+          "precision": "int8"
+        },
+        {
+          "path": "onnx/vision_encoder_int8.onnx",
+          "sha256": "d848e08b747ba44ee59b31246988528d5ecc67d1e1c0a2f5c08395c86d92176f",
+          "bytes": 440423,
+          "precision": "int8"
+        },
+        {
+          "path": "onnx/vision_encoder_int8.onnx_data",
+          "sha256": "4359d45f8aafcbc69f945e714af7fb06b74b24c753b5af86b6a230ecd0e737bc",
+          "bytes": 52573088,
+          "precision": "int8"
+        }
+      ]
+    },
+    {
+      "name": "sam2.1-tiny-fp16",
+      "kind": "weight",
+      "source": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/tree/b9034919d2d898944252ac8984061e0efa48ed21",
+      "targets": [],
+      "status": "recorded",
+      "reason": "uncleared",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/raw/b9034919d2d898944252ac8984061e0efa48ed21/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "cb2c4117ffd83834c21ee1f41b7c5c2fc61b1b23c1e890f577595f3b9e04a4c0"
+          }
+        ],
+        "territory": {
+          "verdict": "unresolved",
+          "term": "Its base is not cleared."
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": [
+          "sam2.1-tiny-upstream"
+        ],
+        "teachers": {
+          "none": "A conversion and quantisation without training."
+        },
+        "datasets": [
+          "sa-1b",
+          "sa-v",
+          "sam2-internal"
+        ]
+      },
+      "files": [
+        {
+          "path": "onnx/prompt_encoder_mask_decoder_fp16.onnx",
+          "sha256": "00ac7200451f246e8307aa1a1648113f47dc45625738406403a0e6b86c69fc55",
+          "bytes": 229799,
+          "precision": "fp16"
+        },
+        {
+          "path": "onnx/prompt_encoder_mask_decoder_fp16.onnx_data",
+          "sha256": "027b457a53f5bd76bb401c59555448451d04b4eab6d2f6a6758406b40133ee2c",
+          "bytes": 10454016,
+          "precision": "fp16"
+        },
+        {
+          "path": "onnx/vision_encoder_fp16.onnx",
+          "sha256": "7773e79d589dada8e1e630cc7eb18b17b2c5b4faeb1eaab5ebf9df618ecbd50a",
+          "bytes": 314925,
+          "precision": "fp16"
+        },
+        {
+          "path": "onnx/vision_encoder_fp16.onnx_data",
+          "sha256": "a4dd3759e9b6a476d991fb3493787992e78777e51462695e1bede71ae258103e",
+          "bytes": 67005504,
+          "precision": "fp16"
+        }
+      ]
+    },
+    {
+      "name": "sam2.1-tiny-q4f16",
+      "kind": "weight",
+      "source": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/tree/b9034919d2d898944252ac8984061e0efa48ed21",
+      "targets": [],
+      "status": "recorded",
+      "reason": "uncleared",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/raw/b9034919d2d898944252ac8984061e0efa48ed21/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "cb2c4117ffd83834c21ee1f41b7c5c2fc61b1b23c1e890f577595f3b9e04a4c0"
+          }
+        ],
+        "territory": {
+          "verdict": "unresolved",
+          "term": "Its base is not cleared."
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": [
+          "sam2.1-tiny-upstream"
+        ],
+        "teachers": {
+          "none": "A conversion and quantisation without training."
+        },
+        "datasets": [
+          "sa-1b",
+          "sa-v",
+          "sam2-internal"
+        ]
+      },
+      "files": [
+        {
+          "path": "onnx/prompt_encoder_mask_decoder_q4f16.onnx",
+          "sha256": "0ff3ee0406764a4c5e8f05c1b5d59de4ec292c7c2a13d64f08a7d37a2d9f697b",
+          "bytes": 243598,
+          "precision": "q4f16"
+        },
+        {
+          "path": "onnx/prompt_encoder_mask_decoder_q4f16.onnx_data",
+          "sha256": "8b204a80f601cf580f81ede775a096ecbb0c25f3d49ea592b6364ac7d67cc3d0",
+          "bytes": 4563968,
+          "precision": "q4f16"
+        },
+        {
+          "path": "onnx/vision_encoder_q4f16.onnx",
+          "sha256": "c4092f4c02a369a94b65718ba9fd274c0dc8923e4fa10e55bc908633d4a4a794",
+          "bytes": 327108,
+          "precision": "q4f16"
+        },
+        {
+          "path": "onnx/vision_encoder_q4f16.onnx_data",
+          "sha256": "48c3dc2795f70c855fc35061b9f49431d50762c00af8c644380781f2a20eb187",
+          "bytes": 28532736,
+          "precision": "q4f16"
+        }
+      ]
+    },
+    {
+      "name": "dinov2-with-registers-large",
+      "kind": "weight",
+      "source": "https://huggingface.co/facebook/dinov2-with-registers-large/tree/e4c89a4e05589de9b3e188688a303d0f3c04d0f3",
+      "targets": [],
+      "status": "recorded",
+      "reason": "uncleared",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/facebook/dinov2-with-registers-large/raw/e4c89a4e05589de9b3e188688a303d0f3c04d0f3/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "b47007389111ece52bfc9b4efc4799486b39852d3a5d8100619e4be1fff57793"
+          }
+        ],
+        "territory": {
+          "verdict": "unresolved",
+          "term": "The terms of its dataset LVD-142M are not published."
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": [
+          "lvd-142m"
+        ]
+      },
+      "packages": [
+        "pkg:huggingface/facebook/dinov2-with-registers-large"
+      ]
+    },
+    {
+      "name": "trellis-image-large",
+      "kind": "weight",
+      "source": "https://huggingface.co/microsoft/TRELLIS-image-large/tree/25e0d31ffbebe4b5a97464dd851910efc3002d96",
+      "targets": [],
+      "status": "recorded",
+      "reason": "uncleared",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/microsoft/TRELLIS-image-large/raw/25e0d31ffbebe4b5a97464dd851910efc3002d96/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "9b64b43ea1d58635f14f2ebe5664c22be6fee8943943ece39a14e98b1da4378c"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/microsoft/TRELLIS/193e0502b5cb3eb5997ec457d5340e95d09b158e/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/microsoft/TRELLIS/193e0502b5cb3eb5997ec457d5340e95d09b158e/DATASET.md",
+            "retrieved": "2026-12-25",
+            "sha256": "f32dabc7b8f9156e2df15178167bdb82b2a19cb4015ad69f22b35d88301e8f30"
+          }
+        ],
+        "territory": {
+          "verdict": "unresolved",
+          "term": "It conditions on DINOv2, whose dataset has no published terms, and the terms of its own assets are not pinned."
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": [
+          "dinov2-with-registers-large"
+        ],
+        "teachers": "unknown",
+        "datasets": [
+          "trellis-500k"
+        ]
+      },
+      "packages": [
+        "pkg:huggingface/microsoft/TRELLIS-image-large",
+        "pkg:github/microsoft/trellis"
+      ]
+    },
+    {
+      "name": "trellis-v1",
+      "kind": "weight",
+      "source": "https://huggingface.co/needle-tools/TRELLIS-webgpu/tree/5e0a5da75850a2f9387f647915d1e105f3ac0b77",
+      "targets": [],
+      "status": "recorded",
+      "reason": "uncleared",
+      "licence": "MIT AND Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/needle-tools/TRELLIS-webgpu/raw/5e0a5da75850a2f9387f647915d1e105f3ac0b77/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "5ec4ff0457a060ca41b5fb02964b258648280ecaf04767a21bd722df6c35cb57"
+          },
+          {
+            "url": "https://huggingface.co/needle-tools/TRELLIS-webgpu/raw/5e0a5da75850a2f9387f647915d1e105f3ac0b77/LICENSES.md",
+            "retrieved": "2026-12-25",
+            "sha256": "7a4f1ad0cee1ad22e80fbce334defbab805ae1492de94e8aa098db8f716369e1"
+          }
+        ],
+        "territory": {
+          "verdict": "unresolved",
+          "term": "Its bases are not cleared."
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": [
+          "trellis-image-large",
+          "dinov2-with-registers-large"
+        ],
+        "teachers": {
+          "none": "A conversion and quantisation without training."
+        },
+        "datasets": [
+          "trellis-500k",
+          "lvd-142m"
+        ]
+      },
+      "files": [
+        {
+          "path": "image-large/imageEncoder/manifest.json",
+          "sha256": "6395665664a49aab3b1d57a14c9e4449352cfc2d56d4aae036abcd968a39bfd0",
+          "bytes": 174593
+        },
+        {
+          "path": "image-large/imageEncoder/stage-000.bin",
+          "sha256": "b0cd6c96e03ddb04012451d17f9f205d3475ba9ebb86aef05c0a69144f8b79a0",
+          "bytes": 66911232
+        },
+        {
+          "path": "image-large/imageEncoder/stage-001.bin",
+          "sha256": "53ad5c083824c97100cb87f2b8b89f17f8a01e2b5602cfe6712cabdac69ed43a",
+          "bytes": 66691072
+        },
+        {
+          "path": "image-large/imageEncoder/stage-002.bin",
+          "sha256": "a22b8a11c24a41949fc3a584b2f5cf5b8b3e274e19694915cb6869a1e83983a5",
+          "bytes": 65630208
+        },
+        {
+          "path": "image-large/imageEncoder/stage-003.bin",
+          "sha256": "bc4b8433aaedbf356896ba19adfc50b124d220348c50934c5c72b2cca71bfd70",
+          "bytes": 66234368
+        },
+        {
+          "path": "image-large/imageEncoder/stage-004.bin",
+          "sha256": "729a6b912725037dbb818277efabbd2c2ee326c97c051287b47d8699251e00b3",
+          "bytes": 65050624
+        },
+        {
+          "path": "image-large/imageEncoder/stage-005.bin",
+          "sha256": "ee5f7b513c7a11ec970707f76291f281372aa101a77d98526a0f0c888ef911eb",
+          "bytes": 65630208
+        },
+        {
+          "path": "image-large/imageEncoder/stage-006.bin",
+          "sha256": "2ae93178c535a3b29fdd28ac91b0cee8e9483f561b68da20eb02c309bcbf23bb",
+          "bytes": 66234368
+        },
+        {
+          "path": "image-large/imageEncoder/stage-007.bin",
+          "sha256": "2d40d3bb21a58145168e6b08000ccfa82b045e8a0263d8eebf465cbf6776a150",
+          "bytes": 34463744
+        },
+        {
+          "path": "image-large/model.json",
+          "sha256": "116b5376f5c9a1f6e09b71696d3b7159592d504f1d606c29a92cef4da7533fe6",
+          "bytes": 644
+        },
+        {
+          "path": "image-large/sparseStructureFlow/manifest.json",
+          "sha256": "80cddb1744d9706446937622ea0e11ba372ef5b2a110a941f8760fc76fca4204",
+          "bytes": 207737
+        },
+        {
+          "path": "image-large/sparseStructureFlow/stage-000.bin",
+          "sha256": "f0784b06e2b1de485881fb7382f4fb5f12ad1afb3bbf5a57cdbba9701b0a84b2",
+          "bytes": 66705408
+        },
+        {
+          "path": "image-large/sparseStructureFlow/stage-001.bin",
+          "sha256": "44b727fea9979fd8f0d93a9f8edb3e8c37d380bcabd5fb4bd6cdc05903fa84e7",
+          "bytes": 64538624
+        },
+        {
+          "path": "image-large/sparseStructureFlow/stage-002.bin",
+          "sha256": "2569e48e2700140e674038592de2f95440f1ed4f7897305300fe1cfd5f7b7e19",
+          "bytes": 65628160
+        },
+        {
+          "path": "image-large/sparseStructureFlow/stage-003.bin",
+          "sha256": "3913321cb4f6dd6fc47619fc5c16a1369d28a5342fde66afa6f55d570468966e",
+          "bytes": 65617920
+        },
+        {
+          "path": "image-large/sparseStructureFlow/stage-004.bin",
+          "sha256": "187edbe3a8d1258a2b2f15307a0c19a60608c9111aa98e13764935e7ba645f4f",
+          "bytes": 62349312
+        },
+        {
+          "path": "image-large/sparseStructureFlow/stage-005.bin",
+          "sha256": "a1b1300cd56ac0379cbde82c8e5cf7ee17b81610db5a9bc36a6a8d0c9a36f7a7",
+          "bytes": 66693120
+        },
+        {
+          "path": "image-large/sparseStructureFlow/stage-006.bin",
+          "sha256": "521267c28bfa739213e478c017db00eee2b42572c8b3f9c1e55808b65d74dd45",
+          "bytes": 64538624
+        },
+        {
+          "path": "image-large/sparseStructureFlow/stage-007.bin",
+          "sha256": "0a1e8e93c5f80670cc0bca860d26a4d92e82c307707a41ef1bc0ced957b5e56f",
+          "bytes": 65628160
+        },
+        {
+          "path": "image-large/sparseStructureFlow/stage-008.bin",
+          "sha256": "810a6c3f441ec717975ad7173e269178020f91ca307e703cb0d01f454a1c886e",
+          "bytes": 65617920
+        },
+        {
+          "path": "image-large/sparseStructureFlow/stage-009.bin",
+          "sha256": "215a57b9568b49fd7b049780ddd563bb109fb72dc8754c7798420e03bb744657",
+          "bytes": 62349312
+        },
+        {
+          "path": "image-large/sparseStructureFlow/stage-010.bin",
+          "sha256": "407fa67941be2024845c160fe3ccbe8c684cfe906e53b2c62704b97012a80898",
+          "bytes": 66693120
+        },
+        {
+          "path": "image-large/sparseStructureFlow/stage-011.bin",
+          "sha256": "3fb0f00dbe8b4a45adcab7b36f298d1f975fef4f9249ac35bc4c8f1b37bd800f",
+          "bytes": 64538624
+        },
+        {
+          "path": "image-large/sparseStructureFlow/stage-012.bin",
+          "sha256": "ea04edc07730f3dbd4f0df87a07d0027a57d7ed7513475f96878c90fc34d8f75",
+          "bytes": 65628160
+        },
+        {
+          "path": "image-large/sparseStructureFlow/stage-013.bin",
+          "sha256": "cb7118a3f8a9dbbd2b7a4a4f83ef707ac2dbea1ce3f6dedb51457d4e857d969a",
+          "bytes": 26177792
+        },
+        {
+          "path": "image-large/structuredLatentFlow/manifest.json",
+          "sha256": "e78bf91639df2d54b730757593af035e564a67b474bac007bdfb3a337fd0c12f",
+          "bytes": 178725
+        },
+        {
+          "path": "image-large/structuredLatentFlow/stage-000.bin",
+          "sha256": "a6ac40ddadb92cef5709e04f4c6d1fc6a01d2ce3d69f792a8d614db332795da9",
+          "bytes": 62871552
+        },
+        {
+          "path": "image-large/structuredLatentFlow/stage-001.bin",
+          "sha256": "02b714b0a26ab144b7d0dc7b4ff5486f51a04c0c130ec230afaea5fd694b8b5d",
+          "bytes": 62859264
+        },
+        {
+          "path": "image-large/structuredLatentFlow/stage-002.bin",
+          "sha256": "f5cbcab39328cead3600c197dc45e0cd57ee1e6d6ed0dd44666818ba195f3c78",
+          "bytes": 62859264
+        },
+        {
+          "path": "image-large/structuredLatentFlow/stage-003.bin",
+          "sha256": "466f5fd821976ba5f75519aa5a0dbee0cc569d597325d862e7b4a42d9607f2e2",
+          "bytes": 62859264
+        },
+        {
+          "path": "image-large/structuredLatentFlow/stage-004.bin",
+          "sha256": "9e539c8d15a21fc1a53f5841a01a1b496318488f589858f0ba31c6a1c9d09f36",
+          "bytes": 62859264
+        },
+        {
+          "path": "image-large/structuredLatentFlow/stage-005.bin",
+          "sha256": "eb2bc0de5b2df7ebc844856fce3c5187d22e94900e750ba1397324089d01cdc0",
+          "bytes": 62859264
+        },
+        {
+          "path": "image-large/structuredLatentFlow/stage-006.bin",
+          "sha256": "3cb705673e389da3fac48567e065726c63471a1cf436651dbe66bc7e2bb21db9",
+          "bytes": 62859264
+        },
+        {
+          "path": "image-large/structuredLatentFlow/stage-007.bin",
+          "sha256": "f80598c459842fcb90d044e89d6897228c3015831e937cad4245d17178fb21e3",
+          "bytes": 67099136
+        },
+        {
+          "path": "image-large/structuredLatentFlow/stage-008.bin",
+          "sha256": "2e5bb4b2683e0db04556f746f16f4b4e47b24934f264486b863fce4afcb72a35",
+          "bytes": 37651968
+        },
+        {
+          "path": "shared/gaussianDecoder/manifest.json",
+          "sha256": "dd33d823d18ad86146f4334e5b7a0510f80b394426d6b45425b72770140e9085",
+          "bytes": 36218
+        },
+        {
+          "path": "shared/gaussianDecoder/stage-000.bin",
+          "sha256": "2d4da0eb59fe38df1eba64b6049d1bf62abf0edec4dac6e58a1cc436a670ec17",
+          "bytes": 66831104
+        },
+        {
+          "path": "shared/meshDecoder/manifest.json",
+          "sha256": "6e8a8e87d36b9b44eddeb6aefd6922c00b4f0ef228b29fc63eac326a198a53f1",
+          "bytes": 42482
+        },
+        {
+          "path": "shared/meshDecoder/stage-000.bin",
+          "sha256": "0c90007d9c2f836437dec94984dff5c3ac09d453ca596931458836224c4bf966",
+          "bytes": 66432000
+        },
+        {
+          "path": "shared/meshDecoder/stage-001.bin",
+          "sha256": "e8091861bdf407fd122d4790cd8a8990453f1b6b5f66c02e7e06f3e729ebf664",
+          "bytes": 16113216
+        },
+        {
+          "path": "shared/sparseStructureDecoder/manifest.json",
+          "sha256": "9b045f19610fc1a1fbe3612572291f58e5c64dbcf6b00a0310ae67b6834c26f8",
+          "bytes": 22140
+        },
+        {
+          "path": "shared/sparseStructureDecoder/stage-000.bin",
+          "sha256": "c985305636f6f954bc540583091c3ecd59ae94f03854f1719c4aad213992f9fb",
+          "bytes": 39179200
+        }
+      ],
+      "packages": [
+        "pkg:huggingface/needle-tools/TRELLIS-webgpu"
+      ]
+    },
+    {
+      "name": "mdt-dist-upstream",
+      "kind": "weight",
+      "source": "https://huggingface.co/Zanwei/mdt-dist/tree/0aba09a6cb4da87f29f0ca5e1493ec8464852fe6",
+      "targets": [],
+      "status": "recorded",
+      "reason": "uncleared",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/Zanwei/mdt-dist/raw/0aba09a6cb4da87f29f0ca5e1493ec8464852fe6/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "4bcf87ecfbbb8e07a01b21415a970c8b53a5283bf6872b657040d3f45c9241f7"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/Zanue/MDT-dist/3e58b1febe952449becfc3874eeabd3b8a0c4169/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+          }
+        ],
+        "territory": {
+          "verdict": "unresolved",
+          "term": "Its teacher is not cleared, and its publisher names no training set."
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": [
+          "trellis-image-large"
+        ],
+        "teachers": [
+          "trellis-image-large"
+        ],
+        "datasets": "unknown"
+      },
+      "packages": [
+        "pkg:huggingface/Zanwei/mdt-dist",
+        "pkg:github/zanue/mdt-dist@3e58b1febe952449becfc3874eeabd3b8a0c4169"
+      ]
+    },
+    {
+      "name": "mdt-dist",
+      "kind": "weight",
+      "source": "https://huggingface.co/needle-tools/TRELLIS-webgpu/tree/5e0a5da75850a2f9387f647915d1e105f3ac0b77/turbo/mdt-dist",
+      "targets": [],
+      "status": "recorded",
+      "reason": "uncleared",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/needle-tools/TRELLIS-webgpu/raw/5e0a5da75850a2f9387f647915d1e105f3ac0b77/turbo/mdt-dist/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "0bda2173ab85264e7627cd8e46317706a885acb1a891a2364c7e41fe3fcc13b9"
+          },
+          {
+            "url": "https://huggingface.co/needle-tools/TRELLIS-webgpu/raw/5e0a5da75850a2f9387f647915d1e105f3ac0b77/turbo/mdt-dist/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+          }
+        ],
+        "territory": {
+          "verdict": "unresolved",
+          "term": "Its base is not cleared."
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": [
+          "mdt-dist-upstream"
+        ],
+        "teachers": {
+          "none": "A conversion and quantisation without training."
+        },
+        "datasets": "unknown"
+      },
+      "files": [
+        {
+          "path": "turbo/mdt-dist/image-large/sparseStructureFlow/manifest.json",
+          "sha256": "1934eb9b53734b0b55e6db50a6b261ba88388cba9dd7913ac88d0e035fdb2533",
+          "bytes": 207737
+        },
+        {
+          "path": "turbo/mdt-dist/image-large/sparseStructureFlow/stage-000.bin",
+          "sha256": "214bd72349af51c13769bb09f42d5903e5da61ba08bdb40553c4c50e8256fd96",
+          "bytes": 66705408
+        },
+        {
+          "path": "turbo/mdt-dist/image-large/sparseStructureFlow/stage-001.bin",
+          "sha256": "cba25f2862473de2e54e71552ee24df846288aed830f76e7c17f9c3aafcfb43d",
+          "bytes": 64538624
+        },
+        {
+          "path": "turbo/mdt-dist/image-large/sparseStructureFlow/stage-002.bin",
+          "sha256": "1b97c2adeb8b097581aa5669ab976132f77896a056aac779015914141bdeb3f8",
+          "bytes": 65628160
+        },
+        {
+          "path": "turbo/mdt-dist/image-large/sparseStructureFlow/stage-003.bin",
+          "sha256": "81d6324f11a7e63c73a835ddd9163da92aec317cd641eb3cdd96aa3c52c0543f",
+          "bytes": 65617920
+        },
+        {
+          "path": "turbo/mdt-dist/image-large/sparseStructureFlow/stage-004.bin",
+          "sha256": "c850a649c91c11e664f8911c3b0f1789f09ed811cf92fcd9e79294901d40ddef",
+          "bytes": 62349312
+        },
+        {
+          "path": "turbo/mdt-dist/image-large/sparseStructureFlow/stage-005.bin",
+          "sha256": "56cae9b8e360c41f0ed038fa8ede05eb45e908675ef769647abc0b3aeb1df026",
+          "bytes": 66693120
+        },
+        {
+          "path": "turbo/mdt-dist/image-large/sparseStructureFlow/stage-006.bin",
+          "sha256": "feec7ed4f8e87c44a7f194d31e2b9a45dd3897c7e7cfb75342d785aead934d9d",
+          "bytes": 64538624
+        },
+        {
+          "path": "turbo/mdt-dist/image-large/sparseStructureFlow/stage-007.bin",
+          "sha256": "79f9c90bb01e0318fccfabf668b5fdc6a43f2fd4bead6b72f49d63b10fd122a2",
+          "bytes": 65628160
+        },
+        {
+          "path": "turbo/mdt-dist/image-large/sparseStructureFlow/stage-008.bin",
+          "sha256": "dfe1a8d4e302e5c4407eb44a6ce7044f2c7e72bef1d9dff9cc232ceb2cef63d4",
+          "bytes": 65617920
+        },
+        {
+          "path": "turbo/mdt-dist/image-large/sparseStructureFlow/stage-009.bin",
+          "sha256": "30dea3ae428d21df47e9dfe58aeb542980043f151595728ab7411671ef99fce9",
+          "bytes": 62349312
+        },
+        {
+          "path": "turbo/mdt-dist/image-large/sparseStructureFlow/stage-010.bin",
+          "sha256": "412b4764d325d89eda2f4d1687c04e8c9c96545c1abaa0c6f1ba0f1ecf6a5adc",
+          "bytes": 66693120
+        },
+        {
+          "path": "turbo/mdt-dist/image-large/sparseStructureFlow/stage-011.bin",
+          "sha256": "3d20f2bfd1623fc7e9981053c7d02e3f6ff1be21b78f360f69ddb894204493b2",
+          "bytes": 64538624
+        },
+        {
+          "path": "turbo/mdt-dist/image-large/sparseStructureFlow/stage-012.bin",
+          "sha256": "a4314db26e206043c0921ed767034248c083375d4e031e71bcdae704cdeb7ea8",
+          "bytes": 65628160
+        },
+        {
+          "path": "turbo/mdt-dist/image-large/sparseStructureFlow/stage-013.bin",
+          "sha256": "dd253ec4dcfd14aad6f4c9e5145628ea5cadd29a2fdb0ea60ad5420abd795915",
+          "bytes": 26177792
+        },
+        {
+          "path": "turbo/mdt-dist/image-large/structuredLatentFlow/manifest.json",
+          "sha256": "cf17a85dfe4b9eeb64cff4e09769ec5bc9134ff7c351fae7b5f9bb3debf5cbdf",
+          "bytes": 178725
+        },
+        {
+          "path": "turbo/mdt-dist/image-large/structuredLatentFlow/stage-000.bin",
+          "sha256": "09bd188edd029d84f982c921d0c539f490c5263a6822fc86083f7a348ea1222c",
+          "bytes": 62871552
+        },
+        {
+          "path": "turbo/mdt-dist/image-large/structuredLatentFlow/stage-001.bin",
+          "sha256": "847e9316deb376ade81418a20034c3c995629c3a83deaccef8bd562b141f9ddc",
+          "bytes": 62859264
+        },
+        {
+          "path": "turbo/mdt-dist/image-large/structuredLatentFlow/stage-002.bin",
+          "sha256": "a13c21eb1cd075be953eedf91f284e00ed4b1f0ae01b6dbc8ef625fca41e784f",
+          "bytes": 62859264
+        },
+        {
+          "path": "turbo/mdt-dist/image-large/structuredLatentFlow/stage-003.bin",
+          "sha256": "a70110f9cc3448f096d8982650c9a0f8b6fc24d871c435da2053533fdd1d84a3",
+          "bytes": 62859264
+        },
+        {
+          "path": "turbo/mdt-dist/image-large/structuredLatentFlow/stage-004.bin",
+          "sha256": "65cd16bf21650de5d1f349283b44e109a8e951bbd068fab09d24e06d527dcb4f",
+          "bytes": 62859264
+        },
+        {
+          "path": "turbo/mdt-dist/image-large/structuredLatentFlow/stage-005.bin",
+          "sha256": "6d2db83672420caae0b29c24f969d9c9e24e5edbbe3c238c9882bdbba6af446d",
+          "bytes": 62859264
+        },
+        {
+          "path": "turbo/mdt-dist/image-large/structuredLatentFlow/stage-006.bin",
+          "sha256": "81b8ade78b823db8357c20954048beb2d3d9db7dc05cd14dbc97a28c215b0a2e",
+          "bytes": 62859264
+        },
+        {
+          "path": "turbo/mdt-dist/image-large/structuredLatentFlow/stage-007.bin",
+          "sha256": "6225e738819e3957312cd7b74cf4f12e89aa894548636e2f058c74b03334df7a",
+          "bytes": 67099136
+        },
+        {
+          "path": "turbo/mdt-dist/image-large/structuredLatentFlow/stage-008.bin",
+          "sha256": "f2a352e9770bcb4a9241636c31db95a8a73a30f8b5191b24ef49b3c55681691c",
+          "bytes": 37651968
+        }
+      ]
+    },
+    {
+      "name": "lino-unips",
+      "kind": "weight",
+      "source": "https://huggingface.co/houyuanchen/lino/tree/f005ff42cd990d0ddc56dc8b85583d2676860d32",
+      "targets": [],
+      "status": "recorded",
+      "reason": "uncleared",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/houyuanchen/lino/raw/f005ff42cd990d0ddc56dc8b85583d2676860d32/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "f8a31be9c1ab44aaba9c4e879536e587156a61d5ac69286134ae71123ec50d6d"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/houyuanchen111/LINO_UniPS/4ddb4113d0196b853978d2cc72de582611b01ebd/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "56258ee28ca5b4dcabba5a7bab9da009db3ae3beb51b77d911e6e0d139177e78"
+          }
+        ],
+        "territory": {
+          "verdict": "unresolved",
+          "term": "Its training set PS-Verse is unreleased and has no published terms."
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": [
+          "ps-verse"
+        ]
+      },
+      "files": [
+        {
+          "path": "lino.pth",
+          "sha256": "7b422cb73474e74758907b5cfd8585b5fe2ffc87a84d79bb3dadb20a49134fb1",
+          "bytes": 353678898
+        }
+      ],
+      "packages": [
+        "pkg:huggingface/houyuanchen/lino",
+        "pkg:github/houyuanchen111/lino_unips"
+      ]
+    },
+    {
+      "name": "websfm",
+      "kind": "js-package",
+      "version": "1.2.0",
+      "source": "https://github.com/fdahle/websfm/tree/8318badec6620c9a6dfe1b800829871d4489b05a",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "note": "Source of the Rust port in crates/measured-recon (A-150). Its paper evaluates version 1.0.0.",
+      "delivery": "bundled",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/fdahle/websfm/8318badec6620c9a6dfe1b800829871d4489b05a/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "de929c3a928fafe5b9691479b51fbc8ab0ef7f7b74105a17c3730736a12fd54f"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/fdahle/websfm@8318badec6620c9a6dfe1b800829871d4489b05a",
+        "pkg:generic/github.com/fdahle/websfm",
+        "pkg:github/fdahle/websfm@1.0.0"
+      ],
+      "owns": [
+        "crates/measured-recon/*"
+      ]
+    },
+    {
+      "name": "hunyuan3d",
+      "kind": "weight",
+      "source": "https://huggingface.co/tencent/Hunyuan3D-2.1/tree/0b94677654c57bb9a6b6845cd7b704ccf551d327",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "note": "Stands for every Hunyuan3D model and port.",
+      "licence": "LicenseRef-Tencent-Hunyuan",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/Hunyuan3D-2/f8db63096c8282cb27354314d896feba5ba6ff8a/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "94259df223918a5733677965c1bfe1774a2dba25042d9c3b47a3418ea6c1f324"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/Hunyuan3D-2.1/cb8965df64dd1b462fd77cbe86d7728e6b2e23ef/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "b79ac5e11ce063b6c6570dbe9686a45a03ba08bd248aa6aa82fb342a23a81c0c"
+          }
+        ],
+        "territory": {
+          "verdict": "excluded",
+          "excludes": [
+            "EU",
+            "UK",
+            "KR"
+          ],
+          "excludes_outputs": [
+            "EU",
+            "UK",
+            "KR"
+          ],
+          "term": "THIS LICENSE AGREEMENT DOES NOT APPLY IN THE EUROPEAN UNION, UNITED KINGDOM AND SOUTH KOREA"
+        },
+        "commercial": {
+          "verdict": "excluded",
+          "term": "Additional commercial terms."
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": "unknown"
+      }
+    },
+    {
+      "name": "flashvdm",
+      "kind": "weight",
+      "source": "https://github.com/Tencent-Hunyuan/FlashVDM/tree/d16f5b99b5185170e4cf14d5568f2264ba5894d0",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "licence": "LicenseRef-Tencent-Hunyuan",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/Tencent-Hunyuan/FlashVDM/d16f5b99b5185170e4cf14d5568f2264ba5894d0/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "fc5792da7c040758e03aad12da50f02fd5a04c2d94e1ba0a3a442516e802e12d"
+          }
+        ],
+        "territory": {
+          "verdict": "excluded",
+          "excludes": [
+            "EU",
+            "UK",
+            "KR"
+          ],
+          "excludes_outputs": [
+            "EU",
+            "UK",
+            "KR"
+          ],
+          "term": "THIS LICENSE AGREEMENT DOES NOT APPLY IN THE EUROPEAN UNION, UNITED KINGDOM AND SOUTH KOREA"
+        },
+        "commercial": {
+          "verdict": "excluded",
+          "term": "Additional commercial terms."
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": "unknown"
+      }
+    },
+    {
+      "name": "ultrashape-1.0",
+      "kind": "weight",
+      "source": "https://huggingface.co/infinith/UltraShape/tree/5aeb21a7185d39f042d02b2695802f125a6f5159",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "licence": "LicenseRef-Tencent-Hunyuan",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/PKU-YuanGroup/UltraShape-1.0/5e8dcef05df101ab00ab6cd5fdd0ed0c74fbca66/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "e135813e2ce830c6b46c62bd24e9b6094105c46f825a75341ec6ceb1d915222f"
+          },
+          {
+            "url": "https://huggingface.co/infinith/UltraShape/raw/5aeb21a7185d39f042d02b2695802f125a6f5159/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "39855ebba6c2d4376c7dcd9137894b429eed8a3c26fa8c6922240d5cccdf96d7"
+          }
+        ],
+        "territory": {
+          "verdict": "excluded",
+          "excludes": [
+            "EU",
+            "UK",
+            "KR"
+          ],
+          "excludes_outputs": [
+            "EU",
+            "UK",
+            "KR"
+          ],
+          "term": "THIS LICENSE AGREEMENT DOES NOT APPLY IN THE EUROPEAN UNION, UNITED KINGDOM AND SOUTH KOREA"
+        },
+        "commercial": {
+          "verdict": "excluded",
+          "term": "Additional commercial terms."
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": "unknown"
+      },
+      "conflicting_licences": [
+        "Apache-2.0",
+        "LicenseRef-Tencent-Hunyuan"
+      ]
+    },
+    {
+      "name": "triposg",
+      "kind": "weight",
+      "source": "https://huggingface.co/VAST-AI/TripoSG/tree/2c1c516d22d58db486a058d98d31bb6177344e06",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/VAST-AI-Research/TripoSG/a2fce33522cebc080247ad35ab811aeeedc19581/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "0fc2acd0176b345d3da59f466861ad09b78698de4200739aeaa2ffc9ae7a6842"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/VAST-AI-Research/TripoSG/a2fce33522cebc080247ad35ab811aeeedc19581/NOTICE",
+            "retrieved": "2026-12-25",
+            "sha256": "22cd4ef46801808450be6e52c4ad9a7629ac9e95f0626a24d496e4e1eb044b7d"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/VAST-AI-Research/TripoSG/a2fce33522cebc080247ad35ab811aeeedc19581/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "67a8a234c4045fc215edb54f2b166e21c517f4dce9cc63f6c43577dba2a75495"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/VAST-AI-Research/TripoSG/a2fce33522cebc080247ad35ab811aeeedc19581/triposg/flashvdm/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "45b0bfa2fc9a8a8182c953d67728b4bec2f348fb3629de7e75ceeebbfaa493f0"
+          }
+        ],
+        "territory": {
+          "verdict": "excluded",
+          "excludes": [
+            "EU"
+          ],
+          "excludes_outputs": [
+            "EU"
+          ],
+          "term": "Its README says that the terms of code that it adapts exclude the EU."
+        },
+        "commercial": {
+          "verdict": "unresolved",
+          "term": "The effect of those terms on the weights is unresolved."
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": "unknown"
+      }
+    },
+    {
+      "name": "llama-3.2-vision",
+      "kind": "weight",
+      "source": "https://huggingface.co/meta-llama/Llama-3.2-11B-Vision-Instruct/tree/9eb2daaa8597bf192a8b0e73f848f3a102794df5",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "licence": "LicenseRef-Llama-3.2",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/meta-llama/llama-models/a059b09c423d05633c039e1874581da5f855b044/models/llama3_2/USE_POLICY.md",
+            "retrieved": "2026-12-25",
+            "sha256": "40e2777d7faa6beaf98400654170f414d8ab29b921b5163ad4ea0a1d39894201"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/meta-llama/llama-models/a059b09c423d05633c039e1874581da5f855b044/models/llama3_2/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "8cc15535a8a34b41888f644b339a1a9eb428af793a4f5e24df58a3e5b1487d74"
+          }
+        ],
+        "territory": {
+          "verdict": "excluded",
+          "excludes": [
+            "EU"
+          ],
+          "excludes_outputs": [
+            "EU"
+          ],
+          "term": "The rights are not granted to an individual domiciled in, or a company with a principal place of business in, the European Union."
+        },
+        "commercial": {
+          "verdict": "unaudited"
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": "unknown"
+      }
+    },
+    {
+      "name": "spe3dup",
+      "kind": "weight",
+      "source": "https://arxiv.org/abs/2611.34141",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "note": "No code or weights are released.",
+      "licence": "unknown",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://arxiv.org/abs/2611.34141v1",
+            "retrieved": "2026-12-25",
+            "sha256": "428a304d744b95aa6f2e29669cbe08cce5196d86b967eb40b13785230cda9775"
+          }
+        ],
+        "territory": {
+          "verdict": "excluded",
+          "excludes": [
+            "EU",
+            "UK",
+            "KR"
+          ],
+          "excludes_outputs": [
+            "EU",
+            "UK",
+            "KR"
+          ],
+          "term": "Its teachers exclude the EU, the UK, and South Korea."
+        },
+        "commercial": {
+          "verdict": "unknown"
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": "unknown"
+      }
+    },
+    {
+      "name": "pixal3d",
+      "kind": "weight",
+      "source": "https://huggingface.co/TencentARC/Pixal3D/tree/b0cb2e1b794cab9aa0ac38a95d794a4d9337437f",
+      "targets": [],
+      "status": "recorded",
+      "reason": "excluded",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/TencentARC/Pixal3D/raw/b0cb2e1b794cab9aa0ac38a95d794a4d9337437f/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "e7928862cfeedf78ab6d4f8684ca489638be05ac6ad2bfb7ad89ee1bfc6806d6"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/TencentARC/Pixal3D/f7cf38429b0bd264f1995f0f8743a88b1c728b94/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "8e28d8efae5a9ac269c3b7c5df67a5ea4b5f1ae02543d6407dc35ea4b8346ab7"
+          }
+        ],
+        "territory": {
+          "verdict": "unresolved",
+          "term": "extra_gated_eu_disallowed: true, beside an MIT licence without that restriction."
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": "unknown"
+      }
+    },
+    {
+      "name": "rmbg",
+      "kind": "weight",
+      "source": "https://huggingface.co/briaai/RMBG-1.4/tree/da1d078376e6691105a5530a374a010627fc60b5",
+      "targets": [],
+      "status": "recorded",
+      "reason": "research-only",
+      "note": "Stands for RMBG 1.4 and 2.0. The terms of 2.0 need a sign-in and are not pinned. Neither licence is on the research allowlist.",
+      "licence": "LicenseRef-BRIA-RMBG",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/briaai/RMBG-1.4/raw/da1d078376e6691105a5530a374a010627fc60b5/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "3158f0a9d0505cfa844b636c520ebdb065257e755b82c4cb963490aca2403921"
+          }
+        ],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "The terms of its ancestors and datasets are not audited, so the research build does not ship it either."
+        },
+        "commercial": {
+          "verdict": "excluded",
+          "term": "Source-available for non-commercial use."
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": "unknown"
+      }
+    },
+    {
+      "name": "dust3r",
+      "kind": "weight",
+      "source": "https://huggingface.co/naver/DUSt3R_ViTLarge_BaseDecoder_512_dpt/tree/61c57447d7b0adc8a1a30b2b0adec7a8935aa2a3",
+      "targets": [],
+      "status": "recorded",
+      "reason": "research-only",
+      "licence": "CC-BY-NC-SA-4.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/naver/dust3r/4c24a6ebf04809f2cfe59915e51779c8984aaa40/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "f06b394a6b4804e68c4f8ff4298aec5cc981fba8934fc56525c91cc64a7d1d58"
+          }
+        ],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "The terms of its ancestors and datasets are not audited, so the research build does not ship it either."
+        },
+        "commercial": {
+          "verdict": "excluded",
+          "term": "NonCommercial"
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": "unknown"
+      }
+    },
+    {
+      "name": "mast3r",
+      "kind": "weight",
+      "source": "https://huggingface.co/naver/MASt3R_ViTLarge_BaseDecoder_512_catmlpdpt_metric/tree/06e7259f34c3060f322df5cb0c7b9094f57e41fc",
+      "targets": [],
+      "status": "recorded",
+      "reason": "research-only",
+      "licence": "CC-BY-NC-SA-4.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/naver/mast3r/f5209afc300cec36239a7ac992263f36847bbba0/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "949b1a3b437ed0b38ce51dae24babcca3395c9adae55163311ba84d44766b8ec"
+          }
+        ],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "The terms of its ancestors and datasets are not audited, so the research build does not ship it either."
+        },
+        "commercial": {
+          "verdict": "excluded",
+          "term": "NonCommercial"
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": "unknown"
+      }
+    },
+    {
+      "name": "cad-recode",
+      "kind": "weight",
+      "source": "https://huggingface.co/filapro/cad-recode-v1.5/tree/765e8cc315a1a77bd8c69ccd0b403bad20ce35e8",
+      "targets": [],
+      "status": "recorded",
+      "reason": "research-only",
+      "licence": "CC-BY-NC-4.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/filaPro/cad-recode/03e3262119b38939feaa44b8368ad8db99243d47/LICENSE.md",
+            "retrieved": "2026-12-25",
+            "sha256": "3711f963c05d0be80d53e5923308a6dee31b203da23435c9cfb7c7b6e4dd5e19"
+          }
+        ],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "The terms of its ancestors and datasets are not audited, so the research build does not ship it either."
+        },
+        "commercial": {
+          "verdict": "excluded",
+          "term": "NonCommercial"
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": "unknown"
+      }
+    },
+    {
+      "name": "cadrille",
+      "kind": "weight",
+      "source": "https://huggingface.co/maksimko123/cadrille/tree/2f422d1169e4362e2288b0e0f54bb3a2b504e0f9",
+      "targets": [],
+      "status": "recorded",
+      "reason": "research-only",
+      "licence": "CC-BY-NC-4.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/maksimko123/cadrille/raw/2f422d1169e4362e2288b0e0f54bb3a2b504e0f9/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "30156278e679269e32968380938aaf0f7e420c16c2c386c7f3e9400ecc51a970"
+          }
+        ],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "The terms of its ancestors and datasets are not audited, so the research build does not ship it either."
+        },
+        "commercial": {
+          "verdict": "excluded",
+          "term": "NonCommercial"
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": "unknown"
+      }
+    },
+    {
+      "name": "da3-large-1.1",
+      "kind": "weight",
+      "source": "https://huggingface.co/depth-anything/DA3-LARGE-1.1/tree/0e109ae307c5982f319a67cf6f9f99ccdc0ec97c",
+      "targets": [],
+      "status": "recorded",
+      "reason": "research-only",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/depth-anything/DA3-LARGE-1.1/raw/0e109ae307c5982f319a67cf6f9f99ccdc0ec97c/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "2d323de54b5e27e73762486d1b6e509ab8ac32b6fcd6fbf87c17661671a6a1f0"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/ByteDance-Seed/Depth-Anything-3/3d835ec1a5802d64a8b8b15f817a1ab54809bfe4/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "91679cf6df290b6af439c85f29a2440ce10353a1063ae4f599e9c734ec3096a8"
+          }
+        ],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "The terms of its ancestors and datasets are not audited, so the research build does not ship it either."
+        },
+        "commercial": {
+          "verdict": "conflicting",
+          "term": "The model card states Apache-2.0 and the repository CC BY-NC 4.0."
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": "unknown"
+      },
+      "conflicting_licences": [
+        "Apache-2.0",
+        "CC-BY-NC-4.0"
+      ]
+    },
+    {
+      "name": "ben2",
+      "kind": "weight",
+      "source": "https://huggingface.co/PramaLLC/BEN2/tree/e48a20765fb421d19dcdb0bf3cc61e802ca5ec8f",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "Rejected alternative of A-030.",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/PramaLLC/BEN2/raw/e48a20765fb421d19dcdb0bf3cc61e802ca5ec8f/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "e4dcb23dcc566e37c4e9140514a84fbe1ae6607db48ac9d1b4113bb89f124d7d"
+          }
+        ],
+        "territory": {
+          "verdict": "unresolved",
+          "term": "Trained on DIS5K and a proprietary set."
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": "unknown"
+      }
+    },
+    {
+      "name": "depth-pro",
+      "kind": "weight",
+      "source": "https://huggingface.co/apple/DepthPro/tree/ccd1350a774eb2248bcdfb3be430e38f1d3087ef",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "Rejected alternative of A-030.",
+      "licence": "LicenseRef-Apple-AMLR",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/apple/DepthPro/raw/ccd1350a774eb2248bcdfb3be430e38f1d3087ef/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "3184718cbd9adb343933973a619d7c22dc926468f8d2da889e170960939f97af"
+          }
+        ],
+        "territory": {
+          "verdict": "unaudited"
+        },
+        "commercial": {
+          "verdict": "conflicting",
+          "term": "The README and the model card state conflicting licences (A-030)."
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": "unknown"
+      },
+      "packages": [
+        "pkg:github/apple/ml-depth-pro"
+      ]
+    }
+  ]
+}
