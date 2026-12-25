@@ -1,0 +1,6 @@
+/target/
+/dist/
+/reports/verify/
+__pycache__/
+node_modules/
+.setup/

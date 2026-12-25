@@ -1,0 +1,243 @@
+//! The nine component contracts (`A-007`).
+//!
+//! A component reads and writes artefacts through the [`StageContext`] of the stage that calls it, so a replacement needs no knowledge of its neighbours.
+
+use crate::LocalFuture;
+use crate::artefact::{ArtefactRef, ContentAddress};
+use crate::model_slot::ModelLease;
+use crate::names::{ComponentKind, ExportFormat, Route};
+use crate::schema::{
+    BooleanOperation, CalibrationResult, CalibrationSignal, CameraPoses, CompileReport, DepthPrior,
+    Export, GateVerdict, ImagePoint, Mask, Mesh, ParametricRepresentation, PrintabilityReport,
+    ProvenanceTags, RawInput,
+};
+use crate::stage::{ReconstructionOutput, StageContext, StageError};
+use crate::version::ContractVersion;
+
+/// The version of each component contract that this build defines.
+#[must_use]
+pub const fn contract_version(kind: ComponentKind) -> ContractVersion {
+    match kind {
+        ComponentKind::Segmenter
+        | ComponentKind::CalibrationSolver
+        | ComponentKind::ReconstructionModel
+        | ComponentKind::InferenceRuntime
+        | ComponentKind::ParametricCompiler
+        | ComponentKind::SolidKernel
+        | ComponentKind::PrintabilityAnalyser
+        | ComponentKind::Exporter
+        | ComponentKind::ComputeBackend => ContractVersion::new(1, 0),
+    }
+}
+
+/// The identity of one implementation.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ComponentInfo {
+    /// The name by which configuration selects it.
+    pub id: String,
+    /// The version of the component contract that it was built against.
+    pub contract: ContractVersion,
+}
+
+/// What every component states about itself.
+pub trait Component {
+    /// The implementation's identity.
+    fn info(&self) -> ComponentInfo;
+}
+
+/// The result of a call that runs inside a stage.
+pub type ComponentFuture<'a, T> = LocalFuture<'a, Result<T, StageError>>;
+
+/// A click that says whether a point belongs to the object.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Click {
+    /// Where the user clicked.
+    pub point: ImagePoint,
+    /// Whether the point is on the object.
+    pub foreground: bool,
+}
+
+/// Separates the object from its background.
+pub trait Segmenter: Component {
+    /// Masks one image, guided by `clicks` where there are any.
+    fn segment<'a>(
+        &'a self,
+        context: &'a dyn StageContext,
+        image: ArtefactRef<RawInput>,
+        clicks: &'a [Click],
+    ) -> ComponentFuture<'a, ArtefactRef<Mask>>;
+}
+
+/// Turns explicit signals into a scale.
+pub trait CalibrationSolver: Component {
+    /// Solves for the scale of `poses` from `signals`.
+    fn solve<'a>(
+        &'a self,
+        context: &'a dyn StageContext,
+        signals: &'a [ArtefactRef<CalibrationSignal>],
+        poses: Option<ArtefactRef<CameraPoses>>,
+    ) -> ComponentFuture<'a, ArtefactRef<CalibrationResult>>;
+}
+
+/// The views from which a shape is reconstructed.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ReconstructionViews {
+    /// The accepted images.
+    pub images: Vec<ArtefactRef<RawInput>>,
+    /// Their masks.
+    pub masks: Vec<ArtefactRef<Mask>>,
+    /// The camera poses, where any view has one.
+    pub poses: Option<ArtefactRef<CameraPoses>>,
+    /// The depth and pose priors of native sensors.
+    pub priors: Vec<ArtefactRef<DepthPrior>>,
+}
+
+/// Turns views into a shape.
+pub trait ReconstructionModel: Component {
+    /// The organic routes that the model can serve. Empty for a model that emits the parametric representation.
+    fn routes(&self) -> &[Route];
+
+    /// Reconstructs the object with a pinned `seed`.
+    fn reconstruct<'a>(
+        &'a self,
+        context: &'a dyn StageContext,
+        views: &'a ReconstructionViews,
+        seed: u64,
+    ) -> ComponentFuture<'a, ReconstructionOutput>;
+}
+
+/// A dense array in memory with its shape, outermost axis first.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Tensor {
+    /// The length along each axis.
+    pub shape: Vec<u64>,
+    /// The elements in row-major order.
+    pub values: Vec<f32>,
+}
+
+/// A neural graph that is resident for as long as this value lives.
+pub trait LoadedModel {
+    /// The lease under which the model is loaded.
+    fn lease(&self) -> &ModelLease;
+
+    /// Runs the graph once on named inputs and returns its named outputs.
+    fn run<'a>(
+        &'a self,
+        context: &'a dyn StageContext,
+        inputs: &'a [(&'a str, Tensor)],
+    ) -> ComponentFuture<'a, Vec<(String, Tensor)>>;
+}
+
+/// Executes neural graphs.
+pub trait InferenceRuntime: Component {
+    /// Loads the weight at `weight`. The lease is consumed, so a model cannot be loaded without the runner's slot or outlive it.
+    fn load<'a>(
+        &'a self,
+        context: &'a dyn StageContext,
+        weight: ContentAddress,
+        lease: ModelLease,
+    ) -> ComponentFuture<'a, Box<dyn LoadedModel + 'a>>;
+}
+
+/// Compiles the parametric representation into a solid.
+pub trait ParametricCompiler: Component {
+    /// Compiles `representation`. A failed compilation is a report without a solid.
+    fn compile<'a>(
+        &'a self,
+        context: &'a dyn StageContext,
+        representation: ArtefactRef<ParametricRepresentation>,
+    ) -> ComponentFuture<'a, ArtefactRef<CompileReport>>;
+}
+
+/// Computes solid Booleans.
+pub trait SolidKernel: Component {
+    /// Combines two solids.
+    fn boolean<'a>(
+        &'a self,
+        context: &'a dyn StageContext,
+        operation: BooleanOperation,
+        left: ArtefactRef<Mesh>,
+        right: ArtefactRef<Mesh>,
+    ) -> ComponentFuture<'a, ArtefactRef<Mesh>>;
+}
+
+/// The user's printer thresholds (`A-013`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PrinterThresholds {
+    /// The smallest wall thickness in millimetres.
+    pub wall_min: f64,
+    /// The steepest unsupported overhang in degrees from vertical.
+    pub overhang_max: f64,
+    /// The largest number of separate bodies.
+    pub components_max: u32,
+    /// The smallest toppling angle in degrees.
+    pub topple_min: f64,
+    /// The largest extents in millimetres.
+    pub build_volume: [f64; 3],
+}
+
+/// Measures printability.
+pub trait PrintabilityAnalyser: Component {
+    /// Measures `solid` in its build orientation.
+    fn analyse<'a>(
+        &'a self,
+        context: &'a dyn StageContext,
+        solid: ArtefactRef<Mesh>,
+        calibration: ArtefactRef<CalibrationResult>,
+        thresholds: PrinterThresholds,
+    ) -> ComponentFuture<'a, ArtefactRef<PrintabilityReport>>;
+}
+
+/// Writes export files.
+pub trait Exporter: Component {
+    /// The formats that it writes.
+    fn formats(&self) -> &[ExportFormat];
+
+    /// Writes `solid` with its sidecar. The verdict is one that passed.
+    fn export<'a>(
+        &'a self,
+        context: &'a dyn StageContext,
+        format: ExportFormat,
+        solid: ArtefactRef<Mesh>,
+        verdict: ArtefactRef<GateVerdict>,
+        provenance: ArtefactRef<ProvenanceTags>,
+    ) -> ComponentFuture<'a, ArtefactRef<Export>>;
+}
+
+/// One dispatch of a named kernel. Buffers are plain bytes, so no vendor type crosses the contract (`A-127`).
+#[derive(Clone, Copy, Debug)]
+pub struct KernelCall<'a> {
+    /// The registered name of the kernel.
+    pub kernel: &'a str,
+    /// The input buffers in the order that the kernel defines.
+    pub inputs: &'a [&'a [u8]],
+    /// The kernel's scalar parameters in the order that it defines.
+    pub parameters: &'a [u32],
+    /// The size of the output buffer in bytes.
+    pub output_bytes: u64,
+}
+
+/// Why a backend did not return an output.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum BackendError {
+    /// The backend does not register the kernel.
+    UnknownKernel(String),
+    /// The device refused an allocation of this many bytes.
+    AllocationFailed(u64),
+    /// The device context was lost.
+    ContextLost,
+    /// Any other error, which the caller treats as fatal for the backend (`A-020`).
+    Opaque(String),
+}
+
+/// Dispatches compute kernels.
+pub trait ComputeBackend: Component {
+    /// The names of the kernels that it registers.
+    fn kernels(&self) -> Vec<String>;
+
+    /// Runs one kernel and returns its output buffer.
+    fn dispatch<'a>(
+        &'a self,
+        call: KernelCall<'a>,
+    ) -> LocalFuture<'a, Result<Vec<u8>, BackendError>>;
+}
