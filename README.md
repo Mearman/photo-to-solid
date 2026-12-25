@@ -10,7 +10,7 @@ Turns one or more photographs of an object into a solid, 3D-printable model, in 
 
 ## Work on it
 
-You need Python 3.9 or later, Bash, Git, OpenSSH's `ssh-keygen`, [rustup](https://rustup.rs), and a C linker for Rust: `gcc` or `clang` on Linux, the Xcode Command Line Tools on macOS (`xcode-select --install`), or the Visual Studio C++ build tools on Windows. Cargo installs the pinned toolchain by itself the first time.
+You need Python 3.9.17 or later, Bash, Git, OpenSSH's `ssh-keygen`, [rustup](https://rustup.rs), and a C linker for Rust: `gcc` or `clang` on Linux, the Xcode Command Line Tools on macOS (`xcode-select --install`), or the Visual Studio C++ build tools on Windows. Cargo installs the pinned toolchain by itself the first time.
 
 ```sh
 cargo test --workspace

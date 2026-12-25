@@ -600,7 +600,7 @@ def main() -> int:
 
         failed = 0
         with ThreadPoolExecutor(max_workers=min(8, os.cpu_count() or 1)) as pool:
-            for case_name, wrong in zip(CASES, pool.map(outcome, CASES.items()), strict=True):
+            for case_name, wrong in zip(CASES, pool.map(outcome, CASES.items())):
                 print(f"test self_test::{case_name} ... {'FAILED' if wrong else 'ok'}", flush=True)
                 if wrong:
                     failed += 1
