@@ -649,8 +649,9 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - rationale: A design addition, not a user requirement.
   - reopen-trigger: If a stage gains a component that can only run remotely.
   - evidence: Stages read only stored artefacts (`A-039`), so they need no connection once their inputs are present; tested with networking disabled in `T-008`.
-  - fallback: A cached weight that proves unreadable or evicted while offline counts as missing.
+  - fallback: A cached weight that is lost while offline follows `A-119`.
 - A-119: A job that no locally available route can serve because weights are missing ends in a resumable `missing-weights` state.
+  - definition: The job manifest names each weight of the job's route that is stored at dispatch or arrives later. The loss of a named weight is `A-045`'s case, online or offline, and comes first; only an absent weight that the manifest does not name is missing.
   - rejected-alternatives: Failing the job (loses its committed stages); substituting another route silently (hides a drop in quality).
   - reopen-trigger: If every weight ships inside the application.
   - evidence: Tested with empty and partly filled weight stores in `T-008`.
