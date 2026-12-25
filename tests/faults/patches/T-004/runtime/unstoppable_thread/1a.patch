@@ -1,0 +1,9 @@
+A thread is not told that it is cancelled.
+
+diff --git a/crates/stage-runtime/src/native/host.rs b/crates/stage-runtime/src/native/host.rs
+--- a/crates/stage-runtime/src/native/host.rs
++++ b/crates/stage-runtime/src/native/host.rs
+@@ -351,3 +351,2 @@
+         };
+-        cancelled.store(true, Ordering::SeqCst);
+         // A thread that waits for an answer learns from the closed line that none will come.

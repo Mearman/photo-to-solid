@@ -1,0 +1,10 @@
+A hand-over is reported as saved.
+
+diff --git a/crates/artefact-store/src/delivery.rs b/crates/artefact-store/src/delivery.rs
+--- a/crates/artefact-store/src/delivery.rs
++++ b/crates/artefact-store/src/delivery.rs
+@@ -113,3 +113,3 @@
+             Destination::Folder(_) => Delivered::Saved,
+-            Destination::HandOver(_) => Delivered::HandedOver,
++            Destination::HandOver(_) => Delivered::Saved,
+         })

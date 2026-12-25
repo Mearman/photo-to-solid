@@ -1,0 +1,10 @@
+What a live writer claims is collected.
+
+diff --git a/crates/artefact-store/src/inventory.rs b/crates/artefact-store/src/inventory.rs
+--- a/crates/artefact-store/src/inventory.rs
++++ b/crates/artefact-store/src/inventory.rs
+@@ -267,3 +267,3 @@
+             let is_named = named.jobs.values().any(|job| job.blobs.contains(&key));
+-            if is_named || areas.claimed.contains(&key) || later.contains(&key) {
++            if is_named || (areas.claimed.contains(&key) && later.is_empty()) {
+                 continue;

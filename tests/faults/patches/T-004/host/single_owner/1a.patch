@@ -1,0 +1,11 @@
+A second instance opens a job that is owned.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -210,5 +210,2 @@
+         };
+-        if lock.is_none() && self.host.locks().is_some() {
+-            return self.read_only(&id).await;
+-        }
+         let owned = OwnedJob {

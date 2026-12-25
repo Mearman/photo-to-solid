@@ -1,0 +1,9 @@
+A death during decoding is taken for exhausted memory.
+
+diff --git a/crates/orchestrator/src/recovery.rs b/crates/orchestrator/src/recovery.rs
+--- a/crates/orchestrator/src/recovery.rs
++++ b/crates/orchestrator/src/recovery.rs
+@@ -89,3 +89,2 @@
+         End::ProcessDied if matches!(step, StepKind::ParametricCompile) => Row::DiedInCompile,
+-        End::ProcessDied if matches!(step, StepKind::ImageDecode) => Row::DiedInDecode,
+         End::WorkerDied | End::ProcessDied => Row::Exhausted,

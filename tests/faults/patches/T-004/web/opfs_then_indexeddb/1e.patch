@@ -1,0 +1,10 @@
+A later refusal of a file makes the store read it in another way.
+
+diff --git a/crates/store-web/src/storage.rs b/crates/store-web/src/storage.rs
+--- a/crates/store-web/src/storage.rs
++++ b/crates/store-web/src/storage.rs
+@@ -391,3 +391,3 @@
+                 Err(error) if name(&error) == "NoModificationAllowedError" => {}
+-                Err(error) => return Err(refused(&error)),
++                Err(_) => {}
+             }

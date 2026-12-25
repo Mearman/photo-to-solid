@@ -1,0 +1,9 @@
+Scratch files stay until the attempt is marked.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -932,3 +932,2 @@
+         // What the host refuses to clear stays in the area, which no attempt reads and a later collection removes.
+-        drop(self.clear(&area, false).await);
+         drop(self.store.storage().reserve(0).await);

@@ -1,0 +1,9 @@
+Staged data is published without a flush.
+
+diff --git a/crates/artefact-store/src/store.rs b/crates/artefact-store/src/store.rs
+--- a/crates/artefact-store/src/store.rs
++++ b/crates/artefact-store/src/store.rs
+@@ -231,3 +231,2 @@
+         self.storage.append(staged, bytes).await?;
+-        self.storage.flush(staged).await?;
+         self.storage.read_staged(staged).await

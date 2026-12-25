@@ -1,0 +1,16 @@
+An adapter of this task commits a manifest.
+
+diff --git a/crates/stage-runtime/src/lib.rs b/crates/stage-runtime/src/lib.rs
+--- a/crates/stage-runtime/src/lib.rs
++++ b/crates/stage-runtime/src/lib.rs
+@@ -5,2 +5,10 @@
+ #[cfg(target_family = "wasm")]
+ pub mod web;
++
++/// Commits a job's manifest beside the orchestrator.
++pub async fn commit(
++    store: &artefact_store::store::ArtefactStore,
++    manifest: &artefact_store::manifest::JobManifest,
++) -> bool {
++    store.commit_manifest(None, manifest).await.is_ok()
++}

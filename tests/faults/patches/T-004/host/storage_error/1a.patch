@@ -1,0 +1,10 @@
+Every refusal counts as lack of capacity.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1665,3 +1665,3 @@
+         StorageError::Exhausted => JobState::StorageExhausted,
+-        _ => JobState::StorageError,
++        _ => JobState::StorageExhausted,
+     }

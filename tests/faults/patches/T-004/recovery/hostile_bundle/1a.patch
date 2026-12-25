@@ -1,0 +1,10 @@
+A weight outside the trust anchor is accepted.
+
+diff --git a/crates/orchestrator/src/bundle.rs b/crates/orchestrator/src/bundle.rs
+--- a/crates/orchestrator/src/bundle.rs
++++ b/crates/orchestrator/src/bundle.rs
+@@ -275,3 +275,3 @@
+             {
+-                return Err(BundleError::UnknownWeight(weight.clone()));
++                continue;
+             }

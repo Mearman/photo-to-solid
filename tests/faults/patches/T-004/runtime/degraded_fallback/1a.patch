@@ -1,0 +1,15 @@
+What a stage allocates is never released.
+
+diff --git a/crates/orchestrator/src/worker.rs b/crates/orchestrator/src/worker.rs
+--- a/crates/orchestrator/src/worker.rs
++++ b/crates/orchestrator/src/worker.rs
+@@ -117,3 +117,3 @@
+ struct Budgeted {
+-    inner: Box<dyn Allocation>,
++    inner: std::mem::ManuallyDrop<Box<dyn Allocation>>,
+     bytes: u64,
+@@ -344,3 +344,3 @@
+         Ok(Box::new(Budgeted {
+-            inner,
++            inner: std::mem::ManuallyDrop::new(inner),
+             bytes,

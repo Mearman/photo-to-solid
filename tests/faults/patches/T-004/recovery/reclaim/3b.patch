@@ -1,0 +1,11 @@
+A blob beside a damaged manifest is deleted without a confirmation.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -627,4 +627,4 @@
+         }
+-        if list.uncertain() && !confirmed {
++        if list.uncertain() && !confirmed && list.jobs.is_empty() {
+             let rejected = list.jobs.into_iter().filter(|job| job.rejected);
+             return Ok(Deletion::NeedsConfirmation(

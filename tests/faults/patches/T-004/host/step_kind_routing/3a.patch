@@ -1,0 +1,16 @@
+The marker keeps naming the step that is over.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1303,3 +1303,4 @@
+             }
++            Message::Step { kind, .. } if kind == StepKind::Stage => Ok(()),
+             Message::Step { kind, name } => attempt.job.mark(kind, name.as_deref()).await,
+             Message::Continue(configuration) => {
+@@ -1388,5 +1389,2 @@
+             (decoded, _) => {
+-                if let Err(error) = attempt.job.mark(StepKind::Stage, None).await {
+-                    return storage_end(error);
+-                }
+                 decoded

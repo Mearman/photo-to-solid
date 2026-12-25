@@ -1,0 +1,10 @@
+A commit that has arrived is dropped on an interruption.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1221,3 +1221,3 @@
+         // A complete commit that was on its way when the stage was stopped is adopted before the stage is marked (`A-052`).
+-        if matches!(ended, Ended::TimedOut(_) | Ended::Cancelled) {
++        if matches!(ended, Ended::Died) {
+             for message in self.host.late(boundary) {

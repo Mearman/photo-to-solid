@@ -1,0 +1,12 @@
+A job of another live instance is deleted.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -578,6 +578,3 @@
+                 let lock = lock.map_err(|error| failed(id, error))?;
+-                if lock.is_none() {
+-                    return Ok(Deletion::OwnedElsewhere);
+-                }
+                 lock
+             }

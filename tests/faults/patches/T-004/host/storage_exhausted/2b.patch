@@ -1,0 +1,12 @@
+The probe asks for capacity and writes nothing.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -274,5 +274,4 @@
+         let written = async {
+-            storage.append(staged, &bytes).await?;
+-            storage.flush(staged).await
++            Ok(())
+         }
+         .await;

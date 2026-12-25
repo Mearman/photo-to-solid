@@ -1,0 +1,9 @@
+The orchestrator never ends a boundary.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1218,3 +1218,2 @@
+         let ended = self.watch(attempt, boundary).await;
+-        let _: Ending = self.host.end(boundary).await;
+         let ended = ended?;

@@ -1,0 +1,9 @@
+Cancelling an export cancels the job.
+
+diff --git a/crates/orchestrator/src/recovery.rs b/crates/orchestrator/src/recovery.rs
+--- a/crates/orchestrator/src/recovery.rs
++++ b/crates/orchestrator/src/recovery.rs
+@@ -78,3 +78,2 @@
+         End::Storage => Row::Storage,
+-        End::Cancelled if export => Row::ExportEnds,
+         End::Cancelled => Row::Cancelled,

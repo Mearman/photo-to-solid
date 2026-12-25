@@ -1,0 +1,10 @@
+A changed byte decides nothing.
+
+diff --git a/crates/store-native/src/mapping.rs b/crates/store-native/src/mapping.rs
+--- a/crates/store-native/src/mapping.rs
++++ b/crates/store-native/src/mapping.rs
+@@ -123,3 +123,3 @@
+             Some(Stored::Done(_, measured))
+-                if measured.equal && measured.ratio <= self.ratio_max =>
++                if measured.ratio <= self.ratio_max =>
+             {

@@ -1,0 +1,10 @@
+A job's size leaves its blobs out.
+
+diff --git a/crates/artefact-store/src/inventory.rs b/crates/artefact-store/src/inventory.rs
+--- a/crates/artefact-store/src/inventory.rs
++++ b/crates/artefact-store/src/inventory.rs
+@@ -180,4 +180,3 @@
+                 let size = self.size_of(key).await?;
+-                stored.size += size;
+                 let mut others = named.jobs.iter().filter(|(other, _)| *other != job);
+                 if !others.any(|(_, other)| other.blobs.contains(key)) {

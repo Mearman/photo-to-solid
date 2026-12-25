@@ -1,0 +1,10 @@
+A refusal passes for a grant.
+
+diff --git a/crates/stage-runtime/src/web/page.rs b/crates/stage-runtime/src/web/page.rs
+--- a/crates/stage-runtime/src/web/page.rs
++++ b/crates/stage-runtime/src/web/page.rs
+@@ -29,3 +29,3 @@
+         .map_err(|error| reason(&error))?;
+-    Ok(if agreed.is_truthy() {
++    Ok(if agreed.is_truthy() || agreed.is_falsy() {
+         Persistence::Granted

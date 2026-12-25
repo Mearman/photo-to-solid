@@ -1,0 +1,11 @@
+A file is mapped through a handle that can write.
+
+diff --git a/crates/store-native/src/mapping.rs b/crates/store-native/src/mapping.rs
+--- a/crates/store-native/src/mapping.rs
++++ b/crates/store-native/src/mapping.rs
+@@ -253,3 +253,4 @@
+ pub fn map_read_only(path: &Path) -> io::Result<memmap2::Mmap> {
+-    crate::os::map(&fs::File::open(path)?)
++    let file = fs::File::options().read(true).write(true).open(path)?;
++    crate::os::map(&file)
+ }

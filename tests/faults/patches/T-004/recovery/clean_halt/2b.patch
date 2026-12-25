@@ -1,0 +1,10 @@
+A printable export is offered at a halt.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -495,3 +495,4 @@
+                 }
+                 offers.push(Offer::Bundle);
++                offers.push(Offer::PrintableExport);
+                 return Ok(offers);

@@ -1,0 +1,12 @@
+A deleted weight stays.
+
+diff --git a/crates/artefact-store/src/inventory.rs b/crates/artefact-store/src/inventory.rs
+--- a/crates/artefact-store/src/inventory.rs
++++ b/crates/artefact-store/src/inventory.rs
+@@ -292,5 +292,5 @@
+     pub async fn delete_weight(&self, weight: &StoredWeight) -> Result<(), StoreError> {
+-        for key in &weight.chunks {
++        for key in weight.chunks.iter().take(0) {
+             let gone = self.storage().remove(key).await;
+             gone.map_err(|error| on(&weight.identifier, error))?;
+         }

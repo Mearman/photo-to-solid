@@ -1,0 +1,15 @@
+The reserve is not given up for the state record.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -931,5 +931,4 @@
+         // Scratch files go before the attempt is marked, and the claims after it, once the manifest names what it keeps.
+         // What the host refuses to clear stays in the area, which no attempt reads and a later collection removes.
+         drop(self.clear(&area, false).await);
+-        drop(self.store.storage().reserve(0).await);
+         let next = self.settle(owned, token, input, exhausted, ended).await?;
+@@ -1512,3 +1511,2 @@
+         // The state record takes the capacity that was held back for it.
+-        drop(self.store.storage().reserve(0).await);
+         job.note(|manifest| {

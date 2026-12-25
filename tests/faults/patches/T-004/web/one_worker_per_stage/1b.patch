@@ -1,0 +1,10 @@
+Every stage has the number of the first one's worker.
+
+diff --git a/crates/stage-runtime/src/web/host.rs b/crates/stage-runtime/src/web/host.rs
+--- a/crates/stage-runtime/src/web/host.rs
++++ b/crates/stage-runtime/src/web/host.rs
+@@ -332,3 +332,3 @@
+             let id = BoundaryId(self.next.get());
+-            self.next.set(id.0 + 1);
++            self.next.set(id.0);
+             self.note(format!("launch {} with {} bytes", id.0, assignment.budget))

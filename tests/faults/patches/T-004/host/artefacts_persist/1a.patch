@@ -1,0 +1,20 @@
+What a stage gave is removed once it is committed.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1084,3 +1084,13 @@
+         match accepted {
+-            Ok(()) => Ok(None),
++            Ok(()) => {
++                let manifest = owned.manifest();
++                for address in manifest.outputs.get(&stage).into_iter().flatten() {
++                    if let Some(record) = manifest.artefacts.get(address) {
++                        for chunk in &record.chunks {
++                            drop(self.store.storage().remove(&Key::blob(*chunk)).await);
++                        }
++                    }
++                }
++                Ok(None)
++            }
+             Err(JobError::Store(error)) => Ok(Some(Fault {

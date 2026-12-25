@@ -1,0 +1,12 @@
+A cancelled job goes on once its stage is adopted.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1075,6 +1075,3 @@
+                     manifest.exceeded = None;
+-                    if cancelled {
+-                        manifest.state = JobState::Cancelled;
+-                    }
+                 });
+                 accepted.await

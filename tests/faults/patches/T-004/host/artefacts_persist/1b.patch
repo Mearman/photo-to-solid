@@ -1,0 +1,10 @@
+A relaunch forgets the finished stages.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -219,3 +219,4 @@
+         self.resolve_unfinished(&owned).await?;
++        owned.job.commit(|manifest| manifest.stages.clear()).await?;
+         Ok(Opened::Owned(Box::new(owned)))
+     }

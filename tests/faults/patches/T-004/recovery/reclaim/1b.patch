@@ -1,0 +1,12 @@
+What deleting a job frees counts the blobs of other jobs.
+
+diff --git a/crates/artefact-store/src/inventory.rs b/crates/artefact-store/src/inventory.rs
+--- a/crates/artefact-store/src/inventory.rs
++++ b/crates/artefact-store/src/inventory.rs
+@@ -181,5 +181,5 @@
+                 stored.size += size;
+                 let mut others = named.jobs.iter().filter(|(other, _)| *other != job);
+-                if !others.any(|(_, other)| other.blobs.contains(key)) {
++                if others.next().is_some() || size > 0 {
+                     stored.freed += size;
+                 }

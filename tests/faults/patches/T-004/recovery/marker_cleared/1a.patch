@@ -1,0 +1,11 @@
+Row 1 leaves the marker.
+
+diff --git a/crates/orchestrator/src/job.rs b/crates/orchestrator/src/job.rs
+--- a/crates/orchestrator/src/job.rs
++++ b/crates/orchestrator/src/job.rs
+@@ -281,5 +281,4 @@
+             }
+             manifest.active = None;
+-            manifest.marker = None;
+             if reply.stage == StageKind::Export {
+                 manifest.state = JobState::Completed;

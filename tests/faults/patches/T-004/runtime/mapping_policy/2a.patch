@@ -1,0 +1,14 @@
+An artefact that is open to other users is mapped.
+
+diff --git a/crates/store-native/src/storage.rs b/crates/store-native/src/storage.rs
+--- a/crates/store-native/src/storage.rs
++++ b/crates/store-native/src/storage.rs
+@@ -207,6 +207,6 @@
+             StorageClass::Unknown => Some("storage of unknown class"),
+-            StorageClass::Fixed if !os::is_private(path)? => Some("open to other users"),
++            StorageClass::Fixed if os::is_private(path).is_err() => Some("open to other users"),
+             StorageClass::Fixed => {
+                 let folder = path.parent().unwrap_or(path);
+-                (!os::is_private(folder)?).then_some("in a folder open to other users")
++                (os::is_private(folder).is_err()).then_some("in a folder open to other users")
+             }

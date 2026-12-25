@@ -1,0 +1,10 @@
+A cleared origin does not count as empty.
+
+diff --git a/crates/store-web/src/storage.rs b/crates/store-web/src/storage.rs
+--- a/crates/store-web/src/storage.rs
++++ b/crates/store-web/src/storage.rs
+@@ -171,3 +171,3 @@
+         let keys = self.database.keys(ITEMS, "").await;
+-        keys.map(|keys| keys.is_empty())
++        keys.map(|keys| keys.len() == usize::MAX)
+             .map_err(|error| refused(&error))

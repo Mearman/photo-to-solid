@@ -1,0 +1,9 @@
+Any token can be retired.
+
+diff --git a/crates/orchestrator/src/job.rs b/crates/orchestrator/src/job.rs
+--- a/crates/orchestrator/src/job.rs
++++ b/crates/orchestrator/src/job.rs
+@@ -296,3 +296,2 @@
+     pub async fn retire(&self, token: FencingToken, state: JobState) -> Result<(), JobError> {
+-        self.check(token)?;
+         self.commit(|manifest| {

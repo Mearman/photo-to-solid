@@ -1,0 +1,12 @@
+The orchestrator does not compile for the browser.
+
+diff --git a/crates/orchestrator/src/lib.rs b/crates/orchestrator/src/lib.rs
+--- a/crates/orchestrator/src/lib.rs
++++ b/crates/orchestrator/src/lib.rs
+@@ -1,3 +1,6 @@
+ //! Runs a job's five stages, chooses its components, recovers it, and is the only writer of its manifest (`A-162`).
+ 
++#[cfg(target_arch = "wasm32")]
++compile_error!("no browser");
++
+ pub mod bundle;

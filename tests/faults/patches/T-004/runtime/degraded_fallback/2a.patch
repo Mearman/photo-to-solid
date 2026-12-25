@@ -1,0 +1,10 @@
+The first heavy stage runs at the job's own tier.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -826,3 +826,3 @@
+         let heavy = stage.is_heavy();
+-        if heavy && self.host.isolation() == Isolation::Thread {
++        if heavy && !manifest.stages.is_empty() && self.host.isolation() == Isolation::Thread {
+             // Memory that earlier stages retained cannot be had back, so the stage plans for less (`A-006`).

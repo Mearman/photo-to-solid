@@ -1,0 +1,11 @@
+A blob that was committed under the other choice is not found.
+
+diff --git a/crates/store-web/src/storage.rs b/crates/store-web/src/storage.rs
+--- a/crates/store-web/src/storage.rs
++++ b/crates/store-web/src/storage.rs
+@@ -360,2 +360,5 @@
+         let gone = |error: &JsValue| name(error) == "NotFoundError";
++        if place.in_file != (host.choice == Choice::Files) && key.as_str().starts_with(BLOBS) {
++            return Ok(None);
++        }
+         if !place.in_file {

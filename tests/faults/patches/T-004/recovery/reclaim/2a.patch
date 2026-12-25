@@ -1,0 +1,10 @@
+The blobs of a deleted job stay.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -587,4 +587,3 @@
+         self.store.delete_job(id).await?;
+-        self.collect().await?;
+         Ok(Deletion::Done)
+     }

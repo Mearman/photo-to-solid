@@ -1,0 +1,11 @@
+A stage whose input has changed counts as current.
+
+diff --git a/crates/orchestrator/src/recovery.rs b/crates/orchestrator/src/recovery.rs
+--- a/crates/orchestrator/src/recovery.rs
++++ b/crates/orchestrator/src/recovery.rs
+@@ -245,4 +245,4 @@
+         let record = manifest.stages.get(stage);
+-        let current = record.is_some_and(|record| Some(&record.input) == input.as_ref());
++        let current = record.is_some();
+         let remade = needed
+             .iter()

@@ -1,0 +1,9 @@
+A death during a compilation is taken for exhausted memory.
+
+diff --git a/crates/orchestrator/src/recovery.rs b/crates/orchestrator/src/recovery.rs
+--- a/crates/orchestrator/src/recovery.rs
++++ b/crates/orchestrator/src/recovery.rs
+@@ -88,3 +88,2 @@
+         End::WorkerDied if matches!(step, StepKind::ParametricCompile) => Row::CompileEnds,
+-        End::ProcessDied if matches!(step, StepKind::ParametricCompile) => Row::DiedInCompile,
+         End::ProcessDied if matches!(step, StepKind::ImageDecode) => Row::DiedInDecode,

@@ -1,0 +1,10 @@
+Only the first byte gets its space in advance.
+
+diff --git a/crates/store-native/src/storage.rs b/crates/store-native/src/storage.rs
+--- a/crates/store-native/src/storage.rs
++++ b/crates/store-native/src/storage.rs
+@@ -263,3 +263,3 @@
+                 }
+-                os::preallocate(&item.file, size)
++                os::preallocate(&item.file, size.min(1))
+             }

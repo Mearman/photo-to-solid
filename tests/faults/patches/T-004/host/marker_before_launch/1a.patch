@@ -1,0 +1,10 @@
+An exact export gets no marker.
+
+diff --git a/crates/orchestrator/src/job.rs b/crates/orchestrator/src/job.rs
+--- a/crates/orchestrator/src/job.rs
++++ b/crates/orchestrator/src/job.rs
+@@ -217,3 +217,3 @@
+         let token = FencingToken(self.committed.borrow().next());
+-        let marked = stage.is_heavy() || step_kind == StepKind::ExactExport;
++        let marked = stage.is_heavy();
+         let marker = marked.then(|| AttemptMarker {

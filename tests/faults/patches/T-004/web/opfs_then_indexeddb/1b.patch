@@ -1,0 +1,11 @@
+There is no store without a private file system.
+
+diff --git a/crates/store-web/src/storage.rs b/crates/store-web/src/storage.rs
+--- a/crates/store-web/src/storage.rs
++++ b/crates/store-web/src/storage.rs
+@@ -124,4 +124,3 @@
+             Err(error) => {
+-                probe.note(&format!("no private file system: {}", reason(error)));
+-                Choice::Database
++                return Err(refused(error));
+             }

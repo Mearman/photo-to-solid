@@ -1,0 +1,10 @@
+A hung submission ends the attempt.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1267,3 +1267,3 @@
+                     if watchdog.tick(elapsed) {
+-                        if submitted && !on_cpu {
++                        if submitted && on_cpu {
+                             return Ok(Ended::DeviceHung);

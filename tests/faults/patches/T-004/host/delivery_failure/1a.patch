@@ -1,0 +1,18 @@
+The error does not say where the delivery went.
+
+diff --git a/crates/store-native/src/delivery.rs b/crates/store-native/src/delivery.rs
+--- a/crates/store-native/src/delivery.rs
++++ b/crates/store-native/src/delivery.rs
+@@ -137,3 +137,3 @@
+     fn error(&self, error: &io::Error) -> String {
+-        format!("{}: {error}", self.path.display())
++        error.to_string()
+     }
+diff --git a/crates/store-web/src/delivery.rs b/crates/store-web/src/delivery.rs
+--- a/crates/store-web/src/delivery.rs
++++ b/crates/store-web/src/delivery.rs
+@@ -143,3 +143,3 @@
+ fn named(result: Result<(), JsValue>) -> Result<(), String> {
+-    result.map_err(|error| format!("the browser's download destination: {}", reason(&error)))
++    result.map_err(|error| reason(&error))
+ }

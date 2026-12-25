@@ -1,0 +1,12 @@
+The next stage goes to the boundary that was retired.
+
+diff --git a/crates/stage-runtime/src/native/host.rs b/crates/stage-runtime/src/native/host.rs
+--- a/crates/stage-runtime/src/native/host.rs
++++ b/crates/stage-runtime/src/native/host.rs
+@@ -566,4 +566,5 @@
+         self.reclaim_retired();
+-        let id = BoundaryId(self.next.get());
++        let retired = self.retired.borrow().last().map(|retired| retired.id);
++        let id = retired.unwrap_or(BoundaryId(self.next.get()));
+         self.next.set(id.0 + 1);
+         self.note(&format!("launch {} with {} bytes", id.0, assignment.budget));

@@ -1,0 +1,30 @@
+A message that names absent or damaged blobs is taken at its word.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1050,3 +1050,3 @@
+         let resolved = match output.kind() == stage {
+-            true => owned.job.resolve(&known, &output).await,
++            true => Ok(()),
+             false => Err(JobError::NotAnArtefact {
+@@ -1243,10 +1243,5 @@
+         let right = output.kind() == attempt.stage();
+-        if !right || attempt.job.resolve(&known, &output).await.is_err() {
++        if !right {
+             return ended;
+         }
+-        for payload in &payloads {
+-            if self.store.read(&payload.record).await.is_err() {
+-                return ended;
+-            }
+-        }
+         Ended::Finished {
+diff --git a/crates/artefact-store/src/store.rs b/crates/artefact-store/src/store.rs
+--- a/crates/artefact-store/src/store.rs
++++ b/crates/artefact-store/src/store.rs
+@@ -522,3 +522,3 @@
+             if !known {
+-                self.verify(*address, record).await?;
++                let _ = record;
+             }

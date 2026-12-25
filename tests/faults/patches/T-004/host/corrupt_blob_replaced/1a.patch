@@ -1,0 +1,9 @@
+A damaged item stays at its address.
+
+diff --git a/crates/artefact-store/src/store.rs b/crates/artefact-store/src/store.rs
+--- a/crates/artefact-store/src/store.rs
++++ b/crates/artefact-store/src/store.rs
+@@ -256,3 +256,2 @@
+         }
+-        self.storage.quarantine(key).await.map_err(on(key))?;
+         Err(StoreError::Corrupt(key.to_string()))

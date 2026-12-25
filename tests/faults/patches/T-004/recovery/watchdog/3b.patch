@@ -1,0 +1,10 @@
+A changed limit has no effect.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -193,4 +193,3 @@
+         limits.set(limit, milliseconds);
+-        self.limits.set(limits);
+     }
+ 

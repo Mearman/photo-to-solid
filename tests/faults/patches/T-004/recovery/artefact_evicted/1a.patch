@@ -1,0 +1,12 @@
+Only one lost item is named.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1495,5 +1495,6 @@
+             manifest.troubles = items
+                 .iter()
++                .take(1)
+                 .map(|item| (item.clone(), reason.to_owned()))
+                 .collect();
+         })

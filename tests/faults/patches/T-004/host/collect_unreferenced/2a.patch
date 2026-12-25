@@ -1,0 +1,10 @@
+A damaged manifest does not stop a collection.
+
+diff --git a/crates/artefact-store/src/inventory.rs b/crates/artefact-store/src/inventory.rs
+--- a/crates/artefact-store/src/inventory.rs
++++ b/crates/artefact-store/src/inventory.rs
+@@ -254,3 +254,3 @@
+         let rejected: Vec<_> = rejected.map(|(job, _)| job.clone()).collect();
+-        if !rejected.is_empty() {
++        if rejected.len() > named.jobs.len() {
+             return Ok(Collection::Suspended(rejected));

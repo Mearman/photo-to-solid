@@ -1,0 +1,12 @@
+A gap counts for up to a hundred ticks.
+
+diff --git a/crates/orchestrator/src/watchdog.rs b/crates/orchestrator/src/watchdog.rs
+--- a/crates/orchestrator/src/watchdog.rs
++++ b/crates/orchestrator/src/watchdog.rs
+@@ -99,5 +99,5 @@
+     pub const fn tick(&mut self, elapsed: u64) -> bool {
+-        self.counted += if elapsed < self.tick {
++        self.counted += if elapsed < 100 * self.tick {
+             elapsed
+         } else {
+             self.tick

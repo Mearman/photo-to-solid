@@ -1,0 +1,10 @@
+A repeated heartbeat counts as progress.
+
+diff --git a/crates/orchestrator/src/watchdog.rs b/crates/orchestrator/src/watchdog.rs
+--- a/crates/orchestrator/src/watchdog.rs
++++ b/crates/orchestrator/src/watchdog.rs
+@@ -89,3 +89,3 @@
+     pub const fn progress(&mut self, units: u64) {
+-        if units > self.units {
++        if units >= self.units {
+             self.units = units;

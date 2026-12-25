@@ -1,0 +1,18 @@
+An item replaces the one at its address.
+
+diff --git a/crates/store-native/src/storage.rs b/crates/store-native/src/storage.rs
+--- a/crates/store-native/src/storage.rs
++++ b/crates/store-native/src/storage.rs
+@@ -320,3 +320,3 @@
+         drop(file);
+-        if let Err(error) = os::rename_new(&path, &to) {
++        if let Err(error) = fs::rename(&path, &to) {
+             // The item stays staged, so that its owner can discard it.
+diff --git a/crates/store-web/src/storage.rs b/crates/store-web/src/storage.rs
+--- a/crates/store-web/src/storage.rs
++++ b/crates/store-web/src/storage.rs
+@@ -319,3 +319,3 @@
+                 // `add` refuses a key that is taken, and the transaction then gives up every item.
+-                result(&published.add_with_key(&value, &key)?).await?;
++                result(&published.put_with_key(&value, &key)?).await?;
+                 let entry = format!("{}/staged/{}", self.area, item.name);

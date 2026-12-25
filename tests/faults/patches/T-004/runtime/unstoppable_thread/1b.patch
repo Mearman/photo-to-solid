@@ -1,0 +1,10 @@
+What a retired thread holds counts as free.
+
+diff --git a/crates/stage-runtime/src/native/host.rs b/crates/stage-runtime/src/native/host.rs
+--- a/crates/stage-runtime/src/native/host.rs
++++ b/crates/stage-runtime/src/native/host.rs
+@@ -635,3 +635,3 @@
+             Boundary::Process { .. } => retired.budget,
+-            Boundary::Thread { held, .. } => held.load(Ordering::SeqCst),
++            Boundary::Thread { .. } => 0,
+         });

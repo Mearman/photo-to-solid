@@ -1,0 +1,9 @@
+A worker is given up without being terminated.
+
+diff --git a/crates/stage-runtime/src/web/host.rs b/crates/stage-runtime/src/web/host.rs
+--- a/crates/stage-runtime/src/web/host.rs
++++ b/crates/stage-runtime/src/web/host.rs
+@@ -359,3 +359,2 @@
+             if let Some(boundary) = boundary {
+-                boundary.worker.terminate();
+                 self.note(format!("boundary {} ended worker", id.0)).await;

@@ -1,0 +1,11 @@
+Nothing is tried on the CPU.
+
+diff --git a/crates/orchestrator/src/recovery.rs b/crates/orchestrator/src/recovery.rs
+--- a/crates/orchestrator/src/recovery.rs
++++ b/crates/orchestrator/src/recovery.rs
+@@ -128,4 +128,4 @@
+         manifest.configuration = Some(own);
+-    } else if exhausted.configuration.backend != CPU {
++    } else if exhausted.configuration.backend.is_empty() {
+         manifest.spent = Some(SpentRetries {
+             on_cpu: true,

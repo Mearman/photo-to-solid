@@ -1,0 +1,9 @@
+What a refused bundle wrote stays in the store.
+
+diff --git a/crates/orchestrator/src/bundle.rs b/crates/orchestrator/src/bundle.rs
+--- a/crates/orchestrator/src/bundle.rs
++++ b/crates/orchestrator/src/bundle.rs
+@@ -205,3 +205,2 @@
+         // What the job leaves out, or all of a refused bundle, goes now. If that fails, the next opening of the store collects again.
+-        drop(self.collect().await);
+         imported

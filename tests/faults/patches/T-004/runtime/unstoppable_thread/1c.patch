@@ -1,0 +1,10 @@
+A retired thread that has returned is never reclaimed.
+
+diff --git a/crates/stage-runtime/src/native/host.rs b/crates/stage-runtime/src/native/host.rs
+--- a/crates/stage-runtime/src/native/host.rs
++++ b/crates/stage-runtime/src/native/host.rs
+@@ -388,3 +388,3 @@
+                 Boundary::Thread { handle, held, .. } => {
+-                    let ended = handle.is_finished();
++                    let ended = handle.is_finished() && retired.budget > 0;
+                     if ended && held.load(Ordering::SeqCst) > 0 {

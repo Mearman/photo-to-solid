@@ -1,0 +1,10 @@
+A solid that failed its gate is exported.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -820,3 +820,3 @@
+         let exact = is_exact(&input);
+-        if stage == StageKind::Export && !self.passed(&manifest).await? {
++        if stage.is_heavy() && !self.passed(&manifest).await? && exact {
+             let failure = diagnostic(stage, "the solid did not pass its gate".to_owned(), None);

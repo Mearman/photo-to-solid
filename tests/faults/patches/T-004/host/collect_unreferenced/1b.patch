@@ -1,0 +1,13 @@
+The end of a job collects nothing.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -760,6 +760,3 @@
+         );
+-        if ended {
+-            // The job's own outcome stands whatever becomes of the collection, which the next opening of the store repeats.
+-            drop(self.collect().await);
+-        }
++        let _ = ended;
+         Ok(())
