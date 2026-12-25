@@ -374,8 +374,8 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - reopen-trigger: If printed parts show that a different bar decides whether they fit.
   - evidence: Unmeasured until `T-005`. The marker and manual-scaling results cited under `A-011` show that the bar is demanding.
   - fallback: A signal type that misses the bar in some capture condition is refused in that condition with guidance to recapture or measure by hand.
-- A-090: A native depth prior is refused as a scale signal unless its sensor model's qualified error bound at the capture range is below `scale_error_max` of the object's size.
-  - definition: Qualification is a recorded accuracy run for that sensor model at stated ranges and surfaces, held as an evidence record under `A-120`. The object's size is the diagonal of the box around the prior's readings inside the object's mask.
+- A-090: A native depth prior is refused as a scale signal unless its sensor model's qualified error bound is below `scale_error_max` of the object's size at every range that it reads.
+  - definition: Qualification is an `A-089` accuracy run for that sensor model, held as an evidence record under `A-120`. For each stated interval of ranges it gives as bound the largest error, as a length, of a known dimension over all the run's surfaces, which include a matt, a glossy, and a dark one, so no prior is refused for its surface. The readings that count are those inside the object's mask, except those directly next to its edge. One in no stated interval refuses the prior. The object's size is the greatest distance between two points of its mask in any view, taken at the nearest reading that counts in that view, so a background reading, which is farther away, cannot enlarge it.
   - rejected-alternatives: Accepting any prior with calibration metadata (metadata does not state accuracy); qualifying by sensor class (error differs by model and range).
   - reopen-trigger: If sensors report a per-reading error bound that qualification runs confirm.
   - evidence: The one audited sensor study would fail this bar on small parts (`notes/Printable`).
