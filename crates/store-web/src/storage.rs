@@ -208,6 +208,11 @@ impl WebStorage {
 
 const QUARANTINE: &str = "quarantine";
 
+/// Whether another handle has a file's lock. The File System Standard names this `NoModificationAllowedError`, and WebKit reports `InvalidStateError`.
+fn is_locked(error: &JsValue) -> bool {
+    ["NoModificationAllowedError", "InvalidStateError"].contains(&name(error).as_str())
+}
+
 impl StorageHost for WebStorage {
     fn open<'a>(&'a self, area: &'a AreaId) -> StorageFuture<'a, Rc<dyn Storage>> {
         let storage: Rc<dyn Storage> = Rc::new(AreaStorage {
@@ -388,7 +393,7 @@ impl AreaStorage {
                 }
                 Err(error) if gone(&error) => return Ok(None),
                 // Another reader has the file's only lock, and `getFile()` takes none.
-                Err(error) if name(&error) == "NoModificationAllowedError" => {}
+                Err(error) if is_locked(&error) => {}
                 Err(error) => return Err(refused(&error)),
             }
         } else {

@@ -6,5 +6,5 @@ diff --git a/crates/store-web/src/storage.rs b/crates/store-web/src/storage.rs
 @@ -389,4 +389,2 @@
                  Err(error) if gone(&error) => return Ok(None),
 -                // Another reader has the file's only lock, and `getFile()` takes none.
--                Err(error) if name(&error) == "NoModificationAllowedError" => {}
+-                Err(error) if is_locked(&error) => {}
                  Err(error) => return Err(refused(&error)),
