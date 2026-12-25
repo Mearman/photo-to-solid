@@ -1,0 +1,230 @@
+//! One job's manifest: which attempt may commit, and what is committed.
+
+use std::cell::{Cell, RefCell};
+use std::fmt;
+
+use artefact_store::manifest::{AttemptMarker, FencingToken, JobId, JobManifest};
+use artefact_store::store::{ArtefactStore, LoadedManifest, StoreError, StoredPayload};
+use core_contracts::artefact::ContentAddress;
+use core_contracts::ladder::Configuration;
+use core_contracts::model_slot::ModelSlot;
+use core_contracts::names::{JobState, StageKind, StepKind};
+use core_contracts::stage::{InvalidDeclaration, StageError};
+use core_contracts::version::VersionMismatch;
+
+/// Why a job could not go on.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum JobError {
+    /// The store refused an operation.
+    Store(StoreError),
+    /// A reply or commit came from an attempt that is no longer the active one (`A-035`).
+    StaleToken(FencingToken),
+    /// A stage was given, or gave, an artefact that the job's store does not hold as claimed (`A-039`).
+    NotAnArtefact {
+        /// The address.
+        address: ContentAddress,
+        /// What is wrong with it.
+        reason: String,
+    },
+    /// The stage's declaration is incomplete.
+    Declaration(InvalidDeclaration),
+    /// The stage was built against another major contract version.
+    Version(VersionMismatch),
+    /// The stage ended without its output.
+    Stage(StageError),
+}
+
+impl fmt::Display for JobError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Store(error) => error.fmt(f),
+            Self::StaleToken(token) => {
+                write!(f, "attempt {} is no longer active", token.0.0)
+            }
+            Self::NotAnArtefact { address, reason } => write!(f, "{address}: {reason}"),
+            Self::Declaration(error) => error.fmt(f),
+            Self::Version(error) => error.fmt(f),
+            Self::Stage(error) => error.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for JobError {}
+
+impl From<StoreError> for JobError {
+    fn from(error: StoreError) -> Self {
+        Self::Store(error)
+    }
+}
+
+/// What a worker reports when its stage has published its whole output.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Reply {
+    /// The token of the attempt that did the work.
+    pub token: FencingToken,
+    /// The stage that ran.
+    pub stage: StageKind,
+    /// Every payload that the attempt published.
+    pub payloads: Vec<StoredPayload>,
+    /// The stage's output, in the order of its contract.
+    pub outputs: Vec<ContentAddress>,
+}
+
+/// The orchestrator's hold on one job.
+pub struct Job {
+    store: ArtefactStore,
+    committed: RefCell<LoadedManifest>,
+    models: ModelSlot,
+    pub(crate) cancelled: Cell<bool>,
+    pub(crate) work_units: Cell<u64>,
+}
+
+impl Job {
+    /// Opens `job`, and creates it if the store does not know it.
+    ///
+    /// # Errors
+    /// Returns [`JobError::Store`] if the manifest cannot be read or created.
+    pub async fn open(store: ArtefactStore, job: JobId) -> Result<Self, JobError> {
+        let committed = match store.load_manifest(&job).await? {
+            Some(loaded) => loaded,
+            None => store.commit_manifest(None, &JobManifest::new(job)).await?,
+        };
+        Ok(Self {
+            store,
+            committed: RefCell::new(committed),
+            models: ModelSlot::new(),
+            cancelled: Cell::new(false),
+            work_units: Cell::new(0),
+        })
+    }
+
+    /// The store that holds the job.
+    #[must_use]
+    pub const fn store(&self) -> &ArtefactStore {
+        &self.store
+    }
+
+    /// The committed manifest.
+    #[must_use]
+    pub fn manifest(&self) -> JobManifest {
+        self.committed.borrow().manifest.clone()
+    }
+
+    /// The model slot that every stage of the job shares (`A-081`).
+    #[must_use]
+    pub const fn model_slot(&self) -> &ModelSlot {
+        &self.models
+    }
+
+    /// Asks the running attempt to stop at its next checkpoint. The next attempt starts without the request.
+    pub fn request_cancel(&self) {
+        self.cancelled.set(true);
+    }
+
+    /// The number of work units that the latest attempt has finished.
+    #[must_use]
+    pub const fn work_units(&self) -> u64 {
+        self.work_units.get()
+    }
+
+    async fn commit(&self, change: impl FnOnce(&mut JobManifest)) -> Result<(), JobError> {
+        let base = self.committed.borrow().clone();
+        let mut manifest = base.manifest.clone();
+        change(&mut manifest);
+        let committed = self.store.commit_manifest(Some(&base), &manifest).await?;
+        self.committed.replace(committed);
+        Ok(())
+    }
+
+    /// Stores an input of the job, such as a photograph, and returns its address.
+    ///
+    /// # Errors
+    /// Returns [`JobError::Store`] if it cannot be stored or committed.
+    pub async fn add_input(&self, bytes: &[u8]) -> Result<ContentAddress, JobError> {
+        let stored = self.store.put(bytes).await?;
+        let address = stored.address;
+        self.commit(|manifest| {
+            manifest.artefacts.entry(address).or_insert(stored.record);
+        })
+        .await?;
+        Ok(address)
+    }
+
+    /// Starts an attempt. Its token, and the marker of a heavy stage or an exact export, are stored when this returns, and every earlier token is superseded.
+    ///
+    /// # Errors
+    /// Returns [`JobError::Store`] if the token cannot be stored, in which case the attempt must not start.
+    pub async fn begin(
+        &self,
+        stage: StageKind,
+        step_kind: StepKind,
+        configuration: &Configuration,
+    ) -> Result<FencingToken, JobError> {
+        let token = FencingToken(self.committed.borrow().next());
+        let marked = stage.is_heavy() || step_kind == StepKind::ExactExport;
+        let marker = marked.then(|| AttemptMarker {
+            token,
+            stage,
+            step_kind,
+            last_step: None,
+            memory_tier: configuration.memory_tier,
+            quality_tier: configuration.quality_tier,
+            backend: configuration.backend.clone(),
+            component: None,
+        });
+        self.commit(|manifest| {
+            manifest.active = Some(token);
+            manifest.marker = marker;
+            manifest.state = JobState::Running;
+        })
+        .await?;
+        self.cancelled.set(false);
+        self.work_units.set(0);
+        Ok(token)
+    }
+
+    /// Fails unless `token` belongs to the active attempt.
+    fn check(&self, token: FencingToken) -> Result<(), JobError> {
+        if self.committed.borrow().manifest.active == Some(token) {
+            return Ok(());
+        }
+        Err(JobError::StaleToken(token))
+    }
+
+    /// Commits a finished stage and ends its attempt.
+    ///
+    /// # Errors
+    /// Returns [`JobError::StaleToken`], and changes nothing, unless the reply comes from the active attempt, or [`JobError::Store`] if a payload is not stored right.
+    pub async fn accept(&self, reply: Reply) -> Result<(), JobError> {
+        self.check(reply.token)?;
+        self.commit(|manifest| {
+            for payload in reply.payloads {
+                let mut record = payload.record;
+                record.produced_by = Some(reply.stage);
+                let entry = manifest.artefacts.entry(payload.address);
+                entry.or_insert(record);
+            }
+            manifest.outputs.insert(reply.stage, reply.outputs);
+            manifest.active = None;
+            manifest.marker = None;
+            if reply.stage == StageKind::Export {
+                manifest.state = JobState::Completed;
+            }
+        })
+        .await
+    }
+
+    /// Ends the attempt of `token` without output and moves the job to `state`.
+    ///
+    /// # Errors
+    /// Returns [`JobError::StaleToken`], and changes nothing, unless the attempt is the active one.
+    pub async fn retire(&self, token: FencingToken, state: JobState) -> Result<(), JobError> {
+        self.check(token)?;
+        self.commit(|manifest| {
+            manifest.active = None;
+            manifest.marker = None;
+            manifest.state = state;
+        })
+        .await
+    }
+}

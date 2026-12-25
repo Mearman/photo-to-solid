@@ -1,0 +1,19 @@
+[package]
+name = "orchestrator"
+description = "Stage runner, component selection, and the only manifest writer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+artefact-store.workspace = true
+core-contracts.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+pollster.workspace = true
