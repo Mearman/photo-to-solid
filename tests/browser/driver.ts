@@ -21,9 +21,24 @@ export interface Browser {
 }
 
 const PATIENCE = 180_000;
+// The time for one step of the harness itself, which waits for no stage.
+const STEP = 60_000;
 // The time that a browser may take to release the locks of a worker that was terminated.
 const TERMINATION = 10_000;
 const sleep = (milliseconds: number) => new Promise((done) => setTimeout(done, milliseconds));
+
+/** Waits for `work`, but no longer than a step may take, so that a test that hangs names the step. */
+async function within<T>(work: Promise<T>, step: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, failed) => {
+    timer = setTimeout(() => failed(new Error(`the browser does not finish: ${step}`)), STEP);
+  });
+  try {
+    return await Promise.race([work, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 interface App {
   tab: Tab;
@@ -63,7 +78,8 @@ export class Driver {
 
   private harness<T>(call: string, ...parameters: unknown[]): Promise<T> {
     if (!this.bare) throw new Error('the harness is not open');
-    return this.bare.evaluate<T>(`window.harness.${call}(${parameters.map((value) => JSON.stringify(value)).join(', ')})`);
+    const code = `window.harness.${call}(${parameters.map((value) => JSON.stringify(value)).join(', ')})`;
+    return within(this.bare.evaluate<T>(code), code);
   }
 
   // ---- The interface of rig.rs
@@ -123,7 +139,7 @@ export class Driver {
     const app = this.apps.get(number);
     if (!app) return;
     this.apps.delete(number);
-    await app.tab.close();
+    await within(app.tab.close(), `closing application ${number}`);
     await this.harness('gone', number);
   }
 
