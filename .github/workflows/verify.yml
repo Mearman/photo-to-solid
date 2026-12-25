@@ -1,0 +1,76 @@
+# Runs the hosted environments of PLAN.md's "Verification Conventions". `scripts/verify_task.py T-NNN` fetches the reports by commit, so each job checks out and reports the commit that was pushed and never a merge of it.
+name: Verify
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: Checks and approvals
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - name: Compare the lists with the plan
+        run: python3 scripts/plan.py
+      - name: Prove what the verifier rejects
+        run: python3 scripts/verify_task.py --self-test
+      - name: Require approval of every change to a check
+        run: python3 scripts/verify_task.py --approvals
+
+  environment:
+    name: ${{ matrix.environment }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - environment: linux-ci
+            runner: ubuntu-26.04
+          - environment: windows-ci
+            runner: windows-2025
+          - environment: macos-ci
+            runner: xcode-27
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+      - name: Install the environment
+        run: scripts/setup_env.sh ${{ matrix.environment }}
+      - name: Format and lint
+        if: matrix.environment == 'linux-ci'
+        run: |
+          cargo fmt --check
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Run every landed task and its faults
+        run: $(command -v python3 || command -v python) scripts/verify_task.py --landed --env ${{ matrix.environment }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: reports-${{ matrix.environment }}
+          path: reports/verify/*.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: bundles-${{ matrix.environment }}
+          path: dist/
+          if-no-files-found: ignore
