@@ -1,0 +1,19 @@
+{
+  "base": "linux",
+  "patch": { "manifest": { "vulkan": { "files": [{ "path": "libvulkan.so.1", "sha256": "5555555555555555555555555555555555555555555555555555555555555555" }] } } },
+  "accepted": { "a declared driver interface that the bundle references": {} },
+  "rejected": {
+    "a bundled driver library": {
+      "patch": {
+        "manifest": { "vulkan": { "files": null } },
+        "files": { "lib/libvulkan.so.1": { "entry": "vulkan", "binary": { "format": "elf", "type": 3, "needed": [] } } }
+      },
+      "rules": ["status"]
+    },
+    "a downloaded driver library": {
+      "patch": { "fetches": { "https://drivers.example/libvulkan.so.1": { "entry": "vulkan", "sha256": "5555555555555555555555555555555555555555555555555555555555555555" } } },
+      "rules": ["status"]
+    },
+    "an undeclared reference": { "patch": { "files": { "bin/app": { "binary": { "needed": ["libc.so.6", "libvulkan.so.1", "libcuda.so.1"] } } } }, "rules": ["A-034"] }
+  }
+}

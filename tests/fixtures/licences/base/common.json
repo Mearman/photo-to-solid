@@ -1,0 +1,67 @@
+{
+  "index": { "profile": "shipped", "origin": "https://app.example" },
+  "manifest": {
+    "app": { "use": "shipped", "kind": "project", "source": "crates", "licence": null, "clearance": null, "owns": ["../src/*", "crates/*", "*/target/release/*"] },
+    "solid": { "use": "shipped", "kind": "native-library", "owns": ["vendor/solid/*", "*/libsolid.a"] },
+    "tinyvec": { "use": "shipped", "kind": "rust-crate", "licence": "MIT OR Apache-2.0", "elected": ["MIT"], "packages": ["pkg:cargo/tinyvec@1.0.0"] },
+    "tokens-macro": { "use": "item", "kind": "rust-crate", "status": "build-only", "licence": "MPL-2.0", "packages": ["pkg:cargo/tokens-macro@2.0.0"] },
+    "libc": { "use": "host", "kind": "platform", "licence": "LGPL-2.1-or-later", "owns": ["/usr/include/*", "/usr/lib/crt1.o"], "provides": ["libc.so.6"] },
+    "kernel": { "use": "module", "kind": "native-library", "owns": ["vendor/kernel/*", "*/libkernel.a"] },
+    "matte": {
+      "use": "fetched",
+      "kind": "weight",
+      "files": [{ "path": "matte.onnx", "sha256": "3333333333333333333333333333333333333333333333333333333333333333" }],
+      "clearance": { "terms": [{ "url": "https://example.com/matte/README.md", "retrieved": "2026-01-02", "sha256": "$sha:evidence/cards/matte.md" }] },
+      "lineage": { "bases": ["matte-base"], "teachers": ["matte-teacher"], "datasets": ["matte-data"] }
+    },
+    "matte-base": {
+      "use": "ancestor",
+      "kind": "weight",
+      "packages": ["pkg:huggingface/example/matte-base"],
+      "lineage": { "bases": ["matte-root"], "teachers": { "none": "The report describes supervised training only." }, "datasets": ["matte-data"] }
+    },
+    "matte-root": {
+      "use": "ancestor",
+      "kind": "weight",
+      "lineage": { "bases": { "none": "The report describes training from random weights." }, "teachers": { "none": "The report describes supervised training only." }, "datasets": ["root-data"] }
+    },
+    "matte-teacher": {
+      "use": "ancestor",
+      "kind": "weight",
+      "lineage": { "bases": { "none": "The report describes training from random weights." }, "teachers": { "none": "The report describes supervised training only." }, "datasets": ["teacher-data"] }
+    },
+    "matte-data": { "use": "dataset", "packages": ["pkg:huggingface/example/matte-data"] },
+    "root-data": { "use": "dataset" },
+    "teacher-data": { "use": "dataset" }
+  },
+  "fetches": { "https://weights.example/matte.onnx": { "entry": "matte", "sha256": "3333333333333333333333333333333333333333333333333333333333333333" } },
+  "files": {
+    "licences/solid/LICENSE": { "entry": "solid", "text": "MIT License\nCopyright the solid authors\n" },
+    "licences/tinyvec/LICENSE": { "entry": "tinyvec", "text": "MIT License\nCopyright the tinyvec authors\n" },
+    "licences/matte/LICENSE": { "entry": "matte", "text": "MIT License\nCopyright the matte authors\n" },
+    "licences/kernel/LICENSE": { "entry": "kernel", "text": "GNU LESSER GENERAL PUBLIC LICENSE\nVersion 2.1\nCopyright (C) the kernel authors\n" },
+    "licences/kernel/EXCEPTION": { "entry": "kernel", "text": "Exception to the licence for object code that uses the headers.\n" },
+    "licences/kernel/TERMS.txt": { "entry": "kernel", "text": "You may modify the kernel for your own use and reverse engineer the application to debug that.\n" },
+    "licences/kernel/SOURCE/fix.patch": { "entry": "kernel", "text": "diff\n" },
+    "licences/kernel/SOURCE/build.sh": { "entry": "kernel", "text": "cmake .\n" }
+  },
+  "evidence": {
+    "cards/matte.md": "---\nlicense: mit\ndatasets:\n  - example/matte-data\nbase_model: example/matte-base\n---\n# Matte\n",
+    "Cargo.lock": "version = 4\n\n[[package]]\nname = \"core\"\nversion = \"0.1.0\"\n\n[[package]]\nname = \"tinyvec\"\nversion = \"1.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n\n[[package]]\nname = \"tokens-macro\"\nversion = \"2.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n",
+    "cargo-metadata.json": {
+      "workspace_members": ["core"],
+      "packages": [
+        { "id": "core", "name": "core", "version": "0.1.0", "license": null, "targets": [{ "kind": ["lib"] }] },
+        { "id": "tinyvec", "name": "tinyvec", "version": "1.0.0", "license": "MIT/Apache-2.0", "targets": [{ "kind": ["lib"] }] },
+        { "id": "tokens-macro", "name": "tokens-macro", "version": "2.0.0", "license": "MPL-2.0", "targets": [{ "kind": ["proc-macro"] }] }
+      ],
+      "resolve": {
+        "nodes": [
+          { "id": "core", "deps": [{ "pkg": "tinyvec", "dep_kinds": [{ "kind": null }] }, { "pkg": "tokens-macro", "dep_kinds": [{ "kind": null }] }] },
+          { "id": "tinyvec", "deps": [] },
+          { "id": "tokens-macro", "deps": [] }
+        ]
+      }
+    }
+  }
+}

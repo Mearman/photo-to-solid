@@ -1,0 +1,282 @@
+{
+  "base": "linux",
+  "accepted": {
+    "a bundle with none of the tools": {},
+    "Geogram without TetGen": {
+      "patch": {
+        "manifest": {
+          "geogram": {
+            "use": "shipped",
+            "kind": "native-library",
+            "licence": "BSD-3-Clause",
+            "packages": [
+              "pkg:cmake/geogram"
+            ]
+          }
+        },
+        "evidence": {
+          "build/CMakeCache.txt": "CMAKE_PROJECT_NAME:STATIC=app\ngeogram_SOURCE_DIR:STATIC=/w/vendor/geogram\nGEOGRAM_WITH_TETGEN:BOOL=OFF\n"
+        }
+      }
+    }
+  },
+  "rejected": {
+    "{tool} in a build file or lockfile": {
+      "each": {
+        "tool": {
+          "esm-potrace-wasm": {
+            "evidence": {
+              "web/package-lock.json": {
+                "lockfileVersion": 3,
+                "packages": {
+                  "": {
+                    "name": "app"
+                  },
+                  "node_modules/esm-potrace-wasm": {
+                    "version": "1.0.0"
+                  }
+                }
+              }
+            }
+          },
+          "CGAL Alpha Wrapping": {
+            "evidence": {
+              "build/CMakeCache.txt": "CMAKE_PROJECT_NAME:STATIC=app\napp_SOURCE_DIR:STATIC=/w\nCGAL_SOURCE_DIR:STATIC=/w/vendor/CGAL\n"
+            }
+          },
+          "MeshFix": {
+            "evidence": {
+              "build/CMakeCache.txt": "CMAKE_PROJECT_NAME:STATIC=app\napp_SOURCE_DIR:STATIC=/w\nMeshFix_SOURCE_DIR:STATIC=/w/vendor/MeshFix\n"
+            }
+          },
+          "pymeshfix": {
+            "evidence": {
+              "python/requirements.txt": "pymeshfix==1.0.0\n"
+            }
+          },
+          "PyMeshLab": {
+            "evidence": {
+              "python/requirements.txt": "pymeshlab==1.0.0\n"
+            }
+          },
+          "PyMaxflow": {
+            "evidence": {
+              "python/requirements.txt": "PyMaxflow==1.0.0\n"
+            }
+          },
+          "TetGen": {
+            "evidence": {
+              "build/CMakeCache.txt": "CMAKE_PROJECT_NAME:STATIC=app\napp_SOURCE_DIR:STATIC=/w\ntetgen_SOURCE_DIR:STATIC=/w/vendor/tetgen\n"
+            }
+          },
+          "OpenMVS": {
+            "evidence": {
+              "build/CMakeCache.txt": "CMAKE_PROJECT_NAME:STATIC=app\napp_SOURCE_DIR:STATIC=/w\nOpenMVS_SOURCE_DIR:STATIC=/w/vendor/OpenMVS\n"
+            }
+          },
+          "BiNI": {
+            "evidence": {
+              ".gitmodules": "[submodule \"x\"]\n\tpath = vendor/x\n\turl = https://github.com/xucao-42/bilateral_normal_integration.git\n"
+            }
+          },
+          "libigl": {
+            "evidence": {
+              "build/CMakeCache.txt": "CMAKE_PROJECT_NAME:STATIC=app\napp_SOURCE_DIR:STATIC=/w\nlibigl_SOURCE_DIR:STATIC=/w/vendor/libigl\n"
+            }
+          },
+          "fTetWild": {
+            "evidence": {
+              "build/CMakeCache.txt": "CMAKE_PROJECT_NAME:STATIC=app\napp_SOURCE_DIR:STATIC=/w\nfTetWild_SOURCE_DIR:STATIC=/w/vendor/fTetWild\n"
+            }
+          },
+          "ManifoldPlus": {
+            "evidence": {
+              "build/CMakeCache.txt": "CMAKE_PROJECT_NAME:STATIC=app\napp_SOURCE_DIR:STATIC=/w\nManifoldPlus_SOURCE_DIR:STATIC=/w/vendor/ManifoldPlus\n"
+            }
+          },
+          "MeshLib": {
+            "evidence": {
+              "build/CMakeCache.txt": "CMAKE_PROJECT_NAME:STATIC=app\napp_SOURCE_DIR:STATIC=/w\nMeshLib_SOURCE_DIR:STATIC=/w/vendor/MeshLib\n"
+            }
+          },
+          "CadQuery": {
+            "evidence": {
+              "python/requirements.txt": "cadquery==1.0.0\n"
+            }
+          },
+          "cadquery-ocp": {
+            "evidence": {
+              "python/requirements.txt": "cadquery-ocp==1.0.0\n"
+            }
+          },
+          "casadi": {
+            "evidence": {
+              "python/requirements.txt": "casadi==1.0.0\n"
+            }
+          },
+          "nlopt": {
+            "evidence": {
+              "python/requirements.txt": "nlopt==1.0.0\n"
+            }
+          },
+          "numba": {
+            "evidence": {
+              "python/requirements.txt": "numba==1.0.0\n"
+            }
+          },
+          "trame-vtk": {
+            "evidence": {
+              "python/requirements.txt": "trame-vtk==1.0.0\n"
+            }
+          },
+          "imagetracerjs": {
+            "evidence": {
+              "web/package-lock.json": {
+                "lockfileVersion": 3,
+                "packages": {
+                  "": {
+                    "name": "app"
+                  },
+                  "node_modules/imagetracerjs": {
+                    "version": "1.0.0"
+                  }
+                }
+              }
+            }
+          },
+          "clipper2-ts": {
+            "evidence": {
+              "web/package-lock.json": {
+                "lockfileVersion": 3,
+                "packages": {
+                  "": {
+                    "name": "app"
+                  },
+                  "node_modules/clipper2-ts": {
+                    "version": "1.0.0"
+                  }
+                }
+              }
+            }
+          },
+          "@jscad/3mf-serializer": {
+            "evidence": {
+              "web/package-lock.json": {
+                "lockfileVersion": 3,
+                "packages": {
+                  "": {
+                    "name": "app"
+                  },
+                  "node_modules/@jscad/3mf-serializer": {
+                    "version": "1.0.0"
+                  }
+                }
+              }
+            }
+          },
+          "@jscad/stl-serializer": {
+            "evidence": {
+              "web/package-lock.json": {
+                "lockfileVersion": 3,
+                "packages": {
+                  "": {
+                    "name": "app"
+                  },
+                  "node_modules/@jscad/stl-serializer": {
+                    "version": "1.0.0"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "rules": [
+        "A-062"
+      ]
+    },
+    "{tool} as a shipped entry": {
+      "each": {
+        "tool": [
+          "esm-potrace-wasm",
+          "cgal-alpha-wrapping",
+          "meshfix",
+          "pymeshlab",
+          "pymaxflow",
+          "tetgen",
+          "openmvs",
+          "bini",
+          "libigl",
+          "ftetwild",
+          "manifoldplus",
+          "meshlib",
+          "cadquery",
+          "casadi",
+          "nlopt",
+          "numba",
+          "trame-vtk",
+          "imagetracerjs",
+          "clipper2-ts",
+          "jscad-3mf-serializer",
+          "jscad-stl-serializer"
+        ]
+      },
+      "patch": {
+        "manifest": {
+          "{tool}": {
+            "use": "fetched",
+            "optional": true,
+            "kind": "native-library"
+          }
+        }
+      },
+      "rules": [
+        "A-062"
+      ]
+    },
+    "a file of an excluded tool": {
+      "patch": {
+        "files": {
+          "share/libtetgen.txt": {
+            "entry": "app",
+            "text": "tables"
+          }
+        }
+      },
+      "rules": [
+        "A-062"
+      ]
+    },
+    "Geogram with TetGen {setting}": {
+      "each": {
+        "setting": {
+          "left at its default": {
+            "evidence": {
+              "build/CMakeCache.txt": "CMAKE_PROJECT_NAME:STATIC=app\ngeogram_SOURCE_DIR:STATIC=/w/vendor/geogram\n"
+            }
+          },
+          "turned on": {
+            "evidence": {
+              "build/CMakeCache.txt": "CMAKE_PROJECT_NAME:STATIC=app\ngeogram_SOURCE_DIR:STATIC=/w/vendor/geogram\nGEOGRAM_WITH_TETGEN:BOOL=ON\n"
+            }
+          }
+        }
+      },
+      "patch": {
+        "manifest": {
+          "geogram": {
+            "use": "shipped",
+            "kind": "native-library",
+            "licence": "BSD-3-Clause",
+            "packages": [
+              "pkg:cmake/geogram"
+            ]
+          }
+        }
+      },
+      "rules": [
+        "A-062"
+      ]
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "base": "pwa",
+  "accepted": { "a module that only the exact export loads, on {target}": { "base": "{target}", "each": { "target": ["pwa", "linux", "ios"] } } },
+  "rejected": {
+    "a module in the entry chunk": { "patch": { "evidence": { "chunks.json": { "src/main.ts": { "imports": ["kernel.js"] } } } }, "rules": ["A-097"] },
+    "a module that the entry chunk imports later by itself": { "patch": { "evidence": { "chunks.json": { "src/main.ts": { "dynamicImports": ["src/export.ts", "kernel.js"] } } } }, "rules": ["A-097"] },
+    "a module behind a preloaded export chunk": {
+      "patch": {
+        "evidence": { "chunks.json": { "src/export.ts": { "dynamicImports": null, "imports": ["kernel.js"] } } },
+        "files": { "index.html": { "text": "<link rel=\"modulepreload\" href=\"assets/export.js\">" } }
+      },
+      "rules": ["A-097"]
+    },
+    "a module in the {relation} list": {
+      "each": { "relation": ["preload", "modulepreload", "prefetch"] },
+      "patch": { "files": { "index.html": { "text": "<link rel=\"{relation}\" href=\"/assets/kernel.js\"><script type=\"module\" src=\"/assets/app.js\"></script>" } } },
+      "rules": ["A-097"]
+    },
+    "a module in the precache list": {
+      "patch": { "files": { "sw.js": { "text": "precacheAndRoute([{url:\"index.html\",revision:\"1\"},{url:\"assets/kernel.wasm\",revision:null}]);" } } },
+      "rules": ["A-097"]
+    },
+    "a module in the start-up linkage": { "base": "linux", "patch": { "files": { "bin/app": { "binary": { "needed": ["libc.so.6", "libkernel.so"] } } } }, "rules": ["A-097"] }
+  }
+}

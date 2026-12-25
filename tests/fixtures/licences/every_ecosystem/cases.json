@@ -1,0 +1,60 @@
+{
+  "base": "linux",
+  "axes": {
+    "source": {
+      "Cargo.lock": { "evidence": { "Cargo.lock": "version = 4\n\n[[package]]\nname = \"dep\"\nversion = \"1.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n" } },
+      "Cargo's graph for the target": {
+        "evidence": {
+          "cargo-metadata.json": {
+            "workspace_members": ["core"],
+            "packages": [{ "id": "core", "name": "core", "version": "0.1.0", "targets": [{ "kind": ["lib"] }] }, { "id": "dep", "name": "dep", "version": "1.0.0", "license": "MIT", "targets": [{ "kind": ["lib"] }] }],
+            "resolve": { "nodes": [{ "id": "core", "deps": [{ "pkg": "dep", "dep_kinds": [{ "kind": null }] }] }, { "id": "dep", "deps": [] }] }
+          }
+        }
+      },
+      "vcpkg.json": { "evidence": { "native/vcpkg.json": { "dependencies": ["dep"], "overrides": [{ "name": "dep", "version": "1.0.0" }] } } },
+      "conan.lock": { "evidence": { "native/conan.lock": { "version": "0.5", "requires": ["dep/1.0.0#abc%1"] } } },
+      "CMakeCache.txt": { "evidence": { "native/CMakeCache.txt": "CMAKE_PROJECT_NAME:STATIC=app\napp_SOURCE_DIR:STATIC=/w\nDep_SOURCE_DIR:STATIC=/w/_deps/dep-src\n" } },
+      ".gitmodules": { "evidence": { ".gitmodules": "[submodule \"dep\"]\n\tpath = vendor/dep\n\turl = https://github.com/Example/dep.git\n" } },
+      "Package.resolved": { "evidence": { "ios/Package.resolved": { "version": 3, "pins": [{ "identity": "dep", "location": "https://github.com/Example/dep.git", "state": { "revision": "abc", "version": "1.0.0" } }] } } },
+      "gradle.lockfile": { "evidence": { "android/gradle.lockfile": "# comment\ncom.example:dep:1.0.0=releaseRuntimeClasspath\nempty=\n" } },
+      "uv.lock": { "evidence": { "training/uv.lock": "version = 1\n\n[[package]]\nname = \"dep\"\nversion = \"1.0.0\"\nsource = { registry = \"https://pypi.org/simple\" }\n\n[[package]]\nname = \"training\"\nversion = \"0.1.0\"\nsource = { virtual = \".\" }\n" } },
+      "requirements.txt": { "evidence": { "training/requirements.txt": "Dep==1.0.0 \\\n    --hash=sha256:00\n" } },
+      "package-lock.json": { "evidence": { "web/package-lock.json": { "lockfileVersion": 3, "packages": { "": { "name": "app" }, "node_modules/dep": { "version": "1.0.0" } } } } },
+      "a script's source map": { "evidence": { "maps/share/tool.js.map": { "sources": ["../node_modules/dep/index.js"], "sourcesContent": ["x"] }, "chunks.json": { "tool": { "file": "share/tool.js", "isEntry": true } } }, "files": { "share/tool.js": { "entry": "app", "text": "x" } } },
+      "a WebAssembly package": { "files": { "share/dep.wasm": { "entry": "app", "binary": { "format": "wasm" } } }, "evidence": { "compiled/share/dep.wasm/dep.d": "dep.o: node_modules/dep/dep.c\n", "compiled/share/dep.wasm/sources/node_modules/dep/dep.c": "", "linked/share/dep.wasm.map": "    Addr      Off     Size Out     In      Symbol\n       -       20      100         /w/target/release/x.o:(x)\n" } },
+      "a vendored source file": { "evidence": { "compiled/bin/app/dep.d": "dep.o: vendor/dep/dep.c\n", "compiled/bin/app/sources/vendor/dep/dep.c": "" } },
+      "a statically linked archive": { "evidence": { "linked/bin/app.map": "Linker script and memory map\n\nLOAD /w/target/release/app.o\nLOAD /w/libdep.a\n" } },
+      "a header-only library": { "evidence": { "compiled/bin/app/dep.d": "dep.o: vendor/dep/dep.hpp\n", "compiled/bin/app/sources/vendor/dep/dep.hpp": "" } },
+      "on-demand code": { "fetches": { "https://cdn.example/dep.js": { "entry": "dep", "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd" } } },
+      "an on-demand binary": { "fetches": { "https://cdn.example/dep.so": { "entry": "dep", "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd" } } }
+    }
+  },
+  "accepted": {
+    "a declared dependency in {source}": {
+      "each": { "source": "source" },
+      "patch": {
+        "manifest": {
+          "dep": {
+            "use": "shipped", "kind": "native-library",
+            "packages": ["pkg:cargo/dep@1.0.0", "pkg:vcpkg/dep@1.0.0", "pkg:conan/dep@1.0.0", "pkg:cmake/dep", "pkg:generic/github.com/example/dep", "pkg:swift/github.com/example/dep@1.0.0", "pkg:maven/com.example/dep@1.0.0", "pkg:pypi/dep@1.0.0", "pkg:npm/dep@1.0.0"],
+            "owns": ["vendor/dep/*", "*/libdep.a"],
+            "files": [{ "path": "dep.bin", "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd" }]
+          }
+        },
+        "files": { "licences/dep/LICENSE": { "entry": "dep", "text": "MIT License\nCopyright the authors\n" } }
+      }
+    },
+    "a declared {item} in a model card": {
+      "each": { "item": { "dataset": { "evidence": { "cards/matte.md": "---\ndatasets: [example/matte-data]\n---\n" } }, "base": { "evidence": { "cards/matte.md": "---\nbase_model:\n- example/matte-base\n---\n" } } } }
+    }
+  },
+  "rejected": {
+    "an undeclared dependency in {source}": { "each": { "source": "source" }, "rules": ["undeclared"] },
+    "an undeclared weight in the registry": { "patch": { "fetches": { "https://weights.example/dep.onnx": { "entry": "dep", "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd" } } }, "rules": ["undeclared"] },
+    "an undeclared {item} in a model card": {
+      "each": { "item": { "dataset": { "evidence": { "cards/matte.md": "---\ndatasets: [example/matte-data, example/other]\n---\n" } }, "base": { "evidence": { "cards/matte.md": "---\nbase_model:\n- example/other\n---\n" } } } },
+      "rules": ["undeclared"]
+    }
+  }
+}
