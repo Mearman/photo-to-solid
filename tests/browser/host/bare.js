@@ -17,11 +17,17 @@ const entries = [];
 const flags = new Map();
 const flagsOf = (app) => flags.get(app) ?? flags.set(app, { released: false, healed: false }).get(app);
 
-logs.onmessage = ({ data }) => entries.push(data);
-control.onmessage = ({ data: { app, word } }) => {
-  if (word === 'flags?') control.postMessage({ app, word: 'flags', ...flagsOf(app) });
-  if (word === 'healed') flagsOf(app).healed = true;
-};
+// A second page that only holds a file must not answer in the harness's place.
+if (location.hash !== '#holder') {
+  logs.onmessage = ({ data }) => {
+    if (data.sync === undefined) entries.push(data);
+    else control.postMessage({ app: data.sync, word: 'synced' });
+  };
+  control.onmessage = ({ data: { app, word } }) => {
+    if (word === 'flags?') control.postMessage({ app, word: 'flags', ...flagsOf(app) });
+    if (word === 'healed') flagsOf(app).healed = true;
+  };
+}
 
 window.harness = {
   /** Calls a function of store.js. Bytes cross to the test runner as an array of numbers. */

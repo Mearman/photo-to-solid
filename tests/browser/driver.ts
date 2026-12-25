@@ -193,7 +193,7 @@ export class Driver {
   }
 
   async hold(key: string): Promise<void> {
-    this.holder = await this.page('bare.html', 'window.harness !== undefined');
+    this.holder = await this.page('bare.html#holder', 'window.harness !== undefined');
     await this.holder.evaluate(`window.harness.call('hold', ${JSON.stringify(key)})`);
   }
 
