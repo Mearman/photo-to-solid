@@ -1,6 +1,6 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: 9777fd2b3266c1c2a2f69e4f4dba67faa6ad9788ea71d2263910922189284fd7
+architecture-sha256: fc01f45e8433341fd99bedae54d3ee2713628d49c62da4153f55424185996f40
 
 Threshold names and numbered rows are those of the architecture's tables.
 
