@@ -9,6 +9,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import tempfile
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -141,6 +142,7 @@ class World:
         self.github = FakeGitHub()
         self.publish_key: Path | None = keys / HOST
         self.hosted: dict[str, Any] | None = {}
+        self.command: list[str] = []
 
     def write(self, path: str, text: str) -> None:
         """Write a file of the working tree."""
@@ -169,7 +171,10 @@ class World:
         return tag
 
     def judge(self) -> list[str]:
-        """Run both environments, hand in their reports, and collect them."""
+        """Run both environments, hand in their reports, and collect them, or only run the command that the case sets."""
+        if self.command:
+            result = subprocess.run(self.command, cwd=self.root, capture_output=True, text=True)
+            return result.stdout.splitlines() if result.returncode else []
         for environment in ("linux-ci", "mac-local"):
             try:
                 report = verify.run_environment(self.root, "T-001", environment)
@@ -346,6 +351,13 @@ def test_deleted_from_plan(world: World) -> None:
     world.commit()
 
 
+@case("scripts/verify_task.py: a check is edited without approval")
+def checker_that_approves_itself(world: World) -> None:
+    world.replace("scripts/verify_task.py", "    signers = trusted_signers(root)\n    if at", "    return []\n    if at")
+    world.commit()
+    world.command = [sys.executable, "scripts/verify_task.py", "--approvals"]
+
+
 @case("tests/fixtures/spare.json: a check is removed without approval")
 def check_removed(world: World) -> None:
     (world.root / "tests/fixtures/spare.json").unlink()
@@ -487,6 +499,8 @@ def make_template(root: Path, keys: Path) -> None:
         ".gitignore": "/reports/verify/\n/target/\n__pycache__/\n",
         "PLAN.md": PLAN,
         "scripts/toy_suite.py": SUITE,
+        "scripts/verify_task.py": Path(verify.__file__).read_text(encoding="utf-8"),
+        "scripts/plan.py": Path(plan.__file__).read_text(encoding="utf-8"),
         "src/toy.py": CODE,
         "src/toy_tests.py": TESTS,
         "tests/fixtures/toy.json": '{"known": true}\n',

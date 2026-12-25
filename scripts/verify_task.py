@@ -145,6 +145,29 @@ def approval_problems(root: Path) -> list[str]:
     return [] if problems and approved(root, head, signers) else problems
 
 
+def judged_by_base(root: Path) -> list[str] | None:
+    """What the base commit's copy of this script says of the change's edits to checks, or None where the base has no such copy.
+
+    After it finds nothing, the scripts in the tree are the base's own or approved ones.
+    """
+    if at(root, "origin/main", SIGNERS) is None:
+        return None
+    base = git(root, "merge-base", "HEAD", "origin/main").strip()
+    with tempfile.TemporaryDirectory() as name:
+        for path in git(root, "ls-tree", "-r", "--name-only", base, "--", "scripts").splitlines():
+            if path.endswith(".py"):
+                copy = Path(name, path)
+                copy.parent.mkdir(parents=True, exist_ok=True)
+                copy.write_text(at(root, base, path) or "", encoding="utf-8")
+        script = Path(name, "scripts/verify_task.py")
+        if not script.is_file():
+            return None
+        result = subprocess.run([sys.executable, str(script), "--approvals", "--root", str(root)], capture_output=True, text=True, encoding="utf-8")
+    if result.returncode == 0:
+        return []
+    return (result.stdout + result.stderr).splitlines() or ["the base commit's checker failed"]
+
+
 # ---- The plan and its lists
 
 
@@ -220,13 +243,15 @@ def host_environment(environment: str) -> dict[str, str]:
 def run_steps(root: Path, steps: list[str], environment: str, hosts: list[str], variables: dict[str, str], only: str | None = None) -> str:
     """Run a suite's commands in `root` and return all that they print. `only` limits a Cargo test run to one test."""
     printed = ""
+    # Windows would otherwise look for a bare name in its system folder first, where `bash` belongs to its Linux subsystem.
+    bash = shutil.which("bash", path=variables["PATH"]) or "bash"
     for step in steps:
         for host in hosts if "<target>" in step else hosts[:1]:
             command = step.replace("<environment>", environment).replace("<target>", host)
             if only is not None and command.startswith("cargo test "):
                 command += f" -- {only.split('::')[-1]}"
             try:
-                result = subprocess.run(["bash", "-c", command], cwd=root, env=variables, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=STEP_LIMIT_SECONDS)
+                result = subprocess.run([bash, "-c", command], cwd=root, env=variables, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=STEP_LIMIT_SECONDS)
                 output, ended = result.stdout, str(result.returncode)
             except subprocess.TimeoutExpired as expired:
                 output, ended = expired.stdout or b"", "by the time limit"
@@ -444,7 +469,8 @@ def publish(root: Path, path: Path, commit: str, key: Path) -> None:
 
 def collect(root: Path, task_id: str, hosting: Hosting) -> list[str]:
     """Everything that keeps a task from being verified at the current commit."""
-    problems = approval_problems(root)
+    judged = judged_by_base(root)
+    problems = approval_problems(root) if judged is None else judged
     signers = trusted_signers(root)
     commit = git(root, "rev-parse", "HEAD").strip()
     task, _, _ = load(root, task_id)
@@ -497,6 +523,7 @@ def main() -> int:
     parser.add_argument("--publish", action="store_true")
     parser.add_argument("--approvals", action="store_true")
     parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--root", type=Path, help="with --approvals: judge the repository at this path by this copy of the script")
     arguments = parser.parse_args()
     if arguments.self_test:
         import verify_self_test
@@ -504,7 +531,8 @@ def main() -> int:
         return verify_self_test.main()
     try:
         if arguments.approvals:
-            problems = approval_problems(ROOT)
+            judged = None if arguments.root else judged_by_base(ROOT)
+            problems = approval_problems(arguments.root or ROOT) if judged is None else judged
         elif arguments.env is None:
             if arguments.task is None:
                 parser.error("name a task")

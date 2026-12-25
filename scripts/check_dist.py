@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -23,7 +24,7 @@ def problems(target: str, manifest: Path) -> list[str]:
     output = ROOT / "dist" / target
     output.mkdir(parents=True, exist_ok=True)
     (output / "stale.txt").write_text("from an earlier build\n", encoding="utf-8")
-    result = subprocess.run(["bash", "scripts/build_dist.sh", target, "--manifest", manifest.as_posix()], cwd=ROOT)
+    result = subprocess.run([shutil.which("bash") or "bash", "scripts/build_dist.sh", target, "--manifest", manifest.as_posix()], cwd=ROOT)
     if result.returncode:
         return [f"{target}: the build failed"]
     listing = json.loads((output / LISTING).read_text(encoding="utf-8"))
