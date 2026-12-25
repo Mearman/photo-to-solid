@@ -12,12 +12,16 @@ license = "MIT OR Apache-2.0"
 [workspace.dependencies]
 artefact-store = { path = "crates/artefact-store" }
 core-contracts = { path = "crates/core-contracts" }
+libc = "0.2.191"
+memmap2 = "0.9.12"
 orchestrator = { path = "crates/orchestrator" }
 pollster = "1.0.3"
 runtime-testkit = { path = "crates/runtime-testkit" }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
+store-native = { path = "crates/store-native" }
 sha2 = { version = "0.11.3", default-features = false }
+windows-sys = "0.101.0"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
@@ -31,3 +35,7 @@ panic = "deny"
 
 [profile.dev]
 debug = "line-tables-only"
+
+# Every stored byte is digested several times, which an unoptimised digest makes the slowest part of the storage tests.
+[profile.dev.package.sha2]
+opt-level = 3

@@ -9,5 +9,6 @@ pub mod inventory;
 pub mod lock;
 pub mod manifest;
 pub mod memory;
+pub mod probe;
 pub mod storage;
 pub mod store;
