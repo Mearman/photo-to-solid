@@ -199,6 +199,8 @@ impl Mocks {
                     self.edge.wait(number(argument).div_ceil(PARTS)).await;
                 }
             }
+            // In one part, which is over once the time has passed, whether the stage stood still or not.
+            "pause" => self.edge.wait(number(argument)).await,
             "poll" => {
                 while !context.is_cancelled() {
                     self.edge.wait(100).await;
