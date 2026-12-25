@@ -1,0 +1,14 @@
+A damaged manifest hides the one before it.
+
+diff --git a/crates/artefact-store/src/store.rs b/crates/artefact-store/src/store.rs
+--- a/crates/artefact-store/src/store.rs
++++ b/crates/artefact-store/src/store.rs
+@@ -418,7 +418,7 @@ impl ArtefactStore {
+         let Some((newest, _)) = generations.first() else {
+             return Ok(None);
+         };
+-        for (generation, key) in &generations {
++        for (generation, key) in generations.iter().take(1) {
+             if let Some(manifest) = self.generation(key).await? {
+                 return Ok(Some(LoadedManifest {
+                     generation: *generation,

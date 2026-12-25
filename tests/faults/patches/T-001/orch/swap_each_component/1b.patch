@@ -1,0 +1,14 @@
+A component built for another major version is offered.
+
+diff --git a/crates/orchestrator/src/components.rs b/crates/orchestrator/src/components.rs
+--- a/crates/orchestrator/src/components.rs
++++ b/crates/orchestrator/src/components.rs
+@@ -57,7 +57,7 @@ impl<T: Component + ?Sized> Slot<T> {
+     fn offer(&mut self, component: Rc<T>) -> Result<(), ComponentError> {
+         let info = component.info();
+         contract_version(self.kind)
+-            .check(self.kind.name(), info.contract)
++            .check(self.kind.name(), contract_version(self.kind))
+             .map_err(ComponentError::Version)?;
+         if self.offered.iter().any(|other| other.info().id == info.id) {
+             return Err(ComponentError::Duplicate(self.kind, info.id));

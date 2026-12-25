@@ -1,0 +1,14 @@
+Only a heavy stage gets a stored token.
+
+diff --git a/crates/orchestrator/src/job.rs b/crates/orchestrator/src/job.rs
+--- a/crates/orchestrator/src/job.rs
++++ b/crates/orchestrator/src/job.rs
+@@ -173,7 +173,7 @@ impl Job {
+             component: None,
+         });
+         self.commit(|manifest| {
+-            manifest.active = Some(token);
++            manifest.active = marker.as_ref().map(|marker| marker.token);
+             manifest.marker = marker;
+             manifest.state = JobState::Running;
+         })

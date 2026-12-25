@@ -1,0 +1,17 @@
+A threshold is missing.
+
+diff --git a/configs/limits.json b/configs/limits.json
+--- a/configs/limits.json
++++ b/configs/limits.json
+@@ -84,11 +84,6 @@
+     "unit": "ratio",
+     "basis": "default"
+   },
+-  "view_angle_min": {
+-    "value": 30,
+-    "unit": "degrees",
+-    "basis": "default"
+-  },
+   "secondary_iou_min": {
+     "value": 0.85,
+     "unit": "number",

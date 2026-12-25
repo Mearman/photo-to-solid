@@ -1,0 +1,16 @@
+Other bytes are stored for an address without a refusal.
+
+diff --git a/crates/artefact-store/src/store.rs b/crates/artefact-store/src/store.rs
+--- a/crates/artefact-store/src/store.rs
++++ b/crates/artefact-store/src/store.rs
+@@ -251,9 +251,7 @@ impl ArtefactStore {
+         address: ContentAddress,
+         bytes: &[u8],
+     ) -> Result<StoredPayload, StoreError> {
+-        if self.address(bytes).await? != address {
+-            return Err(StoreError::WrongBytes(address));
+-        }
++        let _ = address;
+         self.put(bytes).await
+     }
+ 

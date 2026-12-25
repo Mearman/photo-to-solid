@@ -1,0 +1,14 @@
+The dense job has fewer photos.
+
+diff --git a/configs/benchmark.json b/configs/benchmark.json
+--- a/configs/benchmark.json
++++ b/configs/benchmark.json
+@@ -29,7 +29,7 @@
+     },
+     "organic-dense": {
+       "mode": "organic",
+-      "photos": 30,
++      "photos": 20,
+       "megapixels": 12
+     },
+     "organic-relief": {

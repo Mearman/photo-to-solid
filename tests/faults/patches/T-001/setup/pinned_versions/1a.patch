@@ -1,0 +1,59 @@
+A tool has another version than its pin.
+
+diff --git a/tests/fixtures/setup/tools.json b/tests/fixtures/setup/tools.json
+--- a/tests/fixtures/setup/tools.json
++++ b/tests/fixtures/setup/tools.json
+@@ -1,7 +1,7 @@
+ {
+  "linux-ci": {
+   "bash": "5.3",
+-  "git": "2.56",
++  "git": "1.56",
+   "rustc": "1.100.1",
+   "cargo": "1.100.1",
+   "clippy": "0.1.100",
+@@ -35,7 +35,7 @@
+  },
+  "windows-ci": {
+   "bash": "5.3",
+-  "git": "2.56",
++  "git": "1.56",
+   "rustc": "1.100.1",
+   "cargo": "1.100.1",
+   "clippy": "0.1.100",
+@@ -50,7 +50,7 @@
+  },
+  "macos-ci": {
+   "bash": "3.2",
+-  "git": "2.56",
++  "git": "1.56",
+   "rustc": "1.100.1",
+   "cargo": "1.100.1",
+   "clippy": "0.1.100",
+@@ -67,7 +67,7 @@
+  },
+  "mac-local": {
+   "bash": "5.3",
+-  "git": "2.56",
++  "git": "1.56",
+   "rustc": "1.100.1",
+   "cargo": "1.100.1",
+   "clippy": "0.1.100",
+@@ -82,7 +82,7 @@
+  },
+  "arm-gpu": {
+   "bash": "5.2",
+-  "git": "2.56",
++  "git": "1.56",
+   "rustc": "1.100.1",
+   "cargo": "1.100.1",
+   "clippy": "0.1.100",
+@@ -92,7 +92,7 @@
+  },
+  "slurm-gpu": {
+   "bash": "5.1",
+-  "git": "2.52",
++  "git": "1.52",
+   "rustc": "1.100.1",
+   "cargo": "1.100.1",
+   "clippy": "0.1.100",

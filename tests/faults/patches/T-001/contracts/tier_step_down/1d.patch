@@ -1,0 +1,13 @@
+Less quality moves the work to another backend.
+
+diff --git a/crates/core-contracts/src/ladder.rs b/crates/core-contracts/src/ladder.rs
+--- a/crates/core-contracts/src/ladder.rs
++++ b/crates/core-contracts/src/ladder.rs
+@@ -85,6 +85,7 @@ impl Configuration {
+     pub fn step_down_quality(&self) -> Option<Self> {
+         self.quality_tier.step_down().map(|quality_tier| Self {
+             quality_tier,
++            backend: "cpu".to_owned(),
+             ..self.clone()
+         })
+     }

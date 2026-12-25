@@ -1,0 +1,528 @@
+#!/usr/bin/env python3
+"""Verify a task of PLAN.md by the rules of its "Verification Conventions".
+
+    verify_task.py T-NNN --env ENVIRONMENT [--publish]   run the task's suites and faults here and write a report
+    verify_task.py T-NNN                                 collect every report of the current commit and judge the task
+    verify_task.py --landed --env ENVIRONMENT            as the first form, for every task whose faults are in the tree
+    verify_task.py --approvals                           only judge the change's edits to the project's checks
+    verify_task.py --self-test                           prove that each rejected case is rejected
+
+A report is `reports/verify/<task>-<environment>.json`. `--publish` signs it with the key at PHOTO_TO_SOLID_REPORT_KEY and pushes it to the branch `verify-reports`, which is how a private host reports. The exit status is 0 only when nothing is wrong.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any, Protocol
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import plan  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+WORKFLOW = ".github/workflows/verify.yml"
+REPORTS_BRANCH = "verify-reports"
+SIGNERS = "configs/signers"
+PATCHES = "tests/faults/patches"
+KEY_VARIABLE = "PHOTO_TO_SOLID_REPORT_KEY"
+
+Json = Any
+Report = dict[str, Json]
+
+
+class Refused(Exception):
+    """The task cannot be verified for the reason given."""
+
+
+# ---- Git
+
+
+def git(root: Path, *arguments: str, check: bool = True) -> str:
+    """Run git in `root` and return what it prints."""
+    result = subprocess.run(["git", *arguments], cwd=root, capture_output=True, text=True, encoding="utf-8")
+    if check and result.returncode:
+        raise Refused(f"git {' '.join(arguments[:2])}: {result.stderr.strip()}")
+    return result.stdout if result.returncode == 0 else ""
+
+
+def at(root: Path, commit: str, path: str) -> str | None:
+    """The text of a file at a commit, or None if the commit has none."""
+    result = subprocess.run(["git", "show", f"{commit}:{path}"], cwd=root, capture_output=True)
+    return result.stdout.decode("utf-8") if result.returncode == 0 else None
+
+
+# ---- The project's checks
+
+
+def is_check(path: str) -> bool:
+    """Whether a path is one of the project's checks."""
+    return path in ("PLAN.md", "apps/android/jni.json") or path.startswith(("configs/", "scripts/", "tests/", ".github/workflows/"))
+
+
+def records(root: Path, commit: str) -> set[str]:
+    """Every clearance, item of support evidence, and withholding at a commit, each as text that holds its content."""
+    found: set[str] = set()
+    paths = git(root, "ls-tree", "-r", "--name-only", commit, "--", "manifests", "configs").splitlines()
+
+    def clearances(value: Json, name: str) -> Iterator[str]:
+        if isinstance(value, dict):
+            name = str(value.get("name", name))
+            if value.get("clearance") is not None:
+                yield f"clearance of {name}: {json.dumps(value['clearance'], sort_keys=True)}"
+            for item in value.values():
+                yield from clearances(item, name)
+        elif isinstance(value, list):
+            for item in value:
+                yield from clearances(item, name)
+
+    for path in paths:
+        content = at(root, commit, path) or ""
+        if path.startswith("configs/withheld/"):
+            found.add(f"withholding {path}: {content}")
+        elif path == "configs/support_matrix.json":
+            found |= {f"support evidence: {json.dumps(item, sort_keys=True)}" for item in json.loads(content).get("records", [])}
+        elif path.endswith(".json") and (path.startswith("manifests/") or path == "configs/checkpoints.json"):
+            found |= {f"{path}: {item}" for item in clearances(json.loads(content), path)}
+    return found
+
+
+def approved(root: Path, commit: str, signers: str) -> bool:
+    """Whether a maintainer in `signers` signed the tag `approve/<commit>` for exactly this commit."""
+    name = f"approve/{commit}"
+    git(root, "fetch", "--quiet", "origin", f"+refs/tags/{name}:refs/tags/{name}", check=False)
+    signed = git(root, "cat-file", "tag", f"refs/tags/{name}", check=False)
+    head = signed.split("\n\n")[0].splitlines()
+    # The names inside the signed object count, since a tag can be renamed. An OpenPGP signature is judged by the local keyring and not by the signers, so it does not count.
+    if head[:3] != [f"object {commit}", "type commit", f"tag {name}"] or "-----BEGIN SSH SIGNATURE-----" not in signed:
+        return False
+    with tempfile.TemporaryDirectory() as folder:
+        allowed = Path(folder, "signers")
+        allowed.write_text(signers, encoding="utf-8")
+        command = ["git", "-c", "gpg.format=ssh", "-c", f"gpg.ssh.allowedSignersFile={allowed}", "verify-tag", name]
+        return subprocess.run(command, cwd=root, capture_output=True).returncode == 0
+
+
+def trusted_signers(root: Path) -> str:
+    """The signers that judge this change: those of its base commit, or its own while main has none."""
+    commit = "HEAD"
+    if at(root, "origin/main", SIGNERS) is not None:
+        commit = git(root, "merge-base", "HEAD", "origin/main").strip()
+    signers = at(root, commit, SIGNERS)
+    if signers is None:
+        raise Refused(f"the base commit has no {SIGNERS}: rebase the change on main")
+    return signers
+
+
+def approval_problems(root: Path) -> list[str]:
+    """The edits to checks, unlisted additions, and new records of this change that no maintainer has approved."""
+    signers = trusted_signers(root)
+    if at(root, "origin/main", SIGNERS) is None:
+        return []
+    head = git(root, "rev-parse", "HEAD").strip()
+    base = git(root, "merge-base", "HEAD", "origin/main").strip()
+    listed = json.loads(at(root, base, "configs/check_files.json") or '{"listed": []}')["listed"]
+    problems = []
+    for line in git(root, "diff", "--name-status", "--no-renames", base, head).splitlines():
+        kind, path = line.split("\t", 1)
+        if not is_check(path):
+            continue
+        if kind != "A":
+            problems.append(f"{path}: a check is {'removed' if kind == 'D' else 'edited'} without approval")
+        elif not any(path == entry or entry.endswith("/") and path.startswith(entry) for entry in listed):
+            problems.append(f"{path}: an unlisted check is added without approval")
+    problems += [f"a new record has no approval: {record[:120]}" for record in sorted(records(root, head) - records(root, base))]
+    return [] if problems and approved(root, head, signers) else problems
+
+
+# ---- The plan and its lists
+
+
+def load(root: Path, task_id: str) -> tuple[plan.Task, Json, Json]:
+    """The task with its suites and fault entries, once the lists are known to say what the plan says."""
+    tasks = plan.parse((root / "PLAN.md").read_text(encoding="utf-8"))
+    if task_id not in tasks:
+        raise Refused(f"PLAN.md has no task {task_id}")
+    suites = json.loads((root / "configs/suites.json").read_text(encoding="utf-8"))
+    index = json.loads((root / "tests/faults/index.json").read_text(encoding="utf-8"))
+    if suites.get(task_id) != plan.suites_list(tasks)[task_id]:
+        raise Refused(f"configs/suites.json does not hold the suites of {task_id} as PLAN.md states them")
+    expected = plan.fault_index(tasks)[task_id]
+    assert isinstance(expected, dict)
+    for name, entry in expected.items():
+        stored = index.get(task_id, {}).get(name, {"faults": []})
+        for fault in entry["faults"]:
+            if fault not in stored["faults"]:
+                kind, quote = ("clause", fault["clause"]) if "clause" in fault else ("written fault", fault["written"])
+                raise Refused(f"{name}: the fault index lacks the {kind} '{quote}'")
+    if index.get(task_id) != expected:
+        raise Refused(f"tests/faults/index.json holds more than PLAN.md states for {task_id}")
+    return tasks[task_id], suites[task_id], index[task_id]
+
+
+def patches_of(root: Path, entries: Json) -> dict[str, str]:
+    """Each fault patch of a task with the test that it is seeded for. Every clause and written fault needs one."""
+    found: dict[str, str] = {}
+    for test, entry in entries.items():
+        for fault in entry["faults"]:
+            matching = sorted((root / PATCHES).glob(fault["patches"]))
+            if not matching:
+                raise Refused(f"{test}: no patch {fault['patches']}")
+            found |= {path.relative_to(root / PATCHES).as_posix(): test for path in matching}
+    return found
+
+
+# ---- Running suites
+
+LIBTEST = re.compile(r"^test (?P<name>[\w:]+)(?: \[(?P<host>[\w-]+)\])?(?: - should panic)? \.\.\. (?P<outcome>ok|FAILED|ignored)\b", re.M)
+UNITTEST = re.compile(r"^(?P<name>test_\w+) \([\w.]+\).*? \.\.\. (?P<outcome>ok|FAIL|ERROR|skipped|expected failure)\b", re.M)
+# A step that a fault makes hang ends here, and its test then counts as not run.
+STEP_LIMIT_SECONDS = 3600
+FILTERED = re.compile(r"^test result: .* ([1-9]\d*) filtered out", re.M)
+
+
+def outcomes(output: str, suite: str, prefixes: set[str]) -> dict[str, dict[str, str]]:
+    """What each test of a suite's output did on each host, by the test's full name in PLAN.md, whose `prefixes` the task uses. A test that ran more than once keeps an outcome other than `ok`."""
+    found: dict[str, dict[str, str]] = {}
+    for match in [*LIBTEST.finditer(output), *UNITTEST.finditer(output)]:
+        name, host = match["name"], match.groupdict().get("host") or "native"
+        # A runner that knows no suites prints the test's own name, after its modules.
+        prefix, _, short = name.rpartition("::")
+        if prefix not in prefixes:
+            name = f"{suite}::{short}"
+        outcome = match["outcome"]
+        known = found.setdefault(name, {})
+        if known.get(host, "ok") == "ok":
+            known[host] = outcome
+    return found
+
+
+def host_environment(environment: str) -> dict[str, str]:
+    """The variables that `scripts/setup_env.sh` stored for this environment, on top of the current ones."""
+    variables = dict(os.environ)
+    try:
+        import setup_env
+    except ImportError:
+        return variables
+    return setup_env.activated(environment, variables)
+
+
+def run_steps(root: Path, steps: list[str], environment: str, hosts: list[str], variables: dict[str, str], only: str | None = None) -> str:
+    """Run a suite's commands in `root` and return all that they print. `only` limits a Cargo test run to one test."""
+    printed = ""
+    for step in steps:
+        for host in hosts if "<target>" in step else hosts[:1]:
+            command = step.replace("<environment>", environment).replace("<target>", host)
+            if only is not None and command.startswith("cargo test "):
+                command += f" -- {only.split('::')[-1]}"
+            try:
+                result = subprocess.run(["bash", "-c", command], cwd=root, env=variables, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=STEP_LIMIT_SECONDS)
+                output, ended = result.stdout, str(result.returncode)
+            except subprocess.TimeoutExpired as expired:
+                output, ended = expired.stdout or b"", "by the time limit"
+            printed += f"$ {command}\n{output.decode('utf-8', 'replace')}\n[exit {ended}]\n"
+            if ended != "0":
+                return printed
+    return printed
+
+
+def hosts_in(suite: plan.Suite, environment: str) -> list[str]:
+    """The browsers and devices on which a suite runs in an environment, `native` alone being the machine itself."""
+    return suite.environments[environment]
+
+
+def run_environment(root: Path, task_id: str, environment: str) -> Report:
+    """Run every suite of a task for one environment, clean and under each fault, on a copy of the current commit."""
+    if git(root, "status", "--porcelain"):
+        raise Refused("the working tree has changes that no commit holds")
+    commit = git(root, "rev-parse", "HEAD").strip()
+    task, suites, entries = load(root, task_id)
+    prefixes = {test.prefix for test in task.tests}
+    if task_id == "T-002":
+        return run_own_command(root, task, environment, commit)
+    patches = patches_of(root, entries)
+    here = [suite for suite in task.suites if environment in suite.environments]
+    if not here:
+        raise Refused(f"{task_id} has no suite in {environment}")
+    report: Report = {"task": task_id, "environment": environment, "commit": commit, "tests": {}, "faults": {}, "notes": [], "bundles": {}}
+    with tempfile.TemporaryDirectory(prefix="verify-") as name:
+        scratch = Path(name, "tree")
+        git(root, "clone", "--quiet", "--shared", "--no-checkout", str(root), str(scratch))
+        git(scratch, "checkout", "--quiet", "--detach", commit)
+        variables = host_environment(environment) | {"CARGO_TARGET_DIR": str(root / "target/verify"), "CARGO_TERM_COLOR": "never"}
+        for suite in here:
+            hosts, steps = hosts_in(suite, environment), suites[suite.name]["steps"]
+            printed = run_steps(scratch, steps, environment, hosts, variables)
+            clean = outcomes(printed, suite.name, prefixes)
+            report["tests"][suite.name] = clean
+            if FILTERED.search(printed) or not printed.rstrip().endswith("[exit 0]") or any("ok" != o for t in clean.values() for o in t.values()):
+                report["notes"].append(f"{suite.name}:\n{printed[-6000:]}")
+            if FILTERED.search(printed):
+                report["tests"][suite.name]["(filtered out)"] = {"native": "ignored"}
+            keep_bundles(scratch, root, report)
+            for patch, test in patches.items():
+                if suite not in task.suites_of(next(item for item in task.tests if item.name == test)):
+                    continue
+                applied = subprocess.run(["git", "apply", str(root / PATCHES / patch)], cwd=scratch, capture_output=True, text=True)
+                if applied.returncode:
+                    report["faults"].setdefault(suite.name, {})[patch] = {"(all)": "does not apply"}
+                    report["notes"].append(f"{patch}: {applied.stderr[-2000:]}")
+                    continue
+                printed = run_steps(scratch, steps, environment, hosts, variables, only=test)
+                seen = outcomes(printed, suite.name, prefixes).get(test, {})
+                result = {host: seen.get(host, "did not run") for host in hosts}
+                report["faults"].setdefault(suite.name, {})[patch] = result
+                if any(outcome in ("ok", "did not run") for outcome in result.values()):
+                    report["notes"].append(f"{patch}:\n{printed[-3000:]}")
+                git(scratch, "checkout", "--quiet", "--force", commit)
+                git(scratch, "clean", "--quiet", "-d", "--force")
+    return report
+
+
+def keep_bundles(scratch: Path, root: Path, report: Report) -> None:
+    """Move the bundles of a clean run to the tree's own `dist/`, and give the digest of each one's listing in the report."""
+    for listing in sorted((scratch / "dist").glob("*/files.json")):
+        target = listing.parent.name
+        report["bundles"][target] = hashlib.sha256(listing.read_bytes()).hexdigest()
+        kept = root / "dist" / target
+        shutil.rmtree(kept, ignore_errors=True)
+        shutil.move(listing.parent, kept)
+
+
+def run_own_command(root: Path, task: plan.Task, environment: str, commit: str) -> Report:
+    """Run a task that names its own command, whose rejected cases take the place of patches."""
+    suite = task.suites[0]
+    printed = run_steps(root, plan.steps(suite.command), environment, ["native"], host_environment(environment))
+    report: Report = {"task": task.id, "environment": environment, "commit": commit, "tests": {suite.name: outcomes(printed, suite.name, {suite.name})}, "faults": {}, "notes": [], "bundles": {}}
+    if not printed.rstrip().endswith("[exit 0]"):
+        report["notes"].append(printed[-6000:])
+    return report
+
+
+def report_problems(root: Path, report: Report, task_id: str, environment: str) -> list[str]:
+    """What a report leaves unproven, judged by the plan and the patches in the tree."""
+    commit = git(root, "rev-parse", "HEAD").strip()
+    if (report.get("task"), report.get("environment"), report.get("commit")) != (task_id, environment, commit):
+        return [f"{environment}: the report is for {report.get('task')} in {report.get('environment')} at {str(report.get('commit'))[:12]}"]
+    task, _, entries = load(root, task_id)
+    patches = {} if task_id == "T-002" else patches_of(root, entries)
+    problems = []
+    for suite in task.suites:
+        if environment not in suite.environments:
+            continue
+        ran = report["tests"].get(suite.name, {})
+        for name, hosts in ran.items():
+            problems += [f"{environment}: {name} [{host}] {outcome}" for host, outcome in hosts.items() if outcome != "ok"]
+        for test in task.tests:
+            if suite not in task.suites_of(test):
+                continue
+            for host in hosts_in(suite, environment):
+                if host not in ran.get(test.name, {}):
+                    problems.append(f"{environment}: {test.name} [{host}] is absent from the suite {suite.name}")
+        for patch, name in patches.items():
+            if suite not in task.suites_of(next(test for test in task.tests if test.name == name)):
+                continue
+            result = report["faults"].get(suite.name, {}).get(patch, {})
+            for host in hosts_in(suite, environment):
+                outcome = result.get(host, result.get("(all)", "was not run"))
+                if outcome not in ("FAILED", "FAIL", "ERROR"):
+                    problems.append(f"{environment}: {name} [{host}] under {patch}: {'passes' if outcome == 'ok' else outcome}")
+    return problems
+
+
+# ---- Reports from other hosts
+
+
+class Hosting(Protocol):
+    """What the collector asks of the service that runs the hosted environments."""
+
+    repository: str
+
+    def runs(self, commit: str) -> list[Json]:
+        """The workflow runs that the service attributes to a commit, newest first."""
+
+    def artefact(self, run: Json, name: str, file: str) -> bytes | None:
+        """The content of a file in a run's artefact, or None if the run has none of that name."""
+
+
+class GitHub:
+    """GitHub's API through its command-line client."""
+
+    def __init__(self, root: Path) -> None:
+        self.root = root
+        self.repository: str = json.loads(self._api("repos/{owner}/{repo}"))["full_name"]
+
+    def _api(self, path: str) -> bytes:
+        result = subprocess.run(["gh", "api", path], cwd=self.root, capture_output=True)
+        if result.returncode:
+            raise Refused(f"GitHub: {result.stderr.decode('utf-8', 'replace').strip()}")
+        return result.stdout
+
+    def runs(self, commit: str) -> list[Json]:
+        found: list[Json] = json.loads(self._api(f"repos/{self.repository}/actions/runs?head_sha={commit}&per_page=100"))["workflow_runs"]
+        return found
+
+    def artefact(self, run: Json, name: str, file: str) -> bytes | None:
+        listing = json.loads(self._api(f"repos/{self.repository}/actions/runs/{run['id']}/artifacts?per_page=100"))["artifacts"]
+        for item in listing:
+            if item["name"] == name and not item["expired"]:
+                with zipfile.ZipFile(io.BytesIO(self._api(f"repos/{self.repository}/actions/artifacts/{item['id']}/zip"))) as archive:
+                    return archive.read(file) if file in archive.namelist() else None
+        return None
+
+
+def hosted_report(hosting: Hosting, commit: str, task_id: str, environment: str) -> Report:
+    """The newest report of a hosted environment that this repository's workflow made at this commit."""
+    for run in hosting.runs(commit):
+        genuine = run["head_sha"] == commit and run["path"].split("@")[0] == WORKFLOW and run["repository"]["full_name"] == hosting.repository
+        content = hosting.artefact(run, f"reports-{environment}", f"{task_id}-{environment}.json") if genuine else None
+        if content is not None:
+            report: Report = json.loads(content)
+            return report
+    raise Refused(f"{environment}: no report from a run of {WORKFLOW} in {hosting.repository} at {commit[:12]}")
+
+
+def private_report(root: Path, signers: str, commit: str, task_id: str, environment: str) -> Report:
+    """The report of a private host, once its own key is shown to have signed it."""
+    git(root, "fetch", "--quiet", "origin", f"+refs/heads/{REPORTS_BRANCH}:refs/remotes/origin/{REPORTS_BRANCH}", check=False)
+    path = f"{commit}/{task_id}-{environment}.json"
+    text, signature = (at(root, f"origin/{REPORTS_BRANCH}", name) for name in (path, f"{path}.sig"))
+    if text is None or signature is None:
+        raise Refused(f"{environment}: no signed report for {commit[:12]} on {REPORTS_BRANCH}")
+    with tempfile.TemporaryDirectory() as folder:
+        allowed, signed = Path(folder, "signers"), Path(folder, "signature")
+        allowed.write_text(signers, encoding="utf-8")
+        signed.write_text(signature, encoding="utf-8")
+        command = ["ssh-keygen", "-Y", "verify", "-f", str(allowed), "-I", environment, "-n", "report", "-s", str(signed)]
+        if subprocess.run(command, input=text.encode("utf-8"), capture_output=True).returncode:
+            raise Refused(f"{environment}: the report is not signed by that host's key")
+    report: Report = json.loads(text)
+    return report
+
+
+def write_report(root: Path, report: Report) -> Path:
+    """Store a report in the tree's untracked report folder."""
+    path = root / "reports/verify" / f"{report['task']}-{report['environment']}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(report, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    return path
+
+
+def publish(root: Path, path: Path, commit: str, key: Path) -> None:
+    """Sign a report with this host's key and push it to the reports branch."""
+    subprocess.run(["ssh-keygen", "-q", "-Y", "sign", "-f", str(key), "-n", "report", str(path)], check=True, capture_output=True)
+    signature = path.with_name(f"{path.name}.sig")
+    remote = git(root, "remote", "get-url", "origin").strip()
+    # Another host may push at the same moment, so a refused push starts again from the new tip.
+    for _ in range(len(plan.PRIVATE) + 1):
+        with tempfile.TemporaryDirectory() as folder:
+            branch = Path(folder)
+            git(branch, "init", "--quiet", "--initial-branch", REPORTS_BRANCH)
+            git(branch, "remote", "add", "origin", remote)
+            git(branch, "pull", "--quiet", "origin", REPORTS_BRANCH, check=False)
+            target = branch / commit
+            target.mkdir(exist_ok=True)
+            for source in (path, signature):
+                (target / source.name).write_bytes(source.read_bytes())
+            git(branch, "add", commit)
+            git(branch, "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", f"chore: report {path.stem} for {commit[:12]}")
+            if subprocess.run(["git", "push", "--quiet", "origin", REPORTS_BRANCH], cwd=branch, capture_output=True).returncode == 0:
+                signature.unlink()
+                return
+    raise Refused(f"the report could not be pushed to {REPORTS_BRANCH}")
+
+
+def collect(root: Path, task_id: str, hosting: Hosting) -> list[str]:
+    """Everything that keeps a task from being verified at the current commit."""
+    problems = approval_problems(root)
+    signers = trusted_signers(root)
+    commit = git(root, "rev-parse", "HEAD").strip()
+    task, _, _ = load(root, task_id)
+    environments = sorted({environment for suite in task.suites for environment in suite.environments})
+    for environment in environments:
+        if environment == plan.COLLECTED:
+            continue
+        try:
+            if environment in plan.HOSTED:
+                report = hosted_report(hosting, commit, task_id, environment)
+            else:
+                report = private_report(root, signers, commit, task_id, environment)
+            problems += report_problems(root, report, task_id, environment)
+        except Refused as refusal:
+            problems.append(str(refusal))
+    if plan.COLLECTED in environments and not problems:
+        report = run_environment(root, task_id, plan.COLLECTED)
+        problems += report_problems(root, report, task_id, plan.COLLECTED)
+    return problems
+
+
+def landed(root: Path) -> list[str]:
+    """The tasks whose code is in the tree: those with fault patches, and T-002 once its own test module is there."""
+    found = {path.name for path in (root / PATCHES).iterdir() if path.is_dir()}
+    if (root / f"tests/{plan.LICENCE_MODULE}.py").is_file():
+        found.add("T-002")
+    return sorted(found)
+
+
+def run_here(root: Path, task_id: str, environment: str, key: Path | None) -> list[str]:
+    """Run one task in this environment, store its report, and return what is wrong with it."""
+    report = run_environment(root, task_id, environment)
+    path = write_report(root, report)
+    if key is not None:
+        publish(root, path, report["commit"], key)
+    problems = report_problems(root, report, task_id, environment)
+    if problems:
+        print("\n".join(report["notes"]))
+    faults = sum(len(patches) for patches in report["faults"].values())
+    tests = sum(len(suite) for suite in report["tests"].values())
+    print(f"{task_id} in {environment}: {tests} tests, {faults} runs under a fault, {len(problems)} problems")
+    return problems
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("task", nargs="?")
+    parser.add_argument("--env", choices=(*plan.HOSTED, *plan.PRIVATE))
+    parser.add_argument("--landed", action="store_true")
+    parser.add_argument("--publish", action="store_true")
+    parser.add_argument("--approvals", action="store_true")
+    parser.add_argument("--self-test", action="store_true")
+    arguments = parser.parse_args()
+    if arguments.self_test:
+        import verify_self_test
+
+        return verify_self_test.main()
+    try:
+        if arguments.approvals:
+            problems = approval_problems(ROOT)
+        elif arguments.env is None:
+            if arguments.task is None:
+                parser.error("name a task")
+            problems = collect(ROOT, arguments.task, GitHub(ROOT))
+        else:
+            key = Path(os.environ[KEY_VARIABLE]).expanduser() if arguments.publish else None
+            tasks = [arguments.task] if arguments.task else landed(ROOT)
+            suites = json.loads((ROOT / "configs/suites.json").read_text(encoding="utf-8"))
+            here = [name for name in tasks if any(arguments.env in suite["environments"] for suite in suites.get(name, {}).values())]
+            if not here:
+                raise Refused(f"no suite of {', '.join(tasks) or 'any task'} runs in {arguments.env}")
+            problems = [problem for name in here for problem in run_here(ROOT, name, arguments.env, key)]
+    except Refused as refusal:
+        problems = [str(refusal)]
+    for problem in problems:
+        print(problem)
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

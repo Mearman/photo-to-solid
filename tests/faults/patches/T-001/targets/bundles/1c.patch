@@ -1,0 +1,14 @@
+Every status is built.
+
+diff --git a/scripts/build_dist.py b/scripts/build_dist.py
+--- a/scripts/build_dist.py
++++ b/scripts/build_dist.py
+@@ -50,7 +50,7 @@ def build(target: str, manifest: Path) -> list[str]:
+     output.mkdir(parents=True)
+     absent = []
+     for entry in json.loads(manifest.read_text(encoding="utf-8"))["entries"]:
+-        if entry["status"] != "shipped" or target not in entry["targets"]:
++        if target not in entry["targets"]:
+             continue
+         source = ROOT / entry["source"]
+         if not source.exists():

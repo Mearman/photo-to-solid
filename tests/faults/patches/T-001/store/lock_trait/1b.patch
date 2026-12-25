@@ -1,0 +1,14 @@
+A dropped lock stays held.
+
+diff --git a/crates/artefact-store/src/memory.rs b/crates/artefact-store/src/memory.rs
+--- a/crates/artefact-store/src/memory.rs
++++ b/crates/artefact-store/src/memory.rs
+@@ -306,7 +306,7 @@ impl LockGuard for MemoryGuard {}
+ 
+ impl Drop for MemoryGuard {
+     fn drop(&mut self) {
+-        self.held.borrow_mut().remove(&self.name);
++        let _ = (&self.held, &self.name);
+     }
+ }
+ 

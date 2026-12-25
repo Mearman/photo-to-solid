@@ -1,0 +1,19 @@
+A mobile target is given less memory.
+
+diff --git a/configs/benchmark.json b/configs/benchmark.json
+--- a/configs/benchmark.json
++++ b/configs/benchmark.json
+@@ -77,11 +77,11 @@
+     },
+     "mobile": {
+       "limit": "inflight_cap",
+-      "times": 2
++      "times": 1
+     },
+     "mobile_browser": {
+       "limit": "inflight_cap",
+-      "times": 2
++      "times": 1
+     }
+   }
+ }

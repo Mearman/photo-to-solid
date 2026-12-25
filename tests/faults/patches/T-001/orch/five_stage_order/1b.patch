@@ -1,0 +1,16 @@
+The export is never recorded as the fifth stage.
+
+diff --git a/crates/orchestrator/src/job.rs b/crates/orchestrator/src/job.rs
+--- a/crates/orchestrator/src/job.rs
++++ b/crates/orchestrator/src/job.rs
+@@ -204,7 +204,9 @@ impl Job {
+                 let entry = manifest.artefacts.entry(payload.address);
+                 entry.or_insert(record);
+             }
+-            manifest.outputs.insert(reply.stage, reply.outputs);
++            if reply.stage != StageKind::Export {
++                manifest.outputs.insert(reply.stage, reply.outputs);
++            }
+             manifest.active = None;
+             manifest.marker = None;
+             if reply.stage == StageKind::Export {

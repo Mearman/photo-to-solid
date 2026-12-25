@@ -1,0 +1,17 @@
+A suite misses an environment.
+
+diff --git a/configs/suites.json b/configs/suites.json
+--- a/configs/suites.json
++++ b/configs/suites.json
+@@ -20,10 +20,7 @@
+     "linux-ci": [
+      "native"
+     ],
+-    "windows-ci": [
+-     "native"
+-    ],
+-    "macos-ci": [
++     "macos-ci": [
+      "native"
+     ]
+    }

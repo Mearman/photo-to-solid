@@ -1,0 +1,16 @@
+An adapter is missing.
+
+diff --git a/configs/kernel_adapters.json b/configs/kernel_adapters.json
+--- a/configs/kernel_adapters.json
++++ b/configs/kernel_adapters.json
+@@ -7,10 +7,6 @@
+     "native_library": "Clipper2",
+     "browser_module": "clipper2-wasm"
+   },
+-  "crates/occt-adapter": {
+-    "native_library": "OCCT",
+-    "browser_module": null
+-  },
+   "packages/brep-worker": {
+     "native_library": null,
+     "browser_module": "replicad-opencascadejs"

@@ -1,0 +1,13 @@
+Less memory lowers the quality tier too.
+
+diff --git a/crates/core-contracts/src/ladder.rs b/crates/core-contracts/src/ladder.rs
+--- a/crates/core-contracts/src/ladder.rs
++++ b/crates/core-contracts/src/ladder.rs
+@@ -76,6 +76,7 @@ impl Configuration {
+     pub fn step_down_memory(&self) -> Option<Self> {
+         self.memory_tier.step_down().map(|memory_tier| Self {
+             memory_tier,
++            quality_tier: QualityTier::Minimum,
+             ..self.clone()
+         })
+     }

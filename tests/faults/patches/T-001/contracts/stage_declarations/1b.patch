@@ -1,0 +1,15 @@
+A peak without a derivation is accepted.
+
+diff --git a/crates/core-contracts/src/stage.rs b/crates/core-contracts/src/stage.rs
+--- a/crates/core-contracts/src/stage.rs
++++ b/crates/core-contracts/src/stage.rs
+@@ -84,9 +84,6 @@ impl StageDeclaration {
+         if self.peak.bytes == 0 {
+             return Err(InvalidDeclaration::MissingPeak);
+         }
+-        if self.peak.derivation.trim().is_empty() {
+-            return Err(InvalidDeclaration::MissingDerivation);
+-        }
+         if self.work == 0 {
+             return Err(InvalidDeclaration::MissingWork);
+         }

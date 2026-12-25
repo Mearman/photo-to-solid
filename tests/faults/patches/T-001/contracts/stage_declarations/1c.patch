@@ -1,0 +1,15 @@
+A missing work count is accepted.
+
+diff --git a/crates/core-contracts/src/stage.rs b/crates/core-contracts/src/stage.rs
+--- a/crates/core-contracts/src/stage.rs
++++ b/crates/core-contracts/src/stage.rs
+@@ -87,9 +87,6 @@ impl StageDeclaration {
+         if self.peak.derivation.trim().is_empty() {
+             return Err(InvalidDeclaration::MissingDerivation);
+         }
+-        if self.work == 0 {
+-            return Err(InvalidDeclaration::MissingWork);
+-        }
+         match self.progress {
+             Progress::WorkUnits { expected: 1.. } => Ok(()),
+             Progress::Deadline if !kind.is_heavy() => Ok(()),

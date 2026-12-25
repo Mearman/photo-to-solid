@@ -1,0 +1,52 @@
+The list lacks a program that a suite starts.
+
+diff --git a/tests/fixtures/setup/tools.json b/tests/fixtures/setup/tools.json
+--- a/tests/fixtures/setup/tools.json
++++ b/tests/fixtures/setup/tools.json
+@@ -1,6 +1,5 @@
+ {
+  "linux-ci": {
+-  "bash": "5.3",
+   "git": "2.56",
+   "rustc": "1.100.1",
+   "cargo": "1.100.1",
+@@ -34,7 +33,6 @@
+   "vulkan-loader": "1.4.341.0-1"
+  },
+  "windows-ci": {
+-  "bash": "5.3",
+   "git": "2.56",
+   "rustc": "1.100.1",
+   "cargo": "1.100.1",
+@@ -49,7 +47,6 @@
+   "windows-app-runtime": "2"
+  },
+  "macos-ci": {
+-  "bash": "3.2",
+   "git": "2.56",
+   "rustc": "1.100.1",
+   "cargo": "1.100.1",
+@@ -66,7 +63,6 @@
+   "ios-simulator": "27.0"
+  },
+  "mac-local": {
+-  "bash": "5.3",
+   "git": "2.56",
+   "rustc": "1.100.1",
+   "cargo": "1.100.1",
+@@ -81,7 +77,6 @@
+   "xcode": "27.0"
+  },
+  "arm-gpu": {
+-  "bash": "5.2",
+   "git": "2.56",
+   "rustc": "1.100.1",
+   "cargo": "1.100.1",
+@@ -91,7 +86,6 @@
+   "nvidia-driver": "580"
+  },
+  "slurm-gpu": {
+-  "bash": "5.1",
+   "git": "2.52",
+   "rustc": "1.100.1",
+   "cargo": "1.100.1",

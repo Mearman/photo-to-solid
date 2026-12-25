@@ -1,0 +1,14 @@
+A crate is passed over.
+
+diff --git a/scripts/build_dist.py b/scripts/build_dist.py
+--- a/scripts/build_dist.py
++++ b/scripts/build_dist.py
+@@ -56,7 +56,7 @@ def build(target: str, manifest: Path) -> list[str]:
+         if not source.exists():
+             absent.append(entry["name"])
+         elif (source / "Cargo.toml").is_file():
+-            build_crate(source, TRIPLES[target], output / entry["name"])
++            pass
+         elif source.is_dir():
+             shutil.copytree(source, output / entry["name"])
+         else:

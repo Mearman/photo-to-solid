@@ -1,0 +1,14 @@
+A route that the architecture does not define exists.
+
+diff --git a/crates/core-contracts/src/names.rs b/crates/core-contracts/src/names.rs
+--- a/crates/core-contracts/src/names.rs
++++ b/crates/core-contracts/src/names.rs
+@@ -69,6 +69,8 @@ names! {
+         SparseView = "sparse-view",
+         /// Generation from one image.
+         SingleImage = "single-image",
++        /// Silhouette carving.
++        Carved = "carved",
+         /// Relief from one viewpoint under several lights.
+         Relief = "relief",
+     }

@@ -1,0 +1,14 @@
+An entry without a source is passed over.
+
+diff --git a/scripts/build_dist.py b/scripts/build_dist.py
+--- a/scripts/build_dist.py
++++ b/scripts/build_dist.py
+@@ -54,7 +54,7 @@ def build(target: str, manifest: Path) -> list[str]:
+             continue
+         source = ROOT / entry["source"]
+         if not source.exists():
+-            absent.append(entry["name"])
++            pass
+         elif (source / "Cargo.toml").is_file():
+             build_crate(source, TRIPLES[target], output / entry["name"])
+         elif source.is_dir():

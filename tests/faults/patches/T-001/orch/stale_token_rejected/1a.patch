@@ -1,0 +1,13 @@
+Any reply is accepted.
+
+diff --git a/crates/orchestrator/src/job.rs b/crates/orchestrator/src/job.rs
+--- a/crates/orchestrator/src/job.rs
++++ b/crates/orchestrator/src/job.rs
+@@ -196,7 +196,6 @@ impl Job {
+     /// # Errors
+     /// Returns [`JobError::StaleToken`], and changes nothing, unless the reply comes from the active attempt, or [`JobError::Store`] if a payload is not stored right.
+     pub async fn accept(&self, reply: Reply) -> Result<(), JobError> {
+-        self.check(reply.token)?;
+         self.commit(|manifest| {
+             for payload in reply.payloads {
+                 let mut record = payload.record;

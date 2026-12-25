@@ -1,0 +1,18 @@
+The payload's digest is not the one of A-059.
+
+diff --git a/crates/artefact-store/src/store.rs b/crates/artefact-store/src/store.rs
+--- a/crates/artefact-store/src/store.rs
++++ b/crates/artefact-store/src/store.rs
+@@ -146,7 +146,11 @@ impl ArtefactStore {
+         if let [only] = chunks {
+             return Ok(*only);
+         }
+-        let joined: Vec<u8> = chunks.iter().flat_map(|chunk| *chunk.digest()).collect();
++        let joined: Vec<u8> = chunks
++            .iter()
++            .rev()
++            .flat_map(|chunk| *chunk.digest())
++            .collect();
+         self.hash(&joined).await
+     }
+ 

@@ -1,0 +1,13 @@
+A test that every target must run is missing.
+
+diff --git a/tests/parity/core_tests.json b/tests/parity/core_tests.json
+--- a/tests/parity/core_tests.json
++++ b/tests/parity/core_tests.json
+@@ -81,7 +81,6 @@
+   "solid::export_round_trip",
+   "solid::export_digest",
+   "solid::export_buffer",
+-  "solid::report_repeatable",
+   "solid::self_intersection_exhaustive",
+   "solid::wall_sampling",
+   "solid::repair_methods",

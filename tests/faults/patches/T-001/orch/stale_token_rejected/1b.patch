@@ -1,0 +1,15 @@
+Any attempt can be retired.
+
+diff --git a/crates/orchestrator/src/job.rs b/crates/orchestrator/src/job.rs
+--- a/crates/orchestrator/src/job.rs
++++ b/crates/orchestrator/src/job.rs
+@@ -218,8 +218,7 @@ impl Job {
+     ///
+     /// # Errors
+     /// Returns [`JobError::StaleToken`], and changes nothing, unless the attempt is the active one.
+-    pub async fn retire(&self, token: FencingToken, state: JobState) -> Result<(), JobError> {
+-        self.check(token)?;
++    pub async fn retire(&self, _token: FencingToken, state: JobState) -> Result<(), JobError> {
+         self.commit(|manifest| {
+             manifest.active = None;
+             manifest.marker = None;

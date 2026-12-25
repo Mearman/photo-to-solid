@@ -1,0 +1,15 @@
+A schema is read whatever its version.
+
+diff --git a/crates/core-contracts/src/artefact.rs b/crates/core-contracts/src/artefact.rs
+--- a/crates/core-contracts/src/artefact.rs
++++ b/crates/core-contracts/src/artefact.rs
+@@ -217,9 +217,6 @@ pub fn decode<T: Schema>(bytes: &[u8]) -> Result<T, CodecError> {
+             found: envelope.schema,
+         });
+     }
+-    T::VERSION
+-        .check(T::NAME, envelope.version)
+-        .map_err(CodecError::Version)?;
+     serde_json::from_value(envelope.body).map_err(|error| CodecError::Malformed(error.to_string()))
+ }
+ 

@@ -1,0 +1,13 @@
+Every stage runs twice.
+
+diff --git a/crates/orchestrator/src/pipeline.rs b/crates/orchestrator/src/pipeline.rs
+--- a/crates/orchestrator/src/pipeline.rs
++++ b/crates/orchestrator/src/pipeline.rs
+@@ -59,6 +59,7 @@ macro_rules! run_stage {
+             .await?;
+         let token = $job.begin($kind, $step, $configuration).await?;
+         let context = AttemptContext::new($job, $configuration);
++        let _ = stage.run(&context, &input).await;
+         match stage.run(&context, &input).await {
+             Ok(output) => {
+                 let (payloads, known) = context.finish();

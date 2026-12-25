@@ -1,0 +1,14 @@
+A shim may compute.
+
+diff --git a/scripts/check_purity.py b/scripts/check_purity.py
+--- a/scripts/check_purity.py
++++ b/scripts/check_purity.py
+@@ -197,7 +197,7 @@ def language_rule(root: Path) -> list[str]:
+         if language is None or not shipped(name):
+             continue
+         if re.match(r"crates/[^/]+/shim/", name):
+-            found += shim_rule(name, path.read_text(encoding="utf-8"))
++            pass
+         elif not any(pattern.match(name) for pattern in patterns):
+             found.append(f"{name}: {language} outside the listed directories")
+     return found + [f"{name}: pinned but missing" for name in digests if name not in seen]

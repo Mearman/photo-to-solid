@@ -1,0 +1,14 @@
+A threshold has another value.
+
+diff --git a/configs/limits.json b/configs/limits.json
+--- a/configs/limits.json
++++ b/configs/limits.json
+@@ -185,7 +185,7 @@
+     "basis": "default"
+   },
+   "wall_min": {
+-    "value": 0.8,
++    "value": 0.9,
+     "unit": "mm",
+     "basis": "default, user-configurable"
+   },

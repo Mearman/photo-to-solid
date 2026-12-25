@@ -1,0 +1,13 @@
+A field of a schema is lost when it is stored.
+
+diff --git a/crates/core-contracts/src/schema.rs b/crates/core-contracts/src/schema.rs
+--- a/crates/core-contracts/src/schema.rs
++++ b/crates/core-contracts/src/schema.rs
+@@ -195,6 +195,7 @@ pub struct CameraPose {
+     /// The rotation from the reconstruction frame to the camera, row by row.
+     pub rotation: [[f64; 3]; 3],
+     /// The translation from the reconstruction frame to the camera.
++    #[serde(skip)]
+     pub translation: [f64; 3],
+     /// The focal length in pixels.
+     pub focal_length_px: f64,

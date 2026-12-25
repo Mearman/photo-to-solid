@@ -1,0 +1,14 @@
+The tag is lost when it is stored.
+
+diff --git a/crates/core-contracts/src/schema.rs b/crates/core-contracts/src/schema.rs
+--- a/crates/core-contracts/src/schema.rs
++++ b/crates/core-contracts/src/schema.rs
+@@ -524,7 +524,7 @@ pub struct ProvenanceRegion {
+     /// The number of faces.
+     pub faces: u64,
+     /// The tag. A region without one is `inferred`.
+-    #[serde(default)]
++    #[serde(skip)]
+     pub tag: ProvenanceTag,
+ }
+ 

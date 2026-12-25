@@ -1,0 +1,14 @@
+Another folder may hold other languages.
+
+diff --git a/configs/language_boundary.json b/configs/language_boundary.json
+--- a/configs/language_boundary.json
++++ b/configs/language_boundary.json
+@@ -5,7 +5,7 @@
+       "rule": "every file matches its digest in vendor/digests.json"
+     },
+     {
+-      "path": "apps/",
++      "path": "apps/other/",
+       "rule": "checked by T-010"
+     },
+     {

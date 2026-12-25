@@ -1,0 +1,14 @@
+A chunk is returned unchecked.
+
+diff --git a/crates/artefact-store/src/store.rs b/crates/artefact-store/src/store.rs
+--- a/crates/artefact-store/src/store.rs
++++ b/crates/artefact-store/src/store.rs
+@@ -187,7 +187,7 @@ impl ArtefactStore {
+     async fn chunk(&self, key: &Key, expected: ContentAddress) -> Result<Vec<u8>, StoreError> {
+         let stored = self.storage.read(key).await.map_err(on(key))?;
+         let bytes = stored.ok_or_else(|| StoreError::Missing(key.to_string()))?;
+-        if self.hash(&bytes).await? == expected {
++        if self.hash(&bytes).await? == expected || !bytes.is_empty() {
+             return Ok(bytes);
+         }
+         self.storage.quarantine(key).await.map_err(on(key))?;

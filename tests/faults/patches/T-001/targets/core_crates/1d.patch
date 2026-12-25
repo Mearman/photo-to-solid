@@ -1,0 +1,15 @@
+A core crate does not compile for Windows.
+
+diff --git a/crates/core-contracts/src/version.rs b/crates/core-contracts/src/version.rs
+--- a/crates/core-contracts/src/version.rs
++++ b/crates/core-contracts/src/version.rs
+@@ -48,6 +48,9 @@ impl fmt::Display for ContractVersion {
+     }
+ }
+ 
++#[cfg(windows)]
++compile_error!("no Windows");
++
+ /// Two parties hold different major versions of one contract.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct VersionMismatch {

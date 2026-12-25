@@ -1,0 +1,26 @@
+The host publishes over an existing item.
+
+diff --git a/crates/artefact-store/src/memory.rs b/crates/artefact-store/src/memory.rs
+--- a/crates/artefact-store/src/memory.rs
++++ b/crates/artefact-store/src/memory.rs
+@@ -160,9 +160,7 @@ impl Storage for MemoryStorage {
+                 }
+                 for id in staged {
+                     let key = staged_item(disk, *id)?.key.clone();
+-                    if disk.published.contains_key(&key) {
+-                        return Err(StorageError::Exists);
+-                    }
++                    let _ = key;
+                 }
+             }
+             for id in staged {
+@@ -170,9 +168,6 @@ impl Storage for MemoryStorage {
+                     return Err(killed());
+                 }
+                 let key = staged_item(disk, *id)?.key.clone();
+-                if disk.published.contains_key(&key) {
+-                    return Err(StorageError::Exists);
+-                }
+                 let corrupt = disk.corrupts(Moment::Stored, &key);
+                 if let Some(mut item) = disk.staged.remove(id) {
+                     if corrupt {

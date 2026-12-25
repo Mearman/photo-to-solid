@@ -1,0 +1,13 @@
+The clock is allowed.
+
+diff --git a/configs/purity/clippy.toml b/configs/purity/clippy.toml
+--- a/configs/purity/clippy.toml
++++ b/configs/purity/clippy.toml
+@@ -22,7 +22,6 @@ disallowed-types = [
+     { path = "std::env::Vars", reason = "a core crate reaches the host only through a trait" },
+     { path = "std::env::ArgsOs", reason = "a core crate reaches the host only through a trait" },
+     { path = "std::env::VarsOs", reason = "a core crate reaches the host only through a trait" },
+-    { path = "std::time::Instant", reason = "a core crate reaches the host only through a trait" },
+     { path = "std::time::SystemTime", reason = "a core crate reaches the host only through a trait" },
+     { path = "std::io::Stdin", reason = "a core crate reaches the host only through a trait" },
+     { path = "std::io::Stdout", reason = "a core crate reaches the host only through a trait" },

@@ -1,0 +1,11 @@
+Two hosts share a key.
+
+diff --git a/configs/signers b/configs/signers
+--- a/configs/signers
++++ b/configs/signers
+@@ -1,4 +1,4 @@
+ joseph@mearman.co.uk namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILvEFIxaoX6AMx3D24x2g6YVMao4P3tbMRIzZ1waaHLf
+ mac-local namespaces="report" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIqjo0Y6IJZrNHNGABU0ECjh1qJzWD/C7M5052+rGsf2
+-arm-gpu namespaces="report" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICo8o/wL39tneV/48VEBud/Tz8l9BFREgoH5b8kHl1QH
++arm-gpu namespaces="report" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIqjo0Y6IJZrNHNGABU0ECjh1qJzWD/C7M5052+rGsf2
+ slurm-gpu namespaces="report" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMKFMOQoW9XX63Za4mukOn/b510Ra/akHC4hcrqYBEW5

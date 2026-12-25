@@ -1,0 +1,15 @@
+A second owner gets a held lock.
+
+diff --git a/crates/artefact-store/src/memory.rs b/crates/artefact-store/src/memory.rs
+--- a/crates/artefact-store/src/memory.rs
++++ b/crates/artefact-store/src/memory.rs
+@@ -315,7 +315,8 @@ impl LockProvider for MemoryLocks {
+         &'a self,
+         name: &'a str,
+     ) -> LocalFuture<'a, Result<Option<Box<dyn LockGuard>>, String>> {
+-        let free = self.held.borrow_mut().insert(name.to_owned());
++        self.held.borrow_mut().insert(name.to_owned());
++        let free = true;
+         let guard: Option<Box<dyn LockGuard>> = free.then(|| {
+             let guard: Box<dyn LockGuard> = Box::new(MemoryGuard {
+                 name: name.to_owned(),

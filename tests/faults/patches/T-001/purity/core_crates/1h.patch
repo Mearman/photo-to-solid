@@ -1,0 +1,18 @@
+A core crate reads an environment variable.
+
+diff --git a/crates/core-contracts/src/version.rs b/crates/core-contracts/src/version.rs
+--- a/crates/core-contracts/src/version.rs
++++ b/crates/core-contracts/src/version.rs
+@@ -48,6 +48,12 @@ impl fmt::Display for ContractVersion {
+     }
+ }
+ 
++/// Reads the host.
++#[must_use]
++pub fn home() -> bool {
++    std::env::var_os("HOME").is_some()
++}
++
+ /// Two parties hold different major versions of one contract.
+ #[derive(Clone, Debug, PartialEq, Eq)]
+ pub struct VersionMismatch {

@@ -1,0 +1,14 @@
+A step below the minimum exists.
+
+diff --git a/crates/core-contracts/src/ladder.rs b/crates/core-contracts/src/ladder.rs
+--- a/crates/core-contracts/src/ladder.rs
++++ b/crates/core-contracts/src/ladder.rs
+@@ -39,7 +39,7 @@ macro_rules! ladder {
+             #[must_use]
+             pub const fn step_down(self) -> Option<Self> {
+                 match self {
+-                    Self::Minimum => None,
++                    Self::Minimum => Some(Self::Minimum),
+                     Self::Reduced => Some(Self::Minimum),
+                     Self::Balanced => Some(Self::Reduced),
+                     Self::Full => Some(Self::Balanced),

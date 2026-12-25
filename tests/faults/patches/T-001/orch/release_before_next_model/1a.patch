@@ -1,0 +1,16 @@
+The slot takes a second model.
+
+diff --git a/crates/core-contracts/src/model_slot.rs b/crates/core-contracts/src/model_slot.rs
+--- a/crates/core-contracts/src/model_slot.rs
++++ b/crates/core-contracts/src/model_slot.rs
+@@ -38,7 +38,9 @@ impl ModelSlot {
+     /// Returns [`SlotOccupied`] while another lease is alive, and logs nothing.
+     pub fn acquire(&self, model: &str) -> Result<ModelLease, SlotOccupied> {
+         let mut state = self.state.borrow_mut();
+-        if let Some(held) = &state.held {
++        if let Some(held) = &state.held
++            && *held == model
++        {
+             return Err(SlotOccupied {
+                 held: held.clone(),
+                 requested: model.to_owned(),

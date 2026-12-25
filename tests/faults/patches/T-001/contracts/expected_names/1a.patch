@@ -1,0 +1,14 @@
+A job state has another name.
+
+diff --git a/crates/core-contracts/src/names.rs b/crates/core-contracts/src/names.rs
+--- a/crates/core-contracts/src/names.rs
++++ b/crates/core-contracts/src/names.rs
+@@ -96,7 +96,7 @@ names! {
+         /// A diagnosed failure ended the job.
+         Failed = "failed",
+         /// Memory ran out with no retry left (`A-108`).
+-        Halted = "halted",
++        Halted = "stopped",
+         /// Only the user can supply the next decision or input.
+         AwaitingChoice = "awaiting-choice",
+         /// The user cancelled the job.

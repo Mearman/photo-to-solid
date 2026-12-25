@@ -1,0 +1,17 @@
+The manifest is committed before the sidecar is named in it.
+
+diff --git a/crates/artefact-store/src/store.rs b/crates/artefact-store/src/store.rs
+--- a/crates/artefact-store/src/store.rs
++++ b/crates/artefact-store/src/store.rs
+@@ -447,6 +447,11 @@ impl ArtefactStore {
+                 self.verify(*address, record).await?;
+             }
+         }
++        let mut early = manifest.clone();
++        if early.outputs.values_mut().filter_map(Vec::pop).count() > 0 {
++            let committed = Box::pin(self.commit_manifest(base, &early)).await?;
++            return Box::pin(self.commit_manifest(Some(&committed), manifest)).await;
++        }
+         let generation = base.map_or(Generation(1), LoadedManifest::next);
+         let body = encode(manifest)?;
+         let mut bytes = self.hash(&body).await?.to_string().into_bytes();

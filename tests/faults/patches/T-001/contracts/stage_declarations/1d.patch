@@ -1,0 +1,17 @@
+A heavy stage may stay silent.
+
+diff --git a/crates/core-contracts/src/stage.rs b/crates/core-contracts/src/stage.rs
+--- a/crates/core-contracts/src/stage.rs
++++ b/crates/core-contracts/src/stage.rs
+@@ -92,8 +92,9 @@ impl StageDeclaration {
+         }
+         match self.progress {
+             Progress::WorkUnits { expected: 1.. } => Ok(()),
+-            Progress::Deadline if !kind.is_heavy() => Ok(()),
+-            _ => Err(InvalidDeclaration::MissingProgress),
++            Progress::Deadline => Ok(()),
++            _ if kind.is_heavy() || !kind.is_heavy() => Err(InvalidDeclaration::MissingProgress),
++            _ => Ok(()),
+         }
+     }
+ }

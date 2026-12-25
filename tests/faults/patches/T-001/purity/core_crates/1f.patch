@@ -1,0 +1,13 @@
+Standard output is allowed.
+
+diff --git a/configs/purity/clippy.toml b/configs/purity/clippy.toml
+--- a/configs/purity/clippy.toml
++++ b/configs/purity/clippy.toml
+@@ -76,7 +76,6 @@ disallowed-methods = [
+     { path = "std::thread::spawn", reason = "a core crate reaches the host only through a trait" },
+     { path = "std::thread::yield_now", reason = "a core crate reaches the host only through a trait" },
+     { path = "std::io::stdin", reason = "a core crate reaches the host only through a trait" },
+-    { path = "std::io::stdout", reason = "a core crate reaches the host only through a trait" },
+     { path = "std::io::stderr", reason = "a core crate reaches the host only through a trait" },
+     { path = "std::io::read_to_string", reason = "a core crate reaches the host only through a trait" },
+ ]

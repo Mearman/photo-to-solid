@@ -1,0 +1,8 @@
+The workspace ships a Swift file.
+
+diff --git a/crates/orchestrator/src/area.swift b/crates/orchestrator/src/area.swift
+new file mode 100644
+--- /dev/null
++++ b/crates/orchestrator/src/area.swift
+@@ -0,0 +1 @@
++func area(width: Double, height: Double) -> Double { width * height }

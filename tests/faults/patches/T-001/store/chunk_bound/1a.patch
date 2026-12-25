@@ -1,0 +1,18 @@
+A payload is stored whole.
+
+diff --git a/crates/artefact-store/src/store.rs b/crates/artefact-store/src/store.rs
+--- a/crates/artefact-store/src/store.rs
++++ b/crates/artefact-store/src/store.rs
+@@ -503,10 +503,10 @@ impl PayloadWriter<'_> {
+     pub async fn append(&mut self, mut bytes: &[u8]) -> Result<(), StoreError> {
+         self.size += bytes.len() as u64;
+         while !bytes.is_empty() {
+-            if self.pending.len() == self.store.chunk_max {
++            if self.pending.len() == usize::MAX {
+                 self.store_pending().await?;
+             }
+-            let room = self.store.chunk_max - self.pending.len();
++            let room = usize::MAX - self.pending.len();
+             let (now, later) = bytes.split_at(room.min(bytes.len()));
+             self.pending.extend_from_slice(now);
+             bytes = later;

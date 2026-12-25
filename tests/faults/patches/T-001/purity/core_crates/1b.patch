@@ -1,0 +1,14 @@
+A gate on the processor is allowed.
+
+diff --git a/scripts/check_purity.py b/scripts/check_purity.py
+--- a/scripts/check_purity.py
++++ b/scripts/check_purity.py
+@@ -34,7 +34,7 @@ LANGUAGE_OF = {suffix: language for language, suffixes in SHIPPED_LANGUAGES.item
+ UNSHIPPED = ("scripts/", "tests/", "target/", "dist/", ".git/", ".setup/", "node_modules/")
+ 
+ BANNED_MODULES = ("env", "fs", "net", "os", "process", "thread")
+-PLATFORM_GATE = re.compile(r"\b(?:target_os|target_arch|target_family|target_env|target_vendor|target_abi)\b|\b(?:unix|windows|wasm)\b(?=\s*[,)])")
++PLATFORM_GATE = re.compile(r"\b(?:target_os|target_family|target_env|target_vendor|target_abi)\b|\b(?:unix|windows|wasm)\b(?=\s*[,)])")
+ MANIFEST_COMMIT = re.compile(r"\bcommit_manifest\b")
+ MANIFEST_OWNERS = ("crates/orchestrator/", "crates/artefact-store/src/store.rs", "crates/artefact-store/src/conformance.rs", "crates/artefact-store/tests/")
+ # The name of the test that covers several crates; one crate alone gives its own name.

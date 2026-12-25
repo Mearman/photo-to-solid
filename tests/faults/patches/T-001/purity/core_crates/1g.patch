@@ -1,0 +1,13 @@
+A dependency on the C library is allowed.
+
+diff --git a/configs/purity/deny.toml b/configs/purity/deny.toml
+--- a/configs/purity/deny.toml
++++ b/configs/purity/deny.toml
+@@ -8,7 +8,6 @@ wildcards = "deny"
+ allow-wildcard-paths = true
+ deny = [
+     # cpufeatures asks the operating system which SHA-256 instructions the processor has, and exposes nothing of it.
+-    { name = "libc", wrappers = ["cpufeatures"] },
+     { name = "nix" },
+     { name = "rustix" },
+     { name = "mio" },

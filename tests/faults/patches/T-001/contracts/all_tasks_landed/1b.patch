@@ -1,0 +1,29 @@
+A test is missing from the fault index.
+
+diff --git a/tests/faults/index.json b/tests/faults/index.json
+--- a/tests/faults/index.json
++++ b/tests/faults/index.json
+@@ -6817,23 +6817,6 @@
+     }
+    ]
+   },
+-  "parity::offline_start": {
+-   "claims": [
+-    "A-159"
+-   ],
+-   "faults": [
+-    {
+-     "clause": "in a fresh profile, which stands in for an installation in the test engines, the web application starts offline in every browser once its first visit reports itself complete, including after its idle service worker is stopped",
+-     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+-     "patches": "T-010/parity/offline_start/1[a-z].patch"
+-    },
+-    {
+-     "clause": "After the harness unregisters the worker and clears its caches but leaves the job store, the next online visit explains the loss and restores offline start",
+-     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+-     "patches": "T-010/parity/offline_start/2[a-z].patch"
+-    }
+-   ]
+-  },
+   "parity::core_suites": {
+    "claims": [
+     "A-071",

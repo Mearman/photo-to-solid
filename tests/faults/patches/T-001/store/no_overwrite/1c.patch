@@ -1,0 +1,13 @@
+Damaged bytes keep their address.
+
+diff --git a/crates/artefact-store/src/store.rs b/crates/artefact-store/src/store.rs
+--- a/crates/artefact-store/src/store.rs
++++ b/crates/artefact-store/src/store.rs
+@@ -190,7 +190,6 @@ impl ArtefactStore {
+         if self.hash(&bytes).await? == expected {
+             return Ok(bytes);
+         }
+-        self.storage.quarantine(key).await.map_err(on(key))?;
+         Err(StoreError::Corrupt(key.to_string()))
+     }
+ 

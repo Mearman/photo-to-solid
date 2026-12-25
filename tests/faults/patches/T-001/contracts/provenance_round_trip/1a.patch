@@ -1,0 +1,14 @@
+An untagged region counts as measured.
+
+diff --git a/crates/core-contracts/src/names.rs b/crates/core-contracts/src/names.rs
+--- a/crates/core-contracts/src/names.rs
++++ b/crates/core-contracts/src/names.rs
+@@ -175,7 +175,7 @@ names! {
+ impl Default for ProvenanceTag {
+     /// A region is `inferred` until a support test says otherwise.
+     fn default() -> Self {
+-        Self::Inferred
++        Self::Measured
+     }
+ }
+ 

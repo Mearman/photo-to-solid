@@ -1,0 +1,14 @@
+A tolerance has another value.
+
+diff --git a/configs/parity_tolerances.json b/configs/parity_tolerances.json
+--- a/configs/parity_tolerances.json
++++ b/configs/parity_tolerances.json
+@@ -16,7 +16,7 @@
+         "unit": "ratio"
+       },
+       "INT4": {
+-        "value": 0.05,
++        "value": 0.5,
+         "unit": "ratio"
+       }
+     }

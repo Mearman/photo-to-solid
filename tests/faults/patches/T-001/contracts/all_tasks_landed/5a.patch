@@ -1,0 +1,15 @@
+A trigger lacks a target without a reason.
+
+diff --git a/tests/parity/notices.json b/tests/parity/notices.json
+--- a/tests/parity/notices.json
++++ b/tests/parity/notices.json
+@@ -629,8 +629,7 @@
+     "firefox@windows-ci",
+     "tauri@windows-ci",
+     "mobile-safari@macos-ci",
+-    "tauri@macos-ci",
+-    "ios-simulator@macos-ci"
++    "tauri@macos-ci"
+    ]
+   },
+   "stage-timed-out": {

@@ -1,0 +1,13 @@
+A release is not logged.
+
+diff --git a/crates/core-contracts/src/model_slot.rs b/crates/core-contracts/src/model_slot.rs
+--- a/crates/core-contracts/src/model_slot.rs
++++ b/crates/core-contracts/src/model_slot.rs
+@@ -78,7 +78,6 @@ impl Drop for ModelLease {
+     fn drop(&mut self) {
+         let mut state = self.slot.state.borrow_mut();
+         state.held = None;
+-        state.log.push(SlotEvent::Released(self.model.clone()));
+     }
+ }
+ 

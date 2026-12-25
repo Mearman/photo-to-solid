@@ -1,0 +1,14 @@
+Another major version is accepted.
+
+diff --git a/crates/core-contracts/src/version.rs b/crates/core-contracts/src/version.rs
+--- a/crates/core-contracts/src/version.rs
++++ b/crates/core-contracts/src/version.rs
+@@ -23,7 +23,7 @@ impl ContractVersion {
+     /// Whether a party at this version works with one at `other`: exactly when the major versions are equal.
+     #[must_use]
+     pub const fn accepts(self, other: Self) -> bool {
+-        self.major == other.major
++        self.major == other.major || self.major < other.major
+     }
+ 
+     /// Returns `Ok` if this version accepts `found`, and otherwise an error that names `contract`.

@@ -1,0 +1,15 @@
+The stored bytes of a manifest are not checked.
+
+diff --git a/crates/artefact-store/src/store.rs b/crates/artefact-store/src/store.rs
+--- a/crates/artefact-store/src/store.rs
++++ b/crates/artefact-store/src/store.rs
+@@ -467,9 +467,6 @@ impl ArtefactStore {
+             }
+             published => published.map_err(on(&key))?,
+         }
+-        if self.generation(&key).await?.as_ref() != Some(manifest) {
+-            return Err(StoreError::Corrupt(key.to_string()));
+-        }
+         for (older, key) in existing {
+             let replaced = base.is_some_and(|base| base.generation == older);
+             if !replaced && self.generation(&key).await?.is_some() {

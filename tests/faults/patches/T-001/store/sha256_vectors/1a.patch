@@ -1,0 +1,14 @@
+The digest is another member of the family.
+
+diff --git a/crates/artefact-store/src/digest.rs b/crates/artefact-store/src/digest.rs
+--- a/crates/artefact-store/src/digest.rs
++++ b/crates/artefact-store/src/digest.rs
+@@ -15,7 +15,7 @@ pub struct Sha256;
+ 
+ impl Digest for Sha256 {
+     fn digest<'a>(&'a self, bytes: &'a [u8]) -> LocalFuture<'a, Result<[u8; 32], String>> {
+-        Box::pin(async move { Ok(sha2::Sha256::digest(bytes).into()) })
++        Box::pin(async move { Ok(sha2::Sha512_256::digest(bytes).into()) })
+     }
+ }
+ 

@@ -1,0 +1,14 @@
+A target-specific dependency table is allowed.
+
+diff --git a/scripts/check_purity.py b/scripts/check_purity.py
+--- a/scripts/check_purity.py
++++ b/scripts/check_purity.py
+@@ -96,7 +96,7 @@ def source_rule(root: Path, crate: str) -> Iterator[str]:
+     """Violations of the source rule in one core crate: platform gates, banned modules, and target-specific dependencies."""
+     folder = root / "crates" / crate
+     manifest = (folder / "Cargo.toml").read_text(encoding="utf-8")
+-    for match in re.finditer(r"^\s*\[target\.", manifest, re.M):
++    for match in re.finditer(r"^\s*\[never\.", manifest, re.M):
+         yield f"crates/{crate}/Cargo.toml:{line_of(manifest, match.start())}: target-specific dependency table"
+     for name, path in files(folder):
+         if not name.endswith(".rs") or name.startswith("tests/"):

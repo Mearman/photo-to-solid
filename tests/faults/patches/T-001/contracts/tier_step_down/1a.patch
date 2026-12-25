@@ -1,0 +1,14 @@
+A step passes over a level.
+
+diff --git a/crates/core-contracts/src/ladder.rs b/crates/core-contracts/src/ladder.rs
+--- a/crates/core-contracts/src/ladder.rs
++++ b/crates/core-contracts/src/ladder.rs
+@@ -42,7 +42,7 @@ macro_rules! ladder {
+                     Self::Minimum => None,
+                     Self::Reduced => Some(Self::Minimum),
+                     Self::Balanced => Some(Self::Reduced),
+-                    Self::Full => Some(Self::Balanced),
++                    Self::Full => Some(Self::Reduced),
+                 }
+             }
+         }

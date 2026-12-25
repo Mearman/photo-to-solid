@@ -1,0 +1,15 @@
+The stored bytes of a weight are not checked.
+
+diff --git a/crates/artefact-store/src/store.rs b/crates/artefact-store/src/store.rs
+--- a/crates/artefact-store/src/store.rs
++++ b/crates/artefact-store/src/store.rs
+@@ -336,9 +336,6 @@ impl ArtefactStore {
+         }
+         let published = self.storage.publish(&staged).await;
+         published.map_err(on(&anchor.identifier))?;
+-        for chunk in &anchor.chunks {
+-            self.chunk(&Key::weight(*chunk), *chunk).await?;
+-        }
+         Ok(())
+     }
+ 
