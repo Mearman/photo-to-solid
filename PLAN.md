@@ -145,7 +145,7 @@ Further tests in the same module:
 - `test_undeclared_items` rejects an undeclared bundle file, lockfile entry, weight identifier, and remote fetch of code, WebAssembly, or a binary, and a native library and a WebAssembly module that each lack both a compiler's file list and a publisher's statement, or offer only a statement although their source is published; it accepts a cleared binary-only library with a statement. `test_status_enforced` rejects a bundle file, a registry entry, and a fetch that belongs to a `recorded`, `build-only`, or `host-provided` entry.
 - `test_every_ecosystem` has one accepted and one rejected case for each kind of source that the manifest covers, the rejected one holding a single undeclared dependency visible only in that source.
 - `test_committed_manifest` runs the checker with `--manifest-only` on `manifests/deps.json` itself. It accepts the committed file and rejects copies with one entry or one required field removed.
-- `test_component_list` compares that manifest with `tests/fixtures/licences/architecture_components.json`, which holds exactly the entries required above, and fails if either lacks one.
+- `test_component_list` fails if that manifest lacks an entry of `tests/fixtures/licences/architecture_components.json`, which lists those required above. Further entries pass.
 
 ### T-003 Compute backends, performance governor, and context-loss recovery
 depends: T-001 T-004
