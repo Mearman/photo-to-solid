@@ -52,7 +52,7 @@
   "dense_views_min": {
     "value": 30,
     "unit": "views",
-    "basis": "sourced, heuristic in `notes/Image-to-3D`"
+    "basis": "sourced, heuristic in the Image-to-3D note"
   },
   "dense_spread_min": {
     "value": 120,
@@ -112,7 +112,7 @@
   "relief_images_min": {
     "value": 4,
     "unit": "images",
-    "basis": "sourced, `notes/Non-Photogrammetric`"
+    "basis": "sourced, the Non-Photogrammetric note"
   },
   "normal_error_max": {
     "value": 10,
@@ -321,7 +321,7 @@
   "kernel_payload_max": {
     "value": 1000000,
     "unit": "bytes",
-    "basis": "sourced, sizes in `audit/browser-cad-kernels-n2.md`"
+    "basis": "sourced, sizes in the browser kernel audit"
   },
   "serialise_share_max": {
     "value": 0.15,
@@ -381,7 +381,7 @@
   "split_objects_min": {
     "value": 100,
     "unit": "objects",
-    "basis": "sourced, the roughly 118-object test split in `audit/arxiv-2608.30617.md`"
+    "basis": "sourced, the roughly 118-object test split in the audit of [arXiv 2608.30617](https://arxiv.org/abs/2608.30617)"
   },
   "train_gain_min": {
     "value": 0.05,

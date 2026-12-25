@@ -1,6 +1,6 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: 47885439f14b2d5c022a0e110d9f05f8859ea8d9f1e25dd113e5e956e6ae6287
+architecture-sha256: 41dd17044860711b1a58dd5e7d388d5a944abf304eddd60475e8e81ded664d2a
 
 Threshold names and numbered rows are those of the architecture's tables.
 
@@ -43,7 +43,7 @@ Browser GPU cases must run on a WebGPU adapter in Chromium on both `linux-ci` (s
 
 ## Order and Critical Path
 
-`arch_plan.py order PLAN.md` gives the waves. Two chains are longest, `T-001 -> T-004 -> T-003 -> T-011 -> T-008` and `T-001 -> T-004 -> T-006 -> T-007 -> T-008`, each followed by `T-009` or `T-010`.
+The `depends:` lines of the tasks give the order. Two chains are longest, `T-001 -> T-004 -> T-003 -> T-011 -> T-008` and `T-001 -> T-004 -> T-006 -> T-007 -> T-008`, each followed by `T-009` or `T-010`.
 
 ## Dependency Edge Rationale
 
