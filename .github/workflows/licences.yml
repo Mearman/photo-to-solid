@@ -1,0 +1,31 @@
+name: Licence gate
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: licences-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  licences:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+      - name: Test the gate and the committed manifests
+        run: |
+          set -o pipefail
+          python3 -m unittest -v tests.test_check_licences 2>&1 | tee result.txt
+          # A skipped test is a failure (PLAN.md, T-002).
+          ! grep -q skipped result.txt
