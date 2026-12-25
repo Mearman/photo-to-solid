@@ -314,7 +314,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - evidence: The user asked for reconstruction from multiple images. Holding every view at the minimum tier is unmeasured until `T-008`.
   - fallback: When a tier cannot hold every view at once, the route processes them in sequential batches or at reduced resolution, and follows `A-106` if allocation still fails.
 - A-094: Every job reports, per accepted view digest, whether the view was `conditioned`, `checked`, or `unused`.
-  - definition: `conditioned` means the view was an input to the reconstruction, `checked` means it was compared with the result, and `unused` means it could not be registered or compared and carries a diagnostic.
+  - definition: `conditioned` means that the geometry of any part was built from the view, whether or not it was also compared, `checked` means that it was only compared with the result, and `unused` means that it was neither and carries a diagnostic. Use for poses or scale alone does not count as building.
   - rejected-alternatives: Reporting only the views that were rejected (hides accepted views that had no effect).
   - reopen-trigger: If every route conditions on every accepted view.
   - evidence: Bookkeeping over view digests that the dispatcher already holds.
@@ -722,7 +722,7 @@ Replacing any choice below leaves the claims above intact.
   - reopen-trigger: If every supported adapter offers `shader-f16`.
   - evidence: [web3dsurvey](https://web3dsurvey.com/webgpu/features/shader-f16) (20261222160302) reports about 94% availability.
 - A-126: In a mobile browser, every intermediate tensor chunk is smaller than `mobile_chunk_max`.
-  - definition: A mobile browser is one on an iOS, iPadOS, or Android host, detected without relying on a user agent that may request desktop sites. A browser whose host class cannot be determined counts as mobile. The rule holds whether or not `shader-f16` is present. Installed applications plan from the granted limits and from `A-075` or `A-121` instead.
+  - definition: A chunk is one whole allocated buffer that a compute kernel writes, however little of it is bound at once. A mobile browser is one on an iOS, iPadOS, or Android host, detected without relying on a user agent that may request desktop sites. A browser whose host class cannot be determined counts as mobile. The rule holds whether or not `shader-f16` is present. Installed applications plan from the granted limits and from `A-075` or `A-121` instead.
   - rejected-alternatives: Sizing chunks from each adapter's granted binding limit (it says nothing about free memory); one chunk size for every host (slows desktops, and holds installed mobile applications to the browser floor).
   - reopen-trigger: If device records show that a larger chunk fits on every mobile class, or that this one fails on any.
   - evidence: The bound is half the default binding limit cited under `A-124`, so several tile buffers fit beside runtime overhead. Device measurements that contradict it revise the value.
