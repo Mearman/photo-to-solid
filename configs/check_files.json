@@ -1,5 +1,6 @@
 {
  "landed": [
+  ".github/workflows/licences.yml",
   ".github/workflows/verify.yml",
   "Cargo.toml",
   "clippy.toml",
