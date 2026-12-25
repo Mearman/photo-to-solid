@@ -1,0 +1,102 @@
+// The suite `webmobile` of T-004: the tests of stage-runtime.spec.ts in the browser of a mobile host, through Appium. scripts/verify_task.py names the environment in PHOTO_TO_SOLID_ENVIRONMENT, which decides the browser.
+import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import build, { ROOT } from './build';
+
+const APPIUM = 4723;
+const LINES = join(ROOT, 'target/wdio');
+// A cold emulator on a shared runner boots in a few minutes.
+const BOOT = 900_000;
+// As in playwright.config.ts, a test under a fault may wait for a line that never comes. Every step here is a command to a device.
+const TEST = 600_000;
+
+const HOSTS = {
+  'linux-ci': {
+    host: 'android-chrome',
+    capabilities: {
+      platformName: 'Android',
+      browserName: 'Chrome',
+      'appium:automationName': 'UiAutomator2',
+      'goog:chromeOptions': { args: ['--disable-fre', '--no-first-run', '--disable-popup-blocking'] },
+    },
+  },
+  'macos-ci': {
+    host: 'mobile-safari',
+    capabilities: {
+      platformName: 'iOS',
+      browserName: 'Safari',
+      'appium:automationName': 'XCUITest',
+      'appium:deviceName': 'iPhone 17',
+      'appium:simulatorStartupTimeout': BOOT,
+      'appium:wdaLaunchTimeout': BOOT,
+    },
+  },
+};
+
+const environment = process.env.PHOTO_TO_SOLID_ENVIRONMENT ?? (process.platform === 'darwin' ? 'macos-ci' : 'linux-ci');
+const chosen = HOSTS[environment as keyof typeof HOSTS];
+if (chosen === undefined) throw new Error(`${environment} has no mobile browser`);
+
+let appium: ChildProcess | undefined;
+let emulator: ChildProcess | undefined;
+
+function bootAndroid(): void {
+  const adb = (...parameters: string[]) => execFileSync('adb', parameters, { encoding: 'utf8' }).trim();
+  if (!/\tdevice$/m.test(adb('devices'))) {
+    const image = execFileSync('sdkmanager', ['--list_installed'], { encoding: 'utf8' }).match(/system-images;\S+/)?.[0];
+    if (image === undefined) throw new Error('no Android system image is installed');
+    execFileSync('avdmanager', ['create', 'avd', '--force', '--name', 'photo-to-solid-web', '--package', image], { input: 'no\n' });
+    emulator = spawn('emulator', ['-avd', 'photo-to-solid-web', '-no-window', '-no-audio', '-no-boot-anim', '-gpu', 'swiftshader_indirect'], { stdio: 'ignore' });
+  }
+  const booted = 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done';
+  execFileSync('adb', ['wait-for-device', 'shell', booted], { timeout: BOOT });
+}
+
+async function startAppium(): Promise<void> {
+  const parameters = ['--port', String(APPIUM), '--log-level', 'error', '--allow-insecure', 'uiautomator2:chromedriver_autodownload'];
+  appium = spawn('appium', parameters, { stdio: ['ignore', 'inherit', 'inherit'] });
+  for (const started = Date.now(); ;) {
+    const ready = await fetch(`http://127.0.0.1:${APPIUM}/status`).then((answer) => answer.ok, () => false);
+    if (ready) return;
+    if (appium.exitCode !== null || Date.now() - started > 120_000) throw new Error('Appium does not start');
+    await new Promise((done) => setTimeout(done, 200));
+  }
+}
+
+export const config = {
+  runner: 'local',
+  hostname: '127.0.0.1',
+  port: APPIUM,
+  specs: [join(__dirname, 'stage-runtime.mobile.ts')],
+  // The reporter names the host in each line.
+  host: chosen.host,
+  capabilities: [chosen.capabilities],
+  maxInstances: 1,
+  logLevel: 'error',
+  connectionRetryTimeout: BOOT,
+  connectionRetryCount: 0,
+  framework: 'mocha',
+  mochaOpts: {
+    timeout: TEST,
+    grep: process.env.PHOTO_TO_SOLID_ONLY ? new RegExp(`${process.env.PHOTO_TO_SOLID_ONLY}$`) : undefined,
+  },
+  reporters: [[join(ROOT, 'scripts/reporters/wdio.ts'), { logFile: join(LINES, `${chosen.host}.txt`) }]],
+
+  async onPrepare(): Promise<void> {
+    rmSync(LINES, { recursive: true, force: true });
+    mkdirSync(LINES, { recursive: true });
+    build();
+    if (chosen.host === 'android-chrome') bootAndroid();
+    await startAppium();
+  },
+
+  onComplete(code: number): void {
+    appium?.kill();
+    emulator?.kill();
+    const lines = join(LINES, `${chosen.host}.txt`);
+    // A session that never began leaves no lines, and must not look like an empty suite.
+    console.log(existsSync(lines) ? readFileSync(lines, 'utf8') : 'the mobile browser ran no test');
+    console.log(`test result: ${code === 0 ? 'passed' : 'failed'}`);
+  },
+};
