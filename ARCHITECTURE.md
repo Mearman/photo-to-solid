@@ -360,7 +360,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - evidence: Unverified until `T-007` and `T-010` compare targets.
   - fallback: A native kernel build that differs from the browser's beyond tolerance counts as one that cannot be built for that target, and that kernel's own fallback applies (`A-028`, `A-063`).
 - A-095: A parametric route that extrudes a single-view profile takes its extrusion depth from a user-entered dimension.
-  - definition: Export is blocked and the dimension requested until it is supplied. Side and rear faces of the extrusion are tagged `inferred`. A learned decoder that replaces the route is bound too: the depth that it predicts is shown, and the user confirms it or enters another, which replaces it in the representation.
+  - definition: Export is blocked and the dimension requested until it is supplied. Side and rear faces of the extrusion are tagged `inferred`. A learned decoder that replaces the route is given the same dimension, as the part's extent along the view, and a part that misses it by more than `scale_error_max` is a failed compilation (`A-023`).
   - rejected-alternatives: Estimating depth from one image (uncalibrated monocular depth is ruled out by `A-011`); a silent default thickness (the part has a wrong size and nobody is told).
   - reopen-trigger: If a promoted parametric decoder predicts out-of-plane dimensions within `scale_error_max` on real photos.
   - evidence: Follows from projective geometry; no device or model capability is assumed.
@@ -615,7 +615,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - reopen-trigger: If batches grow too large to list.
   - evidence: Continuing without an accepted image would only produce misleading downstream errors.
 - A-023: Every failed parametric compilation surfaces a diagnostic that states the failure reason.
-  - definition: Failure means an error, crash, or timeout; an empty solid; a volume below `volume_min`; a non-finite coordinate; a failed topological gate; or a partial solid, in which any declared feature failed, is missing, or had no geometric effect above `volume_min`. When the compiler reports an error on a declared feature, or the per-feature check flags one, the diagnostic names that feature and its operation. Otherwise it names the last attempted step.
+  - definition: Failure means an error, crash, or timeout; an empty solid; a volume below `volume_min`; a non-finite coordinate; a failed topological gate; an extent that misses the depth of `A-095`; or a partial solid, in which any declared feature failed, is missing, or had no geometric effect above `volume_min`. When the compiler reports an error on a declared feature, or the per-feature check flags one, the diagnostic names that feature and its operation. Otherwise it names the last attempted step.
   - rejected-alternatives: Exporting a partial solid with a warning (functional parts would silently miss features).
   - reopen-trigger: If real-photo compilation failure falls below `cad_invalid_max` on every route.
   - evidence: The real-photo invalidity cited under `A-010`, and `audit/arxiv-2609.34494.md` (23% even on synthetic input after reinforcement learning).
