@@ -3,8 +3,8 @@ Only a heavy stage gets a stored token.
 diff --git a/crates/orchestrator/src/job.rs b/crates/orchestrator/src/job.rs
 --- a/crates/orchestrator/src/job.rs
 +++ b/crates/orchestrator/src/job.rs
-@@ -173,7 +173,7 @@ impl Job {
-             component: None,
+@@ -232,7 +232,7 @@ impl Job {
+             component,
          });
          self.commit(|manifest| {
 -            manifest.active = Some(token);

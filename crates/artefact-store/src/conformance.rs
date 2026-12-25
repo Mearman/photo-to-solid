@@ -361,7 +361,7 @@ pub async fn no_overwrite(harness: &dyn Harness, digest: Rc<dyn Digest>) -> Outc
     // The same attempt beneath the store, where only the adapter can refuse it.
     let storage = harness.open().await?;
     let key = Key::blob(stored.address);
-    let staged = storage.stage(&key).await.map_err(text)?;
+    let staged = storage.stage(&key, 100).await.map_err(text)?;
     storage.append(staged, &other).await.map_err(text)?;
     storage.flush(staged).await.map_err(text)?;
     ensure!(

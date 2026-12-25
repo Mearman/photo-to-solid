@@ -3,7 +3,7 @@ The manifest is committed before the sidecar is named in it.
 diff --git a/crates/artefact-store/src/store.rs b/crates/artefact-store/src/store.rs
 --- a/crates/artefact-store/src/store.rs
 +++ b/crates/artefact-store/src/store.rs
-@@ -447,6 +447,12 @@ impl ArtefactStore {
+@@ -533,6 +533,12 @@ impl ArtefactStore {
                  self.verify(*address, record).await?;
              }
          }

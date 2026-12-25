@@ -3,7 +3,7 @@ Any attempt can be retired.
 diff --git a/crates/orchestrator/src/job.rs b/crates/orchestrator/src/job.rs
 --- a/crates/orchestrator/src/job.rs
 +++ b/crates/orchestrator/src/job.rs
-@@ -221,8 +221,7 @@ impl Job {
+@@ -293,8 +293,7 @@ impl Job {
      ///
      /// # Errors
      /// Returns [`JobError::StaleToken`], and changes nothing, unless the attempt is the active one.

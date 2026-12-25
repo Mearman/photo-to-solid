@@ -3,7 +3,7 @@ A stage that finishes after the user has cancelled lets the job go on.
 diff --git a/crates/orchestrator/src/pipeline.rs b/crates/orchestrator/src/pipeline.rs
 --- a/crates/orchestrator/src/pipeline.rs
 +++ b/crates/orchestrator/src/pipeline.rs
-@@ -63,10 +63,6 @@ macro_rules! run_stage {
+@@ -111,10 +111,6 @@ macro_rules! run_stage {
          if !$job.cancelled.get() {
              ended = stage.run(&context, &input).await;
          }
@@ -13,4 +13,4 @@ diff --git a/crates/orchestrator/src/pipeline.rs b/crates/orchestrator/src/pipel
 -        }
          match ended {
              Ok(output) => {
-                 let (payloads, known) = context.finish();
+                 let (payloads, known) = (context.published(), context.known());

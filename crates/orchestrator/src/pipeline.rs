@@ -3,20 +3,24 @@
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
-use artefact_store::manifest::ArtefactRecord;
-use core_contracts::artefact::{ArtefactRef, ContentAddress, schema_name};
+use artefact_store::manifest::{ArtefactRecord, FencingToken};
+use artefact_store::storage::AreaId;
+use core_contracts::LocalFuture;
+use core_contracts::artefact::{ContentAddress, schema_name};
 use core_contracts::ladder::Configuration;
-use core_contracts::names::{ExportFormat, JobState, Route, StageKind, StepKind};
-use core_contracts::schema::{CalibrationSignal, DepthPrior, RawInput};
+use core_contracts::names::{ExportFormat, JobState, MemoryKind, StageKind, StepKind};
+pub use core_contracts::stage::JobRequest;
 use core_contracts::stage::{
-    CalibrationInput, CalibrationStage, Exchange, ExportInput, ExportOutput, ExportStage,
-    IngestionInput, IngestionStage, ReconstructionInput, ReconstructionStage, STAGE_CONTRACT,
-    SolidificationInput, SolidificationStage, StageDeclaration, StageError,
+    Allocation, CalibrationInput, CalibrationStage, Exchange, ExportInput, ExportOutput,
+    ExportStage, IngestionInput, IngestionStage, ReconstructionInput, ReconstructionStage,
+    STAGE_CONTRACT, SolidificationInput, SolidificationStage, StageDeclaration, StageError,
+    StageInput,
 };
 use core_contracts::version::ContractVersion;
 
-use crate::context::AttemptContext;
+use crate::host::{Answer, Assignment, Isolation, Message, Work};
 use crate::job::{Job, JobError, Reply};
+use crate::worker::{AttemptContext, Link, Memory};
 
 /// One implementation of each stage.
 #[derive(Clone)]
@@ -33,21 +37,63 @@ pub struct Stages {
     pub export: Rc<dyn ExportStage>,
 }
 
-/// What the user asked for. It names stored inputs by address only.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct JobRequest {
-    /// The submitted images.
-    pub images: Vec<ArtefactRef<RawInput>>,
-    /// The scale signals.
-    pub signals: Vec<ArtefactRef<CalibrationSignal>>,
-    /// The depth and pose priors of native sensors.
-    pub priors: Vec<ArtefactRef<DepthPrior>>,
-    /// The organic route, or `None` for a parametric job.
-    pub route: Option<Route>,
-    /// The format to export.
-    pub format: ExportFormat,
-    /// The tiers and the backend to run with.
-    pub configuration: Configuration,
+/// The process's own heap, without a bound of its own.
+struct Heap;
+
+impl Allocation for HeapBytes {
+    fn bytes(&mut self) -> Option<&mut [u8]> {
+        Some(&mut self.0)
+    }
+}
+
+/// Heap bytes that a stage holds.
+struct HeapBytes(Vec<u8>);
+
+impl Memory for Heap {
+    fn allocate(&self, kind: MemoryKind, bytes: u64) -> Option<Box<dyn Allocation>> {
+        heap(kind, bytes)
+    }
+}
+
+/// Allocates zeroed bytes on the process's own heap, or returns `None` if it refuses them or `kind` is another memory.
+#[must_use]
+pub fn heap(kind: MemoryKind, bytes: u64) -> Option<Box<dyn Allocation>> {
+    if kind != MemoryKind::Heap {
+        return None;
+    }
+    let length = usize::try_from(bytes).ok()?;
+    let mut held = Vec::new();
+    held.try_reserve_exact(length).ok()?;
+    held.resize(length, 0);
+    Some(Box::new(HeapBytes(held)))
+}
+
+/// A job that runs its stages in the caller's own boundary is its own line to the orchestrator.
+impl Link for Job {
+    fn send(&self, message: Message) {
+        if let Message::Progress(units) = message {
+            self.work_units.set(units);
+        }
+    }
+
+    fn ask(&self, message: Message) -> LocalFuture<'_, Answer> {
+        Box::pin(async move {
+            let marked = match message {
+                Message::Step { kind, name } => self.mark(kind, name.as_deref()).await,
+                Message::Continue(configuration) => self.mark_configuration(&configuration).await,
+                Message::Decode(_) => {
+                    let reason = "this caller has no decoder boundary".to_owned();
+                    return Answer::Decoded(Err(reason));
+                }
+                _ => Ok(()),
+            };
+            marked.map_or(Answer::Stop, |()| Answer::Proceed)
+        })
+    }
+
+    fn is_cancelled(&self) -> bool {
+        self.cancelled.get()
+    }
 }
 
 /// Calls one stage through the checks that every stage passes. A macro, because the five contracts share no trait.
@@ -58,7 +104,9 @@ macro_rules! run_stage {
         $job.admit($kind, stage.contract(), &declaration, &input)
             .await?;
         let token = $job.begin($kind, $step, $configuration).await?;
-        let context = AttemptContext::new($job, $configuration);
+        let assignment = $job.assignment(token, $configuration, input.clone().into());
+        let context =
+            AttemptContext::new(&assignment, $job.store(), $job, &Heap, $job.model_slot());
         let mut ended = Err(StageError::Cancelled);
         if !$job.cancelled.get() {
             ended = stage.run(&context, &input).await;
@@ -69,7 +117,7 @@ macro_rules! run_stage {
         }
         match ended {
             Ok(output) => {
-                let (payloads, known) = context.finish();
+                let (payloads, known) = (context.published(), context.known());
                 if let Err(error) = $job.resolve(&known, &output).await {
                     let state = $job.state_after($kind, None);
                     $job.retire(token, state).await?;
@@ -80,6 +128,7 @@ macro_rules! run_stage {
                     token,
                     stage: $kind,
                     payloads,
+                    record: None,
                     outputs: outputs.iter().map(|listed| listed.address).collect(),
                 };
                 $job.accept(reply).await?;
@@ -95,7 +144,28 @@ macro_rules! run_stage {
 }
 
 impl Job {
-    /// Runs the five stages in order and returns the finished export.
+    fn assignment(
+        &self,
+        token: FencingToken,
+        configuration: &Configuration,
+        input: StageInput,
+    ) -> Assignment {
+        let manifest = self.manifest();
+        Assignment {
+            area: AreaId::attempt(&manifest.job, token),
+            job: manifest.job,
+            token,
+            work: Work::Stage(input),
+            isolation: Isolation::Thread,
+            configuration: configuration.clone(),
+            component: None,
+            weights: Vec::new(),
+            budget: u64::MAX,
+            artefacts: manifest.artefacts,
+        }
+    }
+
+    /// Runs the five stages in order in the caller's own boundary and returns the finished export. [`crate::supervisor::Orchestrator`] gives each stage a boundary of its own and recovers the job.
     ///
     /// # Errors
     /// Returns the first [`JobError`]. What earlier stages committed stays committed.
@@ -203,7 +273,7 @@ impl Job {
     }
 
     /// Checks all that must hold before a stage starts.
-    async fn admit(
+    pub(crate) async fn admit(
         &self,
         kind: StageKind,
         contract: ContractVersion,
@@ -218,7 +288,7 @@ impl Job {
     }
 
     /// Checks that every artefact named is among `artefacts`, readable, and of the schema that its reference claims.
-    async fn resolve(
+    pub(crate) async fn resolve(
         &self,
         artefacts: &BTreeMap<ContentAddress, ArtefactRecord>,
         exchange: &impl Exchange,

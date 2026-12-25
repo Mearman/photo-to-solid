@@ -3,10 +3,10 @@ Any reply is accepted.
 diff --git a/crates/orchestrator/src/job.rs b/crates/orchestrator/src/job.rs
 --- a/crates/orchestrator/src/job.rs
 +++ b/crates/orchestrator/src/job.rs
-@@ -210,7 +210,6 @@ impl Job {
-     /// # Errors
-     /// Returns [`JobError::StaleToken`], and changes nothing, unless the reply comes from the active attempt, [`JobError::NotAnArtefact`] if it names an output that neither the job nor the attempt has stored, or [`JobError::Store`] if a payload is not stored right.
-     pub async fn accept(&self, reply: Reply) -> Result<(), JobError> {
+@@ -278,7 +278,6 @@ impl Job {
+         reply: Reply,
+         change: impl FnOnce(&mut JobManifest),
+     ) -> Result<(), JobError> {
 -        self.check(reply.token)?;
          let known = self.manifest().artefacts;
          for address in &reply.outputs {

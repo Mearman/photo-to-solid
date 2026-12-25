@@ -3,7 +3,7 @@ A second owner gets a held lock.
 diff --git a/crates/artefact-store/src/memory.rs b/crates/artefact-store/src/memory.rs
 --- a/crates/artefact-store/src/memory.rs
 +++ b/crates/artefact-store/src/memory.rs
-@@ -315,7 +315,8 @@ impl LockProvider for MemoryLocks {
+@@ -500,7 +500,8 @@ impl LockProvider for MemoryLocks {
          &'a self,
          name: &'a str,
      ) -> LocalFuture<'a, Result<Option<Box<dyn LockGuard>>, String>> {

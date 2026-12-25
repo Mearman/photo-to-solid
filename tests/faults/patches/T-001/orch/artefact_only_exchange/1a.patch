@@ -3,7 +3,7 @@ Inputs are not looked up in the store.
 diff --git a/crates/orchestrator/src/pipeline.rs b/crates/orchestrator/src/pipeline.rs
 --- a/crates/orchestrator/src/pipeline.rs
 +++ b/crates/orchestrator/src/pipeline.rs
-@@ -195,7 +195,8 @@ impl Job {
+@@ -265,7 +265,8 @@ impl Job {
              .check(kind.name(), contract)
              .map_err(JobError::Version)?;
          declaration.validate(kind).map_err(JobError::Declaration)?;

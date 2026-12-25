@@ -3,7 +3,7 @@ The stored bytes of an artefact are not checked before the commit.
 diff --git a/crates/artefact-store/src/store.rs b/crates/artefact-store/src/store.rs
 --- a/crates/artefact-store/src/store.rs
 +++ b/crates/artefact-store/src/store.rs
-@@ -444,7 +444,7 @@ impl ArtefactStore {
+@@ -530,7 +530,7 @@ impl ArtefactStore {
          for (address, record) in &manifest.artefacts {
              let known = base.is_some_and(|base| base.manifest.artefacts.contains_key(address));
              if !known {

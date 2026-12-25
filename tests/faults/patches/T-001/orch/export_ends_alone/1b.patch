@@ -3,7 +3,7 @@ A failed export fails the job.
 diff --git a/crates/orchestrator/src/pipeline.rs b/crates/orchestrator/src/pipeline.rs
 --- a/crates/orchestrator/src/pipeline.rs
 +++ b/crates/orchestrator/src/pipeline.rs
-@@ -226,7 +226,7 @@ impl Job {
+@@ -296,7 +296,7 @@ impl Job {
      /// The job's state after a stage ended with `error`, or with an unusable output. An export attempt that ends leaves the job as it stood.
      fn state_after(&self, kind: StageKind, error: Option<&StageError>) -> JobState {
          match (kind, error) {

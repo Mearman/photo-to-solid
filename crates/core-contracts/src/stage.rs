@@ -1,12 +1,16 @@
 //! The five stage contracts and what the runner offers a stage while it runs.
 
+use std::collections::BTreeMap;
 use std::fmt;
+use std::ops::Deref;
+
+use serde::{Deserialize, Serialize};
 
 use crate::LocalFuture;
 use crate::artefact::{ArtefactRef, ContentAddress, Schema, decode, encode};
 use crate::ladder::Configuration;
 use crate::model_slot::{ModelLease, SlotOccupied};
-use crate::names::{ExportFormat, Route, StageKind};
+use crate::names::{ExportFormat, MemoryKind, Route, StageKind, StepKind};
 use crate::schema::{
     CalibrationResult, CalibrationSignal, CameraPoses, CompileReport, DepthPrior, Diagnostic,
     Export, GateVerdict, Mask, Mesh, NormalMap, OccupancyField, ParametricRepresentation,
@@ -18,7 +22,7 @@ use crate::version::ContractVersion;
 pub const STAGE_CONTRACT: ContractVersion = ContractVersion::new(1, 0);
 
 /// How much memory a stage plans to hold at once.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PeakEstimate {
     /// The estimated peak in bytes.
     pub bytes: u64,
@@ -99,7 +103,7 @@ impl StageDeclaration {
 }
 
 /// Why a stage ended without its output.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum StageError {
     /// The stage found a fault that it can explain.
     Diagnosed(Diagnostic),
@@ -140,6 +144,45 @@ impl From<SlotOccupied> for StageError {
     }
 }
 
+/// Bytes of a stored chunk, either copied into memory or mapped from the store.
+pub struct Chunk(Box<dyn AsRef<[u8]>>);
+
+impl Chunk {
+    /// Wraps whatever holds the bytes.
+    #[must_use]
+    pub fn new(bytes: impl AsRef<[u8]> + 'static) -> Self {
+        Self(Box::new(bytes))
+    }
+}
+
+impl Deref for Chunk {
+    type Target = [u8];
+
+    fn deref(&self) -> &[u8] {
+        (*self.0).as_ref()
+    }
+}
+
+impl fmt::Debug for Chunk {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "Chunk({} bytes)", self.len())
+    }
+}
+
+impl PartialEq for Chunk {
+    fn eq(&self, other: &Self) -> bool {
+        **self == **other
+    }
+}
+
+impl Eq for Chunk {}
+
+/// Memory that a stage holds. Dropping it releases the memory.
+pub trait Allocation {
+    /// The bytes, where the kind of memory can be addressed by the processor.
+    fn bytes(&mut self) -> Option<&mut [u8]>;
+}
+
 /// What the runner offers a running stage. A stage has no other way to reach data, models, or the user.
 pub trait StageContext {
     /// The tiers and the backend of this attempt.
@@ -153,7 +196,52 @@ pub trait StageContext {
         &'a self,
         address: ContentAddress,
         index: u64,
-    ) -> LocalFuture<'a, Result<Option<Vec<u8>>, StageError>>;
+    ) -> LocalFuture<'a, Result<Option<Chunk>, StageError>>;
+
+    /// The verified chunk of a cached weight that begins at `index` times the store's chunk size, or `None` past its end.
+    fn read_weight<'a>(
+        &'a self,
+        weight: &'a str,
+        index: u64,
+    ) -> LocalFuture<'a, Result<Option<Chunk>, StageError>>;
+
+    /// The component that this attempt runs, where the job chose one for the stage.
+    fn component(&self) -> Option<&str>;
+
+    /// Records that the attempt is about to take the named step. It is durable when this returns, so a death in the step leaves it named (`A-019`). [`StepKind::Stage`] ends a special step.
+    fn step<'a>(
+        &'a self,
+        kind: StepKind,
+        name: Option<&'a str>,
+    ) -> LocalFuture<'a, Result<(), StageError>>;
+
+    /// Records the backend and tiers with which the attempt goes on after a context loss, before it does (`A-020`).
+    fn continue_with<'a>(
+        &'a self,
+        configuration: &'a Configuration,
+    ) -> LocalFuture<'a, Result<(), StageError>>;
+
+    /// Decodes one image in a decoder of its own. The inner error is the reason for which the image is rejected (`A-114`).
+    fn decode<'a>(
+        &'a self,
+        image: ContentAddress,
+    ) -> LocalFuture<'a, Result<Result<ContentAddress, String>, StageError>>;
+
+    /// Writes a scratch file, which no other attempt reads and which is gone when this one ends.
+    fn write_scratch<'a>(
+        &'a self,
+        name: &'a str,
+        bytes: &'a [u8],
+    ) -> LocalFuture<'a, Result<(), StageError>>;
+
+    /// Reads a scratch file of this attempt.
+    fn read_scratch<'a>(&'a self, name: &'a str) -> LocalFuture<'a, Result<Vec<u8>, StageError>>;
+
+    /// Allocates working memory within the attempt's budget.
+    ///
+    /// # Errors
+    /// Returns [`StageError::AllocationFailed`] if the budget or the host refuses it.
+    fn allocate(&self, kind: MemoryKind, bytes: u64) -> Result<Box<dyn Allocation>, StageError>;
 
     /// Starts a new payload that is written piece by piece.
     fn create<'a>(&'a self) -> LocalFuture<'a, Result<Box<dyn ArtefactWriter + 'a>, StageError>>;
@@ -267,7 +355,7 @@ impl<T: Listed> Listed for Vec<T> {
 }
 
 /// What reconstruction hands to the fourth stage.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ReconstructedShape {
     /// A field of signed distances.
     SignedDistance(ArtefactRef<SignedDistanceField>),
@@ -297,7 +385,7 @@ macro_rules! exchange {
         $(; $($(#[$pmeta:meta])* $parameter:ident: $ptype:ty,)+)?
     }) => {
         $(#[$meta])*
-        #[derive(Clone, Debug, PartialEq, Eq)]
+        #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
         pub struct $name {
             $($(#[$ameta])* pub $artefact: $atype,)*
             $($($(#[$pmeta])* pub $parameter: $ptype,)+)?
@@ -486,4 +574,167 @@ stage! {
 stage! {
     /// Writes a gated solid to a file.
     ExportStage(ExportInput) -> ExportOutput
+}
+
+/// Declares the enumerations of what any stage takes and gives.
+macro_rules! any_stage {
+    ($($kind:ident($input:ident, $output:ident),)+) => {
+        /// What one stage takes.
+        #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+        pub enum StageInput {
+            $(#[doc = concat!("What the stage `", stringify!($kind), "` takes.")] $kind($input),)+
+        }
+
+        /// What one stage gives.
+        #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+        pub enum StageOutput {
+            $(#[doc = concat!("What the stage `", stringify!($kind), "` gives.")] $kind($output),)+
+        }
+
+        $(impl From<$input> for StageInput {
+            fn from(input: $input) -> Self {
+                Self::$kind(input)
+            }
+        })+
+
+        impl StageInput {
+            /// The stage that takes this.
+            #[must_use]
+            pub const fn kind(&self) -> StageKind {
+                match self { $(Self::$kind(_) => StageKind::$kind,)+ }
+            }
+        }
+
+        impl StageOutput {
+            /// The stage that gives this.
+            #[must_use]
+            pub const fn kind(&self) -> StageKind {
+                match self { $(Self::$kind(_) => StageKind::$kind,)+ }
+            }
+        }
+
+        impl Exchange for StageInput {
+            fn artefacts(&self) -> Vec<Exchanged> {
+                match self { $(Self::$kind(value) => value.artefacts(),)+ }
+            }
+        }
+
+        impl Exchange for StageOutput {
+            fn artefacts(&self) -> Vec<Exchanged> {
+                match self { $(Self::$kind(value) => value.artefacts(),)+ }
+            }
+        }
+    };
+}
+
+any_stage! {
+    Ingestion(IngestionInput, IngestionOutput),
+    Calibration(CalibrationInput, CalibrationOutput),
+    Reconstruction(ReconstructionInput, ReconstructionOutput),
+    Solidification(SolidificationInput, SolidificationOutput),
+    Export(ExportInput, ExportOutput),
+}
+
+/// The component that a stage runs, and what replaces it when its weight does not fit (`A-167`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ComponentChoice {
+    /// The component's identifier.
+    pub id: String,
+    /// The exact identifier of each weight that it uses.
+    #[serde(default)]
+    pub weights: Vec<String>,
+    /// The slot's weight-free component or, for a custom model, the route that the model replaced with weight-free components only.
+    #[serde(default)]
+    pub without_weight: Option<String>,
+}
+
+/// What the user asked for. It names stored inputs by address only.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct JobRequest {
+    /// The submitted images.
+    pub images: Vec<ArtefactRef<RawInput>>,
+    /// The scale signals.
+    pub signals: Vec<ArtefactRef<CalibrationSignal>>,
+    /// The depth and pose priors of native sensors.
+    pub priors: Vec<ArtefactRef<DepthPrior>>,
+    /// The organic route, or `None` for a parametric job.
+    pub route: Option<Route>,
+    /// The format to export.
+    pub format: ExportFormat,
+    /// The tiers and the backend to run with.
+    pub configuration: Configuration,
+    /// The component of each stage that has a choice.
+    #[serde(default)]
+    pub components: BTreeMap<StageKind, ComponentChoice>,
+}
+
+impl JobRequest {
+    /// What `stage` takes, given what the stages before it gave, or `None` while one of those is missing.
+    #[must_use]
+    pub fn input_of(
+        &self,
+        stage: StageKind,
+        given: &BTreeMap<StageKind, StageOutput>,
+    ) -> Option<StageInput> {
+        let ingested = || match given.get(&StageKind::Ingestion) {
+            Some(StageOutput::Ingestion(output)) => Some(output.clone()),
+            _ => None,
+        };
+        let calibrated = || match given.get(&StageKind::Calibration) {
+            Some(StageOutput::Calibration(output)) => Some(output.clone()),
+            _ => None,
+        };
+        Some(match stage {
+            StageKind::Ingestion => StageInput::Ingestion(IngestionInput {
+                images: self.images.clone(),
+            }),
+            StageKind::Calibration => {
+                let ingested = ingested()?;
+                StageInput::Calibration(CalibrationInput {
+                    images: ingested.accepted,
+                    masks: ingested.masks,
+                    signals: self.signals.clone(),
+                    priors: self.priors.clone(),
+                })
+            }
+            StageKind::Reconstruction => {
+                let (ingested, calibrated) = (ingested()?, calibrated()?);
+                StageInput::Reconstruction(ReconstructionInput {
+                    images: ingested.accepted,
+                    masks: ingested.masks,
+                    poses: calibrated.poses,
+                    calibration: calibrated.calibration,
+                    priors: self.priors.clone(),
+                    route: self.route,
+                })
+            }
+            StageKind::Solidification => {
+                let Some(StageOutput::Reconstruction(shape)) =
+                    given.get(&StageKind::Reconstruction)
+                else {
+                    return None;
+                };
+                StageInput::Solidification(SolidificationInput {
+                    shape: shape.shape,
+                    provenance: shape.provenance,
+                    calibration: calibrated()?.calibration,
+                    format: self.format,
+                })
+            }
+            StageKind::Export => {
+                let Some(StageOutput::Solidification(solid)) =
+                    given.get(&StageKind::Solidification)
+                else {
+                    return None;
+                };
+                StageInput::Export(ExportInput {
+                    solid: solid.solid,
+                    verdict: solid.verdict,
+                    report: solid.report,
+                    provenance: solid.provenance,
+                    format: self.format,
+                })
+            }
+        })
+    }
 }

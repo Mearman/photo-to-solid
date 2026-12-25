@@ -3,12 +3,12 @@ The manifest does not say how the payload is divided.
 diff --git a/crates/artefact-store/src/store.rs b/crates/artefact-store/src/store.rs
 --- a/crates/artefact-store/src/store.rs
 +++ b/crates/artefact-store/src/store.rs
-@@ -532,7 +532,7 @@ impl PayloadWriter<'_> {
+@@ -641,7 +641,7 @@ impl PayloadWriter<'_> {
              record: ArtefactRecord {
                  size: self.size,
                  chunk_size: self.store.chunk_max as u64,
 -                chunks: self.chunks,
 +                chunks: vec![self.store.join(&self.chunks).await?],
                  produced_by: None,
+                 references,
              },
-         })

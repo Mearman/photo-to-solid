@@ -3,8 +3,8 @@ Every stage runs twice.
 diff --git a/crates/orchestrator/src/pipeline.rs b/crates/orchestrator/src/pipeline.rs
 --- a/crates/orchestrator/src/pipeline.rs
 +++ b/crates/orchestrator/src/pipeline.rs
-@@ -61,6 +61,7 @@ macro_rules! run_stage {
-         let context = AttemptContext::new($job, $configuration);
+@@ -109,6 +109,7 @@ macro_rules! run_stage {
+             AttemptContext::new(&assignment, $job.store(), $job, &Heap, $job.model_slot());
          let mut ended = Err(StageError::Cancelled);
          if !$job.cancelled.get() {
 +            let _ = stage.run(&context, &input).await;

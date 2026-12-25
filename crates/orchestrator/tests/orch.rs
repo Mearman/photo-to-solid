@@ -279,6 +279,7 @@ async fn request(job: &Job) -> JobRequest {
         route: Some(Route::SingleImage),
         format: ExportFormat::ThreeMf,
         configuration: configuration(),
+        components: BTreeMap::new(),
     }
 }
 
@@ -512,6 +513,7 @@ fn artefact_only_exchange() {
             stage: StageKind::Ingestion,
             payloads: Vec::new(),
             outputs: vec![buffer],
+            record: None,
         };
         assert!(unstored(&job.accept(reply).await.unwrap_err()));
         assert_eq!(job.manifest(), before);
@@ -632,6 +634,7 @@ async fn assert_rejected(job: &Job, stale: &[FencingToken], payload: &StoredPayl
             stage: StageKind::Export,
             outputs: vec![payload.address],
             payloads: vec![payload.clone()],
+            record: None,
         };
         assert_eq!(job.accept(reply).await, Err(JobError::StaleToken(*token)));
         let retired = job.retire(*token, JobState::Failed).await;
@@ -707,6 +710,7 @@ fn stale_token_rejected() {
                 stage: StageKind::Export,
                 outputs: vec![payload.address],
                 payloads: vec![payload.clone()],
+                record: None,
             };
             let late = job.accept(reply(current)).await;
             assert_eq!(late, Err(JobError::StaleToken(current)));

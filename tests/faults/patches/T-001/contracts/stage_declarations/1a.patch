@@ -3,7 +3,7 @@ A peak of nothing is accepted.
 diff --git a/crates/core-contracts/src/stage.rs b/crates/core-contracts/src/stage.rs
 --- a/crates/core-contracts/src/stage.rs
 +++ b/crates/core-contracts/src/stage.rs
-@@ -81,9 +81,6 @@ impl StageDeclaration {
+@@ -85,9 +85,6 @@ impl StageDeclaration {
      /// # Errors
      /// Returns the first part that is missing.
      pub fn validate(&self, kind: StageKind) -> Result<(), InvalidDeclaration> {

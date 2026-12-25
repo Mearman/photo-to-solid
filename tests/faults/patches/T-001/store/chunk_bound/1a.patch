@@ -3,7 +3,7 @@ A payload is stored whole.
 diff --git a/crates/artefact-store/src/store.rs b/crates/artefact-store/src/store.rs
 --- a/crates/artefact-store/src/store.rs
 +++ b/crates/artefact-store/src/store.rs
-@@ -503,10 +503,10 @@ impl PayloadWriter<'_> {
+@@ -606,10 +606,10 @@ impl PayloadWriter<'_> {
      pub async fn append(&mut self, mut bytes: &[u8]) -> Result<(), StoreError> {
          self.size += bytes.len() as u64;
          while !bytes.is_empty() {

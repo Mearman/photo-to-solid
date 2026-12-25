@@ -3,7 +3,7 @@ A sentence that promises the user something is missing.
 diff --git a/tests/parity/notices.json b/tests/parity/notices.json
 --- a/tests/parity/notices.json
 +++ b/tests/parity/notices.json
-@@ -1639,11 +1639,6 @@
+@@ -1684,11 +1684,6 @@
     "quote": "If the mesh compile also fails, the `A-023` diagnostic is shown.",
     "trigger": "parametric-compile-failed"
    },

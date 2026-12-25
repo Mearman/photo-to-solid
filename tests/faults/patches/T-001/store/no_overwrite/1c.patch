@@ -3,7 +3,7 @@ Damaged bytes keep their address.
 diff --git a/crates/artefact-store/src/store.rs b/crates/artefact-store/src/store.rs
 --- a/crates/artefact-store/src/store.rs
 +++ b/crates/artefact-store/src/store.rs
-@@ -190,7 +190,6 @@ impl ArtefactStore {
+@@ -254,7 +254,6 @@ impl ArtefactStore {
          if self.hash(&bytes).await? == expected {
              return Ok(bytes);
          }

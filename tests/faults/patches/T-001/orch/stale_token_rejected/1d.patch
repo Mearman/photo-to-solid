@@ -3,8 +3,8 @@ The attempt starts before its token is stored.
 diff --git a/crates/orchestrator/src/job.rs b/crates/orchestrator/src/job.rs
 --- a/crates/orchestrator/src/job.rs
 +++ b/crates/orchestrator/src/job.rs
-@@ -173,7 +173,6 @@ impl Job {
-             component: None,
+@@ -232,7 +232,6 @@ impl Job {
+             component,
          });
          self.commit(|manifest| {
 -            manifest.active = Some(token);

@@ -3,7 +3,7 @@
 use std::cell::{Cell, RefCell};
 use std::fmt;
 
-use artefact_store::manifest::{AttemptMarker, FencingToken, JobId, JobManifest};
+use artefact_store::manifest::{AttemptMarker, FencingToken, JobId, JobManifest, StageRecord};
 use artefact_store::store::{ArtefactStore, LoadedManifest, StoreError, StoredPayload};
 use core_contracts::artefact::ContentAddress;
 use core_contracts::ladder::Configuration;
@@ -68,6 +68,8 @@ pub struct Reply {
     pub payloads: Vec<StoredPayload>,
     /// The stage's output, in the order of its contract.
     pub outputs: Vec<ContentAddress>,
+    /// What the stage read and gave, for a job that can be resumed.
+    pub record: Option<StageRecord>,
 }
 
 /// Gives an unfinished attempt a token that no attempt ever had, where a newer generation than the one that was read exists and is damaged. That generation may have superseded the attempt, so a late reply of it must be rejected (`A-035`), while recovery still finds the attempt and can end it (`A-019`).
@@ -139,7 +141,53 @@ impl Job {
         self.work_units.get()
     }
 
-    async fn commit(&self, change: impl FnOnce(&mut JobManifest)) -> Result<(), JobError> {
+    /// Commits a change, or keeps it in memory if storage refuses it, so that this instance shows the right state although a relaunch must find it again (`A-017`). Only for changes of state, never for a token or an output.
+    ///
+    /// # Errors
+    /// Returns [`JobError::Store`] for anything but a refusal of the host.
+    pub(crate) async fn note(&self, change: impl Fn(&mut JobManifest)) -> Result<(), JobError> {
+        match self.commit(&change).await {
+            Err(JobError::Store(StoreError::Storage { .. })) => {
+                change(&mut self.committed.borrow_mut().manifest);
+                Ok(())
+            }
+            ended => ended,
+        }
+    }
+
+    /// Updates the step in the marker of the active attempt, if it keeps one.
+    pub(crate) async fn mark(&self, kind: StepKind, name: Option<&str>) -> Result<(), JobError> {
+        if self.committed.borrow().manifest.marker.is_none() {
+            return Ok(());
+        }
+        self.commit(|manifest| {
+            if let Some(marker) = &mut manifest.marker {
+                marker.step_kind = kind;
+                marker.last_step = name.map(ToOwned::to_owned);
+            }
+        })
+        .await
+    }
+
+    /// Writes the backend and tiers with which the active attempt goes on to its marker (row 8).
+    pub(crate) async fn mark_configuration(
+        &self,
+        configuration: &Configuration,
+    ) -> Result<(), JobError> {
+        self.commit(|manifest| {
+            if let Some(marker) = &mut manifest.marker {
+                marker.memory_tier = configuration.memory_tier;
+                marker.quality_tier = configuration.quality_tier;
+                marker.backend.clone_from(&configuration.backend);
+            }
+        })
+        .await
+    }
+
+    pub(crate) async fn commit(
+        &self,
+        change: impl FnOnce(&mut JobManifest),
+    ) -> Result<(), JobError> {
         let base = self.committed.borrow().clone();
         let mut manifest = base.manifest.clone();
         change(&mut manifest);
@@ -172,6 +220,17 @@ impl Job {
         step_kind: StepKind,
         configuration: &Configuration,
     ) -> Result<FencingToken, JobError> {
+        self.begin_with(stage, step_kind, configuration, None).await
+    }
+
+    /// As [`Job::begin`], and names the component in the marker.
+    pub(crate) async fn begin_with(
+        &self,
+        stage: StageKind,
+        step_kind: StepKind,
+        configuration: &Configuration,
+        component: Option<String>,
+    ) -> Result<FencingToken, JobError> {
         let token = FencingToken(self.committed.borrow().next());
         let marked = stage.is_heavy() || step_kind == StepKind::ExactExport;
         let marker = marked.then(|| AttemptMarker {
@@ -182,7 +241,7 @@ impl Job {
             memory_tier: configuration.memory_tier,
             quality_tier: configuration.quality_tier,
             backend: configuration.backend.clone(),
-            component: None,
+            component,
         });
         self.commit(|manifest| {
             manifest.active = Some(token);
@@ -198,7 +257,7 @@ impl Job {
     }
 
     /// Fails unless `token` belongs to the active attempt.
-    fn check(&self, token: FencingToken) -> Result<(), JobError> {
+    pub(crate) fn check(&self, token: FencingToken) -> Result<(), JobError> {
         if self.committed.borrow().manifest.active == Some(token) {
             return Ok(());
         }
@@ -210,6 +269,15 @@ impl Job {
     /// # Errors
     /// Returns [`JobError::StaleToken`], and changes nothing, unless the reply comes from the active attempt, [`JobError::NotAnArtefact`] if it names an output that neither the job nor the attempt has stored, or [`JobError::Store`] if a payload is not stored right.
     pub async fn accept(&self, reply: Reply) -> Result<(), JobError> {
+        self.accept_with(reply, |_| {}).await
+    }
+
+    /// As [`Job::accept`], with a further change in the same update, so that output and state appear together (`A-052`).
+    pub(crate) async fn accept_with(
+        &self,
+        reply: Reply,
+        change: impl FnOnce(&mut JobManifest),
+    ) -> Result<(), JobError> {
         self.check(reply.token)?;
         let known = self.manifest().artefacts;
         for address in &reply.outputs {
@@ -229,11 +297,15 @@ impl Job {
                 entry.or_insert(record);
             }
             manifest.outputs.insert(reply.stage, reply.outputs);
+            if let Some(record) = reply.record {
+                manifest.stages.insert(reply.stage, record);
+            }
             manifest.active = None;
             manifest.marker = None;
             if reply.stage == StageKind::Export {
                 manifest.state = JobState::Completed;
             }
+            change(manifest);
         })
         .await
     }
