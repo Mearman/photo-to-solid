@@ -1992,14 +1992,15 @@ async fn suspended_time(rig: &dyn Rig) -> Outcome {
                 continue;
             }
             rig.fresh().await?;
-            // The stage works for less than its limit, and the application stands still for more than it.
-            let mut order = Order::new().told(stage, "wait:2500");
+            // The stage works for less than its limit, and the application stands still for more than it. A hidden page may go on, so there the stage itself takes longer than its limit.
+            let command = if hidden { "pause:5000" } else { "wait:2500" };
+            let mut order = Order::new().told(stage, command);
             order.photos.clear();
             let mut scenario = Scenario::job(order, vec![Step::Run]);
             scenario.limits[limit] = 4000;
             scenario.limits[3] = 500;
             let app = rig.start(&scenario).await?;
-            let begun = rig.wait(app, "[wait:2500]", 0).await?;
+            let begun = rig.wait(app, &format!("[{command}]"), 0).await?;
             if hidden {
                 rig.hide(app, 6000).await?;
             } else {
