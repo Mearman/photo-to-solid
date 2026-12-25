@@ -120,6 +120,8 @@ enum Ended {
     Failed(StageError),
     Storage(Vec<Fault>),
     TimedOut(TimeLimit),
+    /// Work submitted to a device did not finish in time.
+    DeviceHung,
     Cancelled,
     Died,
 }
@@ -736,8 +738,9 @@ impl Orchestrator {
 
     /// Marks a job completed again once everything that was lost is remade.
     async fn finish(&self, owned: &OwnedJob, manifest: &JobManifest) -> Result<(), JobError> {
-        let exported = manifest.stages.contains_key(&StageKind::Export);
-        if exported && manifest.state == JobState::Running {
+        // What is lost of a completed job matters only once someone asks for it.
+        let rest = recovery::plan(manifest, &BTreeSet::new(), Goal::Export);
+        if rest.next.is_none() && manifest.state == JobState::Running {
             let change = |manifest: &mut JobManifest| manifest.state = JobState::Completed;
             owned.job.note(change).await?;
         }
@@ -902,7 +905,29 @@ impl Orchestrator {
                 work: Work::Stage(input.clone()),
             },
         };
-        let ended = self.supervise(&attempt).await?;
+        let mut attempt = attempt;
+        let mut ended = self.supervise(&attempt).await?;
+        if matches!(ended, Ended::DeviceHung) {
+            // Row 8: the same attempt goes on without the device, under the tiers of `A-073`. The CPU makes no submission, so this happens once.
+            let cpu = recovery::cpu();
+            ended = match owned.job.mark_configuration(&cpu).await {
+                Ok(()) => {
+                    attempt.assignment.configuration = cpu;
+                    attempt.assignment.budget = self.budget.saturating_sub(self.host.unreclaimed());
+                    self.supervise(&attempt).await?
+                }
+                Err(error) => match storage_end(error)? {
+                    Some(ended) => ended,
+                    None => Ended::Died,
+                },
+            };
+        }
+        let ran_with = attempt.assignment.configuration.clone();
+        let exhausted = Exhausted {
+            peak: self.stages.declare(&input, &ran_with).peak,
+            configuration: ran_with,
+            ..exhausted
+        };
         // Scratch files go before the attempt is marked, and the claims after it, once the manifest names what it keeps.
         // What the host refuses to clear stays in the area, which no attempt reads and a later collection removes.
         drop(self.clear(&area, false).await);
@@ -989,7 +1014,8 @@ impl Orchestrator {
                     .await?;
                 Ok(Next::Stop)
             }
-            Ended::Died => match row(End::WorkerDied) {
+            // Only the CPU runs a stage a second time, and it submits nothing, so a device cannot hang twice.
+            Ended::Died | Ended::DeviceHung => match row(End::WorkerDied) {
                 Row::Exhausted => self.exhaust(owned, exhausted).await,
                 other => {
                     let failure = self.named(owned, stage, "the worker died".to_owned());
@@ -1233,15 +1259,23 @@ impl Orchestrator {
     async fn watch(&self, attempt: &Attempt<'_>, boundary: BoundaryId) -> Result<Ended, JobError> {
         let limits = self.limits.get();
         let mut watchdog = Watchdog::new(&limits, attempt.limit);
+        let on_cpu = attempt.assignment.configuration.backend == recovery::CPU;
+        let mut submitted = false;
         loop {
             match self.host.event().await {
                 Event::Tick(elapsed) => {
                     if watchdog.tick(elapsed) {
+                        if submitted && !on_cpu {
+                            return Ok(Ended::DeviceHung);
+                        }
                         return Ok(Ended::TimedOut(watchdog.limit()));
                     }
                 }
                 Event::Cancel => return Ok(Ended::Cancelled),
                 Event::Exited(ended) if ended == boundary => return Ok(Ended::Died),
+                Event::Message(sender, Message::Submission(active)) if sender == boundary => {
+                    submitted = active;
+                }
                 Event::Message(sender, message) if sender == boundary => {
                     let ended = self.hear(attempt, boundary, &mut watchdog, message).await?;
                     if let Some(ended) = ended {
@@ -1274,7 +1308,7 @@ impl Orchestrator {
             Message::Decode(image) => {
                 return self.decode(attempt, boundary, image).await;
             }
-            Message::Unreleased(..) | Message::Decoded { .. } => return Ok(None),
+            Message::Decoded { .. } | Message::Submission(_) => return Ok(None),
             Message::Finished { payloads, output } => {
                 return Ok(Some(Ended::Finished {
                     payloads,

@@ -1,5 +1,10 @@
 //! Mock stages, an in-memory host, and the cases that every host of the stage runtime passes.
 
 pub mod fixture;
+pub mod host_cases;
 pub mod memory_host;
 pub mod mocks;
+pub mod rig;
+pub mod scenario;
+mod sweeps;
+mod twist;

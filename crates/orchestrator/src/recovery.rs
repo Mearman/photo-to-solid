@@ -11,6 +11,16 @@ use core_contracts::stage::{Exchange, PeakEstimate, StageInput, StageOutput};
 /// The identifier of the CPU backend, on which `A-107` retries.
 pub const CPU: &str = "cpu";
 
+/// The tiers and the backend of a run that a GPU failure sends to the CPU (`A-073`).
+#[must_use]
+pub fn cpu() -> Configuration {
+    Configuration {
+        memory_tier: MemoryTier::Minimum,
+        quality_tier: QualityTier::Minimum,
+        backend: CPU.to_owned(),
+    }
+}
+
 /// How an attempt ended, before the table decides what follows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum End {
@@ -151,11 +161,7 @@ pub fn setup_of(
     let mut configuration = configuration_of(manifest, request.configuration.clone());
     let spent = manifest.spent.as_ref().filter(|spent| spent.stage == stage);
     if spent.is_some_and(|spent| spent.on_cpu) {
-        configuration = Configuration {
-            memory_tier: MemoryTier::Minimum,
-            quality_tier: QualityTier::Minimum,
-            backend: CPU.to_owned(),
-        };
+        configuration = cpu();
     }
     let Some(choice) = request.components.get(&stage) else {
         return Some((configuration, None, Vec::new()));
