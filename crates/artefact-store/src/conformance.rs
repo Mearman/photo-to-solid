@@ -524,3 +524,194 @@ pub async fn lock_trait(locks: &dyn LockProvider) -> Outcome {
     );
     Ok(())
 }
+
+// ---- A write that a harness interrupts or refuses at every step, from outside the process that makes it
+
+fn torn_job() -> Result<JobId, String> {
+    "torn".parse().map_err(text)
+}
+
+/// Bytes that fill two chunks and a part of a third.
+fn large(store: &ArtefactStore, seed: u8) -> Vec<u8> {
+    let length = 2 * store.chunk_max() + 5;
+    (0..length)
+        .map(|index| (index / store.chunk_max()) as u8 ^ (index as u8) ^ seed)
+        .collect()
+}
+
+fn small(seed: u8) -> Vec<u8> {
+    vec![seed; 3000]
+}
+
+async fn small_weight(store: &ArtefactStore, seed: u8) -> Result<WeightAnchor, String> {
+    let chunk = store.hash_chunk(&small(seed)).await.map_err(text)?;
+    Ok(WeightAnchor {
+        identifier: format!("weight-{seed}"),
+        chunks: vec![chunk],
+    })
+}
+
+fn add_name(manifest: &mut JobManifest, payload: &StoredPayload) {
+    let record = payload.record.clone();
+    manifest.artefacts.insert(payload.address, record);
+}
+
+/// Commits a manifest that names an artefact, and stores a weight.
+///
+/// # Errors
+/// Returns the store's refusal, or what was found wrong.
+pub async fn torn_prepare(store: &ArtefactStore) -> Outcome {
+    let first = store.put(&large(store, 1)).await.map_err(text)?;
+    let mut manifest = JobManifest::new(torn_job()?);
+    add_name(&mut manifest, &first);
+    store.commit_manifest(None, &manifest).await.map_err(text)?;
+    let anchor = small_weight(store, 2).await?;
+    let mut chunks = Some(small(2)).into_iter();
+    store
+        .put_weight(&anchor, async || chunks.next())
+        .await
+        .map_err(text)
+}
+
+/// Writes an artefact, an input, a weight, an export with its sidecar, and the manifest with a marker that names them.
+///
+/// # Errors
+/// Returns the store's refusal, or what was found wrong.
+pub async fn torn_publish(store: &ArtefactStore) -> Outcome {
+    let base = store
+        .load_manifest(&torn_job()?)
+        .await
+        .map_err(text)?
+        .ok_or("no first manifest")?;
+    let mut manifest = base.manifest.clone();
+    for bytes in [large(store, 3), small(4)] {
+        add_name(&mut manifest, &store.put(&bytes).await.map_err(text)?);
+    }
+    let anchor = small_weight(store, 5).await?;
+    let mut chunks = Some(small(5)).into_iter();
+    store
+        .put_weight(&anchor, async || chunks.next())
+        .await
+        .map_err(text)?;
+    let sidecar = store.put(&small(6)).await.map_err(text)?;
+    let export = store.put(&large(store, 7)).await.map_err(text)?;
+    add_name(&mut manifest, &sidecar);
+    add_name(&mut manifest, &export);
+    manifest
+        .outputs
+        .insert(StageKind::Export, vec![export.address, sidecar.address]);
+    manifest.marker = Some(torn_marker(&base));
+    store
+        .commit_manifest(Some(&base), &manifest)
+        .await
+        .map(drop)
+        .map_err(text)
+}
+
+fn torn_marker(base: &LoadedManifest) -> AttemptMarker {
+    AttemptMarker {
+        token: FencingToken(base.next()),
+        stage: StageKind::Reconstruction,
+        step_kind: StepKind::Stage,
+        last_step: None,
+        memory_tier: MemoryTier::Balanced,
+        quality_tier: QualityTier::Balanced,
+        backend: "cpu".to_owned(),
+        component: None,
+    }
+}
+
+/// Everything published has the digest that its name says, what was committed first is unchanged, and the second manifest is there whole or not at all.
+///
+/// # Errors
+/// Returns the store's refusal, or what was found wrong.
+pub async fn torn_check(store: &ArtefactStore) -> Outcome {
+    for prefix in [BLOBS, WEIGHTS] {
+        for key in store.storage().list(prefix).await.map_err(text)? {
+            let bytes = store.storage().read(&key).await.map_err(text)?;
+            let bytes = bytes.ok_or_else(|| format!("{key} is listed and absent"))?;
+            let found = store.hash_chunk(&bytes).await.map_err(text)?;
+            if key.chunk() != Some(found) {
+                return Err(format!("{key} holds partial bytes"));
+            }
+        }
+    }
+    let loaded = store
+        .load_manifest(&torn_job()?)
+        .await
+        .map_err(text)?
+        .ok_or("the job is gone")?;
+    let first = store.address(&large(store, 1)).await.map_err(text)?;
+    let record = loaded
+        .manifest
+        .artefacts
+        .get(&first)
+        .ok_or("the first artefact is not named")?;
+    if store.read(record).await.map_err(text)? != large(store, 1) {
+        return Err("the first artefact changed".to_owned());
+    }
+    let anchor = small_weight(store, 2).await?;
+    let kept = store.read_weight_chunk(&anchor, 0).await.map_err(text)?;
+    if kept.as_deref() != Some(&small(2)) {
+        return Err("the first weight changed".to_owned());
+    }
+    let names = loaded.manifest.artefacts.len();
+    let whole =
+        names == 5 && loaded.manifest.marker.is_some() && loaded.manifest.outputs.len() == 1;
+    let old = names == 1 && loaded.manifest.marker.is_none() && loaded.manifest.outputs.is_empty();
+    if !whole && !old {
+        return Err("part of a manifest is visible".to_owned());
+    }
+    for (address, record) in &loaded.manifest.artefacts {
+        store
+            .read(record)
+            .await
+            .map_err(|error| format!("{address}: {error}"))?;
+    }
+    Ok(())
+}
+
+/// Takes the store back to what [`torn_prepare`] left.
+///
+/// # Errors
+/// Returns the store's refusal, or what was found wrong.
+pub async fn torn_reset(store: &ArtefactStore) -> Outcome {
+    let id = torn_job()?;
+    let first = store.address(&large(store, 1)).await.map_err(text)?;
+    let loaded = store
+        .load_manifest(&id)
+        .await
+        .map_err(text)?
+        .ok_or("the job is gone")?;
+    let record = loaded
+        .manifest
+        .artefacts
+        .get(&first)
+        .ok_or("the first artefact is not named")?;
+    let kept: Vec<_> = record
+        .chunks
+        .iter()
+        .map(|chunk| Key::blob(*chunk))
+        .collect();
+    let mut manifest = JobManifest::new(id.clone());
+    manifest.artefacts.insert(first, record.clone());
+    store.delete_job(&id).await.map_err(text)?;
+    for key in store.storage().list(BLOBS).await.map_err(text)? {
+        if !kept.contains(&key) {
+            store.storage().remove(&key).await.map_err(text)?;
+        }
+    }
+    let other = small_weight(store, 5).await?;
+    for chunk in other.chunks {
+        store
+            .storage()
+            .remove(&Key::weight(chunk))
+            .await
+            .map_err(text)?;
+    }
+    store
+        .commit_manifest(None, &manifest)
+        .await
+        .map(drop)
+        .map_err(text)
+}
