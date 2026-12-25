@@ -1,0 +1,499 @@
+#!/usr/bin/env python3
+"""Install what one environment of PLAN.md needs, from pinned versions, and check it.
+
+`setup_env.py ENVIRONMENT` installs into a prefix that the user owns, `~/.cache/photo-to-solid/ENVIRONMENT` unless PHOTO_TO_SOLID_PREFIX names another. Only the hosted `linux-ci` and `windows-ci` also install system packages. `--check` compares each tool that `tests/fixtures/setup/tools.json` lists for the environment with its pinned version. Python 3.9 can run this file, since a plain host may have nothing newer.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import tarfile
+import tempfile
+import urllib.request
+import zipfile
+from pathlib import Path
+from typing import Callable, Dict
+
+ROOT = Path(__file__).resolve().parent.parent
+TOOLS = ROOT / "tests/fixtures/setup/tools.json"
+LOCKS = ROOT / "configs/setup"
+WINDOWS = os.name == "nt"
+SUFFIX = ".exe" if WINDOWS else ""
+# The moment whose Ubuntu archive the system packages come from.
+UBUNTU_SNAPSHOT = "20261215T000000Z"
+UBUNTU_PACKAGES = ("xvfb", "mesa-vulkan-drivers", "libvulkan1", "vulkan-tools")
+ANDROID_IMAGE = "system-images;android-36;google_apis;x86_64"
+
+Variables = Dict[str, str]
+
+
+def host_triple() -> str:
+    """The Rust name of the machine that runs this."""
+    machine = {"AMD64": "x86_64", "x86_64": "x86_64", "arm64": "aarch64", "aarch64": "aarch64"}[platform.machine()]
+    return machine + {"Linux": "-unknown-linux-gnu", "Darwin": "-apple-darwin", "Windows": "-pc-windows-msvc"}[platform.system()]
+
+
+def pins(environment: str) -> dict[str, str]:
+    """The pinned version of each tool that the environment needs."""
+    listed: dict[str, dict[str, str]] = json.loads(TOOLS.read_text(encoding="utf-8"))
+    return listed[environment]
+
+
+def prefix_of(environment: str) -> Path:
+    """The folder that everything is installed into."""
+    chosen = os.environ.get("PHOTO_TO_SOLID_PREFIX")
+    return Path(chosen) if chosen else Path.home() / ".cache/photo-to-solid" / environment
+
+
+def activated(environment: str, variables: Variables) -> Variables:
+    """`variables` with the environment's own tools put before all others."""
+    prefix = prefix_of(environment)
+    if not prefix.is_dir():
+        return variables
+    android = prefix / "android"
+    folders = [
+        prefix / "venv" / ("Scripts" if WINDOWS else "bin"),
+        prefix / "cargo/bin",
+        prefix / "bin",
+        prefix / "node" / ("" if WINDOWS else "bin"),
+        prefix / "npm/node_modules/.bin",
+        android / "platform-tools",
+        android / "emulator",
+        android / "cmdline-tools/latest/bin",
+    ]
+    result = {
+        **variables,
+        "PATH": os.pathsep.join([*map(str, folders), variables.get("PATH", "")]),
+        "CARGO_HOME": str(prefix / "cargo"),
+        "RUSTUP_HOME": str(prefix / "rustup"),
+        "UV_PYTHON_INSTALL_DIR": str(prefix / "python"),
+        "PLAYWRIGHT_BROWSERS_PATH": str(prefix / "browsers"),
+        "APPIUM_HOME": str(prefix / "npm"),
+        "NODE_PATH": str(prefix / "npm/node_modules"),
+    }
+    # The tree's toolchain file would otherwise let an outer proxy choose another toolchain.
+    result.pop("RUSTUP_TOOLCHAIN", None)
+    if android.is_dir():
+        result |= {"ANDROID_HOME": str(android), "ANDROID_SDK_ROOT": str(android), "ANDROID_AVD_HOME": str(prefix / "avd")}
+        java = variables.get("JAVA_HOME_21_X64")
+        if java:
+            result |= {"JAVA_HOME": java, "PATH": str(Path(java, "bin")) + os.pathsep + result["PATH"]}
+    if platform.system() == "Darwin" and "xcode" in pins(environment):
+        version = pins(environment)["xcode"]
+        for name in (f"Xcode_{version}.app", f"Xcode-{version}.0.app", f"Xcode-{version}.app"):
+            if Path("/Applications", name).is_dir():
+                result["DEVELOPER_DIR"] = f"/Applications/{name}/Contents/Developer"
+    return result
+
+
+def run(command: list[str], variables: Variables, **options: object) -> None:
+    """Run an installer that must succeed."""
+    print("+", " ".join(command), flush=True)
+    program = shutil.which(command[0], path=variables.get("PATH")) or command[0]
+    subprocess.run([program, *command[1:]], env=variables, check=True, **options)  # type: ignore[call-overload]
+
+
+def asks(command: list[str], variables: Variables) -> str:
+    """What a program prints when asked for its version."""
+    program = shutil.which(command[0], path=variables.get("PATH"))
+    if program is None:
+        return f"{command[0]} is not installed"
+    result = subprocess.run([program, *command[1:]], env=variables, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=ROOT)
+    return result.stdout.decode("utf-8", "replace").strip()
+
+
+# ---- Downloads
+
+ARCHIVES: dict[str, dict[str, tuple[str, str]]] = {
+    "rustup": {
+        "x86_64-unknown-linux-gnu": ("https://static.rust-lang.org/rustup/archive/1.29.3/x86_64-unknown-linux-gnu/rustup-init", "b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55"),
+        "aarch64-unknown-linux-gnu": ("https://static.rust-lang.org/rustup/archive/1.29.3/aarch64-unknown-linux-gnu/rustup-init", "9f608c142e0e38a78957d0661ba1dfaf0b6fb37184cfaa4b9a0aa57af6184282"),
+        "aarch64-apple-darwin": ("https://static.rust-lang.org/rustup/archive/1.29.3/aarch64-apple-darwin/rustup-init", "63752a1919a3a4793173ec70f8f212621a7ce38ba6a246095984482f4de20f9f"),
+        "x86_64-pc-windows-msvc": ("https://static.rust-lang.org/rustup/archive/1.29.3/x86_64-pc-windows-msvc/rustup-init.exe", "38027d51d69a5d05493627a0634dbea52d6cd793c8f072d2373d3f4163eec7db"),
+    },
+    "uv": {
+        "x86_64-unknown-linux-gnu": ("https://github.com/astral-sh/uv/releases/download/0.13.7/uv-x86_64-unknown-linux-gnu.tar.gz", "c5221ff41b7892bfc223543883600125f6a47fe845093e0f5bdff4f359196d83"),
+        "aarch64-unknown-linux-gnu": ("https://github.com/astral-sh/uv/releases/download/0.13.7/uv-aarch64-unknown-linux-gnu.tar.gz", "71279f8d3c67241e807b9d8db872d1bf541579fb9f08b7d1eb1682196d1e57dc"),
+        "aarch64-apple-darwin": ("https://github.com/astral-sh/uv/releases/download/0.13.7/uv-aarch64-apple-darwin.tar.gz", "81b811b57e4624df7ed3aac148e0359100d9962f3d9dce00aec533dc2e086731"),
+        "x86_64-pc-windows-msvc": ("https://github.com/astral-sh/uv/releases/download/0.13.7/uv-x86_64-pc-windows-msvc.zip", "0cdc5b38fe5a8168ed6a25814f5ba43c21d313dd3187314fccb37b7cec46e021"),
+    },
+    "node": {
+        "x86_64-unknown-linux-gnu": ("https://nodejs.org/dist/v26.14.0/node-v26.14.0-linux-x64.tar.gz", "a7fa9204c3f21869de0e3e6658ad8fbd119ade99de373d5791c3b72a7f34341c"),
+        "aarch64-apple-darwin": ("https://nodejs.org/dist/v26.14.0/node-v26.14.0-darwin-arm64.tar.gz", "1c65aaa7d4f1a86e3448f09c536ea45f6e23e2ef472390eee080e9a8deb9a1fe"),
+        "x86_64-pc-windows-msvc": ("https://nodejs.org/dist/v26.14.0/node-v26.14.0-win-x64.zip", "3a86e25cddbf8d669289f91130c59ba6b0d4a0f4726a5a1d85f26ea50806920c"),
+    },
+    "cargo-deny": {
+        "x86_64-unknown-linux-gnu": ("https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.3/cargo-deny-0.22.3-x86_64-unknown-linux-musl.tar.gz", "f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c"),
+    },
+    "android-emulator": {
+        "x86_64-unknown-linux-gnu": ("https://dl.google.com/android/repository/emulator-linux_x64-16970787.zip", "a4405349d8a9c52136ab7861e5331dc40e85574bd91cb8889a298a2ff4c52e26"),
+    },
+    "adb": {
+        "x86_64-unknown-linux-gnu": ("https://dl.google.com/android/repository/platform-tools_r37.0.4-linux.zip", "dc3b78d8707b2163a510bc6a4715315e7735df71282d5112544fceeb96ad9ec8"),
+    },
+    "sdkmanager": {
+        "x86_64-unknown-linux-gnu": ("https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip", "c71a5ad028f8cd0ed744b0876beb0007f93d082a7ba3e215685bb2b6420da9d3"),
+    },
+    "windows-app-runtime": {
+        "x86_64-pc-windows-msvc": ("https://download.microsoft.com/download/81f35163-9c63-4b4d-a293-6dcf1b32320a/WindowsAppRuntimeInstall-x64.exe", "908e9a8ed8ad2ac765d6679543b0758812437e3ad6e3223f08d1730635cec8ec"),
+    },
+}
+
+
+def download(tool: str, folder: Path) -> Path:
+    """Fetch a tool's archive for this machine and check its digest."""
+    url, digest = ARCHIVES[tool][host_triple()]
+    path = folder / url.rsplit("/", 1)[1]
+    print("+ fetch", url, flush=True)
+    with urllib.request.urlopen(url) as response, path.open("wb") as file:
+        shutil.copyfileobj(response, file)
+    found = hashlib.sha256(path.read_bytes()).hexdigest()
+    if found != digest:
+        raise SystemExit(f"{url} has digest {found} and not {digest}")
+    return path
+
+
+def unpack(archive: Path, target: Path, inner: bool = True) -> None:
+    """Unpack an archive to `target`, without its single outer folder where it has one and `inner` is set."""
+    with tempfile.TemporaryDirectory(dir=target.parent) as name:
+        folder = Path(name)
+        if archive.suffix == ".zip":
+            with zipfile.ZipFile(archive) as bundle:
+                for item in bundle.infolist():
+                    path = Path(bundle.extract(item, folder))
+                    mode = item.external_attr >> 16
+                    if mode and not item.is_dir():
+                        path.chmod(mode & 0o777)
+        else:
+            with tarfile.open(archive) as bundle:
+                bundle.extractall(folder, filter="data")
+        contents = list(folder.iterdir())
+        source = contents[0] if inner and len(contents) == 1 and contents[0].is_dir() else folder
+        if target.exists():
+            shutil.rmtree(target)
+        shutil.copytree(source, target, symlinks=True)
+
+
+# ---- Installers. Each leaves an installation that is already right as it is.
+
+
+def install_rust(environment: str, prefix: Path, variables: Variables, scratch: Path) -> None:
+    version = pins(environment)["rustc"]
+    if not (prefix / f"cargo/bin/rustup{SUFFIX}").exists():
+        installer = download("rustup", scratch)
+        installer.chmod(0o755)
+        run([str(installer), "-y", "--no-modify-path", "--profile", "minimal", "--default-toolchain", "none"], {**variables, "RUSTUP_INIT_SKIP_PATH_CHECK": "yes"})
+    toolchain = (ROOT / "rust-toolchain.toml").read_text(encoding="utf-8")
+    if f'channel = "{version}"' not in toolchain:
+        raise SystemExit("rust-toolchain.toml pins another version than the tool list")
+    # With no argument it installs the toolchain, components, and targets that the tree's toolchain file names.
+    run(["rustup", "toolchain", "install"], variables, cwd=ROOT)
+
+
+def install_binary(tool: str, prefix: Path, scratch: Path) -> None:
+    """Install the programs of an archive into the prefix's `bin`."""
+    unpack(download(tool, scratch), scratch / tool)
+    (prefix / "bin").mkdir(exist_ok=True)
+    for path in (scratch / tool).iterdir():
+        if os.access(path, os.X_OK) and path.is_file():
+            shutil.copy(path, prefix / "bin" / path.name)
+
+
+def install_python(environment: str, prefix: Path, variables: Variables, scratch: Path) -> None:
+    version = pins(environment)["python"]
+    install_binary("uv", prefix, scratch)
+    run(["uv", "python", "install", "--quiet", version], variables)
+    venv = prefix / "venv"
+    run(["uv", "venv", "--quiet", "--allow-existing", "--python", version, "--managed-python", str(venv)], variables)
+    if WINDOWS:
+        # Every suite calls `python3`, which a Windows installation does not have.
+        shutil.copy(venv / "Scripts/python.exe", venv / "Scripts/python3.exe")
+    lock = LOCKS / f"python-{environment}.txt"
+    if lock.exists():
+        indexes = ["--index-strategy", "unsafe-best-match"]
+        for index in re.findall(r"^torch==\S+\+(\w+)", lock.read_text(encoding="utf-8"), re.M):
+            indexes += ["--extra-index-url", f"https://download.pytorch.org/whl/{index}"]
+        run(["uv", "pip", "sync", "--quiet", "--require-hashes", *indexes, "--python", str(venv), str(lock)], variables)
+
+
+def install_node(environment: str, prefix: Path, variables: Variables, scratch: Path) -> None:
+    if not (prefix / "node").is_dir():
+        unpack(download("node", scratch), prefix / "node")
+    packages = prefix / "npm"
+    packages.mkdir(exist_ok=True)
+    for name in ("package.json", "package-lock.json"):
+        shutil.copy(LOCKS / "npm" / name, packages / name)
+    # The lock pins each package by digest. Drivers run no install script: Playwright's browsers follow, and Appium finds its drivers beside itself.
+    run(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], variables, cwd=packages)
+    browsers = [name for name in ("chromium", "firefox", "webkit") if name in pins(environment)]
+    if browsers:
+        system = ["--with-deps"] if environment == "linux-ci" else []
+        run(["npx", "playwright", "install", *system, *browsers], variables, cwd=packages)
+
+
+def install_android(environment: str, prefix: Path, variables: Variables, scratch: Path) -> None:
+    android = prefix / "android"
+    (android / "cmdline-tools").mkdir(parents=True, exist_ok=True)
+    unpack(download("sdkmanager", scratch), android / "cmdline-tools/latest")
+    unpack(download("adb", scratch), android / "platform-tools")
+    unpack(download("android-emulator", scratch), android / "emulator")
+    variables = activated(environment, variables)
+    pinned = pins(environment)
+    packages = [ANDROID_IMAGE, f"platforms;android-{pinned['android-platform']}", f"build-tools;{pinned['android-build-tools']}", f"ndk;{pinned['android-ndk']}"]
+    accept = ("y\n" * 50).encode()
+    run(["sdkmanager", "--licenses"], variables, input=accept, stdout=subprocess.DEVNULL)
+    run(["sdkmanager", "--install", *packages], variables, input=accept, stdout=subprocess.DEVNULL)
+
+
+def install_ubuntu(variables: Variables) -> None:
+    quiet = {**variables, "DEBIAN_FRONTEND": "noninteractive"}
+    run(["sudo", "apt-get", "update", "--quiet", "--snapshot", UBUNTU_SNAPSHOT], quiet)
+    run(["sudo", "apt-get", "install", "--quiet", "--yes", "--allow-downgrades", "--no-install-recommends", "--snapshot", UBUNTU_SNAPSHOT, *UBUNTU_PACKAGES], quiet)
+    rule = 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"\n'
+    run(["sudo", "tee", "/etc/udev/rules.d/99-kvm.rules"], variables, input=rule.encode(), stdout=subprocess.DEVNULL)
+    run(["sudo", "udevadm", "control", "--reload-rules"], variables)
+    run(["sudo", "udevadm", "trigger", "--name-match=kvm", "--settle"], variables)
+
+
+def install(environment: str) -> None:
+    """Install every tool of the environment's list that does not report its pinned version already, the host's own aside."""
+    prefix = prefix_of(environment)
+    prefix.mkdir(parents=True, exist_ok=True)
+    missing = set(wrong_versions(environment))
+    variables = activated(environment, dict(os.environ))
+    with tempfile.TemporaryDirectory(dir=prefix) as name:
+        scratch = Path(name)
+        if missing & {"xvfb", "lavapipe", "vulkan-loader", "kvm"}:
+            install_ubuntu(variables)
+        if missing & {"rustc", "cargo", "clippy"}:
+            install_rust(environment, prefix, variables, scratch)
+        if missing & {"uv", "python", "torch", "onnxruntime", "openvino", "opencv", "apriltag"}:
+            install_python(environment, prefix, variables, scratch)
+        if "cargo-deny" in missing:
+            install_binary("cargo-deny", prefix, scratch)
+        if missing & {"node", "playwright", "chromium", "firefox", "webkit", "webdriverio", "appium", "appium-uiautomator2-driver", "appium-xcuitest-driver"}:
+            install_node(environment, prefix, variables, scratch)
+        if missing & {"adb", "android-emulator", "android-system-image", "android-platform", "android-build-tools", "android-ndk"}:
+            install_android(environment, prefix, dict(os.environ), scratch)
+        if "windows-app-runtime" in missing:
+            run([str(download("windows-app-runtime", scratch)), "--quiet"], variables)
+
+
+# ---- Reports
+
+
+def first(pattern: str, text: str) -> str:
+    """The first group of `pattern` in what a program printed, or the text itself, so that a mismatch shows it."""
+    match = re.search(pattern, text)
+    return match[1] if match else text[:200]
+
+
+def package_version(package: str, prefix: Path) -> str:
+    """The version of an installed npm package."""
+    path = prefix / "npm/node_modules" / package / "package.json"
+    return str(json.loads(path.read_text(encoding="utf-8"))["version"]) if path.is_file() else f"{package} is not installed"
+
+
+def browser_version(browser: str, prefix: Path) -> str:
+    """The version of the browser that Playwright starts, once its program is there."""
+    core = prefix / "npm/node_modules/playwright-core"
+    script = f"console.log(require({json.dumps(str(core))}).{browser}.executablePath())"
+    program = asks(["node", "-e", script], activated_here)
+    if not Path(program).exists():
+        return f"no program at {program}"
+    listed = json.loads((core / "browsers.json").read_text(encoding="utf-8"))["browsers"]
+    return str(next(item["browserVersion"] for item in listed if item["name"] == browser))
+
+
+def android_revision(package: str, prefix: Path) -> str:
+    """The revision of an installed Android package."""
+    path = prefix / "android" / package.replace(";", "/") / "source.properties"
+    return first(r"Pkg\.Revision\s*=\s*(\S+)", path.read_text(encoding="utf-8")) if path.is_file() else f"{package} is not installed"
+
+
+def ubuntu_version(package: str) -> str:
+    """The version of an installed Ubuntu package."""
+    return asks(["dpkg-query", "--show", "--showformat=${Version}", package], activated_here)
+
+
+def kvm_version() -> str:
+    """The version of the KVM interface, asked of the device itself, which shows that this user may open it."""
+    import fcntl
+
+    kvm_get_api_version = 0xAE00
+    try:
+        with open("/dev/kvm", "rb+", buffering=0) as device:
+            return str(fcntl.ioctl(device, kvm_get_api_version))
+    except OSError as error:
+        return str(error)
+
+
+def python_package(package: str) -> str:
+    """The version of a Python package in the environment's own interpreter, which must import its library."""
+    modules = {"opencv-python-headless": "cv2", "pupil-apriltags": "pupil_apriltags"}
+    script = f"import importlib.metadata as m, {modules.get(package, package)}; print(m.version('{package}'))"
+    return asks(["python3", "-c", script], activated_here).splitlines()[-1]
+
+
+def visual_studio() -> str:
+    """The version of the Visual Studio whose linker Rust uses."""
+    locator = Path(os.environ.get("ProgramFiles(x86)", ""), "Microsoft Visual Studio/Installer/vswhere.exe")
+    return asks([str(locator), "-latest", "-products", "*", "-property", "installationVersion"], activated_here)
+
+
+def ios_runtime() -> str:
+    """The pinned iOS Simulator runtime, or all that are there."""
+    listed = json.loads(asks(["xcrun", "simctl", "list", "runtimes", "--json"], activated_here))["runtimes"]
+    versions = [item["version"] for item in listed if item["platform"] == "iOS" and item["isAvailable"]]
+    wanted = pins(chosen_environment)["ios-simulator"]
+    return wanted if wanted in versions else ", ".join(versions) or "no iOS runtime"
+
+
+# The environment whose tools the reports ask, set once by `check`.
+activated_here: Variables = {}
+chosen_environment = ""
+
+
+def reports(prefix: Path) -> dict[str, Callable[[], str]]:
+    """How each tool states its version."""
+
+    def program(pattern: str, *command: str) -> Callable[[], str]:
+        return lambda: first(pattern, asks(list(command), activated_here))
+
+    return {
+        "bash": program(r"version ([\d.]+)", "bash", "--version"),
+        "git": program(r"version ([\d.]+\d)", "git", "--version"),
+        "rustc": program(r"rustc ([\d.]+)", "rustc", "--version"),
+        "cargo": program(r"cargo ([\d.]+)", "cargo", "--version"),
+        "clippy": program(r"clippy ([\d.]+)", "cargo", "clippy", "--version"),
+        "cargo-deny": program(r"cargo-deny ([\d.]+)", "cargo", "deny", "--version"),
+        "uv": program(r"uv ([\d.]+)", "uv", "--version"),
+        "python": program(r"Python ([\d.]+)", "python3", "--version"),
+        "node": program(r"v([\d.]+)", "node", "--version"),
+        "playwright": program(r"Version ([\d.]+)", "npx", "--prefix", str(prefix / "npm"), "playwright", "--version"),
+        "chromium": lambda: browser_version("chromium", prefix),
+        "firefox": lambda: browser_version("firefox", prefix),
+        "webkit": lambda: browser_version("webkit", prefix),
+        "webdriverio": lambda: package_version("webdriverio", prefix),
+        "appium": program(r"([\d.]+)", "node", str(prefix / "npm/node_modules/appium/index.js"), "--version"),
+        "appium-uiautomator2-driver": lambda: package_version("appium-uiautomator2-driver", prefix),
+        "appium-xcuitest-driver": lambda: package_version("appium-xcuitest-driver", prefix),
+        "java": program(r'version "([\d.]+)', "java", "-version"),
+        "adb": program(r"Version ([\d.]+)", "adb", "version"),
+        "android-emulator": program(r"version ([\d.]+\d)", "emulator", "-version"),
+        "android-system-image": lambda: android_revision(ANDROID_IMAGE, prefix),
+        "android-platform": lambda: first(r"android-([\d.]+)", ", ".join(path.name for path in (prefix / "android/platforms").glob("*"))),
+        "android-build-tools": lambda: android_revision(f"build-tools;{pins(chosen_environment)['android-build-tools']}", prefix),
+        "android-ndk": lambda: android_revision(f"ndk;{pins(chosen_environment)['android-ndk']}", prefix),
+        "kvm": kvm_version,
+        "xvfb": lambda: ubuntu_version("xvfb"),
+        "lavapipe": lambda: ubuntu_version("mesa-vulkan-drivers"),
+        "vulkan-loader": lambda: ubuntu_version("libvulkan1"),
+        "openvino": lambda: python_package("openvino"),
+        "onnxruntime": lambda: python_package("onnxruntime"),
+        "torch": lambda: python_package("torch"),
+        "opencv": lambda: python_package("opencv-python-headless"),
+        "apriltag": lambda: python_package("pupil-apriltags"),
+        "visual-studio": visual_studio,
+        "windows-app-runtime": program(r"([\d.]+)", "powershell", "-NoProfile", "-Command", "(Get-AppxPackage -Name 'Microsoft.WindowsAppRuntime.2*' | Sort-Object Version | Select-Object -Last 1).Version"),
+        "xcode": program(r"Xcode ([\d.]+)", "xcodebuild", "-version"),
+        "ios-simulator": ios_runtime,
+        "nvidia-driver": program(r"([\d.]+)", "nvidia-smi", "--query-gpu=driver_version", "--format=csv,noheader"),
+        "slurm": program(r"slurm ([\d.]+)", "sbatch", "--version"),
+    }
+
+
+def wrong_versions(environment: str) -> dict[str, str]:
+    """What each tool reports that does not report its pinned version. A pin of fewer parts than the report fixes only those parts."""
+    global activated_here, chosen_environment
+    activated_here, chosen_environment = activated(environment, dict(os.environ)), environment
+    known = reports(prefix_of(environment))
+    wrong = {}
+    for tool, pinned in pins(environment).items():
+        try:
+            reported = known[tool]()
+        except (LookupError, OSError, ValueError) as error:
+            reported = f"no version: {error!r}"
+        if reported != pinned and not reported.startswith(f"{pinned}."):
+            wrong[tool] = reported
+    return wrong
+
+
+# The programs that a suite's commands start, by the tool that supplies them. A script starts under Bash.
+PROGRAMS = {"cargo": "cargo", "node": "node", "npx": "node", "python3": "python", "bash": "bash"}
+# The test tools that PLAN.md names for an environment: the words in its text, the tool, and the environments.
+NAMED_TOOLS = (
+    ("Playwright Chromium", "chromium", ("linux-ci", "windows-ci", "mac-local")),
+    ("Firefox", "firefox", ("linux-ci", "windows-ci", "mac-local")),
+    ("WebKit", "webkit", ("linux-ci", "macos-ci", "mac-local")),
+    ("npx playwright", "playwright", ("linux-ci", "windows-ci", "macos-ci", "mac-local")),
+    ("npx wdio", "webdriverio", ("linux-ci", "macos-ci")),
+    ("Mobile Safari through WebDriver", "appium-xcuitest-driver", ("macos-ci",)),
+    ("Chrome on the Android Emulator", "appium-uiautomator2-driver", ("linux-ci",)),
+    ("Android Emulator", "android-emulator", ("linux-ci",)),
+    ("root shell on the Android Emulator", "adb", ("linux-ci",)),
+    ("access to KVM", "kvm", ("linux-ci",)),
+    ("xvfb-run", "xvfb", ("linux-ci",)),
+    ("software Vulkan adapter", "lavapipe", ("linux-ci",)),
+    ("cargo-deny", "cargo-deny", ("linux-ci",)),
+    ("OpenVINO CPU device", "openvino", ("linux-ci",)),
+    ("pinned PyTorch", "torch", ("linux-ci",)),
+    ("Training, quantisation, and model evaluation", "torch", ("slurm-gpu",)),
+    ("ONNX Runtime or PyTorch", "onnxruntime", ("linux-ci",)),
+    ("OpenCV", "opencv", ("linux-ci",)),
+    ("AprilTag C library", "apriltag", ("linux-ci",)),
+    ("Windows ML on its CPU device", "windows-app-runtime", ("windows-ci",)),
+    ("iOS Simulator", "ios-simulator", ("macos-ci",)),
+    ("Xcode", "xcode", ("macos-ci", "mac-local")),
+    ("SLURM cluster", "slurm", ("slurm-gpu",)),
+)
+
+
+def unlisted(environment: str) -> list[str]:
+    """The tools that the plan needs in this environment and the list lacks."""
+    text = (ROOT / "PLAN.md").read_text(encoding="utf-8")
+    needed = {}
+    for suites in json.loads((ROOT / "configs/suites.json").read_text(encoding="utf-8")).values():
+        for name, suite in suites.items():
+            for step in suite["steps"] if environment in suite["environments"] else []:
+                program = step.split()[0]
+                needed[PROGRAMS["bash" if program.startswith("scripts/") else program]] = f"the suite {name}"
+    for words, tool, environments in NAMED_TOOLS:
+        if words not in text:
+            raise SystemExit(f"PLAN.md no longer names '{words}'")
+        if environment in environments:
+            needed[tool] = f"'{words}'"
+    return [f"{tool} is not listed, although {reason} needs it" for tool, reason in sorted(needed.items()) if tool not in pins(environment)]
+
+
+def check(environment: str) -> list[str]:
+    """Everything that is wrong with the environment's tools or with their list."""
+    wrong = wrong_versions(environment)
+    return [*(f"{tool} reports {reported} and not {pins(environment)[tool]}" for tool, reported in wrong.items()), *unlisted(environment)]
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("environment", choices=json.loads(TOOLS.read_text(encoding="utf-8")))
+    parser.add_argument("--check", action="store_true")
+    arguments = parser.parse_args()
+    if not arguments.check:
+        install(arguments.environment)
+        return 0
+    wrong = check(arguments.environment)
+    for problem in wrong:
+        print(f"  pinned_versions: {problem}")
+    print(f"test setup::pinned_versions ... {'FAILED' if wrong else 'ok'}")
+    return 1 if wrong else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

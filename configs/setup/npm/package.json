@@ -1,0 +1,14 @@
+{
+  "name": "photo-to-solid-test-tools",
+  "private": true,
+  "dependencies": {
+    "@playwright/test": "1.66.1",
+    "@wdio/cli": "10.2.0",
+    "@wdio/local-runner": "10.2.0",
+    "@wdio/mocha-framework": "10.2.0",
+    "appium": "4.1.0",
+    "appium-uiautomator2-driver": "10.8.7",
+    "appium-xcuitest-driver": "13.11.1",
+    "webdriverio": "10.2.0"
+  }
+}
