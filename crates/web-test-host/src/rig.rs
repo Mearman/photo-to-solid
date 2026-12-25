@@ -49,6 +49,9 @@ extern "C" {
     /// Opens a second tab that holds the synchronous handle of an item's file until the next `fresh`.
     #[wasm_bindgen(method)]
     pub fn hold(this: &Driver, key: &str) -> Promise;
+    /// The number of stage workers that live although the browser has had time to end them.
+    #[wasm_bindgen(method)]
+    pub fn workers(this: &Driver) -> Promise;
     /// Clears the origin, as a browser does under storage pressure.
     #[wasm_bindgen(method, js_name = clearOrigin)]
     pub fn clear_origin(this: &Driver) -> Promise;

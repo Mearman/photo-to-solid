@@ -42,6 +42,8 @@ window.harness = {
     if (word === 'go') flagsOf(app).released = true;
     control.postMessage({ app, word });
   },
+  /** How many stage workers of any application live, by the lock that each of them holds until it dies. */
+  workers: async () => (await navigator.locks.query()).held.filter(({ name }) => name.startsWith('life-')).length,
   /** Resolves once an application's worker is gone. */
   gone: (app) => navigator.locks.request(`harness-app-${app}`, () => {}),
 };
