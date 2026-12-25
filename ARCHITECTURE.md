@@ -542,7 +542,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - reopen-trigger: If most real inputs that killed such a step succeed when replayed at a lower memory tier.
   - evidence: `audit/arxiv-2412.14042.md` documents kernel crashes and leaks during parametric compilation.
 - A-107: A stage that exhausts memory at the minimum tier on any backend but the CPU is retried once on the CPU backend at that tier.
-  - definition: Rows 9 and 10 count as exhaustion. If the stage still exhausts memory on the CPU with a neural weight in use, one more retry there runs the slot's weight-free component (`A-122`).
+  - definition: Rows 9 and 10 count as exhaustion. If the stage still exhausts memory on the CPU with a neural weight in use, one more retry there runs the slot's weight-free component (`A-122`) or, for a promoted custom model, the Phase 1 route that it replaced, with weight-free components only.
   - rejected-alternatives: Halting at once (host memory may suffice where adapter memory did not); repeated retries (repeat the same failure); discarding the halted job (loses its committed stages).
   - reopen-trigger: If recorded CPU retries rarely succeed, or a host can enlarge a job's memory on request.
   - evidence: The benefit of the retry on real stages is unmeasured.
