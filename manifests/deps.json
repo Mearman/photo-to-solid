@@ -1369,6 +1369,7 @@
       "packages": [
         "pkg:npm/replicad-opencascadejs@1.2.1"
       ],
+      "stated_licence": "LGPL-2.1-only",
       "module": {
         "loaded_by": [
           "assets/brep-worker.js"
@@ -1610,7 +1611,8 @@
           "term": "Not distributed: the host supplies it."
         },
         "commercial": {
-          "verdict": "unaudited"
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
         }
       }
     },
@@ -1632,7 +1634,8 @@
           "term": "Not distributed: the host supplies it."
         },
         "commercial": {
-          "verdict": "unaudited"
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
         }
       },
       "provides": [
@@ -1658,7 +1661,8 @@
           "term": "Not distributed: the host supplies it."
         },
         "commercial": {
-          "verdict": "unaudited"
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
         }
       },
       "provides": [
@@ -1695,7 +1699,8 @@
           "term": "Not distributed: the host supplies it."
         },
         "commercial": {
-          "verdict": "unaudited"
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
         }
       },
       "provides": [
@@ -1728,7 +1733,8 @@
           "term": "Not distributed: the host supplies it."
         },
         "commercial": {
-          "verdict": "unaudited"
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
         }
       },
       "provides": [
@@ -1754,7 +1760,8 @@
           }
         ],
         "territory": {
-          "verdict": "unaudited"
+          "verdict": "unaudited",
+          "term": "Its territory terms were not read, since its commercial verdict excludes it."
         },
         "commercial": {
           "verdict": "excluded",
@@ -2708,7 +2715,7 @@
       "clearance": {
         "terms": [
           {
-            "url": "https://web.archive.org/web/2026id_/https://image-net.org/download.php",
+            "url": "https://web.archive.org/web/20261015043502id_/https://www.image-net.org/download.php",
             "retrieved": "2026-12-25",
             "sha256": "275647ff587098083f5c53ccf5aa07a4732ca08b81822964c88e5ab40ad07ad4"
           }
@@ -3058,6 +3065,11 @@
             "url": "https://raw.githubusercontent.com/VAST-AI-Research/TripoSR/107cefdc244c39106fa830359024f6a2f1c78871/LICENSE",
             "retrieved": "2026-12-25",
             "sha256": "ade0a66629bdd7e01e46b3296b3851cff0fd27989bca53da470ad6e96ed620fb"
+          },
+          {
+            "url": "https://arxiv.org/pdf/2403.02151v1",
+            "retrieved": "2026-12-25",
+            "sha256": "7b4f01d647488c859a268c273f2db9a3c6116b6ded10e4bd66a1965bc37d3ab0"
           }
         ],
         "territory": {
@@ -3081,7 +3093,7 @@
           "dino-vitb16"
         ],
         "teachers": {
-          "none": "The technical report (arXiv:2403.02151) describes supervision by rendered images only."
+          "none": "The technical report (arXiv:2403.02151) says that the model was trained exclusively with Objaverse and relies fully on rendering losses for supervision."
         },
         "datasets": [
           "objaverse"
@@ -4578,7 +4590,8 @@
           "term": "The rights are not granted to an individual domiciled in, or a company with a principal place of business in, the European Union."
         },
         "commercial": {
-          "verdict": "unaudited"
+          "verdict": "unaudited",
+          "term": "Its commercial terms were not judged, since its territory terms exclude it."
         }
       },
       "lineage": {
@@ -4619,7 +4632,8 @@
           "term": "Its teachers exclude the EU, the UK, and South Korea."
         },
         "commercial": {
-          "verdict": "unknown"
+          "verdict": "unknown",
+          "term": "The paper states no terms."
         }
       },
       "lineage": {
@@ -4926,7 +4940,8 @@
           }
         ],
         "territory": {
-          "verdict": "unaudited"
+          "verdict": "unaudited",
+          "term": "Its territory terms were not read, since it was not chosen."
         },
         "commercial": {
           "verdict": "conflicting",

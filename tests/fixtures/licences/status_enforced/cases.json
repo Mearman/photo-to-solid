@@ -99,25 +99,6 @@
     }
   },
   "accepted": {
-    "a {place} of a shipped entry": {
-      "each": {
-        "place": "place"
-      },
-      "patch": {
-        "manifest": {
-          "thing": {
-            "status": "shipped",
-            "delivery": "bundled"
-          }
-        },
-        "files": {
-          "licences/thing/LICENSE": {
-            "entry": "thing",
-            "text": "Copyright the authors"
-          }
-        }
-      }
-    },
     "a {weight} of a shipped entry": {
       "each": {
         "weight": "weight"
@@ -152,6 +133,47 @@
     "a {status} entry that no build holds": {
       "each": {
         "status": "status"
+      }
+    },
+    "a {place} of a shipped entry": {
+      "each": {
+        "place": {
+          "bundle file": {
+            "files": {
+              "assets/thing.txt": {
+                "entry": "thing",
+                "text": "thing"
+              }
+            }
+          },
+          "compiled file": {
+            "manifest": {
+              "thing": {
+                "owns": [
+                  "vendor/thing/*"
+                ]
+              }
+            },
+            "evidence": {
+              "compiled/assets/core.wasm/thing.d": "thing.o: vendor/thing/thing.h\n",
+              "compiled/assets/core.wasm/sources/vendor/thing/thing.h": ""
+            }
+          }
+        }
+      },
+      "patch": {
+        "manifest": {
+          "thing": {
+            "status": "shipped",
+            "delivery": "bundled"
+          }
+        },
+        "files": {
+          "licences/thing/LICENSE": {
+            "entry": "thing",
+            "text": "Copyright the authors"
+          }
+        }
       }
     }
   },

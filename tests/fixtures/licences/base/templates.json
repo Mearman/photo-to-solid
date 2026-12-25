@@ -4,9 +4,10 @@
     "targets": ["pwa", "linux", "windows", "macos", "ios", "android"],
     "clearance": {
       "terms": [{ "url": "https://example.com/item/LICENSE", "retrieved": "2026-01-02", "sha256": "1111111111111111111111111111111111111111111111111111111111111111" }],
-      "territory": { "verdict": "cleared" },
+      "territory": { "verdict": "cleared", "term": "No exclusion." },
       "commercial": {
         "verdict": "cleared",
+        "term": "As granted.",
         "grant": { "commercial_use": true, "redistribution": true, "modification": true, "output_use": true, "worldwide": true, "irrevocable": true, "caps": [] }
       }
     }
