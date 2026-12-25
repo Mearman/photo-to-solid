@@ -1,0 +1,130 @@
+{
+ "entries": [
+  {
+   "name": "core-contracts",
+   "source": "crates/core-contracts",
+   "targets": [
+    "pwa",
+    "linux",
+    "android",
+    "windows",
+    "macos",
+    "ios"
+   ],
+   "status": "shipped"
+  },
+  {
+   "name": "artefact-store",
+   "source": "crates/artefact-store",
+   "targets": [
+    "pwa",
+    "linux",
+    "android",
+    "windows",
+    "macos",
+    "ios"
+   ],
+   "status": "shipped"
+  },
+  {
+   "name": "orchestrator",
+   "source": "crates/orchestrator",
+   "targets": [
+    "pwa",
+    "linux",
+    "android",
+    "windows",
+    "macos",
+    "ios"
+   ],
+   "status": "shipped"
+  },
+  {
+   "name": "limits",
+   "source": "configs/limits.json",
+   "targets": [
+    "pwa",
+    "linux",
+    "android",
+    "windows",
+    "macos",
+    "ios"
+   ],
+   "status": "shipped"
+  },
+  {
+   "name": "not-in-workspace",
+   "source": "crates/not-in-workspace",
+   "targets": [
+    "pwa",
+    "linux",
+    "android",
+    "windows",
+    "macos",
+    "ios"
+   ],
+   "status": "shipped"
+  },
+  {
+   "name": "recorded-only",
+   "source": "crates/core-contracts",
+   "targets": [
+    "pwa",
+    "linux",
+    "android",
+    "windows",
+    "macos",
+    "ios"
+   ],
+   "status": "recorded"
+  },
+  {
+   "name": "only-pwa",
+   "source": "configs/benchmark.json",
+   "targets": [
+    "pwa"
+   ],
+   "status": "shipped"
+  },
+  {
+   "name": "only-linux",
+   "source": "configs/benchmark.json",
+   "targets": [
+    "linux"
+   ],
+   "status": "shipped"
+  },
+  {
+   "name": "only-android",
+   "source": "configs/benchmark.json",
+   "targets": [
+    "android"
+   ],
+   "status": "shipped"
+  },
+  {
+   "name": "only-windows",
+   "source": "configs/benchmark.json",
+   "targets": [
+    "windows"
+   ],
+   "status": "shipped"
+  },
+  {
+   "name": "only-macos",
+   "source": "configs/benchmark.json",
+   "targets": [
+    "macos"
+   ],
+   "status": "shipped"
+  },
+  {
+   "name": "only-ios",
+   "source": "configs/benchmark.json",
+   "targets": [
+    "ios"
+   ],
+   "status": "shipped"
+  }
+ ]
+}
