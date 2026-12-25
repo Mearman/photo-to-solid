@@ -10,6 +10,10 @@ export default class Lines implements Reporter {
     for (const error of result.errors) console.log(error.message ?? error.value ?? 'no message');
   }
 
+  onStdErr(chunk: string | Buffer): void {
+    process.stderr.write(chunk);
+  }
+
   // An error outside every test, such as a build that fails, must not look like an empty suite.
   onError(error: { message?: string }): void {
     console.log(error.message ?? 'an error without a message');
