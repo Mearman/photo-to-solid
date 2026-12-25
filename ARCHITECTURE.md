@@ -856,7 +856,7 @@ Replacing any choice below leaves the claims above intact.
   - reopen-trigger: As for `A-042`, or for extraction, if another method passes the same fixtures with fewer facets at equal deviation.
   - evidence: The methods are described in `notes/Printable`.
 - A-140: Relief normal maps become closed canonical fields through clean-room Rust, discontinuity-preserving normal integration and closure onto a flat backplane slab in `crates/solid-engine`.
-  - definition: Discontinuity-preserving means that the height on each side of a depth step stays within `relief_error_max` right up to the step, after one constant offset per side, since normals do not fix a step's height. Undercuts, side walls, and the back are not recovered, so the slab and side walls are tagged `inferred` and the user is told.
+  - definition: Discontinuity-preserving means that, in the integrated height map, the height on each side of a depth step stays within `relief_error_max` right up to the step, after one constant offset per side, since normals do not fix a step's height. The slab's front follows that map within one cell diagonal of its field's grid, so a step may be blurred by that much. Undercuts, side walls, and the back are not recovered, so the slab and side walls are tagged `inferred` and the user is told.
   - rejected-alternatives: `BiNI` (GPL-3.0); exporting an open height field (fails `A-012`).
   - reopen-trigger: If a permissive integrator passes the same relief fixtures with lower height error.
   - evidence: `notes/Non-Photogrammetric` states that integration plus backplane closure is required. The clean-room integrator is unverified until `T-006`.
