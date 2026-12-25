@@ -1,0 +1,39 @@
+{
+  "base": "pwa",
+  "patch": { "evidence": { "cards/matte.md": "---\nlicense: mit\n---\n# Matte\n" } },
+  "accepted": {
+    "complete disclosure": {},
+    "an untrained synthetic weight that names its generator": {
+      "patch": { "manifest": { "matte": { "lineage": { "bases": { "none": "Random values." }, "teachers": { "none": "Random values." }, "datasets": ["app"] } } } }
+    }
+  },
+  "rejected": {
+    "{weight} omits its {field}": {
+      "each": { "weight": ["matte", "matte-base", "matte-teacher"], "field": ["bases", "teachers", "datasets"] },
+      "patch": { "manifest": { "{weight}": { "lineage": { "{field}": null } } } },
+      "rules": ["A-096"]
+    },
+    "{ancestor} without its {terms}": {
+      "each": { "ancestor": ["matte-base", "matte-teacher", "matte-data", "root-data"], "terms": ["licence", "clearance"] },
+      "patch": { "manifest": { "{ancestor}": { "{terms}": null } } },
+      "rules": ["A-096", "schema"]
+    },
+    "an undeclared {field} entry": {
+      "each": { "field": ["bases", "teachers", "datasets"] },
+      "patch": { "manifest": { "matte": { "lineage": { "{field}": ["nowhere"] } } } },
+      "rules": ["A-096"]
+    },
+    "no {field}, without a basis": {
+      "each": { "field": ["bases", "teachers"] },
+      "patch": { "manifest": { "matte-root": { "lineage": { "{field}": { "none": " " } } } } },
+      "rules": ["A-096"]
+    },
+    "{field} unknown": {
+      "each": { "field": ["bases", "teachers", "datasets"] },
+      "patch": { "manifest": { "matte": { "lineage": { "{field}": "unknown" } } } },
+      "rules": ["A-096"]
+    },
+    "datasets none": { "patch": { "manifest": { "matte": { "lineage": { "datasets": "none" } } } }, "rules": ["A-096"] },
+    "datasets marked as incomplete": { "patch": { "manifest": { "matte": { "lineage": { "incomplete": "an internal set" } } } }, "rules": ["A-096"] }
+  }
+}

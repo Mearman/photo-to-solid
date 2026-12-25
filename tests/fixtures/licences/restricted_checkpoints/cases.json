@@ -1,0 +1,27 @@
+{
+  "base": "pwa",
+  "axes": { "checkpoint": ["tencent/Hunyuan3D-2", "creador/hunyuan3d-2mini-turbo-onnx", "Tencent-Hunyuan/FlashVDM", "VAST-AI/TripoSG", "meta-llama/Llama-3.2-11B-Vision-Instruct", "infinith/UltraShape", "example/Spe3DUp", "TencentARC/Pixal3D"] },
+  "accepted": {
+    "{checkpoint} as recorded": {
+      "each": { "checkpoint": "checkpoint" },
+      "patch": { "manifest": { "restricted": { "use": "ancestor", "reason": "excluded", "kind": "weight", "source": "https://huggingface.co/{checkpoint}", "lineage": { "bases": "unknown", "teachers": "unknown", "datasets": "unknown" } } } }
+    }
+  },
+  "rejected": {
+    "{checkpoint} as shipped, {position}": {
+      "each": {
+        "checkpoint": "checkpoint",
+        "position": {
+          "default": { "manifest": { "restricted": { "use": "shipped", "kind": "weight", "source": "https://huggingface.co/{checkpoint}", "lineage": { "bases": ["matte-root"], "teachers": { "none": "stated" }, "datasets": ["matte-data"] } } } },
+          "optional": { "manifest": { "restricted": { "use": "shipped", "optional": true, "kind": "weight", "source": "https://huggingface.co/{checkpoint}", "lineage": { "bases": ["matte-root"], "teachers": { "none": "stated" }, "datasets": ["matte-data"] } } } },
+          "on-demand": { "manifest": { "restricted": { "use": "fetched", "kind": "weight", "source": "https://huggingface.co/{checkpoint}", "lineage": { "bases": ["matte-root"], "teachers": { "none": "stated" }, "datasets": ["matte-data"] } } } },
+          "research": {
+            "profile": "research", "index": { "profile": "research" },
+            "research": { "restricted": { "use": "fetched", "kind": "weight", "source": "https://huggingface.co/{checkpoint}", "lineage": { "bases": ["matte-root"], "teachers": { "none": "stated" }, "datasets": ["matte-data"] } } }
+          }
+        }
+      },
+      "rules": ["A-067"]
+    }
+  }
+}

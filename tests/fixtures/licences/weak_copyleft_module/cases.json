@@ -1,0 +1,71 @@
+{
+  "base": "linux",
+  "axes": { "licence": ["LGPL-2.0-only", "LGPL-2.1-only", "LGPL-3.0-only", "LGPL-2.1-or-later", "LGPL-2.1-only WITH OCCT-exception-1.0"] },
+  "accepted": {
+    "a replaceable module on {target}": { "base": "{target}", "each": { "target": ["pwa", "linux", "windows", "macos", "ios", "android"] } },
+    "a module under {licence}": { "each": { "licence": "licence" }, "patch": { "manifest": { "kernel": { "licence": "{licence}" } } } }
+  },
+  "rejected": {
+    "{licence}: {fault}": {
+      "each": {
+        "licence": "licence",
+        "fault": {
+          "shares core files": {
+            "evidence": {
+              "compiled/bin/app/app.d": "app.o: crates/app/main.rs vendor/solid/solid.h /usr/include/stdio.h vendor/kernel/kernel.cxx \\\n  /home/ci/.cargo/registry/src/index/tinyvec-1.0.0/lib.rs\n",
+              "compiled/bin/app/sources/vendor/kernel/kernel.cxx": "// under the terms of the GNU Lesser General Public License\n"
+            }
+          },
+          "is linked statically": { "evidence": { "linked/bin/app.map": "Linker script and memory map\n\nLOAD /usr/lib/crt1.o\nLOAD /w/target/release/app.o\nLOAD /w/libsolid.a\nLOAD /w/libkernel.a\nLOAD /usr/lib/libc.so.6\n" } },
+          "is linked statically into its helper": { "evidence": { "linked/bin/export-helper.map": "Linker script and memory map\n\nLOAD /usr/lib/crt1.o\nLOAD /w/target/release/helper.o\nLOAD /w/libkernel.a\n" } },
+          "is no dynamic library": { "files": { "lib/libkernel.so": { "binary": { "type": 2 } } } },
+          "is no module": { "manifest": { "kernel": { "module": null } } }
+        }
+      },
+      "patch": { "manifest": { "kernel": { "licence": "{licence}" } } },
+      "rules": ["A-016"]
+    },
+    "shares a script with the application in a browser": {
+      "base": "pwa",
+      "patch": { "evidence": { "maps/assets/app.js.map": { "sources": ["../src/main.ts", "../node_modules/kernel-wasm/kernel.js"], "sourcesContent": ["start", "load"] } } },
+      "rules": ["A-016"]
+    },
+    "no way to swap it on {target}": {
+      "base": "{target}",
+      "each": { "target": ["pwa", "linux", "windows", "macos", "ios", "android"] },
+      "patch": { "manifest": { "kernel": { "module": { "replace": { "{target}": null } } } } },
+      "rules": ["A-016"]
+    },
+    "the method of another target class on {target}": {
+      "base": "{target}",
+      "each": {
+        "target": {
+          "pwa": { "manifest": { "kernel": { "module": { "replace": { "pwa": { "method": "dynamic-library" } } } } } },
+          "linux": { "manifest": { "kernel": { "module": { "replace": { "linux": { "method": "module-picker" } } } } } },
+          "windows": { "manifest": { "kernel": { "module": { "replace": { "windows": { "method": "relink-kit" } } } } } },
+          "macos": { "manifest": { "kernel": { "module": { "replace": { "macos": { "method": "module-picker" } } } } } },
+          "ios": { "manifest": { "kernel": { "module": { "replace": { "ios": { "method": "dynamic-library" } } } } } },
+          "android": { "manifest": { "kernel": { "module": { "replace": { "android": { "method": "dynamic-library" } } } } } }
+        }
+      },
+      "rules": ["A-016"]
+    },
+    "a module that is part of an application file": {
+      "base": "pwa",
+      "patch": { "manifest": { "kernel": { "module": { "replace": { "pwa": { "files": ["assets/core.wasm"] } } } } } },
+      "rules": ["A-016"]
+    },
+    "a relink kit without {part} on {target}": {
+      "base": "{target}",
+      "each": {
+        "target": ["ios", "android"],
+        "part": {
+          "its script": { "files": { "kit/relink.sh": null } },
+          "object files": { "files": { "kit/app.o": null } },
+          "the unsigned bundle": { "files": { "kit/bundle.tar": null } }
+        }
+      },
+      "rules": ["A-016"]
+    }
+  }
+}
