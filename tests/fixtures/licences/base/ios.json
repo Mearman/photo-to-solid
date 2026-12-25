@@ -1,0 +1,21 @@
+{
+  "extends": "linux",
+  "index": { "target": "ios" },
+  "manifest": {
+    "kernel": {
+      "module": {
+        "replace": {
+          "ios": { "method": "relink-kit", "files": ["kit/app.o", "kit/bundle.tar"], "script": "kit/relink.sh" },
+          "android": { "method": "relink-kit", "files": ["kit/app.o", "kit/bundle.tar"], "script": "kit/relink.sh" }
+        },
+        "source": { "url": null, "archive": "kit/kernel-source.tar" }
+      }
+    }
+  },
+  "files": {
+    "kit/app.o": { "entry": "app", "evidence": "bin/app", "binary": { "format": "elf", "type": 1, "needed": [] } },
+    "kit/bundle.tar": { "entry": "app", "text": "unsigned bundle" },
+    "kit/relink.sh": { "entry": "app", "text": "rebuild, relink, and sign with $1" },
+    "kit/kernel-source.tar": { "entry": "kernel", "text": "source" }
+  }
+}
