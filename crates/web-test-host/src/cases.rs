@@ -9,7 +9,7 @@ use core_contracts::names::StageKind::{Ingestion, Reconstruction};
 use core_contracts::names::{JobState, StageKind};
 use runtime_testkit::fixture::Order;
 use runtime_testkit::host_cases::Outcome;
-use runtime_testkit::rig::{Rig, complete, find, finish, outcomes, stored_manifest};
+use runtime_testkit::rig::{AppId, Rig, complete, find, finish, outcomes, stored_manifest};
 use runtime_testkit::scenario::{Action, Rule, Scenario, Step, reported};
 
 use crate::rig::{WebRig, answer};
@@ -257,6 +257,15 @@ async fn origin_cleared(rig: &WebRig) -> Outcome {
     Ok(())
 }
 
+/// Waits until an application holds at the end of its job, and returns its log once no worker of a stage lives any more. The runtime's own word that it has terminated one proves nothing.
+async fn without_workers(rig: &WebRig, app: AppId) -> Result<Vec<String>, String> {
+    rig.wait(app, "holding", 0).await?;
+    let alive = answer(rig.0.workers()).await?.as_f64();
+    ensure!(alive == Some(0.0), "{alive:?} workers live after the job");
+    rig.release().await?;
+    finish(rig, app, 0).await
+}
+
 async fn one_worker_per_stage(rig: &WebRig) -> Outcome {
     let heavy = StageKind::ALL
         .iter()
@@ -271,7 +280,9 @@ async fn one_worker_per_stage(rig: &WebRig) -> Outcome {
             .filter(|line| line.ends_with(" ended worker"))
             .count()
     };
-    let log = complete(rig, &Scenario::job(plain(), vec![Step::Run])).await?;
+    let steps = vec![Step::Run, Step::Hold];
+    let app = rig.start(&Scenario::job(plain(), steps.clone())).await?;
+    let log = without_workers(rig, app).await?;
     // The printable export has a worker too, although it is no heavy stage.
     let workers: BTreeSet<_> = started(&log).into_iter().collect();
     ensure!(
@@ -294,7 +305,7 @@ async fn one_worker_per_stage(rig: &WebRig) -> Outcome {
     ] {
         rig.fresh().await?;
         let act = command.split(' ').next().unwrap_or_default();
-        let mut scenario = Scenario::job(plain().told(Reconstruction, act), vec![Step::Run]);
+        let mut scenario = Scenario::job(plain().told(Reconstruction, act), steps.clone());
         if command == "hang" {
             scenario.limits = [1500, 1500, 1500, 100];
         }
@@ -303,7 +314,9 @@ async fn one_worker_per_stage(rig: &WebRig) -> Outcome {
             rig.wait(app, "hang geometry", 0).await?;
             rig.cancel(app).await?;
         }
-        let log = finish(rig, app, 0).await?;
+        let log = without_workers(rig, app)
+            .await
+            .map_err(|error| format!("{command}: {error}"))?;
         let workers = started(&log);
         let distinct: BTreeSet<_> = workers.iter().collect();
         ensure!(

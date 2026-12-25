@@ -21,6 +21,8 @@ export interface Browser {
 }
 
 const PATIENCE = 180_000;
+// The time that a browser may take to release the locks of a worker that was terminated.
+const TERMINATION = 10_000;
 const sleep = (milliseconds: number) => new Promise((done) => setTimeout(done, milliseconds));
 
 interface App {
@@ -144,6 +146,16 @@ export class Driver {
       this.files.push(...(await this.browser.downloaded(count)));
     }
     await this.finish(number);
+  }
+
+  /** The stage workers that still live once the browser has had time to end the terminated ones. */
+  async workers(): Promise<number> {
+    const started = Date.now();
+    for (;;) {
+      const count = await this.harness<number>('workers');
+      if (count === 0 || Date.now() - started > TERMINATION) return count;
+      await sleep(30);
+    }
   }
 
   say(number: number, word: string): Promise<void> {

@@ -95,6 +95,8 @@ fn marker_cleared() {
         (6, Solidification, "compile:hang", JobState::Failed),
         (6, Solidification, "compile:trap", JobState::Failed),
         (9, Reconstruction, "oom@balanced", JobState::Completed),
+        // Here no later stage's marker takes the place of the one that exhausted the ladder.
+        (9, Reconstruction, "oom", JobState::Halted),
         (
             9,
             Solidification,
@@ -117,6 +119,14 @@ fn marker_cleared() {
             "row {row} {command}"
         );
     }
+
+    // Row 1 again, with nothing after the stage that could clear its marker.
+    let world = World::new();
+    let (host, orchestrator, owned) = begin(&world, &Order::new());
+    let viewed = host.drive(orchestrator.view(&owned, Reconstruction));
+    assert_eq!(viewed.map(Result::unwrap), Some(JobState::Running));
+    assert!(owned.manifest().stages.contains_key(&Reconstruction));
+    assert!(clear(&owned.manifest()));
 
     // Row 3.
     let world = World::new();
