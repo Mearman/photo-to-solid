@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build everything that a manifest ships for one target into `dist/<target>/`, and list each file with its digest.
 
-`build_dist.py TARGET [--manifest FILE]` reads `name`, `source`, `targets`, and `status` of each entry in the manifest's `entries`. A source is a path in the workspace: a crate or a folder of crates, which are built as libraries, or any other file or folder, which is copied. The list is `dist/<target>/files.json`.
+`build_dist.py TARGET [--manifest FILE]` reads `name`, `source`, `targets`, and `status` of each entry in the manifest's `entries`. A source is a path in the workspace: a crate or a folder of crates, which are built as libraries, or any other file or folder, which is copied. Of a folder of crates, one whose `Cargo.toml` has `[package.metadata.dist]` is built only for the `targets` listed there, and a crate for tests lists none. The list is `dist/<target>/files.json`.
 """
 
 from __future__ import annotations
@@ -42,6 +42,21 @@ def build_crate(source: Path, triple: str, output: Path) -> None:
         shutil.copy(path, output / path.name)
 
 
+def crates_for(target: str, folder: Path) -> list[Path]:
+    """The crates in `folder` that ship for `target`."""
+    command = ["cargo", "metadata", "--quiet", "--locked", "--no-deps", "--format-version", "1"]
+    result = subprocess.run(command, cwd=ROOT, stdout=subprocess.PIPE, text=True, encoding="utf-8", check=True)
+    crates = []
+    for package in json.loads(result.stdout)["packages"]:
+        crate = Path(package["manifest_path"]).parent
+        rules = (package["metadata"] or {}).get("dist", {"targets": list(TRIPLES)})
+        if unknown := set(rules["targets"]) - set(TRIPLES):
+            raise ValueError(f"{crate.name} names unknown targets: {sorted(unknown)}")
+        if crate.parent == folder.resolve() and target in rules["targets"]:
+            crates.append(crate)
+    return sorted(crates)
+
+
 def build(target: str, manifest: Path) -> list[str]:
     """Build the bundle with its listing, and return the names of the entries without a source."""
     output = ROOT / "dist" / target
@@ -57,8 +72,8 @@ def build(target: str, manifest: Path) -> list[str]:
             absent.append(entry["name"])
         elif (source / "Cargo.toml").is_file():
             build_crate(source, TRIPLES[target], output / entry["name"])
-        elif crates := sorted(path.parent for path in source.glob("*/Cargo.toml")):
-            for crate in crates:
+        elif any(source.glob("*/Cargo.toml")):
+            for crate in crates_for(target, source):
                 build_crate(crate, TRIPLES[target], output / entry["name"] / crate.name)
         elif source.is_dir():
             shutil.copytree(source, output / entry["name"])

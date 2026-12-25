@@ -6,6 +6,9 @@ edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
 
+[package.metadata.dist]
+targets = ["linux", "android", "windows", "macos", "ios"]
+
 # Mapping a file and allocating its blocks have no safe interface, so this crate denies unsafe code where the workspace forbids it. Only `os.rs` allows it, call by call.
 [lints.rust]
 unsafe_code = "deny"
