@@ -1,0 +1,18 @@
+{
+  "crates/manifold-adapter": {
+    "native_library": "manifold",
+    "browser_module": "manifold-3d"
+  },
+  "crates/clipper-adapter": {
+    "native_library": "Clipper2",
+    "browser_module": "clipper2-wasm"
+  },
+  "crates/occt-adapter": {
+    "native_library": "OCCT",
+    "browser_module": null
+  },
+  "packages/brep-worker": {
+    "native_library": null,
+    "browser_module": "replicad-opencascadejs"
+  }
+}

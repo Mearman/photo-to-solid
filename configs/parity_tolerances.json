@@ -1,0 +1,103 @@
+{
+  "tensor_outputs": {
+    "artefact": "Tensor outputs, relative root-mean-square error",
+    "tolerance": "FP32 0.1%, FP16 1%, INT8 2%, INT4 5%",
+    "values": {
+      "FP32": {
+        "value": 0.001,
+        "unit": "ratio"
+      },
+      "FP16": {
+        "value": 0.01,
+        "unit": "ratio"
+      },
+      "INT8": {
+        "value": 0.02,
+        "unit": "ratio"
+      },
+      "INT4": {
+        "value": 0.05,
+        "unit": "ratio"
+      }
+    }
+  },
+  "masks": {
+    "artefact": "Masks",
+    "tolerance": "Intersection over union of at least 0.99",
+    "values": {
+      "intersection_over_union_min": {
+        "value": 0.99,
+        "unit": "ratio"
+      }
+    }
+  },
+  "normal_maps": {
+    "artefact": "Normal maps",
+    "tolerance": "Mean angular error of 1 degree",
+    "values": {
+      "mean_angular_error_max": {
+        "value": 1,
+        "unit": "degrees"
+      }
+    }
+  },
+  "camera_poses": {
+    "artefact": "Camera poses",
+    "tolerance": "0.1 degrees rotation, 0.1% of `D` translation",
+    "values": {
+      "rotation_max": {
+        "value": 0.1,
+        "unit": "degrees"
+      },
+      "translation_max": {
+        "value": 0.001,
+        "unit": "D"
+      }
+    }
+  },
+  "calibration_scale": {
+    "artefact": "Calibration scale factor",
+    "tolerance": "0.1% relative",
+    "values": {
+      "relative_error_max": {
+        "value": 0.001,
+        "unit": "ratio"
+      }
+    }
+  },
+  "fields_and_meshes": {
+    "artefact": "Fields and meshes",
+    "tolerance": "95th-percentile surface deviation of 0.2% of `D`",
+    "values": {
+      "surface_deviation_p95_max": {
+        "value": 0.002,
+        "unit": "D"
+      }
+    }
+  },
+  "printability_metrics": {
+    "artefact": "Printability metric values",
+    "tolerance": "1% relative",
+    "values": {
+      "relative_error_max": {
+        "value": 0.01,
+        "unit": "ratio"
+      }
+    }
+  },
+  "evaluation_metrics": {
+    "artefact": "Evaluation metrics (errors, losses, overlaps, rates, and rewards)",
+    "tolerance": "1% relative",
+    "values": {
+      "relative_error_max": {
+        "value": 0.01,
+        "unit": "ratio"
+      }
+    }
+  },
+  "exact_results": {
+    "artefact": "Stage order, verdicts, topology checks, provenance tags, routes, diagnostics, and job states",
+    "tolerance": "Exact match, except where the deciding number lies within its tolerance of the threshold, or a tagged point within the mesh tolerance of a tag boundary",
+    "values": {}
+  }
+}

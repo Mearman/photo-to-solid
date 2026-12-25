@@ -1,0 +1,401 @@
+{
+  "image_bytes_max": {
+    "value": 100000000,
+    "unit": "bytes",
+    "basis": "default, configurable"
+  },
+  "image_pixels_max": {
+    "value": 100000000,
+    "unit": "pixels",
+    "basis": "default, configurable"
+  },
+  "scale_error_max": {
+    "value": 0.01,
+    "unit": "ratio",
+    "basis": "default"
+  },
+  "scale_conflict_max": {
+    "value": 0.02,
+    "unit": "ratio",
+    "basis": "default"
+  },
+  "measurement_span_min": {
+    "value": 0.8,
+    "unit": "ratio",
+    "basis": "default"
+  },
+  "capture_span_floor": {
+    "value": 1000,
+    "unit": "pixels",
+    "basis": "default"
+  },
+  "capture_angle_floor": {
+    "value": 45,
+    "unit": "degrees",
+    "basis": "default"
+  },
+  "corner_error_max": {
+    "value": 0.5,
+    "unit": "pixels",
+    "basis": "default"
+  },
+  "mark_error_max": {
+    "value": 2,
+    "unit": "pixels",
+    "basis": "default"
+  },
+  "focal_error_max": {
+    "value": 0.02,
+    "unit": "ratio",
+    "basis": "default"
+  },
+  "dense_views_min": {
+    "value": 30,
+    "unit": "views",
+    "basis": "sourced, heuristic in `notes/Image-to-3D`"
+  },
+  "dense_spread_min": {
+    "value": 120,
+    "unit": "degrees",
+    "basis": "default"
+  },
+  "dense_overlap_min": {
+    "value": 0.6,
+    "unit": "ratio",
+    "basis": "default"
+  },
+  "hull_views_min": {
+    "value": 4,
+    "unit": "views",
+    "basis": "default"
+  },
+  "hull_spread_min": {
+    "value": 90,
+    "unit": "degrees",
+    "basis": "default"
+  },
+  "hull_reprojection_max": {
+    "value": 2,
+    "unit": "pixels",
+    "basis": "default"
+  },
+  "hull_silhouette_min": {
+    "value": 1,
+    "unit": "ratio",
+    "basis": "default"
+  },
+  "view_angle_min": {
+    "value": 30,
+    "unit": "degrees",
+    "basis": "default"
+  },
+  "secondary_iou_min": {
+    "value": 0.85,
+    "unit": "number",
+    "basis": "default"
+  },
+  "support_views_min": {
+    "value": 3,
+    "unit": "views",
+    "basis": "default"
+  },
+  "support_reprojection_max": {
+    "value": 2,
+    "unit": "pixels",
+    "basis": "default"
+  },
+  "support_depth_max": {
+    "value": 0.01,
+    "unit": "D",
+    "basis": "default"
+  },
+  "relief_images_min": {
+    "value": 4,
+    "unit": "images",
+    "basis": "sourced, `notes/Non-Photogrammetric`"
+  },
+  "normal_error_max": {
+    "value": 10,
+    "unit": "degrees",
+    "basis": "default"
+  },
+  "light_spread_max": {
+    "value": 0.05,
+    "unit": "ratio",
+    "basis": "default"
+  },
+  "relief_error_max": {
+    "value": 0.01,
+    "unit": "D",
+    "basis": "default"
+  },
+  "mask_iou_min": {
+    "value": 0.9,
+    "unit": "number",
+    "basis": "default"
+  },
+  "edge_min": {
+    "value": 1e-06,
+    "unit": "D",
+    "basis": "default"
+  },
+  "area_min": {
+    "value": 1e-12,
+    "unit": "D^2",
+    "basis": "default"
+  },
+  "volume_min": {
+    "value": 1e-09,
+    "unit": "D^3",
+    "basis": "default"
+  },
+  "fold_angle_max": {
+    "value": 179.9,
+    "unit": "degrees",
+    "basis": "default"
+  },
+  "repair_deviation_max": {
+    "value": 0.002,
+    "unit": "D",
+    "basis": "default"
+  },
+  "tess_chord_max": {
+    "value": 0.0001,
+    "unit": "D",
+    "basis": "default"
+  },
+  "tess_angle_max": {
+    "value": 5,
+    "unit": "degrees",
+    "basis": "default"
+  },
+  "contact_epsilon": {
+    "value": 0.0001,
+    "unit": "D",
+    "basis": "default"
+  },
+  "wall_spacing_max": {
+    "value": 0.5,
+    "unit": "wall_min",
+    "basis": "default"
+  },
+  "wall_error_max": {
+    "value": 0.05,
+    "unit": "wall_min",
+    "basis": "default"
+  },
+  "wall_min": {
+    "value": 0.8,
+    "unit": "mm",
+    "basis": "default, user-configurable"
+  },
+  "overhang_max": {
+    "value": 45,
+    "unit": "degrees from vertical",
+    "basis": "default, user-configurable"
+  },
+  "components_max": {
+    "value": 1,
+    "unit": "body",
+    "basis": "default, user-configurable"
+  },
+  "topple_min": {
+    "value": 10,
+    "unit": "degrees",
+    "basis": "default, user-configurable"
+  },
+  "build_volume": {
+    "value": [
+      220,
+      220,
+      250
+    ],
+    "unit": "mm",
+    "basis": "default, user-configurable"
+  },
+  "features_max": {
+    "value": 1000,
+    "unit": "features",
+    "basis": "default"
+  },
+  "repair_retries_max": {
+    "value": 3,
+    "unit": "number",
+    "basis": "default"
+  },
+  "tile_min": {
+    "value": 16777216,
+    "unit": "bytes",
+    "basis": "default"
+  },
+  "mobile_chunk_max": {
+    "value": 67108864,
+    "unit": "bytes",
+    "basis": "sourced, half the 128 MiB WebGPU default binding"
+  },
+  "inflight_cap": {
+    "value": 536870912,
+    "unit": "bytes",
+    "basis": "default"
+  },
+  "desktop_memory_bound": {
+    "value": 4294967296,
+    "unit": "bytes",
+    "basis": "default"
+  },
+  "stage_time_target": {
+    "value": 600,
+    "unit": "seconds",
+    "basis": "default"
+  },
+  "work_budget_default": {
+    "value": 10000000000000,
+    "unit": "multiply-accumulates",
+    "basis": "default"
+  },
+  "export_buffer_max": {
+    "value": 67108864,
+    "unit": "bytes",
+    "basis": "default"
+  },
+  "store_chunk_max": {
+    "value": 4194304,
+    "unit": "bytes",
+    "basis": "default"
+  },
+  "heartbeat_timeout": {
+    "value": 60,
+    "unit": "seconds",
+    "basis": "default"
+  },
+  "stage_deadline": {
+    "value": 1800,
+    "unit": "seconds",
+    "basis": "default"
+  },
+  "brep_timeout": {
+    "value": 120,
+    "unit": "seconds",
+    "basis": "default"
+  },
+  "watchdog_tick": {
+    "value": 5,
+    "unit": "seconds",
+    "basis": "default"
+  },
+  "cancel_interval_max": {
+    "value": 1,
+    "unit": "seconds",
+    "basis": "default"
+  },
+  "download_timeout": {
+    "value": 1800,
+    "unit": "seconds",
+    "basis": "default"
+  },
+  "download_stall": {
+    "value": 30,
+    "unit": "seconds",
+    "basis": "default"
+  },
+  "override_ratio_max": {
+    "value": 1,
+    "unit": "number",
+    "basis": "default"
+  },
+  "multicore_ratio_min": {
+    "value": 1.5,
+    "unit": "number",
+    "basis": "default"
+  },
+  "dequant_ratio_min": {
+    "value": 0.5,
+    "unit": "number",
+    "basis": "default"
+  },
+  "gpu_bundle_max": {
+    "value": 10000000,
+    "unit": "bytes",
+    "basis": "default"
+  },
+  "kernel_payload_max": {
+    "value": 1000000,
+    "unit": "bytes",
+    "basis": "sourced, sizes in `audit/browser-cad-kernels-n2.md`"
+  },
+  "serialise_share_max": {
+    "value": 0.15,
+    "unit": "ratio",
+    "basis": "default"
+  },
+  "hash_share_max": {
+    "value": 0.02,
+    "unit": "ratio",
+    "basis": "default"
+  },
+  "binding_copy_max": {
+    "value": 0.05,
+    "unit": "peak stage memory",
+    "basis": "default"
+  },
+  "binding_delay_max": {
+    "value": 0.1,
+    "unit": "seconds",
+    "basis": "default"
+  },
+  "mobile_weight_max": {
+    "value": 250000000,
+    "unit": "bytes",
+    "basis": "default"
+  },
+  "mobile_loss_max": {
+    "value": 0.05,
+    "unit": "ratio",
+    "basis": "default"
+  },
+  "encoder_params_max": {
+    "value": 6000000000,
+    "unit": "count",
+    "basis": "default"
+  },
+  "field_error_max": {
+    "value": 0.01,
+    "unit": "D",
+    "basis": "default"
+  },
+  "field_closed_min": {
+    "value": 0.99,
+    "unit": "ratio",
+    "basis": "default"
+  },
+  "cad_invalid_max": {
+    "value": 0.1,
+    "unit": "ratio",
+    "basis": "default"
+  },
+  "cad_iou_min": {
+    "value": 0.7,
+    "unit": "number",
+    "basis": "default"
+  },
+  "split_objects_min": {
+    "value": 100,
+    "unit": "objects",
+    "basis": "sourced, the roughly 118-object test split in `audit/arxiv-2608.30617.md`"
+  },
+  "train_gain_min": {
+    "value": 0.05,
+    "unit": "ratio",
+    "basis": "default"
+  },
+  "reward_gain_min": {
+    "value": 0.02,
+    "unit": "ratio",
+    "basis": "default"
+  },
+  "op_drop_max": {
+    "value": 0.2,
+    "unit": "ratio",
+    "basis": "default"
+  }
+}

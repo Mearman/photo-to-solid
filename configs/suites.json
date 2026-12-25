@@ -1,0 +1,1180 @@
+{
+ "T-001": {
+  "contracts": {
+   "command": "`cargo test -p core-contracts`",
+   "steps": [
+    "cargo test -p core-contracts"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "store": {
+   "command": "`cargo test -p artefact-store`",
+   "steps": [
+    "cargo test -p artefact-store"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
+     "native"
+    ]
+   }
+  },
+  "orch": {
+   "command": "`cargo test -p orchestrator --test orch`",
+   "steps": [
+    "cargo test -p orchestrator --test orch"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "purity": {
+   "command": "`scripts/check_purity.sh --self-test core-contracts artefact-store orchestrator`, with violations in `tests/fixtures/purity/`",
+   "steps": [
+    "scripts/check_purity.sh --self-test core-contracts artefact-store orchestrator"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "targets": {
+   "command": "`scripts/check_targets.sh core-contracts artefact-store orchestrator`, then `python3 scripts/check_dist.py <environment> --manifest tests/fixtures/dist/core.json`, which runs `scripts/build_dist.sh` for each target of that environment and checks the bundles",
+   "steps": [
+    "scripts/check_targets.sh core-contracts artefact-store orchestrator",
+    "python3 scripts/check_dist.py <environment> --manifest tests/fixtures/dist/core.json"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
+     "native"
+    ]
+   }
+  },
+  "setup": {
+   "command": "`scripts/setup_env.sh <environment>` in a fresh hosted image or an empty user prefix, then `scripts/setup_env.sh --check <environment>`",
+   "steps": [
+    "scripts/setup_env.sh <environment>",
+    "scripts/setup_env.sh --check <environment>"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
+     "native"
+    ],
+    "mac-local": [
+     "native"
+    ],
+    "arm-gpu": [
+     "native"
+    ],
+    "slurm-gpu": [
+     "native"
+    ]
+   }
+  }
+ },
+ "T-002": {
+  "test_check_licences": {
+   "command": "`python3 -m unittest -v tests.test_check_licences`",
+   "steps": [
+    "python3 -m unittest -v tests.test_check_licences"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  }
+ },
+ "T-003": {
+  "backend": {
+   "command": "`cargo test -p compute-backend`",
+   "steps": [
+    "cargo test -p compute-backend"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "mac-local": [
+     "native"
+    ],
+    "arm-gpu": [
+     "native"
+    ]
+   }
+  },
+  "governor": {
+   "command": "`cargo test -p orchestrator --test governor`",
+   "steps": [
+    "cargo test -p orchestrator --test governor"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "native": {
+   "command": "`scripts/native_dispatch.sh tests/fixtures/compute/dispatch_workload.json`",
+   "steps": [
+    "scripts/native_dispatch.sh tests/fixtures/compute/dispatch_workload.json"
+   ],
+   "environments": {
+    "mac-local": [
+     "native"
+    ],
+    "arm-gpu": [
+     "native"
+    ],
+    "linux-ci": [
+     "native",
+     "android-emulator"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
+     "ios-simulator"
+    ]
+   }
+  },
+  "web": {
+   "command": "npx playwright test tests/browser/compute-backend.spec.ts",
+   "steps": [
+    "npx playwright test tests/browser/compute-backend.spec.ts"
+   ],
+   "environments": {
+    "linux-ci": [
+     "chromium",
+     "firefox",
+     "webkit"
+    ],
+    "mac-local": [
+     "chromium",
+     "firefox",
+     "webkit"
+    ]
+   }
+  },
+  "webmobile": {
+   "command": "npx wdio tests/browser/compute-backend.mobile.conf.ts",
+   "steps": [
+    "npx wdio tests/browser/compute-backend.mobile.conf.ts"
+   ],
+   "environments": {
+    "linux-ci": [
+     "android-chrome"
+    ],
+    "macos-ci": [
+     "mobile-safari"
+    ]
+   }
+  },
+  "purity": {
+   "command": "scripts/check_purity.sh --self-test orchestrator",
+   "steps": [
+    "scripts/check_purity.sh --self-test orchestrator"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "targets": {
+   "command": "scripts/check_targets.sh orchestrator",
+   "steps": [
+    "scripts/check_targets.sh orchestrator"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
+     "native"
+    ]
+   }
+  }
+ },
+ "T-004": {
+  "recovery": {
+   "command": "`cargo test -p orchestrator --test recovery`",
+   "steps": [
+    "cargo test -p orchestrator --test recovery"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "runtime": {
+   "command": "`scripts/native_stage_runtime.sh` (runs `cargo test -p stage-runtime -p store-native` or a minimal iOS or Android test-host application)",
+   "steps": [
+    "scripts/native_stage_runtime.sh"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native",
+     "android-emulator"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
+     "native",
+     "ios-simulator"
+    ],
+    "mac-local": [
+     "native"
+    ]
+   }
+  },
+  "web": {
+   "command": "npx playwright test tests/browser/stage-runtime.spec.ts",
+   "steps": [
+    "npx playwright test tests/browser/stage-runtime.spec.ts"
+   ],
+   "environments": {
+    "linux-ci": [
+     "chromium",
+     "firefox",
+     "webkit"
+    ]
+   }
+  },
+  "webmobile": {
+   "command": "npx wdio tests/browser/stage-runtime.mobile.conf.ts",
+   "steps": [
+    "npx wdio tests/browser/stage-runtime.mobile.conf.ts"
+   ],
+   "environments": {
+    "linux-ci": [
+     "android-chrome"
+    ],
+    "macos-ci": [
+     "mobile-safari"
+    ]
+   }
+  },
+  "purity": {
+   "command": "scripts/check_purity.sh --self-test orchestrator",
+   "steps": [
+    "scripts/check_purity.sh --self-test orchestrator"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "targets": {
+   "command": "scripts/check_targets.sh orchestrator",
+   "steps": [
+    "scripts/check_targets.sh orchestrator"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
+     "native"
+    ]
+   }
+  }
+ },
+ "T-005": {
+  "ingest": {
+   "command": "`cargo test -p ingestion-calibration`",
+   "steps": [
+    "cargo test -p ingestion-calibration"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
+     "native"
+    ]
+   }
+  },
+  "fiducial": {
+   "command": "`cargo test -p fiducial`",
+   "steps": [
+    "cargo test -p fiducial"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "web": {
+   "command": "npx playwright test tests/browser/ingestion.spec.ts",
+   "steps": [
+    "npx playwright test tests/browser/ingestion.spec.ts"
+   ],
+   "environments": {
+    "linux-ci": [
+     "chromium",
+     "firefox",
+     "webkit"
+    ]
+   }
+  },
+  "webmobile": {
+   "command": "npx wdio tests/browser/ingestion.mobile.conf.ts",
+   "steps": [
+    "npx wdio tests/browser/ingestion.mobile.conf.ts"
+   ],
+   "environments": {
+    "linux-ci": [
+     "android-chrome"
+    ],
+    "macos-ci": [
+     "mobile-safari"
+    ]
+   }
+  },
+  "native": {
+   "command": "`scripts/native_ingestion.sh`",
+   "steps": [
+    "scripts/native_ingestion.sh"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native",
+     "android-emulator"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
+     "native",
+     "ios-simulator"
+    ]
+   }
+  },
+  "licence": {
+   "command": "python3 -m unittest -v tests.licence.test_t005",
+   "steps": [
+    "python3 -m unittest -v tests.licence.test_t005"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "purity": {
+   "command": "scripts/check_purity.sh --self-test ingestion-calibration fiducial",
+   "steps": [
+    "scripts/check_purity.sh --self-test ingestion-calibration fiducial"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "targets": {
+   "command": "scripts/check_targets.sh ingestion-calibration fiducial",
+   "steps": [
+    "scripts/check_targets.sh ingestion-calibration fiducial"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
+     "native"
+    ]
+   }
+  }
+ },
+ "T-006": {
+  "solid": {
+   "command": "`cargo test -p solid-engine`",
+   "steps": [
+    "cargo test -p solid-engine"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
+     "native"
+    ]
+   }
+  },
+  "gate": {
+   "command": "`cargo test -p orchestrator --test export_gate`",
+   "steps": [
+    "cargo test -p orchestrator --test export_gate"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "kernels": {
+   "command": "`scripts/native_kernels.sh` (Boolean, offset, and serialiser fixtures)",
+   "steps": [
+    "scripts/native_kernels.sh"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native",
+     "android-emulator"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
+     "native",
+     "ios-simulator"
+    ]
+   }
+  },
+  "wasm": {
+   "command": "`node --test tests/solid-wasm.test.mjs`",
+   "steps": [
+    "node --test tests/solid-wasm.test.mjs"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "web": {
+   "command": "npx playwright test tests/browser/solid-kernels.spec.ts",
+   "steps": [
+    "npx playwright test tests/browser/solid-kernels.spec.ts"
+   ],
+   "environments": {
+    "linux-ci": [
+     "chromium",
+     "firefox",
+     "webkit"
+    ]
+   }
+  },
+  "webmobile": {
+   "command": "npx wdio tests/browser/solid-kernels.mobile.conf.ts",
+   "steps": [
+    "npx wdio tests/browser/solid-kernels.mobile.conf.ts"
+   ],
+   "environments": {
+    "linux-ci": [
+     "android-chrome"
+    ],
+    "macos-ci": [
+     "mobile-safari"
+    ]
+   }
+  },
+  "boundary": {
+   "command": "python3 scripts/check_geometry_boundary.py --self-test && scripts/build_dist.sh pwa && python3 scripts/check_geometry_boundary.py",
+   "steps": [
+    "python3 scripts/check_geometry_boundary.py --self-test && scripts/build_dist.sh pwa && python3 scripts/check_geometry_boundary.py"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "licence": {
+   "command": "python3 -m unittest -v tests.licence.test_t006",
+   "steps": [
+    "python3 -m unittest -v tests.licence.test_t006"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "purity": {
+   "command": "scripts/check_purity.sh --self-test solid-engine orchestrator",
+   "steps": [
+    "scripts/check_purity.sh --self-test solid-engine orchestrator"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "targets": {
+   "command": "scripts/check_targets.sh solid-engine orchestrator",
+   "steps": [
+    "scripts/check_targets.sh solid-engine orchestrator"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
+     "native"
+    ]
+   }
+  }
+ },
+ "T-007": {
+  "cad": {
+   "command": "`cargo test -p cad-ir`",
+   "steps": [
+    "cargo test -p cad-ir"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
+     "native"
+    ]
+   }
+  },
+  "occt": {
+   "command": "`scripts/native_occt.sh` (builds OCCT, then runs the fixtures)",
+   "steps": [
+    "scripts/native_occt.sh"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native",
+     "android-emulator"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
+     "native",
+     "ios-simulator"
+    ]
+   }
+  },
+  "wasm": {
+   "command": "`node --test tests/cad-wasm.test.mjs`",
+   "steps": [
+    "node --test tests/cad-wasm.test.mjs"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "web": {
+   "command": "npx playwright test tests/browser/brep-worker.spec.ts",
+   "steps": [
+    "npx playwright test tests/browser/brep-worker.spec.ts"
+   ],
+   "environments": {
+    "linux-ci": [
+     "chromium",
+     "firefox",
+     "webkit"
+    ]
+   }
+  },
+  "webmobile": {
+   "command": "npx wdio tests/browser/brep-worker.mobile.conf.ts",
+   "steps": [
+    "npx wdio tests/browser/brep-worker.mobile.conf.ts"
+   ],
+   "environments": {
+    "linux-ci": [
+     "android-chrome"
+    ],
+    "macos-ci": [
+     "mobile-safari"
+    ]
+   }
+  },
+  "kernelslot": {
+   "command": "`scripts/try_exact_kernels.sh`, then `cargo test -p cad-ir --test kernel_slot`",
+   "steps": [
+    "scripts/try_exact_kernels.sh",
+    "cargo test -p cad-ir --test kernel_slot"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "sinks": {
+   "command": "`python3 scripts/check_brep_sources.py --self-test`, then the same script on the workspace",
+   "steps": [
+    "python3 scripts/check_brep_sources.py --self-test",
+    "python3 scripts/check_brep_sources.py"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "boundary": {
+   "command": "python3 scripts/check_geometry_boundary.py --self-test && scripts/build_dist.sh pwa && python3 scripts/check_geometry_boundary.py",
+   "steps": [
+    "python3 scripts/check_geometry_boundary.py --self-test && scripts/build_dist.sh pwa && python3 scripts/check_geometry_boundary.py"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "licence": {
+   "command": "python3 -m unittest -v tests.licence.test_t007",
+   "steps": [
+    "python3 -m unittest -v tests.licence.test_t007"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "purity": {
+   "command": "scripts/check_purity.sh --self-test cad-ir",
+   "steps": [
+    "scripts/check_purity.sh --self-test cad-ir"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "targets": {
+   "command": "scripts/check_targets.sh cad-ir",
+   "steps": [
+    "scripts/check_targets.sh cad-ir"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
+     "native"
+    ]
+   }
+  }
+ },
+ "T-011": {
+  "recon": {
+   "command": "`cargo test -p measured-recon`",
+   "steps": [
+    "cargo test -p measured-recon"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
+     "native"
+    ],
+    "mac-local": [
+     "native"
+    ],
+    "arm-gpu": [
+     "native"
+    ]
+   }
+  },
+  "web": {
+   "command": "npx playwright test tests/browser/measured-recon.spec.ts",
+   "steps": [
+    "npx playwright test tests/browser/measured-recon.spec.ts"
+   ],
+   "environments": {
+    "linux-ci": [
+     "chromium",
+     "firefox",
+     "webkit"
+    ],
+    "mac-local": [
+     "chromium",
+     "firefox",
+     "webkit"
+    ]
+   }
+  },
+  "webmobile": {
+   "command": "npx wdio tests/browser/measured-recon.mobile.conf.ts",
+   "steps": [
+    "npx wdio tests/browser/measured-recon.mobile.conf.ts"
+   ],
+   "environments": {
+    "linux-ci": [
+     "android-chrome"
+    ],
+    "macos-ci": [
+     "mobile-safari"
+    ]
+   }
+  },
+  "mobile": {
+   "command": "`scripts/native_measured_recon.sh`",
+   "steps": [
+    "scripts/native_measured_recon.sh"
+   ],
+   "environments": {
+    "macos-ci": [
+     "ios-simulator"
+    ],
+    "linux-ci": [
+     "android-emulator"
+    ]
+   }
+  },
+  "reference": {
+   "command": "`scripts/measured_references.sh --check`",
+   "steps": [
+    "scripts/measured_references.sh --check"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "boundary": {
+   "command": "`python3 scripts/check_recon_boundary.py --self-test`, then the same script on the workspace",
+   "steps": [
+    "python3 scripts/check_recon_boundary.py --self-test",
+    "python3 scripts/check_recon_boundary.py"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "licence": {
+   "command": "python3 -m unittest -v tests.licence.test_t011",
+   "steps": [
+    "python3 -m unittest -v tests.licence.test_t011"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "purity": {
+   "command": "scripts/check_purity.sh --self-test measured-recon",
+   "steps": [
+    "scripts/check_purity.sh --self-test measured-recon"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "targets": {
+   "command": "scripts/check_targets.sh measured-recon",
+   "steps": [
+    "scripts/check_targets.sh measured-recon"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
+     "native"
+    ]
+   }
+  }
+ },
+ "T-008": {
+  "e2e": {
+   "command": "`cargo test -p orchestrator --test phase1_e2e` with networking disabled",
+   "steps": [
+    "cargo test -p orchestrator --test phase1_e2e"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ],
+    "mac-local": [
+     "native"
+    ]
+   }
+  },
+  "weights": {
+   "command": "`cargo test -p orchestrator --test phase1_weights`, with cleared weights provisioned by digest",
+   "steps": [
+    "cargo test -p orchestrator --test phase1_weights"
+   ],
+   "environments": {
+    "mac-local": [
+     "native"
+    ],
+    "arm-gpu": [
+     "native"
+    ]
+   }
+  },
+  "baseline": {
+   "command": "`python3 scripts/phase1_baseline.py --check`, which reruns every component and compares the committed report",
+   "steps": [
+    "python3 scripts/phase1_baseline.py --check"
+   ],
+   "environments": {
+    "mac-local": [
+     "native"
+    ]
+   }
+  },
+  "signatures": {
+   "command": "`python3 scripts/weight_signatures.py --check`, which also reruns the synthetic weights in their own runtimes",
+   "steps": [
+    "python3 scripts/weight_signatures.py --check"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "fetch": {
+   "command": "`scripts/native_fetch.sh` against a local mock HTTPS registry",
+   "steps": [
+    "scripts/native_fetch.sh"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native",
+     "android-emulator"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
+     "native",
+     "ios-simulator"
+    ]
+   }
+  },
+  "web": {
+   "command": "npx playwright test tests/browser/registry-fetch.spec.ts",
+   "steps": [
+    "npx playwright test tests/browser/registry-fetch.spec.ts"
+   ],
+   "environments": {
+    "linux-ci": [
+     "chromium",
+     "firefox",
+     "webkit"
+    ]
+   }
+  },
+  "webmobile": {
+   "command": "npx wdio tests/browser/registry-fetch.mobile.conf.ts",
+   "steps": [
+    "npx wdio tests/browser/registry-fetch.mobile.conf.ts"
+   ],
+   "environments": {
+    "linux-ci": [
+     "android-chrome"
+    ],
+    "macos-ci": [
+     "mobile-safari"
+    ]
+   }
+  },
+  "boundary": {
+   "command": "python3 scripts/check_geometry_boundary.py --self-test && scripts/build_dist.sh pwa && python3 scripts/check_geometry_boundary.py",
+   "steps": [
+    "python3 scripts/check_geometry_boundary.py --self-test && scripts/build_dist.sh pwa && python3 scripts/check_geometry_boundary.py"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "licence": {
+   "command": "python3 -m unittest -v tests.licence.test_t008",
+   "steps": [
+    "python3 -m unittest -v tests.licence.test_t008"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "purity": {
+   "command": "scripts/check_purity.sh --self-test orchestrator",
+   "steps": [
+    "scripts/check_purity.sh --self-test orchestrator"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "targets": {
+   "command": "scripts/check_targets.sh orchestrator",
+   "steps": [
+    "scripts/check_targets.sh orchestrator"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
+     "native"
+    ]
+   }
+  }
+ },
+ "T-009": {
+  "eval": {
+   "command": "`python3 scripts/eval_custom_models.py --config configs/eval.json --out reports/`",
+   "steps": [
+    "python3 scripts/eval_custom_models.py --config configs/eval.json --out reports/"
+   ],
+   "environments": {
+    "slurm-gpu": [
+     "native"
+    ]
+   }
+  },
+  "evaltest": {
+   "command": "`python3 -m unittest -v tests.test_eval_custom_models`, with synthetic passing and failing candidates and the stored results",
+   "steps": [
+    "python3 -m unittest -v tests.test_eval_custom_models"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "pipeline": {
+   "command": "`python3 -m unittest -v tests.test_training_pipeline`, on a tiny generated model and dataset",
+   "steps": [
+    "python3 -m unittest -v tests.test_training_pipeline"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "runtime": {
+   "command": "`scripts/run_custom_checkpoints.sh`, with Playwright or WebdriverIO in browsers",
+   "steps": [
+    "scripts/run_custom_checkpoints.sh"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native",
+     "android-emulator",
+     "chromium",
+     "firefox",
+     "webkit",
+     "android-chrome"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
+     "native",
+     "ios-simulator",
+     "mobile-safari"
+    ],
+    "mac-local": [
+     "native"
+    ],
+    "arm-gpu": [
+     "native"
+    ]
+   }
+  },
+  "licence": {
+   "command": "python3 -m unittest -v tests.licence.test_t009",
+   "steps": [
+    "python3 -m unittest -v tests.licence.test_t009"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  }
+ },
+ "T-010": {
+  "parity": {
+   "command": "`scripts/parity.sh --target <target>`",
+   "steps": [
+    "scripts/parity.sh --target <target>"
+   ],
+   "environments": {
+    "linux-ci": [
+     "chromium",
+     "firefox",
+     "webkit",
+     "android-chrome",
+     "tauri",
+     "android-emulator"
+    ],
+    "mac-local": [
+     "chromium",
+     "firefox",
+     "webkit",
+     "tauri"
+    ],
+    "windows-ci": [
+     "chromium",
+     "firefox",
+     "tauri"
+    ],
+    "macos-ci": [
+     "mobile-safari",
+     "tauri",
+     "ios-simulator"
+    ]
+   }
+  },
+  "aggregate": {
+   "command": "`scripts/parity.sh --aggregate`",
+   "steps": [
+    "scripts/parity.sh --aggregate"
+   ],
+   "environments": {
+    "collected": [
+     "native"
+    ]
+   }
+  },
+  "shells": {
+   "command": "`python3 scripts/check_shells.py --self-test`, then the same script on the workspace (dependency allowlist, and source rules over shell Rust and every language that the `T-001` language rule names)",
+   "steps": [
+    "python3 scripts/check_shells.py --self-test",
+    "python3 scripts/check_shells.py"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "licence": {
+   "command": "python3 -m unittest -v tests.licence.test_t010",
+   "steps": [
+    "python3 -m unittest -v tests.licence.test_t010"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ]
+   }
+  },
+  "support": {
+   "command": "`python3 -m unittest -v tests.test_support_matrix`",
+   "steps": [
+    "python3 -m unittest -v tests.test_support_matrix"
+   ],
+   "environments": {
+    "linux-ci": [
+     "native"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
+     "native"
+    ]
+   }
+  },
+  "bench": {
+   "command": "`scripts/benchmark_job.sh configs/benchmark.json`, which writes the committed `reports/benchmark/<environment>.json`",
+   "steps": [
+    "scripts/benchmark_job.sh configs/benchmark.json"
+   ],
+   "environments": {
+    "mac-local": [
+     "native"
+    ],
+    "macos-ci": [
+     "ios-simulator"
+    ],
+    "linux-ci": [
+     "android-emulator"
+    ]
+   }
+  }
+ }
+}

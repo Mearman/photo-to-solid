@@ -1,0 +1,20 @@
+{
+  "directories": [
+    {
+      "path": "vendor/",
+      "rule": "every file matches its digest in vendor/digests.json"
+    },
+    {
+      "path": "apps/",
+      "rule": "checked by T-010"
+    },
+    {
+      "path": "packages/brep-worker/",
+      "rule": "checked by T-007"
+    },
+    {
+      "path": "crates/*/shim/",
+      "rule": "only converts arguments, calls the bound library, and copies results"
+    }
+  ]
+}

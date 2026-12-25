@@ -1,0 +1,71 @@
+{
+  "schemas": [
+    "raw-input",
+    "rejected-input",
+    "mask",
+    "calibration-signal",
+    "calibration-result",
+    "camera-poses",
+    "depth-prior",
+    "normal-map",
+    "signed-distance-field",
+    "occupancy-field",
+    "mesh",
+    "parametric-representation",
+    "topological-gate-verdict",
+    "printability-report",
+    "compile-report",
+    "diagnostic",
+    "provenance-tags",
+    "export"
+  ],
+  "components": [
+    "segmenter",
+    "calibration-solver",
+    "reconstruction-model",
+    "inference-runtime",
+    "parametric-compiler",
+    "solid-kernel",
+    "printability-analyser",
+    "exporter",
+    "compute-backend"
+  ],
+  "capabilities": [
+    "image-ingestion",
+    "click-guided-masking",
+    "explicit-scale-calibration",
+    "organic-reconstruction",
+    "parametric-reconstruction",
+    "hybrid-reconstruction",
+    "relief-reconstruction",
+    "manual-route-override",
+    "solidifying-repair",
+    "printability-reporting",
+    "printable-solid-export",
+    "exact-boundary-representation-export"
+  ],
+  "routes": [
+    "measured",
+    "sparse-view",
+    "single-image",
+    "relief"
+  ],
+  "signal_types": [
+    "user-measurement",
+    "printed-scale-target",
+    "calibrated-native-depth-prior"
+  ],
+  "job_states": [
+    "running",
+    "completed",
+    "failed",
+    "halted",
+    "awaiting-choice",
+    "cancelled",
+    "timed-out",
+    "storage-exhausted",
+    "storage-error",
+    "artefact-evicted",
+    "missing-weights"
+  ]
+}

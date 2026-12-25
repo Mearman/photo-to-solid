@@ -1,0 +1,87 @@
+{
+  "reference_hosts": {
+    "desktop": {
+      "environment": "mac-local"
+    },
+    "mobile": {
+      "environment": "linux-ci",
+      "host": "android-emulator",
+      "memory_gib": 4
+    }
+  },
+  "benchmark_multi_view": {
+    "mode": "organic",
+    "photos": 30,
+    "megapixels": 12,
+    "memory_tier": "balanced",
+    "quality_tier": "balanced"
+  },
+  "baseline": {
+    "organic-single": {
+      "mode": "organic",
+      "photos": 1,
+      "megapixels": 12
+    },
+    "organic-small-set": {
+      "mode": "organic",
+      "photos": 8,
+      "megapixels": 12
+    },
+    "organic-dense": {
+      "mode": "organic",
+      "photos": 30,
+      "megapixels": 12
+    },
+    "organic-relief": {
+      "mode": "organic",
+      "photos": 4,
+      "megapixels": 12,
+      "route": "relief"
+    },
+    "parametric-single-view": {
+      "mode": "parametric",
+      "photos": 1,
+      "megapixels": 12
+    },
+    "parametric-multi-view": {
+      "mode": "parametric",
+      "photos": 4,
+      "megapixels": 12
+    },
+    "hybrid-single-view": {
+      "mode": "hybrid",
+      "photos": 1,
+      "megapixels": 12
+    },
+    "hybrid-multi-view": {
+      "mode": "hybrid",
+      "photos": 4,
+      "megapixels": 12
+    },
+    "exact-export": {
+      "declared_features": 20,
+      "includes": [
+        "fillet",
+        "chamfer"
+      ]
+    }
+  },
+  "minimum_memory": {
+    "desktop": {
+      "limit": "desktop_memory_bound",
+      "times": 1
+    },
+    "desktop_browser": {
+      "limit": "desktop_memory_bound",
+      "times": 1
+    },
+    "mobile": {
+      "limit": "inflight_cap",
+      "times": 2
+    },
+    "mobile_browser": {
+      "limit": "inflight_cap",
+      "times": 2
+    }
+  }
+}

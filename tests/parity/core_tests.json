@@ -1,0 +1,323 @@
+{
+ "targets": [
+  "chromium@linux-ci",
+  "firefox@linux-ci",
+  "webkit@linux-ci",
+  "android-chrome@linux-ci",
+  "tauri@linux-ci",
+  "android-emulator@linux-ci",
+  "chromium@mac-local",
+  "firefox@mac-local",
+  "webkit@mac-local",
+  "tauri@mac-local",
+  "chromium@windows-ci",
+  "firefox@windows-ci",
+  "tauri@windows-ci",
+  "mobile-safari@macos-ci",
+  "tauri@macos-ci",
+  "ios-simulator@macos-ci"
+ ],
+ "tests": [
+  "orch::five_stage_order",
+  "orch::swap_each_component",
+  "contracts::version_compat",
+  "store::interrupted_publish",
+  "orch::stale_token_rejected",
+  "orch::artefact_only_exchange",
+  "contracts::provenance_round_trip",
+  "store::sha256_vectors",
+  "orch::release_before_next_model",
+  "store::bit_flip_read",
+  "store::no_overwrite",
+  "store::bit_flip_commit",
+  "store::chunk_bound",
+  "contracts::stage_declarations",
+  "contracts::tier_step_down",
+  "store::lock_trait",
+  "governor::parameters_respond",
+  "governor::dispatch_order",
+  "governor::fallback_lowest_tier",
+  "governor::peak_within_budget",
+  "governor::work_within_budget",
+  "governor::tightening_is_monotone",
+  "governor::override_gate",
+  "governor::recovered_tier_caps",
+  "recovery::marker_cleared",
+  "recovery::artefact_evicted",
+  "recovery::reclaim",
+  "recovery::resume_earliest_stage",
+  "recovery::cpu_retry_once",
+  "recovery::clean_halt",
+  "recovery::hostile_bundle",
+  "recovery::watchdog",
+  "ingest::swap_components",
+  "ingest::scale_sources",
+  "ingest::pre_decode_rejection",
+  "ingest::required_encodings",
+  "ingest::conflicting_signals",
+  "ingest::missing_metadata",
+  "ingest::empty_batch",
+  "ingest::job_calibration_status",
+  "ingest::uncalibrated_blocks_export",
+  "ingest::signal_accuracy",
+  "ingest::depth_qualification",
+  "ingest::invalid_signals",
+  "fiducial::detects_both_families",
+  "ingest::focal_length",
+  "ingest::masking_harness",
+  "ingest::work_units",
+  "solid::swap_components",
+  "solid::field_extraction",
+  "solid::gate_predicates",
+  "solid::exact_predicates",
+  "gate::stored_coordinates",
+  "gate::exporter_cannot_bypass",
+  "solid::known_answers",
+  "gate::report_required",
+  "solid::provenance_survives",
+  "solid::automatic_repair",
+  "solid::thickened_rebuild",
+  "solid::uncalibrated_report",
+  "solid::export_round_trip",
+  "solid::export_digest",
+  "solid::export_buffer",
+  "solid::report_repeatable",
+  "solid::self_intersection_exhaustive",
+  "solid::wall_sampling",
+  "solid::repair_methods",
+  "solid::relief_from_normals",
+  "solid::provenance_sidecar",
+  "solid::work_units",
+  "cad::swap_compiler",
+  "cad::schema_and_fuzz",
+  "cad::fallback_report",
+  "cad::failure_diagnostics",
+  "cad::handoff",
+  "cad::canonical_form",
+  "cad::repeat_compile",
+  "cad::retry_limit",
+  "cad::no_repair_no_export",
+  "cad::no_silent_substitution",
+  "cad::contour_offset",
+  "cad::contour_bytes",
+  "cad::faceted_fillets",
+  "cad::work_units",
+  "cad::marker_before_feature",
+  "recon::swap_reconstruction_model",
+  "recon::priors_used",
+  "recon::priors_checked",
+  "recon::support_test",
+  "recon::registration_only",
+  "recon::carving",
+  "recon::cpu_cross_isa",
+  "recon::weight_free_components",
+  "recon::weight_free_repeatable",
+  "recon::matches_upstream",
+  "recon::small_scene",
+  "recon::work_units",
+  "e2e::work_units",
+  "e2e::swap_components",
+  "e2e::route_selection",
+  "e2e::registration_failure",
+  "e2e::field_lineage",
+  "e2e::parametric_lineage",
+  "e2e::scale_from_signal",
+  "e2e::gate_every_route",
+  "e2e::report_every_route",
+  "e2e::quota_while_caching",
+  "e2e::kill_while_caching",
+  "e2e::corrupt_cached_weight",
+  "e2e::composition_failures",
+  "e2e::handoff",
+  "e2e::role_selection",
+  "e2e::adapter_graphs",
+  "e2e::mode_routing",
+  "e2e::conflict_blocks_export",
+  "e2e::calibration_status",
+  "e2e::uncalibrated_blocks_export",
+  "e2e::uncalibrated_report",
+  "e2e::tags_per_route",
+  "e2e::sidecar_every_export",
+  "e2e::manual_override",
+  "e2e::evicted_weight",
+  "e2e::resume_after_eviction",
+  "e2e::all_views_forwarded",
+  "e2e::view_usage",
+  "e2e::offline_routes",
+  "e2e::missing_weights",
+  "e2e::weight_identifiers",
+  "e2e::single_view_parametric",
+  "e2e::extrusion_depth",
+  "e2e::small_set_rules",
+  "e2e::cpu_operators_deterministic",
+  "e2e::relief_selection",
+  "e2e::hybrid_one_solid",
+  "e2e::hybrid_composition",
+  "e2e::no_silent_organic",
+  "e2e::uncleared_slot",
+  "e2e::dense_route_withheld",
+  "e2e::multi_view_parametric"
+ ],
+ "left_out": [
+  {
+   "test": "contracts::expected_names",
+   "reason": "reads the repository",
+   "quote": "`tests/fixtures/contracts/expected.json`"
+  },
+  {
+   "test": "contracts::limits_match_architecture",
+   "reason": "reads the repository",
+   "quote": "both threshold files"
+  },
+  {
+   "test": "contracts::signers",
+   "reason": "reads the repository",
+   "quote": "the committed `configs/signers`"
+  },
+  {
+   "test": "contracts::benchmark_jobs",
+   "reason": "reads the repository",
+   "quote": "`configs/benchmark.json` equals"
+  },
+  {
+   "test": "contracts::all_tasks_landed",
+   "reason": "reads the repository",
+   "quote": "of every task in this file"
+  },
+  {
+   "test": "governor::inflight_cap",
+   "reason": "names other environments",
+   "quote": "on the iOS Simulator and Android Emulator"
+  },
+  {
+   "test": "recovery::export_worker_isolated",
+   "reason": "ends a process",
+   "quote": "its timeout or crash"
+  },
+  {
+   "test": "ingest::support_matrix",
+   "reason": "reads the repository",
+   "quote": "the committed `configs/support_matrix.json`"
+  },
+  {
+   "test": "fiducial::clean_room_record",
+   "reason": "reads the repository",
+   "quote": "the crate's clean-room record"
+  },
+  {
+   "test": "fiducial::reference_corners",
+   "reason": "starts another program",
+   "quote": "pinned builds of OpenCV and the AprilTag C library, run again"
+  },
+  {
+   "test": "ingest::fixture_manifest",
+   "reason": "reads the repository",
+   "quote": "the calibration manifest has every field"
+  },
+  {
+   "test": "gate::check_dies_or_hangs",
+   "reason": "ends a process",
+   "quote": "a kill and a hang"
+  },
+  {
+   "test": "solid::writer_versions",
+   "reason": "reads the repository",
+   "quote": "the lockfile resolves"
+  },
+  {
+   "test": "solid::clean_room_records",
+   "reason": "reads the repository",
+   "quote": "each listed record"
+  },
+  {
+   "test": "cad::contour_fixture",
+   "reason": "reads the repository",
+   "quote": "the tracer's clean-room record passes"
+  },
+  {
+   "test": "cad::compile_death",
+   "reason": "ends a process",
+   "quote": "kills an unisolated host process"
+  },
+  {
+   "test": "recon::matching_on_wgpu",
+   "reason": "names other environments",
+   "quote": "on `linux-ci`, `mac-local`, and `arm-gpu`"
+  },
+  {
+   "test": "recon::matching_on_native",
+   "reason": "names other environments",
+   "quote": "on Metal on `mac-local`"
+  },
+  {
+   "test": "weights::budgets_drive_stages",
+   "reason": "needs provisioned weights",
+   "quote": "with cleared weights provisioned by digest"
+  },
+  {
+   "test": "weights::component_roles",
+   "reason": "needs provisioned weights",
+   "quote": "with cleared weights provisioned by digest"
+  },
+  {
+   "test": "weights::real_inference",
+   "reason": "needs provisioned weights",
+   "quote": "with cleared weights provisioned by digest"
+  },
+  {
+   "test": "e2e::uncalibrated_blocks_step",
+   "reason": "starts another program",
+   "quote": "in its helper process"
+  },
+  {
+   "test": "weights::native_dispatch",
+   "reason": "needs provisioned weights",
+   "quote": "with cleared weights provisioned by digest"
+  },
+  {
+   "test": "weights::stage_parity",
+   "reason": "needs provisioned weights",
+   "quote": "with cleared weights provisioned by digest"
+  },
+  {
+   "test": "weights::pinned_seed",
+   "reason": "needs provisioned weights",
+   "quote": "with cleared weights provisioned by digest"
+  },
+  {
+   "test": "e2e::cpu_operators_cross_isa",
+   "reason": "names other environments",
+   "quote": "on the x86-64 and the aarch64 host"
+  },
+  {
+   "test": "weights::measured_peak",
+   "reason": "needs provisioned weights",
+   "quote": "with cleared weights provisioned by digest"
+  },
+  {
+   "test": "e2e::measured_peak",
+   "reason": "starts another program",
+   "quote": "in its helper process"
+  },
+  {
+   "test": "weights::inflight_cap",
+   "reason": "needs provisioned weights",
+   "quote": "with cleared weights provisioned by digest"
+  },
+  {
+   "test": "e2e::inflight_cap",
+   "reason": "starts another program",
+   "quote": "in its helper process"
+  },
+  {
+   "test": "weights::release_between_models",
+   "reason": "needs provisioned weights",
+   "quote": "with cleared weights provisioned by digest"
+  },
+  {
+   "test": "e2e::release_between_models",
+   "reason": "starts another program",
+   "quote": "fails to compile"
+  }
+ ]
+}

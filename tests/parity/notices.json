@@ -1,0 +1,1723 @@
+{
+ "targets": [
+  "chromium@linux-ci",
+  "firefox@linux-ci",
+  "webkit@linux-ci",
+  "android-chrome@linux-ci",
+  "tauri@linux-ci",
+  "android-emulator@linux-ci",
+  "chromium@mac-local",
+  "firefox@mac-local",
+  "webkit@mac-local",
+  "tauri@mac-local",
+  "chromium@windows-ci",
+  "firefox@windows-ci",
+  "tauri@windows-ci",
+  "mobile-safari@macos-ci",
+  "tauri@macos-ci",
+  "ios-simulator@macos-ci"
+ ],
+ "triggers": {
+  "exact-export-without-exact-surfaces": {
+   "when": "The user asks for exact export of an organic solid, a relief, and a whole hybrid.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "depth-prior-discarded": {
+   "when": "A depth prior disagrees with the feature that checks it, and another has no feature to check it.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "hybrid-without-marked-region": {
+   "when": "The user starts a hybrid job without marking a region.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "hybrid-with-one-marked-view": {
+   "when": "A hybrid job carries a marking in one view only.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "dense-registration-insufficient": {
+   "when": "A dense photo set fails registration, and another misses the registered coverage.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "silhouette-carving": {
+   "when": "A small set is carved without a sparse-view model.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "secondary-view-mismatch": {
+   "when": "A secondary view contradicts the generated model, and another cannot be registered.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "relief-set-too-small": {
+   "when": "The user selects relief with fewer than `relief_images_min` images.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "override-inputs-missing": {
+   "when": "The user overrides the route with one whose minimum inputs are missing.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "job-finished": {
+   "when": "A job with accepted views finishes.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "extrusion-depth-missing": {
+   "when": "A single-view parametric job has no extrusion depth.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "signal-condition-refused": {
+   "when": "A calibration signal is captured in a condition outside its accepted range.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "signal-invalid": {
+   "when": "The user gives each kind of invalid calibration signal.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "measurement-provisional": {
+   "when": "The user asks for an export after a measurement and before the object is reconstructed.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "signals-conflict": {
+   "when": "Two accepted calibration signals disagree by more than `scale_conflict_max`.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "repair-beyond-deviation": {
+   "when": "Solidifying repair moves the surface too far, or its result still fails the gate.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "weight-gives-way-to-weight-free": {
+   "when": "A neural weight exhausts memory on the CPU at the minimum tier.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "relief-shape-choice": {
+   "when": "A relief stack fits several shapes.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "relief-stack-unfit": {
+   "when": "No shape fits a relief stack, and in another a range holds shapes that differ too much.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "licence-list-opened": {
+   "when": "The user opens the application's licence list.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "storage-exhausted": {
+   "when": "Storage rejects the write of an artefact, an input, and a weight for lack of capacity.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "reclaim-list-opened": {
+   "when": "The user opens the reclaim list.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "storage-error": {
+   "when": "Storage fails a write for another reason than capacity.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "artefact-evicted": {
+   "when": "An artefact, an input, and a weight that the job still needs are missing.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "origin-cleared": {
+   "when": "The browser has removed everything that the application stored.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "mobile-safari@macos-ci"
+   ],
+   "ruled_out": [
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "tauri@mac-local",
+    "tauri@windows-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ],
+   "by": "Browsers may evict a whole origin at once"
+  },
+  "hand-over-delivery": {
+   "when": "The user exports to a destination that the application cannot rename or replace.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "mobile-safari@macos-ci",
+    "ios-simulator@macos-ci"
+   ],
+   "ruled_out": [
+    "tauri@linux-ci",
+    "tauri@mac-local",
+    "tauri@windows-ci",
+    "tauri@macos-ci"
+   ],
+   "by": "such as a browser download or a mobile document picker"
+  },
+  "delivery-failed": {
+   "when": "A delivery ends in an error of its destination.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "manifests-unreadable": {
+   "when": "Every kept manifest generation of a job is damaged.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "clean-halt": {
+   "when": "A stage exhausts memory with no retry left.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "stage-timed-out": {
+   "when": "A stage exceeds its time limit.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "image-needs-restart": {
+   "when": "A valid image finds no memory after another image's decoder has faulted.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "image-rejected-for-resources": {
+   "when": "An image is rejected for its decoding time or its memory.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "batch-without-valid-image": {
+   "when": "Every image of a batch is rejected.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "parametric-compile-failed": {
+   "when": "A parametric compilation fails on a declared feature, and another fails elsewhere.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "weights-missing": {
+   "when": "A job needs weights that are neither stored nor downloadable, and a download is rejected.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "windows-provider-missing": {
+   "when": "The Windows ML package or its hardware provider is not installed.",
+   "targets": [
+    "tauri@windows-ci"
+   ],
+   "ruled_out": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ],
+   "by": "Windows ML on Windows"
+  },
+  "android-neural-path-withheld": {
+   "when": "The Android build ships without LiteRT.",
+   "targets": [
+    "android-emulator@linux-ci"
+   ],
+   "ruled_out": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ],
+   "by": "Android ships without LiteRT"
+  },
+  "persistence-refused": {
+   "when": "The browser refuses persistent storage.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "mobile-safari@macos-ci"
+   ],
+   "ruled_out": [
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "tauri@mac-local",
+    "tauri@windows-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ],
+   "by": "Browser hosts store artefact data through Origin Private File System synchronous access handles"
+  },
+  "relief-finished": {
+   "when": "A relief is reconstructed.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "exact-export-failed": {
+   "when": "Exact export crashes, times out, fails a feature, and fails the gate.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "exact-worker-unavailable": {
+   "when": "The exact worker is disabled by the user or, in a browser, neither cached nor reachable.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "faceted-features": {
+   "when": "A part with a fillet, a chamfer, or a revolved face is compiled to a mesh.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "target-level-question": {
+   "when": "A scale target is detected in a single-view parametric job.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "side-wall-shift": {
+   "when": "The side walls of a part shift its outline by more than `support_depth_max`.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "photo-not-rectified": {
+   "when": "A single-view parametric photo has neither a target nor corners, or no known focal length.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "focal-length-unfit": {
+   "when": "The only view of a scale target is too frontal or too small to give the focal length.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
+  "first-visit-complete": {
+   "when": "The browser application has stored all its files.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "mobile-safari@macos-ci"
+   ],
+   "ruled_out": [
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "tauri@mac-local",
+    "tauri@windows-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ],
+   "by": "the installed browser application starts offline"
+  },
+  "caches-lost": {
+   "when": "The browser has removed the application's caches but not its job store.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "mobile-safari@macos-ci"
+   ],
+   "ruled_out": [
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "tauri@mac-local",
+    "tauri@windows-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ],
+   "by": "the installed browser application starts offline"
+  }
+ },
+ "sentences": [
+  {
+   "claim": "A-001",
+   "quote": "The capabilities are image ingestion, click-guided masking, explicit scale calibration, organic reconstruction, parametric reconstruction, hybrid reconstruction, relief reconstruction, manual route override, solidifying repair, printability reporting, printable-solid export, and user-selectable exact boundary-representation export.",
+   "excused": "It fixes the meaning of a term and promises the user nothing."
+  },
+  {
+   "claim": "A-001",
+   "quote": "For an organic or relief solid, and for a hybrid as a whole, the application tells the user that it has no exact surfaces and offers printable export.",
+   "trigger": "exact-export-without-exact-surfaces"
+  },
+  {
+   "claim": "A-078",
+   "quote": "When none does, the allowed configuration with the least estimated work runs, and its longer estimated duration is reported.",
+   "excused": "It states evidence."
+  },
+  {
+   "claim": "A-038",
+   "quote": "A depth prior, scaled to the camera poses unless `A-090` accepts its own scale, narrows the depth search of the measured route and lets silhouette carving open concavities that silhouettes cannot show.",
+   "excused": "It describes what the system does inside, which the user is not told of."
+  },
+  {
+   "claim": "A-038",
+   "quote": "Depth that fails, or that no feature can check, is discarded and reported.",
+   "trigger": "depth-prior-discarded"
+  },
+  {
+   "claim": "A-038",
+   "quote": "Making depth or pose sensors mandatory (breaks `A-001`); trusting a pose prior without the feature check (a drifted pose shears the hull); using pose priors to replace registration in the measured route as well (its many matches fix poses more tightly than a phone sensor does); using depth without its checks (a wrong reading would carve away material); adding depth readings to the surface as samples (their error would be printed); treating pose priors as a scale signal (the metric-pose results cited under `A-011` still show 1% to 2% scale error).",
+   "excused": "It states a rejected alternative."
+  },
+  {
+   "claim": "A-038",
+   "quote": "Never for browser parity; revisit the pose-only rule if camera-pose priors alone meet `scale_error_max` on the `A-089` fixtures, and a prior's use in reconstruction if `T-011` shows no lower surface error with it.",
+   "excused": "It states what would reopen the decision."
+  },
+  {
+   "claim": "A-038",
+   "quote": "At that error the checks refuse depth on small objects.",
+   "excused": "It states evidence."
+  },
+  {
+   "claim": "A-038",
+   "quote": "When a sensor is absent or fails, or its prior is refused or discarded, the job uses user calibration, image-derived camera poses, and reconstruction without depth.",
+   "excused": "It says which inputs the job goes on with; the discarded prior is reported under the definition."
+  },
+  {
+   "claim": "A-033",
+   "quote": "A hybrid job with no marked region is diagnosed and not dispatched.",
+   "trigger": "hybrid-without-marked-region"
+  },
+  {
+   "claim": "A-093",
+   "quote": "A part built from assigned axes (`A-151`) is first turned so that the primary view's camera looks along that view's axis with the stated object axis up, then moved and scaled until its outline best overlaps that view's contour, at the median depth of the registered points inside it or else at any one depth.",
+   "excused": "It describes what the system does inside, which the user is not told of."
+  },
+  {
+   "claim": "A-093",
+   "quote": "Where only one view carries a marking, the user is told that an offset in depth along it cannot be checked.",
+   "trigger": "hybrid-with-one-marked-view"
+  },
+  {
+   "claim": "A-008",
+   "quote": "Treating every multi-image input as single-view hallucination; manual selection only (users cannot judge registered coverage); refusing small photo sets (the user asked for one or more images); permanent silhouette carving for small sets (never shows a concavity, and needs well-spread views).",
+   "excused": "It states a rejected alternative."
+  },
+  {
+   "claim": "A-008",
+   "quote": "If one learned model shows dimensional error below `scale_error_max` and 95th-percentile surface deviation on measured regions below `support_depth_max` for both dense and single-photo captures, on a benchmark named before the comparison.",
+   "excused": "It states what would reopen the decision."
+  },
+  {
+   "claim": "A-008",
+   "quote": "When registration of such a set fails or its registered coverage is insufficient, the system diagnoses it and offers the sparse-view route, which starts only if the user accepts and then follows the sparse-view rules whatever the photo count.",
+   "trigger": "dense-registration-insufficient"
+  },
+  {
+   "claim": "A-008",
+   "quote": "Without a sparse-view model, the job uses silhouette carving if it meets `hull_views_min`, `hull_spread_min`, `hull_reprojection_max`, and `hull_silhouette_min`, warning that concavities stay filled unless a depth prior shows them.",
+   "trigger": "silhouette-carving"
+  },
+  {
+   "claim": "A-008",
+   "quote": "If not, every registered one is checked for scale (the factor that fits the model's projected outline to the view's) within `scale_conflict_max` of one and silhouette overlap of at least `secondary_iou_min`, reporting each mismatch and each view that cannot be registered.",
+   "trigger": "secondary-view-mismatch"
+  },
+  {
+   "claim": "A-084",
+   "quote": "A set below `relief_images_min` is refused with a diagnostic, and a relief set is never dispatched to the measured or sparse-view routes.",
+   "trigger": "relief-set-too-small"
+  },
+  {
+   "claim": "A-084",
+   "quote": "If a lighting-stack detector separates the two cases without error on a named fixture set.",
+   "excused": "It states what would reopen the decision."
+  },
+  {
+   "claim": "A-041",
+   "quote": "Provenance tagging, the topological gate, and the printability report apply to an overridden route unchanged.",
+   "excused": "It names the printability report, which `parity::capabilities` covers."
+  },
+  {
+   "claim": "A-041",
+   "quote": "A route whose minimum inputs are missing is refused with a diagnostic.",
+   "trigger": "override-inputs-missing"
+  },
+  {
+   "claim": "A-094",
+   "quote": "Every job reports, per accepted view digest, whether the view was `conditioned`, `checked`, or `unused`.",
+   "trigger": "job-finished"
+  },
+  {
+   "claim": "A-094",
+   "quote": "Reporting only the views that were rejected (hides accepted views that had no effect).",
+   "excused": "It states a rejected alternative."
+  },
+  {
+   "claim": "A-095",
+   "quote": "Export is blocked and the dimension requested until it is supplied.",
+   "trigger": "extrusion-depth-missing"
+  },
+  {
+   "claim": "A-095",
+   "quote": "Estimating depth from one image (uncalibrated monocular depth is ruled out by `A-011`); a silent default thickness (the part has a wrong size and nobody is told).",
+   "excused": "It states a rejected alternative."
+  },
+  {
+   "claim": "A-089",
+   "quote": "The fixture manifest states each fixture's object size, capture conditions, sample count, and whether it is a photograph or a render.",
+   "excused": "It describes the fixture manifest."
+  },
+  {
+   "claim": "A-089",
+   "quote": "On rendered fixtures without blur or shadow that meet `capture_span_floor` and `capture_angle_floor`, with views no more than a right angle apart, a signal other than a depth prior is never refused for its condition, so the bar cannot be met by refusing.",
+   "excused": "It limits what the application may refuse, which `ingest::signal_accuracy` tests."
+  },
+  {
+   "claim": "A-089",
+   "quote": "If printed parts show that a different bar decides whether they fit.",
+   "excused": "It states what would reopen the decision."
+  },
+  {
+   "claim": "A-089",
+   "quote": "The marker and manual-scaling results cited under `A-011` show that the bar is demanding.",
+   "excused": "It states evidence."
+  },
+  {
+   "claim": "A-089",
+   "quote": "A signal type that misses the bar in some other capture condition is refused in that condition with guidance to recapture or measure by hand.",
+   "trigger": "signal-condition-refused"
+  },
+  {
+   "claim": "A-091",
+   "quote": "Scale calibration refuses every invalid signal with a diagnostic.",
+   "trigger": "signal-invalid"
+  },
+  {
+   "claim": "A-091",
+   "quote": "Until the object is reconstructed, the measurement is provisional and export stays blocked.",
+   "trigger": "measurement-provisional"
+  },
+  {
+   "claim": "A-091",
+   "quote": "If recorded refusals show that a rule rejects signals that would have met `scale_error_max`.",
+   "excused": "It states what would reopen the decision."
+  },
+  {
+   "claim": "A-036",
+   "quote": "Export stays blocked while two accepted calibration signals disagree by more than `scale_conflict_max`, until the user resolves the conflict.",
+   "trigger": "signals-conflict"
+  },
+  {
+   "claim": "A-036",
+   "quote": "If paired-signal benchmarks show that the default tolerance blocks valid pairs or passes mis-scaled ones.",
+   "excused": "It states what would reopen the decision."
+  },
+  {
+   "claim": "A-042",
+   "quote": "Local surface repair that preserves untouched facets (no closure guarantee on open or tangled input); asking the user before every repair (interrupts the common case without giving a better choice).",
+   "excused": "It states a rejected alternative."
+  },
+  {
+   "claim": "A-042",
+   "quote": "If repair moves the surface by more than `repair_deviation_max`, measured to the result from every input point reachable from outside without crossing the input, or still fails the gate, block printable export, show the defect report, and offer a thickened-shell rebuild that runs only if the user confirms it, warns that openings, clearances, and small parts may close or vanish, and must itself pass the gate.",
+   "trigger": "repair-beyond-deviation"
+  },
+  {
+   "claim": "A-122",
+   "quote": "At run time the component also replaces a weight that has exhausted memory as `A-107` states, and the user is told.",
+   "trigger": "weight-gives-way-to-weight-free"
+  },
+  {
+   "claim": "A-122",
+   "quote": "Leaving the slot empty until a weight is cleared (drops a capability); shipping uncleared weights with a warning (breaks `A-014`).",
+   "excused": "It states a rejected alternative."
+  },
+  {
+   "claim": "A-122",
+   "quote": "The methods are textbook algorithms named under \"Phase 1 Components\".",
+   "excused": "It states evidence."
+  },
+  {
+   "claim": "A-122",
+   "quote": "`T-011` checks them on rendered fixtures with known answers; their quality on real photos is unmeasured until the `T-008` baseline report.",
+   "excused": "It states evidence."
+  },
+  {
+   "claim": "A-122",
+   "quote": "The relief component assumes equally strong lights and tells the user so.",
+   "trigger": "relief-shape-choice"
+  },
+  {
+   "claim": "A-122",
+   "quote": "The component offers the best shape of each connected range of fitting ones and passes none on until the user has chosen.",
+   "trigger": "relief-shape-choice"
+  },
+  {
+   "claim": "A-122",
+   "quote": "It refuses a stack that no shape fits, or in which a range holds a shape whose mean angular difference from the best one exceeds `normal_error_max`, and asks for equally strong lights at differing heights.",
+   "trigger": "relief-stack-unfit"
+  },
+  {
+   "claim": "A-044",
+   "quote": "The bundle holds the component's copyright notices, licence text, and any notice file, packaged with the application or with a weight fetched on demand, and shown in the application's licence list.",
+   "trigger": "licence-list-opened"
+  },
+  {
+   "claim": "A-044",
+   "quote": "Linking to the upstream project for source and licence texts (the link can vanish); a written offer in place of the source (LGPL-2.1 section 4 allows none for the library itself).",
+   "excused": "It states a rejected alternative."
+  },
+  {
+   "claim": "A-044",
+   "quote": "For the source and exception texts, if no distribution carries a weak-copyleft module; for the notices, if no distributed licence asks for them.",
+   "excused": "It states what would reopen the decision."
+  },
+  {
+   "claim": "A-017",
+   "quote": "When persistent storage rejects a write for lack of capacity, the job enters a recoverable `storage-exhausted` state that names every rejected artefact, input, or weight.",
+   "trigger": "storage-exhausted"
+  },
+  {
+   "claim": "A-017",
+   "quote": "Metadata space for the state record is reserved before each stage launches.",
+   "excused": "It describes what the system does inside, which the user is not told of."
+  },
+  {
+   "claim": "A-017",
+   "quote": "Failing the job (the user can free space); evicting older artefacts automatically (destroys user data without consent); reporting every write error as lack of capacity (misleads the user).",
+   "excused": "It states a rejected alternative."
+  },
+  {
+   "claim": "A-017",
+   "quote": "In this state the system offers the `A-100` reclaim list.",
+   "trigger": "storage-exhausted"
+  },
+  {
+   "claim": "A-017",
+   "quote": "If the state record itself cannot be written, relaunch probes capacity and makes a test write before it treats an unfinished marker as memory exhaustion.",
+   "excused": "It describes what the system does inside, which the user is not told of."
+  },
+  {
+   "claim": "A-017",
+   "quote": "If either fails, the job enters this state or that of `A-101` at the same tier; a fault that has cleared by then costs one memory tier.",
+   "excused": "It says which state follows; the state's own notice is `storage-exhausted` or `storage-error`."
+  },
+  {
+   "claim": "A-100",
+   "quote": "The reclaim list lets the user delete any stored job, cached weight, or unreferenced blob, each shown with its size.",
+   "trigger": "reclaim-list-opened"
+  },
+  {
+   "claim": "A-100",
+   "quote": "A blob is unreferenced when no job manifest names it and no unfinished attempt, printable export, input intake, or bundle import wrote it.",
+   "excused": "It fixes the meaning of a term and promises the user nothing."
+  },
+  {
+   "claim": "A-100",
+   "quote": "Unreferenced blobs are also collected automatically when a job ends and when the store opens, but not while a rejected manifest generation is kept (`A-103`), since photographs that only it names would look unreferenced; cached weights never are.",
+   "excused": "It describes what the system does inside, which the user is not told of."
+  },
+  {
+   "claim": "A-101",
+   "quote": "A persistent-storage write error other than lack of capacity ends in a recoverable `storage-error` state that names the affected item and the error.",
+   "trigger": "storage-error"
+  },
+  {
+   "claim": "A-045",
+   "quote": "When a stored artefact, input, or weight that a job still needs is missing or unreadable and its manifest is intact, the job enters a recoverable `artefact-evicted` state that names every missing item.",
+   "trigger": "artefact-evicted"
+  },
+  {
+   "claim": "A-045",
+   "quote": "A job still needs what its remaining stages, an export or view that the user asks for, or the re-run of a missing item will read.",
+   "excused": "It fixes the meaning of a term and promises the user nothing."
+  },
+  {
+   "claim": "A-045",
+   "quote": "The loss of anything else leaves its state unchanged.",
+   "excused": "It describes what the system does inside, which the user is not told of."
+  },
+  {
+   "claim": "A-045",
+   "quote": "An item that the host refuses to open follows `A-101`.",
+   "excused": "It refers to the notice of `A-101`."
+  },
+  {
+   "claim": "A-045",
+   "quote": "Browsers may evict a whole origin at once, which removes the manifest too and cannot be told apart from a first launch.",
+   "excused": "It describes what a browser may do."
+  },
+  {
+   "claim": "A-045",
+   "quote": "The application then starts with an empty job store and offers job-bundle import and fresh input.",
+   "trigger": "origin-cleared"
+  },
+  {
+   "claim": "A-018",
+   "quote": "Data is staged under an unpublished name, and publication is an atomic rename or a single-transaction manifest swap.",
+   "excused": "It describes what the system does inside, which the user is not told of."
+  },
+  {
+   "claim": "A-018",
+   "quote": "An export is delivered to the user's destination only from its committed copy, the sidecar first, each file under a temporary name that is renamed once its digest matches.",
+   "excused": "It describes what the system does inside, which the user is not told of."
+  },
+  {
+   "claim": "A-018",
+   "quote": "If a supported storage backend offers neither atomic rename nor transactions.",
+   "excused": "It states what would reopen the decision."
+  },
+  {
+   "claim": "A-018",
+   "quote": "Writers flush data before publishing and request the strictest durability the backend offers.",
+   "excused": "It describes what the system does inside, which the user is not told of."
+  },
+  {
+   "claim": "A-018",
+   "quote": "The last commit may be lost with power, and anything torn is rejected on read by `A-103`.",
+   "excused": "It describes what the system does inside, which the user is not told of."
+  },
+  {
+   "claim": "A-018",
+   "quote": "A destination that the application cannot rename or replace atomically, such as a browser download or a mobile document picker, takes a hand-over instead: the application says that the file was handed over, not that it was saved, and offers it again.",
+   "trigger": "hand-over-delivery"
+  },
+  {
+   "claim": "A-160",
+   "quote": "A failed export delivery is reported to the user with its destination and error.",
+   "trigger": "delivery-failed"
+  },
+  {
+   "claim": "A-160",
+   "quote": "A delivery that dies with the application reports nothing, since a delivery keeps no record.",
+   "excused": "It says that nothing is reported."
+  },
+  {
+   "claim": "A-103",
+   "quote": "A rejected blob is handled under `A-045`.",
+   "excused": "It refers to the notice of `A-045`."
+  },
+  {
+   "claim": "A-103",
+   "quote": "The previous manifest generation is kept until the next commit succeeds, so a rejected manifest falls back to it; if both fail, the job is reported unreadable and its inputs are requested again.",
+   "trigger": "manifests-unreadable"
+  },
+  {
+   "claim": "A-103",
+   "quote": "A rejected generation is kept, whatever is committed later, until the user deletes the job (`A-100`).",
+   "excused": "It describes what the system does inside, which the user is not told of."
+  },
+  {
+   "claim": "A-108",
+   "quote": "A clean halt keeps the last committed checkpoint, never relaunches itself, and reports the failed stage's estimated peak at the minimum tier in bytes with its derivation.",
+   "trigger": "clean-halt"
+  },
+  {
+   "claim": "A-108",
+   "quote": "It offers export of completed intermediate geometry, labelled as non-printable diagnostic data and unitless on uncalibrated jobs, and of the job bundle (committed manifest plus artefacts) for a host with more memory.",
+   "trigger": "clean-halt"
+  },
+  {
+   "claim": "A-111",
+   "quote": "Every step of a heavy stage reports completed work units, and the stage is limited only by `heartbeat_timeout` of active time without newly completed work, so a slow host that keeps progressing is never stopped.",
+   "excused": "It describes progress between a stage and the watchdog; `A-074` gives what the user sees."
+  },
+  {
+   "claim": "A-111",
+   "quote": "The export stage reports none and has a deadline of active time instead: `brep_timeout` for an exact boundary-representation export and `stage_deadline` for a printable one, which has no disposable boundary (`A-082`) but runs on a thread or worker other than the watchdog's.",
+   "excused": "It describes what the system does inside, which the user is not told of."
+  },
+  {
+   "claim": "A-111",
+   "quote": "Each limit is configurable, and every timeout offers a rerun with a longer one.",
+   "trigger": "stage-timed-out"
+  },
+  {
+   "claim": "A-111",
+   "quote": "A timer inside the worker (a hung worker never fires it); a deadline on a stage that is still progressing (takes a capability from slow hosts); work units for export too (an exact kernel reports nothing within a call, and a repeated export repeats no earlier stage); counting suspended time (times out healthy stages on wake).",
+   "excused": "It states a rejected alternative."
+  },
+  {
+   "claim": "A-111",
+   "quote": "The watchdog shares no thread with any stage; `T-004` tests blocked ones.",
+   "excused": "It states evidence."
+  },
+  {
+   "claim": "A-111",
+   "quote": "Whether every bound library reports progress is unverified.",
+   "excused": "It states evidence."
+  },
+  {
+   "claim": "A-111",
+   "quote": "A library call that reports nothing until it returns is one work unit, so a slow one can time out and be rerun with a longer limit.",
+   "excused": "It fixes the meaning of a term and promises the user nothing."
+  },
+  {
+   "claim": "A-022",
+   "quote": "Corruption that shows only during decoding also marks the image `rejected` and releases its buffer.",
+   "excused": "It gives the state of the image, whose reason `batch-without-valid-image` shows."
+  },
+  {
+   "claim": "A-022",
+   "quote": "If a supported encoding stops stating its dimensions in its header.",
+   "excused": "It states what would reopen the decision."
+  },
+  {
+   "claim": "A-022",
+   "quote": "User photo sets mix corrupt files, unsupported encodings, and oversized images, and headers state dimensions before decoding.",
+   "excused": "It states evidence."
+  },
+  {
+   "claim": "A-114",
+   "quote": "No rejected, crashing, or metadata-poor image causes another valid image in its batch to be dropped.",
+   "excused": "It describes what the system does inside, which the user is not told of."
+  },
+  {
+   "claim": "A-114",
+   "quote": "If most images rejected by a decoder fault decode when submitted again.",
+   "excused": "It states what would reopen the decision."
+  },
+  {
+   "claim": "A-114",
+   "quote": "An image that finds no memory after another's decoder has faulted, although its own estimate fits the memory budget, is kept, and decoded once the user has restarted the application as asked, since a hung thread or a host slow to release may hold that memory.",
+   "trigger": "image-needs-restart"
+  },
+  {
+   "claim": "A-114",
+   "quote": "An image rejected for time or memory can be submitted again under a longer limit or with more memory free.",
+   "trigger": "image-rejected-for-resources"
+  },
+  {
+   "claim": "A-047",
+   "quote": "A batch with no valid image ends in a diagnosed failure that names every submitted input with its own rejection reason.",
+   "trigger": "batch-without-valid-image"
+  },
+  {
+   "claim": "A-047",
+   "quote": "A single generic error (does not tell the user which file to replace).",
+   "excused": "It states a rejected alternative."
+  },
+  {
+   "claim": "A-023",
+   "quote": "Every failed parametric compilation surfaces a diagnostic that states the failure reason.",
+   "trigger": "parametric-compile-failed"
+  },
+  {
+   "claim": "A-023",
+   "quote": "When the compiler reports an error on a declared feature, or the per-feature check flags one, the diagnostic names that feature and its operation.",
+   "trigger": "parametric-compile-failed"
+  },
+  {
+   "claim": "A-023",
+   "quote": "Otherwise it names the last attempted step.",
+   "trigger": "parametric-compile-failed"
+  },
+  {
+   "claim": "A-023",
+   "quote": "Exporting a partial solid with a warning (functional parts would silently miss features).",
+   "excused": "It states a rejected alternative."
+  },
+  {
+   "claim": "A-048",
+   "quote": "After a parametric failure diagnostic, the system offers a handoff to organic reconstruction that preserves views, masks, poses, calibration signals, and calibration status.",
+   "trigger": "parametric-compile-failed"
+  },
+  {
+   "claim": "A-119",
+   "quote": "A job that no locally available route can serve because weights are missing ends in a resumable `missing-weights` state.",
+   "trigger": "weights-missing"
+  },
+  {
+   "claim": "A-119",
+   "quote": "The job manifest names each weight of its route that is stored at dispatch or arrives later.",
+   "excused": "It describes the job manifest."
+  },
+  {
+   "claim": "A-119",
+   "quote": "The loss of a named one follows `A-045`, online or offline, and comes first; only an unnamed one is missing.",
+   "excused": "It fixes the meaning of a term and promises the user nothing."
+  },
+  {
+   "claim": "A-054",
+   "quote": "Whenever required weights are missing or a download is rejected, the application shows the exact identifier of each affected weight.",
+   "trigger": "weights-missing"
+  },
+  {
+   "claim": "A-054",
+   "quote": "If weights gain a user-facing name that is as exact as the identifier.",
+   "excused": "It states what would reopen the decision."
+  },
+  {
+   "claim": "A-129",
+   "quote": "Core ML belongs to the operating system, and on Windows the path calls the shared Windows ML system package and registers the hardware execution providers already installed there, so all are host-provided under `A-034`; the application names a missing one but never installs it.",
+   "trigger": "windows-provider-missing"
+  },
+  {
+   "claim": "A-129",
+   "quote": "Deferring neural accelerators outside Apple platforms (the user named them); NNAPI (deprecated in Android 15) and DirectML (in sustained engineering, with new work moved to Windows ML) as the long-term paths; LiteRT from Google Play services (host-provided, but [its guide](https://ai.google.dev/edge/litert/android/play_services), 20260510173436, sends applications that need a neural accelerator to the bundled runtime).",
+   "excused": "It states a rejected alternative."
+  },
+  {
+   "claim": "A-129",
+   "quote": "The deployment page offers the shared package to C++/WinRT but not to plain C or C++.",
+   "excused": "It states evidence."
+  },
+  {
+   "claim": "A-129",
+   "quote": "An Eigen-free LiteRT build has not been tried: if it fails, Android ships without LiteRT, reports its neural path as withheld, and runs those kernels on the Vulkan or CPU backend until a permissively licensed runtime passes the contract tests.",
+   "trigger": "android-neural-path-withheld"
+  },
+  {
+   "claim": "A-027",
+   "quote": "Unavailable means that the interface is absent, or that creating a handle on a new test file is refused when the store opens.",
+   "excused": "It fixes the meaning of a term and promises the user nothing."
+  },
+  {
+   "claim": "A-027",
+   "quote": "A committed blob whose handle is refused because another reader holds its lock is read through `getFile()` too, which takes none; any other refusal to open a committed blob is an error under `A-101`.",
+   "excused": "It describes what the system does inside, which the user is not told of."
+  },
+  {
+   "claim": "A-027",
+   "quote": "The [File System Standard](https://fs.spec.whatwg.org/) (20261218150816) gives each handle an exclusive lock, refuses a second with `NoModificationAllowedError`, and takes no lock in `getFile()`.",
+   "excused": "It states evidence."
+  },
+  {
+   "claim": "A-027",
+   "quote": "[MDN `StorageManager.persist()`](https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/persist) (20261220195925) notes that browsers may refuse persistence.",
+   "excused": "It states evidence."
+  },
+  {
+   "claim": "A-027",
+   "quote": "The application requests persistent storage before the first job, tells the user when it is refused, and then relies on `A-045`.",
+   "trigger": "persistence-refused"
+  },
+  {
+   "claim": "A-140",
+   "quote": "Undercuts, side walls, and the back are not recovered, so the slab and side walls are tagged `inferred` and the user is told.",
+   "trigger": "relief-finished"
+  },
+  {
+   "claim": "A-140",
+   "quote": "`notes/Non-Photogrammetric` states that integration plus backplane closure is required.",
+   "excused": "It states evidence."
+  },
+  {
+   "claim": "A-064",
+   "quote": "When exact export fails at run time, the application names the failure and the features that would be lost, and exports a faceted mesh only after the user confirms it.",
+   "trigger": "exact-export-failed"
+  },
+  {
+   "claim": "A-064",
+   "quote": "The prompt names the feature whose step reported the error or, after a crash or timeout, the last attempted step in the attempt marker.",
+   "trigger": "exact-export-failed"
+  },
+  {
+   "claim": "A-064",
+   "quote": "For a solid that fails the gate it names the failed predicate instead.",
+   "trigger": "exact-export-failed"
+  },
+  {
+   "claim": "A-064",
+   "quote": "After a timeout the prompt also offers a rerun with a longer `brep_timeout`.",
+   "trigger": "exact-export-failed"
+  },
+  {
+   "claim": "A-064",
+   "quote": "If the mesh compile also fails, the `A-023` diagnostic is shown.",
+   "trigger": "parametric-compile-failed"
+  },
+  {
+   "claim": "A-147",
+   "quote": "When the exact worker is unavailable or disabled by the user, the application reports that STEP is omitted and compiles directly to 3MF or STL without a confirmation prompt.",
+   "trigger": "exact-worker-unavailable"
+  },
+  {
+   "claim": "A-147",
+   "quote": "Every target still ships or offers the worker.",
+   "excused": "It says what every target ships."
+  },
+  {
+   "claim": "A-147",
+   "quote": "Prompting as for a run-time failure (the user has already chosen, or cannot change the outcome); refusing the export (withholds a usable mesh).",
+   "excused": "It states a rejected alternative."
+  },
+  {
+   "claim": "A-147",
+   "quote": "If users report missing that STEP was omitted.",
+   "excused": "It states what would reopen the decision."
+  },
+  {
+   "claim": "A-148",
+   "quote": "The `manifold-3d` compiler realises fillet and chamfer features as faceted approximations within `tess_chord_max` and `tess_angle_max` and reports the loss of analytic surfaces.",
+   "trigger": "faceted-features"
+  },
+  {
+   "claim": "A-065",
+   "quote": "A target lying lower, as on the table beside a thick part, would enlarge the part, and one photo cannot show it, so the application asks the user to confirm that the target is level with that face, and without that uses it neither to rectify nor for scale.",
+   "trigger": "target-level-question"
+  },
+  {
+   "claim": "A-065",
+   "quote": "Once the scale is known, and so before any export, a photo with a shift above `support_depth_max` is refused, and the user is asked for one taken squarely over the part from farther away.",
+   "trigger": "side-wall-shift"
+  },
+  {
+   "claim": "A-065",
+   "quote": "Then, or where neither lens metadata nor `A-158` gives the focal length that the shift needs, no photo is refused for it, and the user is told that the shape is right only if the view is square-on and shows no side wall.",
+   "trigger": "photo-not-rectified"
+  },
+  {
+   "claim": "A-066",
+   "quote": "Refusing small sets (as for `A-008`); discarding secondary views silently (hides photographs that contradict the result).",
+   "excused": "It states a rejected alternative."
+  },
+  {
+   "claim": "A-158",
+   "quote": "If the detector misses the `A-089` bar or reports a false positive on the negative fixtures while the reference detectors do not.",
+   "excused": "It states what would reopen the decision."
+  },
+  {
+   "claim": "A-158",
+   "quote": "A view unfit to give the focal length is reported, and, except for an `A-065` job, the user is asked for an oblique one in which the target is larger.",
+   "trigger": "focal-length-unfit"
+  },
+  {
+   "claim": "A-159",
+   "quote": "The visit is made in the installed application itself, and is complete once every file that the application stores is stored, which it shows.",
+   "trigger": "first-visit-complete"
+  },
+  {
+   "claim": "A-159",
+   "quote": "If browsers stop offering service workers to installed applications.",
+   "excused": "It states what would reopen the decision."
+  },
+  {
+   "claim": "A-159",
+   "quote": "After a loss that spares the job store, the next online visit explains what was lost, provisions the application and chosen weights again, and restores offline start.",
+   "trigger": "caches-lost"
+  },
+  {
+   "claim": "A-159",
+   "quote": "The loss of the whole origin looks like a first launch, so `A-045` applies: the application provisions itself again and offers job-bundle import.",
+   "trigger": "origin-cleared"
+  },
+  {
+   "claim": "A-159",
+   "quote": "The application recommends a native install where eviction recurs.",
+   "trigger": "caches-lost"
+  }
+ ]
+}
