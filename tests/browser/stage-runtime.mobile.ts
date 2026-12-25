@@ -1,0 +1,188 @@
+// The tests of the suite `webmobile` of T-004. stage-runtime.mobile.conf.ts starts them.
+import { execFileSync } from 'node:child_process';
+import { readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { browser } from '@wdio/globals';
+import { BUILT } from './build';
+import { type Browser, Driver, type Tab } from './driver';
+import { Frames } from './frames';
+
+const sleep = (milliseconds: number) => new Promise((done) => setTimeout(done, milliseconds));
+
+/** What differs between the two mobile hosts below their browsers. */
+interface Device {
+  /** Makes a port of this machine reachable as the device's own. */
+  reach(port: string): void;
+  /** The files that the browser has downloaded, the oldest first. */
+  files(): string[];
+  bytes(name: string): Uint8Array;
+  remove(name: string): void;
+  /** Answers the browser's question whether to download, where it asks one. */
+  agree(): Promise<void>;
+  /** Sends a signal to every process of the browser. */
+  signal(name: 'STOP' | 'CONT'): void;
+}
+
+class Android implements Device {
+  private readonly folder = '/sdcard/Download';
+
+  private adb(...parameters: string[]): Buffer {
+    return execFileSync('adb', parameters, { maxBuffer: 1 << 30 });
+  }
+
+  private lines(command: string): string[] {
+    return this.adb('shell', command).toString('utf8').split('\n').map((line) => line.trim()).filter((line) => line !== '');
+  }
+
+  reach(port: string): void {
+    this.adb('reverse', `tcp:${port}`, `tcp:${port}`);
+  }
+
+  files(): string[] {
+    return this.lines(`ls -tr ${this.folder}`).filter((name) => !name.endsWith('.crdownload') && !name.startsWith('.'));
+  }
+
+  bytes(name: string): Uint8Array {
+    return new Uint8Array(this.adb('exec-out', 'cat', `'${this.folder}/${name}'`));
+  }
+
+  remove(name: string): void {
+    this.adb('shell', 'rm', '-f', `'${this.folder}/${name}'`);
+  }
+
+  async agree(): Promise<void> {}
+
+  signal(name: 'STOP' | 'CONT'): void {
+    // Only root may signal another application's processes, which an emulator without the Play Store allows.
+    this.adb('root');
+    this.adb('wait-for-device');
+    const processes = this.lines('ps -A -o PID,NAME').filter((line) => line.includes('com.android.chrome'));
+    const numbers = processes.map((line) => line.split(/\s+/)[0]);
+    if (numbers.length === 0) throw new Error('no process of the browser was found');
+    this.adb('shell', `kill -${name} ${numbers.join(' ')}`);
+  }
+}
+
+class Simulator implements Device {
+  constructor(private readonly udid: string) {}
+
+  /** A simulator shares the network of this machine. */
+  reach(): void {}
+
+  /** Safari saves to the folder that the Files application shows as Downloads. */
+  private folder(): string | undefined {
+    const groups = join(homedir(), 'Library/Developer/CoreSimulator/Devices', this.udid, 'data/Containers/Shared/AppGroup');
+    const folders = readdirSync(groups).map((group) => join(groups, group, 'File Provider Storage/Downloads'));
+    return folders.find((folder) => statSync(folder, { throwIfNoEntry: false })?.isDirectory());
+  }
+
+  files(): string[] {
+    const folder = this.folder();
+    if (folder === undefined) return [];
+    const names = readdirSync(folder).filter((name) => !name.endsWith('.download') && !name.startsWith('.'));
+    return names.sort((left, right) => statSync(join(folder, left)).mtimeMs - statSync(join(folder, right)).mtimeMs);
+  }
+
+  private path(name: string): string {
+    const folder = this.folder();
+    if (folder === undefined) throw new Error('the simulator has no folder of downloads');
+    return join(folder, name);
+  }
+
+  bytes(name: string): Uint8Array {
+    return new Uint8Array(readFileSync(this.path(name)));
+  }
+
+  remove(name: string): void {
+    rmSync(this.path(name), { force: true });
+  }
+
+  async agree(): Promise<void> {
+    const page = await browser.getContext();
+    await browser.switchContext('NATIVE_APP');
+    try {
+      const button = browser.$('~Download');
+      if (await button.isExisting()) await button.click();
+    } finally {
+      await browser.switchContext(String(page));
+    }
+  }
+
+  signal(name: 'STOP' | 'CONT'): void {
+    const listed = execFileSync('ps', ['-axww', '-o', 'pid=,ppid=,command='], { encoding: 'utf8', maxBuffer: 1 << 28 });
+    const all = listed.split('\n').map((line) => /^\s*(\d+)\s+(\d+)\s+(.*)$/.exec(line)).filter((found) => found !== null);
+    // Every process of a simulator is a child of its own launchd, which names the device.
+    const parent = all.find(([, , , command]) => command.includes('launchd_sim') && command.includes(this.udid))?.[1];
+    const browsers = all.filter(([, , owner, command]) => owner === parent && /MobileSafari|com\.apple\.WebKit/.test(command));
+    if (parent === undefined || browsers.length === 0) throw new Error('no process of the browser was found');
+    for (const [, pid] of browsers) process.kill(Number(pid), `SIG${name}`);
+  }
+}
+
+class Mobile implements Browser {
+  private readonly frames = new Frames(
+    (body) => browser.execute(body),
+    async (address) => {
+      this.device.reach(new URL(address).port);
+      await browser.url(address);
+    },
+  );
+
+  constructor(private readonly device: Device) {
+    this.forget();
+  }
+
+  open(address: string): Promise<Tab> {
+    return this.frames.open(address);
+  }
+
+  async downloaded(count: number): Promise<[string, Uint8Array][]> {
+    while (this.device.files().length < count) {
+      await this.device.agree();
+      await sleep(100);
+    }
+    return this.device.files().slice(0, count).map((name) => {
+      const bytes = this.device.bytes(name);
+      this.device.remove(name);
+      return [name, bytes];
+    });
+  }
+
+  forget(): void {
+    this.device.files().forEach((name) => this.device.remove(name));
+  }
+
+  async freeze(milliseconds: number): Promise<void> {
+    // No command goes to the browser while it stands still.
+    this.device.signal('STOP');
+    try {
+      await sleep(milliseconds);
+    } finally {
+      this.device.signal('CONT');
+    }
+  }
+
+  // The whole browser goes to the background, which hides every page of it.
+  async hide(_tab: Tab, milliseconds: number): Promise<void> {
+    await browser.execute('mobile: backgroundApp', { seconds: milliseconds / 1000 });
+  }
+}
+
+const module = () => require(join(BUILT, 'nodejs/web_test_host.js')) as { test_names(): string; run_test(name: string, driver: Driver): Promise<void> };
+
+describe('stage-runtime', () => {
+  for (const name of JSON.parse(module().test_names()) as string[]) {
+    it(name, async () => {
+      const device = browser.isAndroid ? new Android() : new Simulator(String((browser.capabilities as Record<string, unknown>)['udid']));
+      const driver = new Driver(new Mobile(device));
+      try {
+        await driver.open();
+        await module().run_test(name, driver);
+      } finally {
+        driver.close();
+        await browser.url('about:blank');
+      }
+    });
+  }
+});
