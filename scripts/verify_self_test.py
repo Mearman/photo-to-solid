@@ -481,6 +481,31 @@ def change_that_creates_signers(world: World) -> None:
     world.commit()
 
 
+def collect_with(world: World, gh: str | None) -> None:
+    """Have the case run the collector's command where `gh` is a script with this text, or is not installed."""
+    programs = world.root.parent / "programs"
+    programs.mkdir()
+    if gh is not None:
+        (programs / "gh").write_text(f"#!/bin/sh\n{gh}\n", encoding="utf-8")
+        (programs / "gh").chmod(0o755)
+    world.command = ["env", f"PATH={programs}", sys.executable, "scripts/verify_task.py", "T-001"]
+
+
+@case("the GitHub CLI `gh` is not installed. Collecting reports needs")
+def no_github_client(world: World) -> None:
+    collect_with(world, None)
+
+
+@case("not logged in. Collecting reports needs the GitHub CLI `gh`, logged in with `gh auth login`")
+def no_github_login(world: World) -> None:
+    collect_with(world, "echo not logged in >&2; exit 4")
+
+
+@case("no GitHub host. Collecting reports needs the GitHub CLI `gh`, logged in with `gh auth login`, and a clone whose remote `origin` is")
+def no_github_remote(world: World) -> None:
+    collect_with(world, "echo no GitHub host >&2; exit 1")
+
+
 def write_lists(root: Path) -> None:
     """Write the lists that follow from the toy plan."""
     text = (root / "PLAN.md").read_text(encoding="utf-8")

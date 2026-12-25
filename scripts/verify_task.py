@@ -383,14 +383,22 @@ class Hosting(Protocol):
 class GitHub:
     """GitHub's API through its command-line client."""
 
+    NEEDS = "Collecting reports needs the GitHub CLI `gh`, logged in with `gh auth login`, and a clone whose remote `origin` is this repository on GitHub."
+
     def __init__(self, root: Path) -> None:
         self.root = root
-        self.repository: str = json.loads(self._api("repos/{owner}/{repo}"))["full_name"]
+        try:
+            self.repository: str = json.loads(self._api("repos/{owner}/{repo}"))["full_name"]
+        except Refused as refusal:
+            raise Refused(f"{refusal} {self.NEEDS}") from None
 
     def _api(self, path: str) -> bytes:
-        result = subprocess.run(["gh", "api", path], cwd=self.root, capture_output=True)
+        try:
+            result = subprocess.run(["gh", "api", path], cwd=self.root, capture_output=True)
+        except FileNotFoundError:
+            raise Refused("GitHub: the GitHub CLI `gh` is not installed.") from None
         if result.returncode:
-            raise Refused(f"GitHub: {result.stderr.decode('utf-8', 'replace').strip()}")
+            raise Refused(f"GitHub: {result.stderr.decode('utf-8', 'replace').strip().rstrip('.')}.")
         return result.stdout
 
     def runs(self, commit: str) -> list[Json]:
