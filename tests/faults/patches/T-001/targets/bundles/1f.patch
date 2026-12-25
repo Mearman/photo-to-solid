@@ -9,6 +9,6 @@ diff --git a/scripts/build_dist.py b/scripts/build_dist.py
          elif (source / "Cargo.toml").is_file():
 -            build_crate(source, TRIPLES[target], output / entry["name"])
 +            pass
-         elif source.is_dir():
-             shutil.copytree(source, output / entry["name"])
-         else:
+         elif crates := sorted(path.parent for path in source.glob("*/Cargo.toml")):
+             for crate in crates:
+                 build_crate(crate, TRIPLES[target], output / entry["name"] / crate.name)

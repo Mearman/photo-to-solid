@@ -3,7 +3,7 @@ The listing gives wrong digests.
 diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
-@@ -62,7 +62,7 @@ def build(target: str, manifest: Path) -> list[str]:
+@@ -65,7 +65,7 @@ def build(target: str, manifest: Path) -> list[str]:
          else:
              (output / entry["name"]).mkdir()
              shutil.copy(source, output / entry["name"] / source.name)

@@ -40,6 +40,19 @@
    "status": "shipped"
   },
   {
+   "name": "every-crate",
+   "source": "crates",
+   "targets": [
+    "pwa",
+    "linux",
+    "android",
+    "windows",
+    "macos",
+    "ios"
+   ],
+   "status": "shipped"
+  },
+  {
    "name": "limits",
    "source": "configs/limits.json",
    "targets": [

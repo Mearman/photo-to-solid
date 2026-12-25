@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build everything that a manifest ships for one target into `dist/<target>/`, and list each file with its digest.
 
-`build_dist.py TARGET [--manifest FILE]` reads `name`, `source`, `targets`, and `status` of each entry in the manifest's `entries`. A source is a path in the workspace: a crate, which is built as a library, or a file or folder, which is copied. The list is `dist/<target>/files.json`.
+`build_dist.py TARGET [--manifest FILE]` reads `name`, `source`, `targets`, and `status` of each entry in the manifest's `entries`. A source is a path in the workspace: a crate or a folder of crates, which are built as libraries, or any other file or folder, which is copied. The list is `dist/<target>/files.json`.
 """
 
 from __future__ import annotations
@@ -57,6 +57,9 @@ def build(target: str, manifest: Path) -> list[str]:
             absent.append(entry["name"])
         elif (source / "Cargo.toml").is_file():
             build_crate(source, TRIPLES[target], output / entry["name"])
+        elif crates := sorted(path.parent for path in source.glob("*/Cargo.toml")):
+            for crate in crates:
+                build_crate(crate, TRIPLES[target], output / entry["name"] / crate.name)
         elif source.is_dir():
             shutil.copytree(source, output / entry["name"])
         else:
