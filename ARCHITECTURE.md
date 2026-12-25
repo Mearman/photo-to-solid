@@ -358,7 +358,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - evidence: Unverified until `T-007` and `T-010` compare targets.
   - fallback: A native kernel build that differs from the browser's beyond tolerance counts as one that cannot be built for that target, and that kernel's own fallback applies (`A-028`, `A-063`).
 - A-095: A parametric route that extrudes a single-view profile takes its extrusion depth from a user-entered dimension.
-  - definition: Export is blocked and the dimension requested until it is supplied. Side and rear faces of the extrusion are tagged `inferred`.
+  - definition: Export is blocked and the dimension requested until it is supplied. Side and rear faces of the extrusion are tagged `inferred`. A learned decoder that replaces the route is bound too: the depth that it predicts is shown, and the user confirms it or enters another, which replaces it in the representation.
   - rejected-alternatives: Estimating depth from one image (uncalibrated monocular depth is ruled out by `A-011`); a silent default thickness (the part has a wrong size and nobody is told).
   - reopen-trigger: If a promoted parametric decoder predicts out-of-plane dimensions within `scale_error_max` on real photos.
   - evidence: Follows from projective geometry; no device or model capability is assumed.
