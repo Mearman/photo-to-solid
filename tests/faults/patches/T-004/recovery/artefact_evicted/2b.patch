@@ -1,0 +1,14 @@
+A completed job still needs its export.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -440,5 +440,7 @@
+         match owned.manifest().state {
+-            JobState::Running => self.advance(owned, Goal::Export, false).await,
++            JobState::Running | JobState::Completed => {
++                self.advance(owned, Goal::Export, false).await
++            }
+             state => Ok(state),
+         }
+     }

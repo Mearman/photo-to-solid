@@ -1,0 +1,10 @@
+A step down goes to the minimum at once.
+
+diff --git a/crates/orchestrator/src/recovery.rs b/crates/orchestrator/src/recovery.rs
+--- a/crates/orchestrator/src/recovery.rs
++++ b/crates/orchestrator/src/recovery.rs
+@@ -126,3 +126,3 @@
+         let mut own = configuration_of(manifest, request.configuration.clone());
+-        own.memory_tier = own.memory_tier.step_down().unwrap_or(MemoryTier::Minimum);
++        own.memory_tier = MemoryTier::Minimum;
+         manifest.configuration = Some(own);

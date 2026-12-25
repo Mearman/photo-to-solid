@@ -1,0 +1,10 @@
+The exported geometry does not say what it is.
+
+diff --git a/crates/orchestrator/src/bundle.rs b/crates/orchestrator/src/bundle.rs
+--- a/crates/orchestrator/src/bundle.rs
++++ b/crates/orchestrator/src/bundle.rs
+@@ -78,3 +78,3 @@
+     /// The text that marks the data.
+-    pub const LABEL: &str = "diagnostic data, not printable";
++    pub const LABEL: &str = "geometry";
+ }

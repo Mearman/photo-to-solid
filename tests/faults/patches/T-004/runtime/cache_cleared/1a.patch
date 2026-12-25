@@ -1,0 +1,10 @@
+Artefacts lie in the folder that the host may purge.
+
+diff --git a/crates/store-native/src/storage.rs b/crates/store-native/src/storage.rs
+--- a/crates/store-native/src/storage.rs
++++ b/crates/store-native/src/storage.rs
+@@ -169,3 +169,3 @@
+     fn root_of(&self, key: &str) -> &Path {
+-        if key.starts_with(WEIGHTS) {
++        if key.starts_with(WEIGHTS) || key.starts_with(BLOBS) {
+             &self.folders.purgeable

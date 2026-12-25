@@ -1,0 +1,10 @@
+A request beyond the free space is not reported as a full disk.
+
+diff --git a/crates/store-native/src/storage.rs b/crates/store-native/src/storage.rs
+--- a/crates/store-native/src/storage.rs
++++ b/crates/store-native/src/storage.rs
+@@ -261,3 +261,3 @@
+                 if os::free_space(&item.path)? < size {
+-                    return Err(io::ErrorKind::StorageFull.into());
++                    return Err(io::ErrorKind::Other.into());
+                 }

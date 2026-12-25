@@ -1,0 +1,11 @@
+Rows 2 to 6 leave the marker.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1127,5 +1127,4 @@
+             .note(|manifest| {
+                 manifest.active = None;
+-                manifest.marker = None;
+                 manifest.diagnostic.clone_from(&failure);
+                 match row {

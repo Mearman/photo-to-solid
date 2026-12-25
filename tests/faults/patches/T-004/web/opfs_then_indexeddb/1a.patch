@@ -1,0 +1,10 @@
+A publication asks for relaxed durability.
+
+diff --git a/crates/store-web/src/database.rs b/crates/store-web/src/database.rs
+--- a/crates/store-web/src/database.rs
++++ b/crates/store-web/src/database.rs
+@@ -129,3 +129,3 @@
+         };
+-        let options = object(&[("durability", "strict".into())])?;
++        let options = object(&[("durability", "relaxed".into())])?;
+         let arguments = [names.into(), mode.into(), options];

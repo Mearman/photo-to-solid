@@ -1,0 +1,10 @@
+Resuming starts from the first stage.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -420,3 +420,4 @@
+                 manifest.troubles.clear();
++                manifest.stages.clear();
+                 manifest.halt = None;
+                 manifest.exceeded = None;

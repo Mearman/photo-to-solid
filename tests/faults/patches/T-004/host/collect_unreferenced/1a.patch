@@ -1,0 +1,10 @@
+Opening the store collects nothing.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -157,3 +157,2 @@
+         };
+-        orchestrator.collect().await?;
+         Ok(orchestrator)
+     }

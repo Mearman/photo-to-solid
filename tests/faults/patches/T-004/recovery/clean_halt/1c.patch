@@ -1,0 +1,11 @@
+The report does not name the component of the last attempt.
+
+diff --git a/crates/orchestrator/src/recovery.rs b/crates/orchestrator/src/recovery.rs
+--- a/crates/orchestrator/src/recovery.rs
++++ b/crates/orchestrator/src/recovery.rs
+@@ -144,4 +144,4 @@
+             backend: exhausted.configuration.backend,
+-            component: exhausted.component,
++            component: exhausted.component.filter(String::is_empty),
+         });
+     }

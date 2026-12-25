@@ -1,0 +1,11 @@
+Work begins at the last affected stage.
+
+diff --git a/crates/orchestrator/src/recovery.rs b/crates/orchestrator/src/recovery.rs
+--- a/crates/orchestrator/src/recovery.rs
++++ b/crates/orchestrator/src/recovery.rs
+@@ -262,4 +262,4 @@
+         }
+-        if plan.next.as_ref().is_none_or(|next| next.kind() > *stage) && input.is_some() {
++        if plan.next.is_none() && input.is_some() {
+             plan.next = input;
+         }

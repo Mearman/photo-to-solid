@@ -1,0 +1,11 @@
+Work begins without a look at capacity.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -399,4 +399,4 @@
+         let manifest = owned.manifest();
+-        if let Err(error) = self.probe(&manifest).await {
++        if let Err(error) = Ok::<(), StorageError>(()) {
+             let mut troubles = manifest.troubles.clone();
+             if troubles.is_empty() {

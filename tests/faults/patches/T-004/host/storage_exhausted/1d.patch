@@ -1,0 +1,13 @@
+The rejection costs a memory tier.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1522,3 +1522,7 @@
+             manifest.marker = None;
+             manifest.state = state;
++            manifest.configuration = manifest
++                .request
++                .as_ref()
++                .and_then(|request| request.configuration.step_down_memory());
+             for (item, error) in &faults {

@@ -1,0 +1,15 @@
+A file is held whole while it is delivered.
+
+diff --git a/crates/artefact-store/src/delivery.rs b/crates/artefact-store/src/delivery.rs
+--- a/crates/artefact-store/src/delivery.rs
++++ b/crates/artefact-store/src/delivery.rs
+@@ -136,3 +136,4 @@
+         };
++        let _whole = self.read(parcel.record).await?;
+         let begun = folder.begin(parcel.name, parcel.record.size).await;
+         begun.map_err(refused)?;
+@@ -168,3 +169,4 @@
+         };
++        let _whole = self.read(parcel.record).await?;
+         let begun = target.begin(parcel.name, parcel.record.size).await;
+         begun.map_err(refused)?;

@@ -1,0 +1,11 @@
+An instance maps what it reads for a job that another one owns.
+
+diff --git a/crates/stage-runtime/src/native/host.rs b/crates/stage-runtime/src/native/host.rs
+--- a/crates/stage-runtime/src/native/host.rs
++++ b/crates/stage-runtime/src/native/host.rs
+@@ -158,4 +158,3 @@
+             setup,
+-            // The orchestrator also reads jobs that another instance owns, so only its boundaries map files (`A-132`).
+-            storage: parts.storage.mapped(Mapping::Off),
++            storage: parts.storage.mapped(Mapping::On),
+             locks,

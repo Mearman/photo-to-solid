@@ -1,0 +1,12 @@
+An exact export runs in a thread of the application.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -893,5 +893,5 @@
+                 area: area.clone(),
+-                isolation: if heavy || exact {
++                isolation: if heavy {
+                     self.host.isolation()
+                 } else {
+                     // A printable export holds a bounded buffer, so it only has to leave the watchdog's thread (`A-111`).

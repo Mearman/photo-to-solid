@@ -1,0 +1,11 @@
+A deleted blob stays.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -634,4 +634,4 @@
+         }
+-        let removed = self.store.storage().remove(key).await;
++        let removed = Ok(());
+         removed.map_err(|error| StoreError::Storage {
+             item: key.to_string(),

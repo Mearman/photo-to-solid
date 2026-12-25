@@ -1,0 +1,9 @@
+An exact export has the deadline of a printable one.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -879,3 +879,2 @@
+         let limit = match declaration.progress {
+-            _ if exact => TimeLimit::ExactExport,
+             Progress::WorkUnits { .. } => TimeLimit::Heartbeat,

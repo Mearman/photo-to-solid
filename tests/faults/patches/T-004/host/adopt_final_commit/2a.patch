@@ -1,0 +1,25 @@
+What arrives while the boundary is being ended is dropped.
+
+diff --git a/crates/stage-runtime/src/native/host.rs b/crates/stage-runtime/src/native/host.rs
+--- a/crates/stage-runtime/src/native/host.rs
++++ b/crates/stage-runtime/src/native/host.rs
+@@ -609,5 +609,3 @@
+     fn late(&self, id: BoundaryId) -> Vec<Message> {
+-        while let Ok(mail) = self.mail.try_recv() {
+-            self.take(mail);
+-        }
++        while self.mail.try_recv().is_ok() {}
+         let mut late = Vec::new();
+diff --git a/crates/stage-runtime/src/web/host.rs b/crates/stage-runtime/src/web/host.rs
+--- a/crates/stage-runtime/src/web/host.rs
++++ b/crates/stage-runtime/src/web/host.rs
+@@ -374,6 +374,7 @@
+     fn late(&self, id: BoundaryId) -> Vec<Message> {
+-        self.mail.extract(|mail| match mail {
++        let late: Vec<Message> = self.mail.extract(|mail| match mail {
+             Mail::Event(Event::Message(sender, message)) if *sender == id => Some(message.clone()),
+             _ => None,
+-        })
++        });
++        late.into_iter().take(0).collect()
+     }

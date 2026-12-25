@@ -1,0 +1,10 @@
+A measurement that was killed part-way turns mapping on.
+
+diff --git a/crates/store-native/src/mapping.rs b/crates/store-native/src/mapping.rs
+--- a/crates/store-native/src/mapping.rs
++++ b/crates/store-native/src/mapping.rs
+@@ -127,3 +127,4 @@
+             }
++            Some(Stored::Begun(_)) => Mapping::On,
+             _ => Mapping::Off,
+         }

@@ -1,0 +1,14 @@
+Bytes that cannot be read are an error of the storage, not a lost item.
+
+diff --git a/crates/artefact-store/src/store.rs b/crates/artefact-store/src/store.rs
+--- a/crates/artefact-store/src/store.rs
++++ b/crates/artefact-store/src/store.rs
+@@ -246,7 +246,6 @@
+         let stored = match self.bytes(key).await {
+             Err(StorageError::Unreadable(_)) => {
+-                self.storage.quarantine(key).await.map_err(on(key))?;
+-                return Err(StoreError::Corrupt(key.to_string()));
++                return Err(on(key)(StorageError::Failed("unreadable".to_owned())));
+             }
+             stored => stored.map_err(on(key))?,
+         };

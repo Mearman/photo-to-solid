@@ -1,0 +1,10 @@
+A step down repeats the committed stages.
+
+diff --git a/crates/orchestrator/src/recovery.rs b/crates/orchestrator/src/recovery.rs
+--- a/crates/orchestrator/src/recovery.rs
++++ b/crates/orchestrator/src/recovery.rs
+@@ -127,3 +127,4 @@
+         own.memory_tier = own.memory_tier.step_down().unwrap_or(MemoryTier::Minimum);
+         manifest.configuration = Some(own);
++        manifest.stages.clear();
+     } else if exhausted.configuration.backend != CPU {

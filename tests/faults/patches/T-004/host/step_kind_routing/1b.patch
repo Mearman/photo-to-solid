@@ -1,0 +1,18 @@
+A decoder that fails takes its stage with it.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1415,7 +1415,10 @@
+                 Event::Tick(elapsed) if watchdog.tick(elapsed) => {
+-                    return (refused("its decoder did not finish in time"), None);
++                    return (
++                        refused("its decoder did not finish in time"),
++                        Some(Ended::Died),
++                    );
+                 }
+                 Event::Cancel => return (refused("cancelled"), Some(Ended::Cancelled)),
+                 Event::Exited(ended) if ended == decoder => {
+-                    return (refused("its decoder died"), None);
++                    return (refused("its decoder died"), Some(Ended::Died));
+                 }

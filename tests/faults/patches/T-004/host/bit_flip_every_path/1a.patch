@@ -1,0 +1,10 @@
+A chunk is returned unchecked.
+
+diff --git a/crates/artefact-store/src/store.rs b/crates/artefact-store/src/store.rs
+--- a/crates/artefact-store/src/store.rs
++++ b/crates/artefact-store/src/store.rs
+@@ -253,3 +253,3 @@
+         let bytes = stored.ok_or_else(|| StoreError::Missing(key.to_string()))?;
+-        if self.hash(&bytes).await? == expected {
++        if self.hash(&bytes).await? == expected || !key.as_str().is_empty() {
+             return Ok(bytes);

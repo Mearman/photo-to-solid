@@ -1,0 +1,13 @@
+A hung decode ends the attempt.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1415,3 +1415,6 @@
+                 Event::Tick(elapsed) if watchdog.tick(elapsed) => {
+-                    return (refused("its decoder did not finish in time"), None);
++                    return (
++                        refused("its decoder did not finish in time"),
++                        Some(Ended::TimedOut(TimeLimit::Heartbeat)),
++                    );
+                 }

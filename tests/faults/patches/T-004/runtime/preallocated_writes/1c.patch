@@ -1,0 +1,10 @@
+A file system without preallocation refuses every write.
+
+diff --git a/crates/store-native/src/storage.rs b/crates/store-native/src/storage.rs
+--- a/crates/store-native/src/storage.rs
++++ b/crates/store-native/src/storage.rs
+@@ -268,3 +268,3 @@
+         match asked {
+-            Err(error) if os::is_unsupported(&error) => {
++            Err(error) if os::is_unsupported(&error) && size == 0 => {
+                 host.probe.note("preallocation unsupported");

@@ -1,0 +1,18 @@
+Nothing empties the quarantine.
+
+diff --git a/crates/store-native/src/storage.rs b/crates/store-native/src/storage.rs
+--- a/crates/store-native/src/storage.rs
++++ b/crates/store-native/src/storage.rs
+@@ -422,3 +422,2 @@
+         }
+-        self.empty_quarantine().await?;
+         for folder in self.host.area_folders(area) {
+diff --git a/crates/store-web/src/storage.rs b/crates/store-web/src/storage.rs
+--- a/crates/store-web/src/storage.rs
++++ b/crates/store-web/src/storage.rs
+@@ -434,2 +434,5 @@
+         host.before("clear", area).await?;
++        if area.to_string() == QUARANTINE {
++            return Ok(());
++        }
+         if *area == self.area {

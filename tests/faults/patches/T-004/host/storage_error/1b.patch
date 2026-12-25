@@ -1,0 +1,10 @@
+An item that the host refuses to open counts as lost.
+
+diff --git a/crates/artefact-store/src/store.rs b/crates/artefact-store/src/store.rs
+--- a/crates/artefact-store/src/store.rs
++++ b/crates/artefact-store/src/store.rs
+@@ -250,3 +250,3 @@
+             }
+-            stored => stored.map_err(on(key))?,
++            stored => stored.unwrap_or(None),
+         };

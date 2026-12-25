@@ -1,0 +1,17 @@
+A delivery that fails gives up the finished export.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -679,3 +679,10 @@
+         let files = (parcel(sidecar, export.sidecar)?, parcel(name, export.file)?);
+-        self.store.deliver(files.0, files.1, destination).await
++        let delivered = self.store.deliver(files.0, files.1, destination).await;
++        if delivered.is_err() {
++            let forget = |manifest: &mut JobManifest| {
++                manifest.stages.remove(&StageKind::Export);
++            };
++            drop(owned.job.commit(forget).await);
++        }
++        delivered
+     }

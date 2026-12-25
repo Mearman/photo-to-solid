@@ -1,0 +1,10 @@
+No artefact is safe enough to map.
+
+diff --git a/crates/store-native/src/storage.rs b/crates/store-native/src/storage.rs
+--- a/crates/store-native/src/storage.rs
++++ b/crates/store-native/src/storage.rs
+@@ -210,3 +210,3 @@
+                 let folder = path.parent().unwrap_or(path);
+-                (!os::is_private(folder)?).then_some("in a folder open to other users")
++                os::is_private(folder).ok().map(|_| "in a folder open to other users")
+             }

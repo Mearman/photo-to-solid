@@ -1,0 +1,10 @@
+Bytes after the last chunk are ignored.
+
+diff --git a/crates/orchestrator/src/bundle.rs b/crates/orchestrator/src/bundle.rs
+--- a/crates/orchestrator/src/bundle.rs
++++ b/crates/orchestrator/src/bundle.rs
+@@ -242,3 +242,3 @@
+         }
+-        if !source.at_end().await.map_err(BundleError::Refused)? {
++        if chunks.is_empty() && !source.at_end().await.map_err(BundleError::Refused)? {
+             return Err(BundleError::Refused(

@@ -1,0 +1,37 @@
+An item is written under its published name.
+
+diff --git a/crates/store-native/src/storage.rs b/crates/store-native/src/storage.rs
+--- a/crates/store-native/src/storage.rs
++++ b/crates/store-native/src/storage.rs
+@@ -238,3 +238,5 @@
+         let name = format!("{}-{:p}-{}", std::process::id(), self, staged.0);
+-        let path = folder.join(name);
++        drop(name);
++        let path = host.path(key);
++        private_folder(path.parent().unwrap_or(&path))?;
+         let file = private_file(&path)?;
+@@ -320,3 +322,5 @@
+         drop(file);
+-        if let Err(error) = os::rename_new(&path, &to) {
++        if path != to
++            && let Err(error) = os::rename_new(&path, &to)
++        {
+             // The item stays staged, so that its owner can discard it.
+diff --git a/crates/store-web/src/storage.rs b/crates/store-web/src/storage.rs
+--- a/crates/store-web/src/storage.rs
++++ b/crates/store-web/src/storage.rs
+@@ -240,2 +240,9 @@
+         host.database.put(AREAS, &entry, &kind.into()).await?;
++        let place = Place {
++            in_file,
++            size,
++            name: name.clone(),
++        };
++        let place = place.to_string().into();
++        host.database.put(ITEMS, key.as_str(), &place).await?;
+         let handle = match (&host.files, in_file) {
+@@ -319,3 +326,3 @@
+                 // `add` refuses a key that is taken, and the transaction then gives up every item.
+-                result(&published.add_with_key(&value, &key)?).await?;
++                result(&published.put_with_key(&value, &key)?).await?;
+                 let entry = format!("{}/staged/{}", self.area, item.name);

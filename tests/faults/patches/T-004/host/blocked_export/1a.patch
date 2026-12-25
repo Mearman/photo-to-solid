@@ -1,0 +1,10 @@
+A printable export has the limit of a heavy stage.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -881,3 +881,3 @@
+             Progress::WorkUnits { .. } => TimeLimit::Heartbeat,
+-            Progress::Deadline => TimeLimit::StageDeadline,
++            Progress::Deadline => TimeLimit::Heartbeat,
+         };

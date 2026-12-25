@@ -1,0 +1,13 @@
+A marker that cannot be written does not keep the stage from starting.
+
+diff --git a/crates/orchestrator/src/job.rs b/crates/orchestrator/src/job.rs
+--- a/crates/orchestrator/src/job.rs
++++ b/crates/orchestrator/src/job.rs
+@@ -230,5 +230,5 @@
+         });
+-        self.commit(|manifest| {
++        self.note(|manifest| {
+             manifest.active = Some(token);
+-            manifest.marker = marker;
++            manifest.marker.clone_from(&marker);
+             // An export attempt that fails, is cancelled, or dies must leave the job as it stood.

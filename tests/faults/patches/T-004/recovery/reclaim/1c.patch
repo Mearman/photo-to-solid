@@ -1,0 +1,11 @@
+An unreferenced blob is listed without its size.
+
+diff --git a/crates/artefact-store/src/inventory.rs b/crates/artefact-store/src/inventory.rs
+--- a/crates/artefact-store/src/inventory.rs
++++ b/crates/artefact-store/src/inventory.rs
+@@ -192,4 +192,3 @@
+             if !is_named && !claimed.contains(&key) {
+-                let size = self.size_of(&key).await?;
+-                inventory.unreferenced.push((key, size));
++                inventory.unreferenced.push((key, 0));
+             }

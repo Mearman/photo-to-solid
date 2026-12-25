@@ -1,0 +1,14 @@
+The temporary file is renamed without a flush, and where there is only a hand-over, that is reported as saved.
+
+diff --git a/crates/artefact-store/src/delivery.rs b/crates/artefact-store/src/delivery.rs
+--- a/crates/artefact-store/src/delivery.rs
++++ b/crates/artefact-store/src/delivery.rs
+@@ -113,3 +113,3 @@
+             Destination::Folder(_) => Delivered::Saved,
+-            Destination::HandOver(_) => Delivered::HandedOver,
++            Destination::HandOver(_) => Delivered::Saved,
+         })
+@@ -144,3 +144,2 @@
+         }
+-        folder.flush(parcel.name).await.map_err(refused)?;
+         let mut offset = 0;

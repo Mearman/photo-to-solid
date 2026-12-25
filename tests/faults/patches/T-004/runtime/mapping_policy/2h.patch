@@ -1,0 +1,20 @@
+An uncommitted file is mapped.
+
+diff --git a/crates/store-native/src/storage.rs b/crates/store-native/src/storage.rs
+--- a/crates/store-native/src/storage.rs
++++ b/crates/store-native/src/storage.rs
+@@ -358,6 +358,12 @@
+         }
+-        let path = self.host.path(key);
+-        let Some(file) = self.open(key).await? else {
++        let staged = self.staged.borrow();
++        let staged = staged
++            .values()
++            .find(|item| item.key == *key)
++            .map(|item| item.path.clone());
++        let path = staged.unwrap_or_else(|| self.host.path(key));
++        drop(self.open(key).await);
++        let Ok(file) = File::open(&path) else {
+             return Ok(None);
+         };
+         let reason = self

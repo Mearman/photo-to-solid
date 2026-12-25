@@ -1,0 +1,11 @@
+There is no store when the trial file is refused.
+
+diff --git a/crates/store-web/src/storage.rs b/crates/store-web/src/storage.rs
+--- a/crates/store-web/src/storage.rs
++++ b/crates/store-web/src/storage.rs
+@@ -139,4 +139,3 @@
+                     Err(error) => {
+-                        probe.note(&format!("no handles: {}", reason(&error)));
+-                        Choice::Database
++                        return Err(refused(&error));
+                     }

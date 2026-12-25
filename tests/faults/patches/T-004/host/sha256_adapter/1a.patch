@@ -1,0 +1,19 @@
+The host's digest is another one.
+
+diff --git a/crates/store-native/src/lib.rs b/crates/store-native/src/lib.rs
+--- a/crates/store-native/src/lib.rs
++++ b/crates/store-native/src/lib.rs
+@@ -22,3 +22,3 @@
+     fn digest<'a>(&'a self, bytes: &'a [u8]) -> LocalFuture<'a, Result<[u8; 32], String>> {
+-        Box::pin(std::future::ready(Ok(sha2::Sha256::digest(bytes).into())))
++        Box::pin(std::future::ready(Ok(sha2::Sha512_256::digest(bytes).into())))
+     }
+diff --git a/crates/store-web/src/digest.rs b/crates/store-web/src/digest.rs
+--- a/crates/store-web/src/digest.rs
++++ b/crates/store-web/src/digest.rs
+@@ -44,3 +44,4 @@
+         let digest: ArrayBuffer = digest.dyn_into().map_err(text)?;
+-        let digest = Uint8Array::new(&digest).to_vec();
++        let mut digest = Uint8Array::new(&digest).to_vec();
++        digest.reverse();
+         digest

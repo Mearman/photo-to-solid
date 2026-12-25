@@ -1,0 +1,10 @@
+The staged data of a dead writer stays.
+
+diff --git a/crates/artefact-store/src/inventory.rs b/crates/artefact-store/src/inventory.rs
+--- a/crates/artefact-store/src/inventory.rs
++++ b/crates/artefact-store/src/inventory.rs
+@@ -257,3 +257,3 @@
+         }
+-        for (area, _guard) in &areas.dead {
++        for (area, _guard) in areas.dead.iter().take(0) {
+             let cleared = self.storage().clear(area, true).await;

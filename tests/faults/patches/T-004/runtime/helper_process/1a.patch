@@ -1,0 +1,20 @@
+Heavy stages run in threads that count as processes.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -826,3 +826,3 @@
+         let heavy = stage.is_heavy();
+-        if heavy && self.host.isolation() == Isolation::Thread {
++        if heavy && exact && self.host.isolation() == Isolation::Thread {
+             // Memory that earlier stages retained cannot be had back, so the stage plans for less (`A-006`).
+@@ -893,8 +893,3 @@
+                 area: area.clone(),
+-                isolation: if heavy || exact {
+-                    self.host.isolation()
+-                } else {
+-                    // A printable export holds a bounded buffer, so it only has to leave the watchdog's thread (`A-111`).
+-                    Isolation::Thread
+-                },
++                isolation: Isolation::Thread,
+                 configuration,

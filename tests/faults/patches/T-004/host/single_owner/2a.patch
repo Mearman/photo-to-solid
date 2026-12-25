@@ -1,0 +1,11 @@
+Without locks, any instance owns a job.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -207,4 +207,3 @@
+                 .map_err(|error| host_error(&id, error))?,
+-            None if sole => None,
+-            None => return self.read_only(&id).await,
++            None => None.filter(|_| sole),
+         };

@@ -1,0 +1,20 @@
+The output and the cleared marker are two updates.
+
+diff --git a/crates/orchestrator/src/job.rs b/crates/orchestrator/src/job.rs
+--- a/crates/orchestrator/src/job.rs
++++ b/crates/orchestrator/src/job.rs
+@@ -281,9 +281,12 @@
+             }
+-            manifest.active = None;
+-            manifest.marker = None;
+             if reply.stage == StageKind::Export {
+                 manifest.state = JobState::Completed;
+             }
++        })
++        .await?;
++        self.commit(|manifest| {
++            manifest.active = None;
++            manifest.marker = None;
+             change(manifest);
+         })
+         .await

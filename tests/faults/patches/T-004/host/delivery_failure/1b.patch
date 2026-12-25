@@ -1,0 +1,17 @@
+An error while the file is ended is lost.
+
+diff --git a/crates/artefact-store/src/delivery.rs b/crates/artefact-store/src/delivery.rs
+--- a/crates/artefact-store/src/delivery.rs
++++ b/crates/artefact-store/src/delivery.rs
+@@ -156,3 +156,4 @@
+         }
+-        folder.finish(parcel.name).await.map_err(refused)
++        drop(folder.finish(parcel.name).await);
++        Ok(())
+     }
+@@ -176,3 +177,4 @@
+         }
+-        target.finish(parcel.name).await.map_err(refused)
++        drop(target.finish(parcel.name).await);
++        Ok(())
+     }

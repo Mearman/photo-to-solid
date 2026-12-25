@@ -1,0 +1,10 @@
+A relaunch takes the unfinished marker for exhausted memory without a look at storage.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -245,3 +245,3 @@
+             Some(marker) => {
+-                if let Err(error) = self.probe(&manifest).await {
++                if let Err(error) = Ok::<(), StorageError>(()) {
+                     self.trouble(&owned.job, vec![(Item::Record, error)])

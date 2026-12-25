@@ -1,0 +1,23 @@
+The time of a hidden page counts and, on a host without pages, so does a whole gap.
+
+diff --git a/crates/orchestrator/src/watchdog.rs b/crates/orchestrator/src/watchdog.rs
+--- a/crates/orchestrator/src/watchdog.rs
++++ b/crates/orchestrator/src/watchdog.rs
+@@ -99,8 +99,4 @@
+     pub const fn tick(&mut self, elapsed: u64) -> bool {
+-        self.counted += if elapsed < self.tick {
+-            elapsed
+-        } else {
+-            self.tick
+-        };
++        self.counted += if cfg!(target_family = "wasm") && elapsed > self.tick { self.tick } else { elapsed };
+         self.counted > self.allowed
+     }
+diff --git a/crates/stage-runtime/src/web/host.rs b/crates/stage-runtime/src/web/host.rs
+--- a/crates/stage-runtime/src/web/host.rs
++++ b/crates/stage-runtime/src/web/host.rs
+@@ -92,3 +92,3 @@
+         if hidden {
+-            clock.hidden_since.set(Some(clock.now()));
++            clock.hidden_since.set(None);
+         } else if let Some(since) = clock.hidden_since.take() {

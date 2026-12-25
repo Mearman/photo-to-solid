@@ -1,0 +1,10 @@
+The halt gives up the finished stages.
+
+diff --git a/crates/orchestrator/src/recovery.rs b/crates/orchestrator/src/recovery.rs
+--- a/crates/orchestrator/src/recovery.rs
++++ b/crates/orchestrator/src/recovery.rs
+@@ -139,3 +139,4 @@
+     } else {
+         manifest.state = JobState::Halted;
++        manifest.stages.clear();
+         manifest.halt = Some(HaltReport {

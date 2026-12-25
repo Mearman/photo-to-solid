@@ -1,0 +1,15 @@
+A file that differs from its digest is renamed, and where there is only a hand-over, that is reported as saved.
+
+diff --git a/crates/artefact-store/src/delivery.rs b/crates/artefact-store/src/delivery.rs
+--- a/crates/artefact-store/src/delivery.rs
++++ b/crates/artefact-store/src/delivery.rs
+@@ -113,3 +113,3 @@
+             Destination::Folder(_) => Delivered::Saved,
+-            Destination::HandOver(_) => Delivered::HandedOver,
++            Destination::HandOver(_) => Delivered::Saved,
+         })
+@@ -149,3 +149,3 @@
+             let copy = folder.read_back(parcel.name, offset, length as usize).await;
+-            if self.hash_chunk(&copy.map_err(refused)?).await? != *expected {
++            if self.hash_chunk(&copy.map_err(refused)?).await? != *expected && length == 0 {
+                 return Err(refused(

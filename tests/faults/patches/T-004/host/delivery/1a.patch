@@ -1,0 +1,19 @@
+A file is written under its final name, and where there is only a hand-over, that is reported as saved.
+
+diff --git a/crates/store-native/src/delivery.rs b/crates/store-native/src/delivery.rs
+--- a/crates/store-native/src/delivery.rs
++++ b/crates/store-native/src/delivery.rs
+@@ -58,4 +58,3 @@
+     fn temporary(&self, name: &str) -> io::Result<PathBuf> {
+-        self.target(name)?;
+-        Ok(self.path.join(format!(".{name}.partial")))
++        self.target(name)
+     }
+diff --git a/crates/artefact-store/src/delivery.rs b/crates/artefact-store/src/delivery.rs
+--- a/crates/artefact-store/src/delivery.rs
++++ b/crates/artefact-store/src/delivery.rs
+@@ -113,3 +113,3 @@
+             Destination::Folder(_) => Delivered::Saved,
+-            Destination::HandOver(_) => Delivered::HandedOver,
++            Destination::HandOver(_) => Delivered::Saved,
+         })

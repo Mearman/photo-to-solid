@@ -1,0 +1,11 @@
+Row 9 leaves the marker.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1192,5 +1192,4 @@
+         let change = |manifest: &mut JobManifest| {
+             manifest.active = None;
+-            manifest.marker = None;
+             recovery::step_down(manifest, exhausted.clone());
+         };

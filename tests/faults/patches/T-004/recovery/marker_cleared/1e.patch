@@ -1,0 +1,11 @@
+Row 8 leaves the lost backend in the marker.
+
+diff --git a/crates/orchestrator/src/job.rs b/crates/orchestrator/src/job.rs
+--- a/crates/orchestrator/src/job.rs
++++ b/crates/orchestrator/src/job.rs
+@@ -167,5 +167,4 @@
+                 marker.memory_tier = configuration.memory_tier;
+                 marker.quality_tier = configuration.quality_tier;
+-                marker.backend.clone_from(&configuration.backend);
+             }
+         })

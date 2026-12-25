@@ -1,0 +1,10 @@
+Mapping is on until a measurement speaks against it.
+
+diff --git a/crates/store-native/src/mapping.rs b/crates/store-native/src/mapping.rs
+--- a/crates/store-native/src/mapping.rs
++++ b/crates/store-native/src/mapping.rs
+@@ -127,3 +127,4 @@
+             }
++            None => Mapping::On,
+             _ => Mapping::Off,
+         }

@@ -1,0 +1,9 @@
+An exact export that ends early follows the rows of a heavy stage.
+
+diff --git a/crates/orchestrator/src/recovery.rs b/crates/orchestrator/src/recovery.rs
+--- a/crates/orchestrator/src/recovery.rs
++++ b/crates/orchestrator/src/recovery.rs
+@@ -80,3 +80,2 @@
+         End::Cancelled => Row::Cancelled,
+-        _ if exact => Row::ExactExportEnds,
+         End::TimedOut if matches!(step, StepKind::ParametricCompile) => Row::CompileEnds,

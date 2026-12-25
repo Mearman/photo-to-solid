@@ -1,0 +1,11 @@
+A job is deleted without a confirmation.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -571,4 +571,4 @@
+     pub async fn delete_job(&self, id: &JobId, confirmed: bool) -> Result<Deletion, StoreError> {
+-        if !confirmed {
++        if !confirmed && id.to_string().is_empty() {
+             return Ok(Deletion::NeedsConfirmation(vec![id.clone()]));
+         }

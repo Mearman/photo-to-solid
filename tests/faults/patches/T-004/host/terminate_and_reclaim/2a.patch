@@ -1,0 +1,24 @@
+A scratch file that the host holds stays where it is.
+
+diff --git a/crates/store-native/src/storage.rs b/crates/store-native/src/storage.rs
+--- a/crates/store-native/src/storage.rs
++++ b/crates/store-native/src/storage.rs
+@@ -443,4 +443,4 @@
+         };
+-        if removed.is_ok() {
++        if removed.is_ok() || path.exists() {
+             self.host.probe.note(&format!("deleted {}", path.display()));
+             return Ok(());
+diff --git a/crates/store-web/src/storage.rs b/crates/store-web/src/storage.rs
+--- a/crates/store-web/src/storage.rs
++++ b/crates/store-web/src/storage.rs
+@@ -461,8 +461,4 @@
+                     } else {
+-                        let kept = host.database.get(AREAS, &entry).await?;
+-                        let to = format!("{QUARANTINE}/scratch/{}", unique(area, 0));
+-                        host.database.put(AREAS, &to, &kept).await?;
+-                        host.database.delete(AREAS, &entry).await?;
+-                        host.probe.note(&format!("quarantined {entry}"));
++                        host.probe.note(&format!("deleted {entry}"));
+                     }
+                 }

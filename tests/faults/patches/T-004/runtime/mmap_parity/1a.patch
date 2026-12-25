@@ -1,0 +1,10 @@
+A mapped item lacks its first byte.
+
+diff --git a/crates/store-native/src/storage.rs b/crates/store-native/src/storage.rs
+--- a/crates/store-native/src/storage.rs
++++ b/crates/store-native/src/storage.rs
+@@ -380,3 +380,3 @@
+         self.host.probe.note(&format!("read mapped {key}"));
+-        Ok(Some(Chunk::new(mapped)))
++        Ok(Some(Chunk::new(mapped[1..].to_vec())))
+     }

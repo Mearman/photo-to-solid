@@ -1,0 +1,10 @@
+Only the first rejected item is named.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1525,3 +1525,3 @@
+                 let trouble = (item.clone(), error.to_string());
+-                if !manifest.troubles.contains(&trouble) {
++                if manifest.troubles.is_empty() {
+                     manifest.troubles.push(trouble);

@@ -1,0 +1,10 @@
+An uncalibrated job is taken for one with a scale.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -526,3 +526,3 @@
+         let result = self.read(manifest, output.calibration).await?;
+-        Ok(result.status() == CalibrationStatus::Uncalibrated)
++        Ok(result.status() != CalibrationStatus::Uncalibrated)
+     }

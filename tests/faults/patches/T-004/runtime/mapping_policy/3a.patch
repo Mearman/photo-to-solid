@@ -1,0 +1,10 @@
+A weight that no longer has its digest fails the stage without being named.
+
+diff --git a/crates/orchestrator/src/worker.rs b/crates/orchestrator/src/worker.rs
+--- a/crates/orchestrator/src/worker.rs
++++ b/crates/orchestrator/src/worker.rs
+@@ -264,3 +264,3 @@
+             let chunk = self.store.read_weight_chunk(anchor, index).await;
+-            chunk.map_err(|error| self.refused(Item::Weight(weight.to_owned()), error))
++            chunk.map_err(|error| StageError::Store(error.to_string()))
+         })

@@ -1,0 +1,11 @@
+A stage that runs again repeats every later one.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1074,4 +1074,5 @@
+                     manifest.diagnostic = None;
+                     manifest.exceeded = None;
++                    manifest.stages.retain(|other, _| *other <= stage);
+                     if cancelled {
+                         manifest.state = JobState::Cancelled;

@@ -1,0 +1,11 @@
+Row 7 leaves the marker.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1520,5 +1520,4 @@
+             }
+             manifest.active = None;
+-            manifest.marker = None;
+             manifest.state = state;
+             for (item, error) in &faults {

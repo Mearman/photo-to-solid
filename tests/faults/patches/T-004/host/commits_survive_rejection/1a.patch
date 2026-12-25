@@ -1,0 +1,14 @@
+A refused write takes a committed blob with it.
+
+diff --git a/crates/artefact-store/src/store.rs b/crates/artefact-store/src/store.rs
+--- a/crates/artefact-store/src/store.rs
++++ b/crates/artefact-store/src/store.rs
+@@ -218,3 +218,8 @@
+                 // The write's own error is the one to report. What cannot be discarded now stays in the area for a collection.
+                 drop(self.storage.discard(staged).await);
++                if let Ok(keys) = self.storage.list(crate::storage::BLOBS).await {
++                    for key in keys {
++                        drop(self.storage.remove(&key).await);
++                    }
++                }
+                 return Err(on(key)(error));

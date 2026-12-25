@@ -1,0 +1,10 @@
+The browser is not asked for persistent storage.
+
+diff --git a/crates/stage-runtime/src/web/page.rs b/crates/stage-runtime/src/web/page.rs
+--- a/crates/stage-runtime/src/web/page.rs
++++ b/crates/stage-runtime/src/web/page.rs
+@@ -22,3 +22,3 @@
+     let offered = js_sys::Reflect::has(&manager, &"persist".into());
+-    if !offered.map_err(|error| reason(&error))? {
++    if offered.map_err(|error| reason(&error))? {
+         return Ok(Persistence::Refused);

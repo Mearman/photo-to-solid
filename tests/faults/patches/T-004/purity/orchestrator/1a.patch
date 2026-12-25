@@ -1,0 +1,13 @@
+The orchestrator starts a thread.
+
+diff --git a/crates/orchestrator/src/watchdog.rs b/crates/orchestrator/src/watchdog.rs
+--- a/crates/orchestrator/src/watchdog.rs
++++ b/crates/orchestrator/src/watchdog.rs
+@@ -5,2 +5,7 @@
+ 
++/// Lets another thread run.
++pub fn yield_now() {
++    std::thread::yield_now();
++}
++
+ /// The limits in milliseconds. The user can change each of them (`A-169`).

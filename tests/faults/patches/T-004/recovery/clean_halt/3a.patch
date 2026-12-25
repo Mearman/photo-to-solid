@@ -1,0 +1,10 @@
+An import keeps only the first stage.
+
+diff --git a/crates/orchestrator/src/bundle.rs b/crates/orchestrator/src/bundle.rs
+--- a/crates/orchestrator/src/bundle.rs
++++ b/crates/orchestrator/src/bundle.rs
+@@ -278,3 +278,3 @@
+         }
+-        let is_kept = |stage: &StageKind| *stage < StageKind::Solidification;
++        let is_kept = |stage: &StageKind| *stage < StageKind::Calibration;
+         let mut manifest = JobManifest::new(job);

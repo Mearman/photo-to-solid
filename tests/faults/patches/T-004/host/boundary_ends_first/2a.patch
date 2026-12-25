@@ -1,0 +1,18 @@
+A new instance does not wait for the helpers of a dead one, and a browser's orchestrator does not terminate its workers.
+
+diff --git a/crates/stage-runtime/src/native/host.rs b/crates/stage-runtime/src/native/host.rs
+--- a/crates/stage-runtime/src/native/host.rs
++++ b/crates/stage-runtime/src/native/host.rs
+@@ -176,3 +176,3 @@
+         let own = format!("{HELPER}{}-", host.instance);
+-        host.end_helpers(&|name| Ok(name.starts_with(&own)))?;
++        drop(own);
+         Ok(host)
+diff --git a/crates/stage-runtime/src/web/host.rs b/crates/stage-runtime/src/web/host.rs
+--- a/crates/stage-runtime/src/web/host.rs
++++ b/crates/stage-runtime/src/web/host.rs
+@@ -359,4 +359,2 @@
+             if let Some(boundary) = boundary {
+-                boundary.worker.terminate();
+-                self.note(format!("boundary {} ended worker", id.0)).await;
+                 // What the worker had posted before is delivered in the browser's next task.

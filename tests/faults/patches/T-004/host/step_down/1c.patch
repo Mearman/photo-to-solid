@@ -1,0 +1,11 @@
+The death of a process does not count as exhaustion.
+
+diff --git a/crates/orchestrator/src/recovery.rs b/crates/orchestrator/src/recovery.rs
+--- a/crates/orchestrator/src/recovery.rs
++++ b/crates/orchestrator/src/recovery.rs
+@@ -90,3 +90,4 @@
+         End::ProcessDied if matches!(step, StepKind::ImageDecode) => Row::DiedInDecode,
+-        End::WorkerDied | End::ProcessDied => Row::Exhausted,
++        End::WorkerDied => Row::Exhausted,
++        End::ProcessDied => Row::Diagnosed,
+     }

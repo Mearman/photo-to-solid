@@ -1,0 +1,12 @@
+The weight of a finished stage is still needed.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -785,5 +785,5 @@
+         let mut unnamed = Vec::new();
+-        for stage in stages {
++        for stage in stages.iter().chain(StageKind::ALL) {
+             let Some((_, _, weights)) = recovery::setup_of(manifest, *stage) else {
+                 continue;
+             };

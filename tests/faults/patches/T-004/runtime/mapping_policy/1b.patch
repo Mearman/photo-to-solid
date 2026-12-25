@@ -1,0 +1,18 @@
+The store creates its files open to other users.
+
+diff --git a/crates/store-native/src/os.rs b/crates/store-native/src/os.rs
+--- a/crates/store-native/src/os.rs
++++ b/crates/store-native/src/os.rs
+@@ -393,3 +393,3 @@
+         let profile = std::fs::canonicalize(profile)?;
+-        Ok(std::fs::canonicalize(path)?.starts_with(profile))
++        Ok(!std::fs::canonicalize(path)?.starts_with(profile))
+     }
+diff --git a/crates/store-native/src/storage.rs b/crates/store-native/src/storage.rs
+--- a/crates/store-native/src/storage.rs
++++ b/crates/store-native/src/storage.rs
+@@ -97,3 +97,3 @@
+         use std::os::unix::fs::OpenOptionsExt as _;
+-        options.mode(0o600);
++        options.mode(0o644);
+     }
