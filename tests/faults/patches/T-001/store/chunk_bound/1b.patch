@@ -3,10 +3,10 @@ One damaged chunk fails every chunk.
 diff --git a/crates/artefact-store/src/store.rs b/crates/artefact-store/src/store.rs
 --- a/crates/artefact-store/src/store.rs
 +++ b/crates/artefact-store/src/store.rs
-@@ -266,6 +266,7 @@ impl ArtefactStore {
+@@ -331,6 +331,7 @@ impl ArtefactStore {
          record: &ArtefactRecord,
          index: usize,
-     ) -> Result<Option<Vec<u8>>, StoreError> {
+     ) -> Result<Option<Chunk>, StoreError> {
 +        self.read(record).await?;
          match record.chunks.get(index) {
              Some(chunk) => self.chunk(&Key::blob(*chunk), *chunk).await.map(Some),

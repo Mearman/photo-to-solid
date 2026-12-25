@@ -3,7 +3,7 @@ A test is missing from the fault index.
 diff --git a/tests/faults/index.json b/tests/faults/index.json
 --- a/tests/faults/index.json
 +++ b/tests/faults/index.json
-@@ -6827,23 +6827,6 @@
+@@ -6961,23 +6961,6 @@
      }
     ]
    },

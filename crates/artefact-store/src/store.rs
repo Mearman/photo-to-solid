@@ -1,16 +1,19 @@
 //! The content-addressed store: what is staged, checked, published, and read back.
 
+use std::collections::BTreeSet;
 use std::fmt;
 use std::rc::Rc;
 
 use core_contracts::artefact::{CodecError, ContentAddress, decode, encode};
+use core_contracts::stage::Chunk;
+use serde::{Deserialize, Serialize};
 
 use crate::digest::{Digest, VECTORS};
 use crate::manifest::{ArtefactRecord, Generation, JobId, JobManifest};
 use crate::storage::{Key, StagedId, Storage, StorageError};
 
 /// Why the store refused an operation.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum StoreError {
     /// The host refused a call on the named item.
     Storage {
@@ -64,7 +67,7 @@ fn on(item: &impl ToString) -> impl FnOnce(StorageError) -> StoreError {
 }
 
 /// A published payload that no manifest names yet.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StoredPayload {
     /// The payload's address.
     pub address: ContentAddress,
@@ -73,7 +76,7 @@ pub struct StoredPayload {
 }
 
 /// The digests that the trust anchor gives for one weight (`A-105`).
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct WeightAnchor {
     /// The weight's exact identifier.
     pub identifier: String,
@@ -134,6 +137,40 @@ impl ArtefactStore {
         Ok(store)
     }
 
+    /// The storage beneath the store.
+    #[must_use]
+    pub fn storage(&self) -> &dyn Storage {
+        self.storage.as_ref()
+    }
+
+    /// The largest chunk that the store writes, in bytes.
+    #[must_use]
+    pub const fn chunk_max(&self) -> usize {
+        self.chunk_max
+    }
+
+    /// The digest of `bytes` as one chunk.
+    ///
+    /// # Errors
+    /// Returns [`StoreError::Digest`] if the host gives none.
+    pub async fn hash_chunk(&self, bytes: &[u8]) -> Result<ContentAddress, StoreError> {
+        self.hash(bytes).await
+    }
+
+    /// Whether every chunk of a payload is stored. The chunks are not read.
+    ///
+    /// # Errors
+    /// Returns the host's refusal.
+    pub async fn has_payload(&self, record: &ArtefactRecord) -> Result<bool, StoreError> {
+        for chunk in &record.chunks {
+            let key = Key::blob(*chunk);
+            if self.storage.size(&key).await.map_err(on(&key))?.is_none() {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+
     async fn hash(&self, bytes: &[u8]) -> Result<ContentAddress, StoreError> {
         let digest = self.digest.digest(bytes).await;
         digest
@@ -172,10 +209,17 @@ impl ArtefactStore {
 
     /// Stages `bytes` for `key` and returns only once the staged copy reads back right.
     async fn stage(&self, key: &Key, bytes: &[u8]) -> Result<StagedId, StoreError> {
-        let staged = self.storage.stage(key).await.map_err(on(key))?;
-        self.storage.append(staged, bytes).await.map_err(on(key))?;
-        self.storage.flush(staged).await.map_err(on(key))?;
-        let copy = self.storage.read_staged(staged).await.map_err(on(key))?;
+        let size = bytes.len() as u64;
+        let staged = self.storage.stage(key, size).await.map_err(on(key))?;
+        let written = self.write_staged(staged, bytes).await;
+        let copy = match written {
+            Ok(copy) => copy,
+            Err(error) => {
+                // The write's own error is the one to report. What cannot be discarded now stays in the area for a collection.
+                drop(self.storage.discard(staged).await);
+                return Err(on(key)(error));
+            }
+        };
         if self.hash(&copy).await? != self.hash(bytes).await? {
             self.storage.discard(staged).await.map_err(on(key))?;
             return Err(StoreError::Corrupt(key.to_string()));
@@ -183,9 +227,29 @@ impl ArtefactStore {
         Ok(staged)
     }
 
-    /// Reads one chunk that must have the digest `expected`. A chunk that has not is quarantined.
-    async fn chunk(&self, key: &Key, expected: ContentAddress) -> Result<Vec<u8>, StoreError> {
-        let stored = self.storage.read(key).await.map_err(on(key))?;
+    async fn write_staged(&self, staged: StagedId, bytes: &[u8]) -> Result<Vec<u8>, StorageError> {
+        self.storage.append(staged, bytes).await?;
+        self.storage.flush(staged).await?;
+        self.storage.read_staged(staged).await
+    }
+
+    /// A stored item's bytes, mapped where the host maps it. `None` means that there is no such item.
+    async fn bytes(&self, key: &Key) -> Result<Option<Chunk>, StorageError> {
+        if let Some(mapped) = self.storage.map(key).await? {
+            return Ok(Some(mapped));
+        }
+        Ok(self.storage.read(key).await?.map(Chunk::new))
+    }
+
+    /// Reads one chunk that must have the digest `expected`. A chunk that has not, or whose bytes cannot be read, is quarantined.
+    async fn chunk(&self, key: &Key, expected: ContentAddress) -> Result<Chunk, StoreError> {
+        let stored = match self.bytes(key).await {
+            Err(StorageError::Unreadable(_)) => {
+                self.storage.quarantine(key).await.map_err(on(key))?;
+                return Err(StoreError::Corrupt(key.to_string()));
+            }
+            stored => stored.map_err(on(key))?,
+        };
         let bytes = stored.ok_or_else(|| StoreError::Missing(key.to_string()))?;
         if self.hash(&bytes).await? == expected {
             return Ok(bytes);
@@ -206,6 +270,7 @@ impl ArtefactStore {
     async fn put_chunk(&self, bytes: &[u8]) -> Result<ContentAddress, StoreError> {
         let address = self.hash(bytes).await?;
         let key = Key::blob(address);
+        self.storage.claim(&key).await.map_err(on(&key))?;
         if self.holds(&key, address).await? {
             return Ok(address);
         }
@@ -265,7 +330,7 @@ impl ArtefactStore {
         &self,
         record: &ArtefactRecord,
         index: usize,
-    ) -> Result<Option<Vec<u8>>, StoreError> {
+    ) -> Result<Option<Chunk>, StoreError> {
         match record.chunks.get(index) {
             Some(chunk) => self.chunk(&Key::blob(*chunk), *chunk).await.map(Some),
             None => Ok(None),
@@ -279,7 +344,7 @@ impl ArtefactStore {
     pub async fn read(&self, record: &ArtefactRecord) -> Result<Vec<u8>, StoreError> {
         let mut bytes = Vec::new();
         for chunk in &record.chunks {
-            bytes.extend(self.chunk(&Key::blob(*chunk), *chunk).await?);
+            bytes.extend_from_slice(&self.chunk(&Key::blob(*chunk), *chunk).await?);
         }
         Ok(bytes)
     }
@@ -325,8 +390,21 @@ impl ArtefactStore {
         anchor: &WeightAnchor,
         mut next: impl AsyncFnMut() -> Option<Vec<u8>>,
     ) -> Result<(), StoreError> {
+        let stored = self.put_weight_chunks(anchor, &mut next).await;
+        // Whichever chunk the host refused, the item that the user knows is the weight.
+        stored.map_err(|error| match error {
+            StoreError::Storage { error, .. } => on(&anchor.identifier)(error),
+            error => error,
+        })
+    }
+
+    async fn put_weight_chunks(
+        &self,
+        anchor: &WeightAnchor,
+        next: &mut impl AsyncFnMut() -> Option<Vec<u8>>,
+    ) -> Result<(), StoreError> {
         let mut staged = Vec::new();
-        let result = self.stage_weight(anchor, &mut next, &mut staged).await;
+        let result = self.stage_weight(anchor, next, &mut staged).await;
         if let Err(error) = result {
             for item in staged {
                 let discarded = self.storage.discard(item).await;
@@ -376,7 +454,7 @@ impl ArtefactStore {
         &self,
         anchor: &WeightAnchor,
         index: usize,
-    ) -> Result<Option<Vec<u8>>, StoreError> {
+    ) -> Result<Option<Chunk>, StoreError> {
         match anchor.chunks.get(index) {
             Some(chunk) => self.chunk(&Key::weight(*chunk), *chunk).await.map(Some),
             None => Ok(None),
@@ -384,7 +462,10 @@ impl ArtefactStore {
     }
 
     /// The generations of a job, newest first.
-    async fn generations(&self, job: &JobId) -> Result<Vec<(Generation, Key)>, StoreError> {
+    pub(crate) async fn generations(
+        &self,
+        job: &JobId,
+    ) -> Result<Vec<(Generation, Key)>, StoreError> {
         let keys = self.storage.list(&Key::manifests(job)).await;
         let mut generations: Vec<_> = keys
             .map_err(on(job))?
@@ -396,8 +477,13 @@ impl ArtefactStore {
     }
 
     /// Reads one generation, or `None` if its bytes fail the digest that they carry. The bytes stay where they are.
-    async fn generation(&self, key: &Key) -> Result<Option<JobManifest>, StoreError> {
-        let Some(bytes) = self.storage.read(key).await.map_err(on(key))? else {
+    pub(crate) async fn generation(&self, key: &Key) -> Result<Option<JobManifest>, StoreError> {
+        let stored = match self.storage.read(key).await {
+            // Bytes that cannot be read are as damaged as those that fail their digest.
+            Err(StorageError::Unreadable(_)) => None,
+            stored => stored.map_err(on(key))?,
+        };
+        let Some(bytes) = stored else {
             return Ok(None);
         };
         let Some((digest, body)) = bytes.split_at_checked(DIGEST_TEXT) else {
@@ -484,6 +570,23 @@ impl ArtefactStore {
     }
 }
 
+/// The addresses that an envelope names, in ascending order. Bytes that are no JSON name none.
+fn references(bytes: &[u8]) -> Vec<ContentAddress> {
+    fn visit(value: &serde_json::Value, found: &mut BTreeSet<ContentAddress>) {
+        match value {
+            serde_json::Value::String(text) => found.extend(text.parse::<ContentAddress>().ok()),
+            serde_json::Value::Array(items) => items.iter().for_each(|item| visit(item, found)),
+            serde_json::Value::Object(items) => items.values().for_each(|item| visit(item, found)),
+            _ => {}
+        }
+    }
+    let mut found = BTreeSet::new();
+    if let Ok(value) = serde_json::from_slice(bytes) {
+        visit(&value, &mut found);
+    }
+    found.into_iter().collect()
+}
+
 /// The length of a digest as hexadecimal text, which precedes the body of a stored manifest.
 const DIGEST_TEXT: usize = 64;
 
@@ -526,6 +629,12 @@ impl PayloadWriter<'_> {
     /// # Errors
     /// As for [`ArtefactStore::put`].
     pub async fn finish(mut self) -> Result<StoredPayload, StoreError> {
+        let whole = self.chunks.is_empty();
+        let references = if whole {
+            references(&self.pending)
+        } else {
+            Vec::new()
+        };
         self.store_pending().await?;
         Ok(StoredPayload {
             address: self.store.join(&self.chunks).await?,
@@ -534,6 +643,7 @@ impl PayloadWriter<'_> {
                 chunk_size: self.store.chunk_max as u64,
                 chunks: self.chunks,
                 produced_by: None,
+                references,
             },
         })
     }

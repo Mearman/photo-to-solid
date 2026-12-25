@@ -3,7 +3,7 @@ A missing work count is accepted.
 diff --git a/crates/core-contracts/src/stage.rs b/crates/core-contracts/src/stage.rs
 --- a/crates/core-contracts/src/stage.rs
 +++ b/crates/core-contracts/src/stage.rs
-@@ -87,9 +87,6 @@ impl StageDeclaration {
+@@ -91,9 +91,6 @@ impl StageDeclaration {
          if self.peak.derivation.trim().is_empty() {
              return Err(InvalidDeclaration::MissingDerivation);
          }

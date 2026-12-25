@@ -3,7 +3,7 @@ Staged bytes are visible under their final name while they are written.
 diff --git a/crates/artefact-store/src/memory.rs b/crates/artefact-store/src/memory.rs
 --- a/crates/artefact-store/src/memory.rs
 +++ b/crates/artefact-store/src/memory.rs
-@@ -127,7 +127,8 @@ impl Storage for MemoryStorage {
+@@ -195,7 +195,8 @@ impl Storage for MemoryStorage {
              let corrupt = disk.corrupts(Moment::Staged, &key);
              let item = staged_item(disk, staged)?;
              if step == Step::Torn {

@@ -254,3 +254,15 @@ impl ElementType {
         }
     }
 }
+
+names! {
+    /// The kinds of memory that a stage allocates, each released on its own when a boundary cannot be ended (`A-006`).
+    MemoryKind {
+        /// The process's own heap.
+        Heap = "heap",
+        /// Memory inside a native library.
+        NativeLibrary = "native-library",
+        /// Memory of a GPU or neural accelerator.
+        Accelerator = "accelerator",
+    }
+}

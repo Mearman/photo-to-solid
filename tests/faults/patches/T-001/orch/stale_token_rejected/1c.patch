@@ -3,9 +3,9 @@ The token follows the generation that was read, so a fall back issues one again.
 diff --git a/crates/orchestrator/src/job.rs b/crates/orchestrator/src/job.rs
 --- a/crates/orchestrator/src/job.rs
 +++ b/crates/orchestrator/src/job.rs
-@@ -160,7 +160,9 @@ impl Job {
-         step_kind: StepKind,
+@@ -219,7 +219,9 @@ impl Job {
          configuration: &Configuration,
+         component: Option<String>,
      ) -> Result<FencingToken, JobError> {
 -        let token = FencingToken(self.committed.borrow().next());
 +        let token = FencingToken(artefact_store::manifest::Generation(

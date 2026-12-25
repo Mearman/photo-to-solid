@@ -3,7 +3,7 @@ The store opens with any digest.
 diff --git a/crates/artefact-store/src/store.rs b/crates/artefact-store/src/store.rs
 --- a/crates/artefact-store/src/store.rs
 +++ b/crates/artefact-store/src/store.rs
-@@ -126,7 +126,7 @@ impl ArtefactStore {
+@@ -129,7 +129,7 @@ impl ArtefactStore {
              digest,
              chunk_max,
          };

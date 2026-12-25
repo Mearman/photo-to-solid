@@ -3,7 +3,7 @@ A damaged generation is removed by the next commit.
 diff --git a/crates/artefact-store/src/store.rs b/crates/artefact-store/src/store.rs
 --- a/crates/artefact-store/src/store.rs
 +++ b/crates/artefact-store/src/store.rs
-@@ -472,7 +472,7 @@ impl ArtefactStore {
+@@ -558,7 +558,7 @@ impl ArtefactStore {
          }
          for (older, key) in existing {
              let replaced = base.is_some_and(|base| base.generation == older);

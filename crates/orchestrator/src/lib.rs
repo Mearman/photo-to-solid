@@ -1,6 +1,11 @@
-//! Runs a job's five stages, chooses its components, and is the only writer of its manifest (`A-162`).
+//! Runs a job's five stages, chooses its components, recovers it, and is the only writer of its manifest (`A-162`).
 
+pub mod bundle;
 pub mod components;
-mod context;
+pub mod host;
 pub mod job;
 pub mod pipeline;
+pub mod recovery;
+pub mod supervisor;
+pub mod watchdog;
+pub mod worker;

@@ -3,7 +3,7 @@ A heavy stage may stay silent.
 diff --git a/crates/core-contracts/src/stage.rs b/crates/core-contracts/src/stage.rs
 --- a/crates/core-contracts/src/stage.rs
 +++ b/crates/core-contracts/src/stage.rs
-@@ -92,8 +92,9 @@ impl StageDeclaration {
+@@ -96,8 +96,9 @@ impl StageDeclaration {
          }
          match self.progress {
              Progress::WorkUnits { expected: 1.. } => Ok(()),

@@ -3,13 +3,16 @@ The runner starts a stage before its token is stored.
 diff --git a/crates/orchestrator/src/pipeline.rs b/crates/orchestrator/src/pipeline.rs
 --- a/crates/orchestrator/src/pipeline.rs
 +++ b/crates/orchestrator/src/pipeline.rs
-@@ -57,12 +57,12 @@ macro_rules! run_stage {
+@@ -103,7 +103,7 @@ macro_rules! run_stage {
          let declaration = stage.declare(&input, $configuration);
          $job.admit($kind, stage.contract(), &declaration, &input)
              .await?;
 -        let token = $job.begin($kind, $step, $configuration).await?;
-         let context = AttemptContext::new($job, $configuration);
-         let mut ended = Err(StageError::Cancelled);
++        let token = FencingToken(artefact_store::manifest::Generation(0));
+         let assignment = $job.assignment(token, $configuration, input.clone().into());
+         let context =
+             AttemptContext::new(&assignment, $job.store(), $job, &Heap, $job.model_slot());
+@@ -111,6 +111,7 @@ macro_rules! run_stage {
          if !$job.cancelled.get() {
              ended = stage.run(&context, &input).await;
          }

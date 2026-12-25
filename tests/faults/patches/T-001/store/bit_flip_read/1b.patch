@@ -3,7 +3,7 @@ A manifest is returned unchecked.
 diff --git a/crates/artefact-store/src/store.rs b/crates/artefact-store/src/store.rs
 --- a/crates/artefact-store/src/store.rs
 +++ b/crates/artefact-store/src/store.rs
-@@ -403,9 +403,7 @@ impl ArtefactStore {
+@@ -489,9 +489,7 @@ impl ArtefactStore {
          let Some((digest, body)) = bytes.split_at_checked(DIGEST_TEXT) else {
              return Ok(None);
          };

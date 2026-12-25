@@ -5,15 +5,44 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 use core_contracts::LocalFuture;
+use core_contracts::stage::Chunk;
 
 use crate::conformance::{Harness, Moment};
 use crate::lock::{LockGuard, LockProvider};
-use crate::storage::{Key, Publication, StagedId, Storage, StorageError, StorageFuture};
+use crate::manifest::JobId;
+use crate::storage::{
+    AreaId, Key, Publication, StagedId, Storage, StorageError, StorageFuture, StorageHost,
+};
 
 #[derive(Debug)]
 struct Staged {
+    area: AreaId,
     key: Key,
     bytes: Vec<u8>,
+}
+
+/// What one writer has besides its staged items.
+#[derive(Debug, Default)]
+struct Area {
+    claims: BTreeSet<Key>,
+    scratch: BTreeMap<JobId, Vec<u8>>,
+}
+
+/// The call that an injected refusal strikes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Call {
+    /// Any step of a write: staging, appending, flushing, or publishing.
+    Write,
+    /// Opening or reading a published item.
+    Read,
+}
+
+/// A refusal that lasts until [`MemoryHost::heal`].
+#[derive(Clone, Debug)]
+struct Refusal {
+    call: Call,
+    prefix: String,
+    error: StorageError,
 }
 
 #[derive(Debug, Default)]
@@ -26,6 +55,11 @@ struct Disk {
     /// Counts process starts. A handle from an earlier start is dead.
     process: u64,
     corruption: Option<(Moment, String)>,
+    areas: BTreeMap<AreaId, Area>,
+    refusals: Vec<Refusal>,
+    /// The most bytes that the disk holds, or `None` for no bound.
+    capacity: Option<u64>,
+    reserved: u64,
 }
 
 /// What a write step may do before the planned death.
@@ -52,6 +86,34 @@ impl Disk {
         }
     }
 
+    fn used(&self) -> u64 {
+        let published = self.published.values().map(Vec::len);
+        let staged = self.staged.values().map(|item| item.bytes.len());
+        let scratch = self.areas.values().flat_map(|area| area.scratch.values());
+        published
+            .chain(staged)
+            .chain(scratch.map(Vec::len))
+            .sum::<usize>() as u64
+    }
+
+    /// Fails if `bytes` more do not fit beside what is held and reserved.
+    fn room(&self, bytes: u64) -> Result<(), StorageError> {
+        match self.capacity {
+            Some(capacity) if self.used() + self.reserved + bytes > capacity => {
+                Err(StorageError::Exhausted)
+            }
+            _ => Ok(()),
+        }
+    }
+
+    fn refuses(&self, call: Call, key: &Key) -> Result<(), StorageError> {
+        let refusal = self
+            .refusals
+            .iter()
+            .find(|refusal| refusal.call == call && key.as_str().starts_with(&refusal.prefix));
+        refusal.map_or(Ok(()), |refusal| Err(refusal.error.clone()))
+    }
+
     /// Whether the planned corruption applies to a write to `key` at `moment`. It applies once.
     fn corrupts(&mut self, moment: Moment, key: &Key) -> bool {
         let applies = self
@@ -75,6 +137,7 @@ pub struct MemoryStorage {
     disk: Rc<RefCell<Disk>>,
     publication: Publication,
     process: u64,
+    area: AreaId,
 }
 
 impl MemoryStorage {
@@ -104,14 +167,17 @@ impl Storage for MemoryStorage {
         self.publication
     }
 
-    fn stage<'a>(&'a self, key: &'a Key) -> StorageFuture<'a, StagedId> {
+    fn stage<'a>(&'a self, key: &'a Key, size: u64) -> StorageFuture<'a, StagedId> {
         self.with(|disk| {
+            disk.refuses(Call::Write, key)?;
+            disk.room(size)?;
             if disk.step() == Step::Torn {
                 return Err(killed());
             }
             let staged = StagedId(disk.next);
             disk.next += 1;
             let item = Staged {
+                area: self.area.clone(),
                 key: key.clone(),
                 bytes: Vec::new(),
             };
@@ -124,6 +190,8 @@ impl Storage for MemoryStorage {
         self.with(|disk| {
             let step = disk.step();
             let key = staged_item(disk, staged)?.key.clone();
+            disk.refuses(Call::Write, &key)?;
+            disk.room(bytes.len() as u64)?;
             let corrupt = disk.corrupts(Moment::Staged, &key);
             let item = staged_item(disk, staged)?;
             if step == Step::Torn {
@@ -193,7 +261,12 @@ impl Storage for MemoryStorage {
     }
 
     fn read<'a>(&'a self, key: &'a Key) -> StorageFuture<'a, Option<Vec<u8>>> {
-        self.with(|disk| Ok(disk.published.get(key).cloned()))
+        self.with(|disk| {
+            if disk.published.contains_key(key) {
+                disk.refuses(Call::Read, key)?;
+            }
+            Ok(disk.published.get(key).cloned())
+        })
     }
 
     fn list<'a>(&'a self, prefix: &'a str) -> StorageFuture<'a, Vec<Key>> {
@@ -218,6 +291,75 @@ impl Storage for MemoryStorage {
 
     fn quarantine<'a>(&'a self, key: &'a Key) -> StorageFuture<'a, ()> {
         self.remove(key)
+    }
+
+    fn size<'a>(&'a self, key: &'a Key) -> StorageFuture<'a, Option<u64>> {
+        self.with(|disk| Ok(disk.published.get(key).map(|bytes| bytes.len() as u64)))
+    }
+
+    fn map<'a>(&'a self, _: &'a Key) -> StorageFuture<'a, Option<Chunk>> {
+        self.with(|_| Ok(None))
+    }
+
+    fn claim<'a>(&'a self, key: &'a Key) -> StorageFuture<'a, ()> {
+        self.with(|disk| {
+            let area = disk.areas.entry(self.area.clone()).or_default();
+            area.claims.insert(key.clone());
+            Ok(())
+        })
+    }
+
+    fn areas(&self) -> StorageFuture<'_, Vec<AreaId>> {
+        self.with(|disk| {
+            let staged = disk.staged.values().map(|item| &item.area);
+            let areas: BTreeSet<_> = disk.areas.keys().chain(staged).cloned().collect();
+            Ok(areas.into_iter().collect())
+        })
+    }
+
+    fn claims<'a>(&'a self, area: &'a AreaId) -> StorageFuture<'a, Vec<Key>> {
+        self.with(|disk| {
+            let area = disk.areas.get(area);
+            Ok(area.map_or_else(Vec::new, |area| area.claims.iter().cloned().collect()))
+        })
+    }
+
+    fn clear<'a>(&'a self, area: &'a AreaId, claims: bool) -> StorageFuture<'a, ()> {
+        self.with(|disk| {
+            disk.staged.retain(|_, item| item.area != *area);
+            if claims {
+                disk.areas.remove(area);
+            } else if let Some(area) = disk.areas.get_mut(area) {
+                area.scratch.clear();
+            }
+            Ok(())
+        })
+    }
+
+    fn write_scratch<'a>(&'a self, name: &'a JobId, bytes: &'a [u8]) -> StorageFuture<'a, ()> {
+        self.with(|disk| {
+            disk.room(bytes.len() as u64)?;
+            let area = disk.areas.entry(self.area.clone()).or_default();
+            area.scratch.insert(name.clone(), bytes.to_vec());
+            Ok(())
+        })
+    }
+
+    fn read_scratch<'a>(&'a self, name: &'a JobId) -> StorageFuture<'a, Vec<u8>> {
+        self.with(|disk| {
+            let area = disk.areas.get(&self.area);
+            let bytes = area.and_then(|area| area.scratch.get(name)).cloned();
+            bytes.ok_or_else(|| StorageError::Failed(format!("no scratch file {name}")))
+        })
+    }
+
+    fn reserve(&self, bytes: u64) -> StorageFuture<'_, ()> {
+        self.with(|disk| {
+            disk.reserved = 0;
+            disk.room(bytes)?;
+            disk.reserved = bytes;
+            Ok(())
+        })
     }
 }
 
@@ -256,7 +398,50 @@ impl MemoryHost {
             disk: Rc::clone(&self.disk),
             publication: self.publication,
             process: disk.process,
+            area: AreaId::shell(),
         }
+    }
+
+    /// Refuses every `call` on a key that starts with `prefix` with `error`, until [`MemoryHost::heal`].
+    pub fn refuse(&self, call: Call, prefix: &str, error: StorageError) {
+        let refusal = Refusal {
+            call,
+            prefix: prefix.to_owned(),
+            error,
+        };
+        self.disk.borrow_mut().refusals.push(refusal);
+    }
+
+    /// Ends every refusal.
+    pub fn heal(&self) {
+        self.disk.borrow_mut().refusals.clear();
+    }
+
+    /// Bounds what the disk holds, or lifts the bound.
+    pub fn set_capacity(&self, bytes: Option<u64>) {
+        self.disk.borrow_mut().capacity = bytes;
+    }
+
+    /// The bytes that the disk holds, without the reserve.
+    #[must_use]
+    pub fn used(&self) -> u64 {
+        self.disk.borrow().used()
+    }
+
+    /// Removes a published item behind the store's back, and returns whether there was one.
+    #[must_use]
+    pub fn lose(&self, key: &Key) -> bool {
+        self.disk.borrow_mut().published.remove(key).is_some()
+    }
+}
+
+impl StorageHost for MemoryStorage {
+    fn open<'a>(&'a self, area: &'a AreaId) -> StorageFuture<'a, Rc<dyn Storage>> {
+        let storage: Rc<dyn Storage> = Rc::new(Self {
+            area: area.clone(),
+            ..self.clone()
+        });
+        Box::pin(std::future::ready(Ok(storage)))
     }
 }
 

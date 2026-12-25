@@ -3,7 +3,7 @@ A written fault is missing from the index.
 diff --git a/tests/faults/index.json b/tests/faults/index.json
 --- a/tests/faults/index.json
 +++ b/tests/faults/index.json
-@@ -3158,10 +3158,6 @@
+@@ -3211,10 +3211,6 @@
       "clause": "a normal map with depth discontinuities becomes a slab that passes the gate, keeps every integrated height within `relief_error_max` and its front within one cell diagonal of them as `A-140` defines, at every quality tier, is tagged as it states, and carries the notice of what was not recovered",
       "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
       "patches": "T-006/solid/relief_from_normals/1[a-z].patch"

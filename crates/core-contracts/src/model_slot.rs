@@ -83,7 +83,7 @@ impl Drop for ModelLease {
 }
 
 /// A model was requested while another was still loaded.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct SlotOccupied {
     /// The model that holds the slot.
     pub held: String,
