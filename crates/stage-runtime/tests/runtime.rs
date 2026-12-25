@@ -1,6 +1,6 @@
 //! The suite `runtime`: the `host::` tests on this native host, and the `runtime::` tests.
 //!
-//! The program is its own application, helper process, and measuring process, so it runs on a mobile host as well as under Cargo. It prints a line for each test in the form of `cargo test`. An argument that starts with no dash runs only the tests whose name contains it.
+//! The program is its own application, helper process, and measuring process, so it runs on a mobile host as well as under Cargo. It prints a line for each test in the form of `cargo test`. An argument runs only the tests whose name contains it, or with `--exact` the one that has it as its name. `PHOTO_TO_SOLID_HOST` names a mobile host in each line.
 
 #![cfg(not(target_family = "wasm"))]
 // The allocator that measures peaks and the debugger calls that freeze a Windows process are unsafe interfaces.
@@ -62,16 +62,29 @@ fn run(name: &str, folder: PathBuf) -> Result<(), String> {
 fn harness(arguments: &[&str]) -> ExitCode {
     let host = host_cases::NAMES.iter().map(|name| format!("host::{name}"));
     let own = cases::NAMES.iter().map(|name| format!("runtime::{name}"));
+    let exact = arguments.contains(&"--exact");
     let filters: Vec<_> = arguments
         .iter()
         .filter(|argument| !argument.starts_with('-'))
         .collect();
+    let matches = |name: &String| {
+        let mut filters = filters.iter();
+        filters.any(|filter| {
+            if exact {
+                name == **filter
+            } else {
+                name.contains(**filter)
+            }
+        })
+    };
     let chosen = host
         .chain(own)
-        .filter(|name| filters.is_empty() || filters.iter().any(|filter| name.contains(**filter)));
+        .filter(|name| filters.is_empty() || matches(name));
     let chosen: VecDeque<_> = chosen.collect();
     let total = chosen.len();
     println!("\nrunning {total} tests");
+    let place = std::env::var("PHOTO_TO_SOLID_HOST");
+    let place = place.map_or_else(|_| String::new(), |host| format!(" [{host}]"));
     let base = std::env::temp_dir().join(format!("photo-to-solid-runtime-{}", std::process::id()));
     let (waiting, failures) = (Mutex::new(chosen), Mutex::new(Vec::new()));
     std::thread::scope(|scope| {
@@ -86,10 +99,8 @@ fn harness(arguments: &[&str]) -> ExitCode {
                     let folder = base.join(name.replace("::", "-"));
                     let ended = std::panic::catch_unwind(|| run(&name, folder));
                     let ended = ended.unwrap_or_else(|_| Err("the test panicked".to_owned()));
-                    println!(
-                        "test {name} ... {}",
-                        if ended.is_ok() { "ok" } else { "FAILED" }
-                    );
+                    let outcome = if ended.is_ok() { "ok" } else { "FAILED" };
+                    println!("test {name}{place} ... {outcome}");
                     if std::env::var_os("SHOW_TIMES").is_some() {
                         eprintln!("{:6.1} s {name}", started.elapsed().as_secs_f64());
                     }

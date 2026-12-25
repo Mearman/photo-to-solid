@@ -248,8 +248,10 @@ def run_steps(root: Path, steps: list[str], environment: str, hosts: list[str], 
             command = step.replace("<environment>", environment).replace("<target>", host)
             if only is not None and command.startswith("cargo test "):
                 command += f" -- {only.split('::')[-1]}"
+            # A suite with a runner of its own chooses the test itself, and may have to know which hosts it must reach.
+            named = variables | {"PHOTO_TO_SOLID_ENVIRONMENT": environment} | ({} if only is None else {"PHOTO_TO_SOLID_ONLY": only})
             try:
-                result = subprocess.run([bash, "-c", command], cwd=root, env=variables, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=STEP_LIMIT_SECONDS)
+                result = subprocess.run([bash, "-c", command], cwd=root, env=named, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=STEP_LIMIT_SECONDS)
                 output, ended = result.stdout, str(result.returncode)
             except subprocess.TimeoutExpired as expired:
                 output, ended = expired.stdout or b"", "by the time limit"

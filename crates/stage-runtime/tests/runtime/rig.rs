@@ -266,7 +266,8 @@ impl Rig for NativeRig {
                 "fsync"
             },
             publish: "rename",
-            background: false,
+            // Desktop hosts give no such notice (`A-112`). This program is no application that a mobile host would tell, so the clause fails there until one hosts it.
+            background: cfg!(any(target_os = "ios", target_os = "android")),
         }
     }
 
@@ -307,13 +308,9 @@ impl Rig for NativeRig {
         now(self.stop_for(app, Duration::from_millis(milliseconds)))
     }
 
-    fn hide(&self, _: AppId, milliseconds: u64) -> RigFuture<'_, ()> {
-        let flag = self.root.control("background");
-        let hidden = fs::write(&flag, "").map_err(shown).and_then(|()| {
-            std::thread::sleep(Duration::from_millis(milliseconds));
-            fs::remove_file(flag).map_err(shown)
-        });
-        now(hidden)
+    /// Only the mobile host itself can put an application into the background, and this harness runs beside it.
+    fn hide(&self, _: AppId, _: u64) -> RigFuture<'_, ()> {
+        now(Err("no application is there to be hidden".to_owned()))
     }
 
     fn cancel(&self, app: AppId) -> RigFuture<'_, ()> {

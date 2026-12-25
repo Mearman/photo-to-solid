@@ -30,6 +30,28 @@ memmap2.workspace = true
 pollster.workspace = true
 store-native.workspace = true
 
+[target.'cfg(target_family = "wasm")'.dependencies]
+js-sys.workspace = true
+store-web.workspace = true
+wasm-bindgen.workspace = true
+wasm-bindgen-futures.workspace = true
+
+[target.'cfg(target_family = "wasm")'.dependencies.web-sys]
+workspace = true
+features = [
+    "DedicatedWorkerGlobalScope",
+    "Event",
+    "MessageEvent",
+    "Navigator",
+    "Performance",
+    "StorageManager",
+    "Window",
+    "Worker",
+    "WorkerGlobalScope",
+    "WorkerOptions",
+    "WorkerType",
+]
+
 [target.'cfg(unix)'.dependencies]
 libc.workspace = true
 

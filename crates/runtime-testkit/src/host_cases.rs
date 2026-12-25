@@ -1507,28 +1507,43 @@ async fn storage_error(rig: &dyn Rig) -> Outcome {
 }
 
 async fn bit_flip_every_path(rig: &dyn Rig) -> Outcome {
-    let paths: &[(bool, &str)] = if rig.traits().browser {
-        &[(false, "read ")]
-    } else {
-        &[(false, "read unmapped"), (true, "read mapped")]
+    // How the item is stored, how it is read, and the recorder's word for that path.
+    let refused = |scenario: Scenario| {
+        let rule = Rule::new("try handle", "", Action::Refuse(Refusal::Permission));
+        scenario.with(rule.clone()).with(rule.in_boundary())
     };
-    for (mapping, line) in paths {
+    let plain = |scenario: Scenario| scenario;
+    let mapped = |mut scenario: Scenario| {
+        scenario.mapping = true;
+        scenario
+    };
+    type Change<'a> = &'a dyn Fn(Scenario) -> Scenario;
+    let paths: Vec<(Change<'_>, Change<'_>, &str)> = if rig.traits().browser {
+        let trial = complete(rig, &Scenario::new(vec![])).await?;
+        if find(&trial, "choice files", 0).is_ok() {
+            vec![
+                (&plain, &plain, "read handle"),
+                (&plain, &refused, "read getFile"),
+                (&refused, &refused, "read indexeddb"),
+            ]
+        } else {
+            vec![(&plain, &plain, "read indexeddb")]
+        }
+    } else {
+        vec![
+            (&plain, &plain, "read unmapped"),
+            (&plain, &mapped, "read mapped"),
+        ]
+    };
+    for (stored, read, line) in paths {
         rig.fresh().await?;
-        complete(
-            rig,
-            &Scenario::job(Order::new(), vec![Step::View(Ingestion)]),
-        )
-        .await?;
-        let manifest = stored_manifest(rig).await?;
-        let key = coverage(&manifest)?;
+        let first = Scenario::job(Order::new(), vec![Step::View(Ingestion)]);
+        complete(rig, &stored(first)).await?;
+        let key = coverage(&stored_manifest(rig).await?)?;
         rig.flip(&key).await?;
-        let mut scenario = Scenario::relaunch(vec![Step::Run, Step::Report]);
-        scenario.mapping = *mapping;
-        let log = complete(rig, &scenario).await?;
-        let read = log
-            .iter()
-            .any(|entry| entry.starts_with(line) && entry.contains(key.as_str()));
-        ensure!(read, "{key} was not {line}");
+        let second = Scenario::relaunch(vec![Step::Run, Step::Report]);
+        let log = complete(rig, &read(second)).await?;
+        find(&log, &format!("{line} {key}"), 0)?;
         equal!(
             last_report(&log)?.state,
             JobState::ArtefactEvicted,
@@ -1539,17 +1554,6 @@ async fn bit_flip_every_path(rig: &dyn Rig) -> Outcome {
             "the damaged item is still at its address"
         );
     }
-    if !rig.traits().browser {
-        return Ok(());
-    }
-    // The browsers' paths: chunks of the database, a file without a handle, and a handle where the harness can have one.
-    rig.fresh().await?;
-    let log = complete(
-        rig,
-        &Scenario::new(vec![Step::Conform("read_paths".to_owned())]),
-    )
-    .await?;
-    equal!(last_outcome(&log), "ok", "every read path");
     Ok(())
 }
 
@@ -1683,8 +1687,11 @@ async fn step_down(rig: &dyn Rig) -> Outcome {
 
 async fn bundle_round_trip(rig: &dyn Rig) -> Outcome {
     rig.fresh().await?;
+    // Larger than the buffer may be, so that a bundle held whole would show.
+    let bulk = format!("bulk:{}", EXPORT_BUFFER_MAX + (16 << 20));
     let mut order = Order::new()
         .on(MemoryTier::Minimum, "cpu")
+        .told(Reconstruction, &bulk)
         .told(Solidification, "oom");
     order.photos.clear();
     let mut scenario = Scenario::job(order, vec![Step::Run, Step::ExportBundle]);

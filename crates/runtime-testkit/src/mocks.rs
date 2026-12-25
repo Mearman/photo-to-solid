@@ -29,6 +29,12 @@ pub trait Edge {
     /// Adds a line to the harness's log.
     fn log(&self, line: &str);
 
+    /// Adds a line at which a rule of the harness may hold the caller.
+    fn reached<'a>(&'a self, line: &'a str) -> LocalFuture<'a, ()> {
+        self.log(line);
+        Box::pin(std::future::ready(()))
+    }
+
     /// Ends the boundary as a crash of native code would. On a host where the boundary is a thread, nothing contains it.
     fn trap(&self) -> LocalFuture<'_, ()>;
 
@@ -205,6 +211,14 @@ impl Mocks {
                 writer.append(b"a tile that no message names").await?;
                 writer.finish().await?;
                 self.edge.log("tile written");
+            }
+            "bulk" => {
+                let mut writer = context.create().await?;
+                let piece = [stage.name().len() as u8; 1 << 16];
+                for _ in 0..number(argument) / piece.len() as u64 {
+                    writer.append(&piece).await?;
+                }
+                writer.finish().await?;
             }
             "weight" => {
                 let mut index = 0;

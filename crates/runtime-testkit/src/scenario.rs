@@ -206,6 +206,8 @@ pub struct Scenario {
     pub piece: Option<usize>,
     /// What comes between the host and the orchestrator.
     pub twist: Option<Twist>,
+    /// Browser interfaces to take away before the application starts, such as `StorageManager.getDirectory`.
+    pub absent: Vec<String>,
     /// The chunk size of the store.
     pub chunk: usize,
 }
@@ -234,6 +236,7 @@ impl Scenario {
             rules: Vec::new(),
             piece: None,
             twist: None,
+            absent: Vec::new(),
             chunk: CHUNK,
         }
     }
@@ -412,9 +415,15 @@ async fn steps(
                 platform.arm(own_rules(scenario));
                 "armed".to_owned()
             }
-            Step::PrepareTorn => outcome(crate::sweeps::prepare(orchestrator.store()).await),
-            Step::PublishAll => outcome(crate::sweeps::publish(orchestrator.store()).await),
-            Step::CheckTorn => outcome(crate::sweeps::check(orchestrator.store()).await),
+            Step::PrepareTorn => {
+                outcome(artefact_store::conformance::torn_prepare(orchestrator.store()).await)
+            }
+            Step::PublishAll => {
+                outcome(artefact_store::conformance::torn_publish(orchestrator.store()).await)
+            }
+            Step::CheckTorn => {
+                outcome(artefact_store::conformance::torn_check(orchestrator.store()).await)
+            }
             Step::SweepRejections(refusal) => {
                 outcome(crate::sweeps::rejections(platform, orchestrator.store(), *refusal).await)
             }

@@ -4,159 +4,21 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use artefact_store::conformance::{self, Harness, Moment, Outcome};
-use artefact_store::manifest::{JobId, JobManifest};
+use artefact_store::manifest::JobId;
 use artefact_store::probe::Refusal;
 use artefact_store::storage::{AreaId, Publication, StagedId};
-use artefact_store::storage::{BLOBS, Key, Storage, StorageFuture, WEIGHTS};
-use artefact_store::store::{ArtefactStore, StoredPayload, WeightAnchor};
+use artefact_store::storage::{Key, Storage, StorageFuture};
+use artefact_store::store::ArtefactStore;
 use core_contracts::LocalFuture;
-use core_contracts::names::StageKind;
 use core_contracts::stage::Chunk;
 
 use crate::scenario::{Action, Platform, Rule};
-
-const TORN: &str = "torn";
 
 fn text(error: impl ToString) -> String {
     error.to_string()
 }
 
-fn job() -> Result<JobId, String> {
-    TORN.parse().map_err(text)
-}
-
-/// Bytes that fill two chunks and a part of a third.
-fn payload(store: &ArtefactStore, seed: u8) -> Vec<u8> {
-    let length = 2 * store.chunk_max() + 5;
-    (0..length)
-        .map(|index| (index / store.chunk_max()) as u8 ^ (index as u8) ^ seed)
-        .collect()
-}
-
-fn small(seed: u8) -> Vec<u8> {
-    vec![seed; 3000]
-}
-
-async fn weight(store: &ArtefactStore, seed: u8) -> Result<WeightAnchor, String> {
-    let chunk = store.hash_chunk(&small(seed)).await.map_err(text)?;
-    Ok(WeightAnchor {
-        identifier: format!("weight-{seed}"),
-        chunks: vec![chunk],
-    })
-}
-
-fn name(manifest: &mut JobManifest, payload: &StoredPayload) {
-    let record = payload.record.clone();
-    manifest.artefacts.insert(payload.address, record);
-}
-
-/// Commits a manifest that names an artefact, and stores a weight.
-pub(crate) async fn prepare(store: &ArtefactStore) -> Outcome {
-    let first = store.put(&payload(store, 1)).await.map_err(text)?;
-    let mut manifest = JobManifest::new(job()?);
-    name(&mut manifest, &first);
-    store.commit_manifest(None, &manifest).await.map_err(text)?;
-    let anchor = weight(store, 2).await?;
-    let mut chunks = Some(small(2)).into_iter();
-    store
-        .put_weight(&anchor, async || chunks.next())
-        .await
-        .map_err(text)
-}
-
-/// Writes an artefact, an input, a weight, an export with its sidecar, and the manifest with a marker that names them.
-pub(crate) async fn publish(store: &ArtefactStore) -> Outcome {
-    let base = store
-        .load_manifest(&job()?)
-        .await
-        .map_err(text)?
-        .ok_or("no first manifest")?;
-    let mut manifest = base.manifest.clone();
-    for bytes in [payload(store, 3), small(4)] {
-        name(&mut manifest, &store.put(&bytes).await.map_err(text)?);
-    }
-    let anchor = weight(store, 5).await?;
-    let mut chunks = Some(small(5)).into_iter();
-    store
-        .put_weight(&anchor, async || chunks.next())
-        .await
-        .map_err(text)?;
-    let sidecar = store.put(&small(6)).await.map_err(text)?;
-    let export = store.put(&payload(store, 7)).await.map_err(text)?;
-    name(&mut manifest, &sidecar);
-    name(&mut manifest, &export);
-    manifest
-        .outputs
-        .insert(StageKind::Export, vec![export.address, sidecar.address]);
-    manifest.marker = Some(marker(&base));
-    store
-        .commit_manifest(Some(&base), &manifest)
-        .await
-        .map(drop)
-        .map_err(text)
-}
-
-fn marker(base: &artefact_store::store::LoadedManifest) -> artefact_store::manifest::AttemptMarker {
-    artefact_store::manifest::AttemptMarker {
-        token: artefact_store::manifest::FencingToken(base.next()),
-        stage: StageKind::Reconstruction,
-        step_kind: core_contracts::names::StepKind::Stage,
-        last_step: None,
-        memory_tier: core_contracts::ladder::MemoryTier::Balanced,
-        quality_tier: core_contracts::ladder::QualityTier::Balanced,
-        backend: "cpu".to_owned(),
-        component: None,
-    }
-}
-
-/// Everything published has the digest that its name says, what was committed first is unchanged, and the second manifest is there whole or not at all.
-pub(crate) async fn check(store: &ArtefactStore) -> Outcome {
-    for prefix in [BLOBS, WEIGHTS] {
-        for key in store.storage().list(prefix).await.map_err(text)? {
-            let bytes = store.storage().read(&key).await.map_err(text)?;
-            let bytes = bytes.ok_or_else(|| format!("{key} is listed and absent"))?;
-            let found = store.hash_chunk(&bytes).await.map_err(text)?;
-            if key.chunk() != Some(found) {
-                return Err(format!("{key} holds partial bytes"));
-            }
-        }
-    }
-    let loaded = store
-        .load_manifest(&job()?)
-        .await
-        .map_err(text)?
-        .ok_or("the job is gone")?;
-    let first = store.address(&payload(store, 1)).await.map_err(text)?;
-    let record = loaded
-        .manifest
-        .artefacts
-        .get(&first)
-        .ok_or("the first artefact is not named")?;
-    if store.read(record).await.map_err(text)? != payload(store, 1) {
-        return Err("the first artefact changed".to_owned());
-    }
-    let anchor = weight(store, 2).await?;
-    let kept = store.read_weight_chunk(&anchor, 0).await.map_err(text)?;
-    if kept.as_deref() != Some(&small(2)) {
-        return Err("the first weight changed".to_owned());
-    }
-    let names = loaded.manifest.artefacts.len();
-    let whole =
-        names == 5 && loaded.manifest.marker.is_some() && loaded.manifest.outputs.len() == 1;
-    let old = names == 1 && loaded.manifest.marker.is_none() && loaded.manifest.outputs.is_empty();
-    if !whole && !old {
-        return Err("part of a manifest is visible".to_owned());
-    }
-    for (address, record) in &loaded.manifest.artefacts {
-        store
-            .read(record)
-            .await
-            .map_err(|error| format!("{address}: {error}"))?;
-    }
-    Ok(())
-}
-
-/// Refuses one call after another of [`publish`] with `refusal`. Each refusal must reach the writer, and [`check`] must hold after it.
+/// Refuses one call after another of [`conformance::torn_publish`] with `refusal`. Each refusal must reach the writer, and [`conformance::torn_check`] must hold after it.
 pub(crate) async fn rejections(
     platform: &dyn Platform,
     store: &ArtefactStore,
@@ -166,12 +28,12 @@ pub(crate) async fn rejections(
         for step in 0.. {
             let rule = Rule::new(call, "", Action::Refuse(refusal)).once_after(step);
             platform.arm(vec![rule]);
-            let written = publish(store).await;
+            let written = conformance::torn_publish(store).await;
             platform.arm(Vec::new());
-            check(store)
+            conformance::torn_check(store)
                 .await
                 .map_err(|error| format!("{refusal:?} at {call} {step}: {error}"))?;
-            reset(store).await?;
+            conformance::torn_reset(store).await?;
             if written.is_ok() {
                 break;
             }
@@ -192,48 +54,6 @@ const WRITES: [&str; 9] = [
     "rename",
     "transaction",
 ];
-
-/// Takes the store back to what [`prepare`] left.
-async fn reset(store: &ArtefactStore) -> Outcome {
-    let id = job()?;
-    let first = store.address(&payload(store, 1)).await.map_err(text)?;
-    let loaded = store
-        .load_manifest(&id)
-        .await
-        .map_err(text)?
-        .ok_or("the job is gone")?;
-    let record = loaded
-        .manifest
-        .artefacts
-        .get(&first)
-        .ok_or("the first artefact is not named")?;
-    let kept: Vec<_> = record
-        .chunks
-        .iter()
-        .map(|chunk| Key::blob(*chunk))
-        .collect();
-    let mut manifest = JobManifest::new(id.clone());
-    manifest.artefacts.insert(first, record.clone());
-    store.delete_job(&id).await.map_err(text)?;
-    for key in store.storage().list(BLOBS).await.map_err(text)? {
-        if !kept.contains(&key) {
-            store.storage().remove(&key).await.map_err(text)?;
-        }
-    }
-    let other = weight(store, 5).await?;
-    for chunk in other.chunks {
-        store
-            .storage()
-            .remove(&Key::weight(chunk))
-            .await
-            .map_err(text)?;
-    }
-    store
-        .commit_manifest(None, &manifest)
-        .await
-        .map(drop)
-        .map_err(text)
-}
 
 /// One case of the suite of `T-001` on the host's own storage and digest.
 pub(crate) async fn conform(platform: &dyn Platform, case: &str) -> Outcome {
