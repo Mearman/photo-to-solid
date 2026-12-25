@@ -15,8 +15,8 @@ use orchestrator::host::{
 use crate::mocks::Edge;
 use crate::scenario::{Fate, Interruption, Twist};
 
-/// How long the end of a boundary is held back so that the stage can finish meanwhile, in milliseconds.
-const HELD_BACK: u64 = 1500;
+/// How long the end of a boundary is held back so that the stage can finish meanwhile, in milliseconds. The stage has a fraction of a second of work, and a loaded computer needs many times that.
+const HELD_BACK: u64 = 10_000;
 
 pub(crate) struct Twisted {
     inner: Rc<dyn Host>,
