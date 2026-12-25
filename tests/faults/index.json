@@ -377,6 +377,10 @@
     {
      "clause": "and an excluded item accompanied by an approving legal-review record",
      "fault": "Each rejected case is an accepted one with one violation."
+    },
+    {
+     "clause": "The research profile rejects both exclusions on each of those items too",
+     "fault": "Each rejected case is an accepted one with one violation."
     }
    ]
   },
@@ -386,11 +390,11 @@
    ],
    "faults": [
     {
-     "clause": "accepts `MIT OR Apache-2.0`, `MIT AND Apache-2.0`, `Apache-2.0 WITH LLVM-exception`, a generated parser, a compiler runtime, and a kernel header under their GPL pairs, and `MIT OR GPL-3.0-only` with `MIT` recorded as elected",
+     "clause": "accepts every identifier of the allowlist by itself, `MIT OR Apache-2.0` with either operand recorded as elected, `MIT AND Apache-2.0`, `Apache-2.0 WITH LLVM-exception`, a generated parser, a compiler runtime, and a kernel header under their GPL pairs, and `MIT OR GPL-3.0-only` with `MIT` recorded as elected",
      "fault": "Each rejected case is an accepted one with one violation."
     },
     {
-     "clause": "Rejects the last without an election, each GPL pair on any other component, `MIT AND GPL-3.0-only`, `GPL-2.0-only OR AGPL-3.0-only`, `GPL-2.0-only WITH Classpath-exception-2.0`, a GPL file declared `MIT`, an identifier outside the allowlist, and every strong-copyleft identifier in default, optional, isolated, and on-demand positions",
+     "clause": "Rejects the last without an election and with `GPL-3.0-only` as elected, `MIT OR Apache-2.0` without an election, each GPL pair on any other component, `MIT AND GPL-3.0-only`, `GPL-2.0-only OR AGPL-3.0-only`, `GPL-2.0-only WITH Classpath-exception-2.0`, a GPL file declared `MIT`, an identifier outside the allowlist, and every strong-copyleft identifier in default, optional, isolated, and on-demand positions",
      "fault": "Each rejected case is an accepted one with one violation."
     }
    ]
@@ -439,11 +443,11 @@
      "fault": "Each rejected case is an accepted one with one violation."
     },
     {
-     "clause": "Accepts a platform C library header under the LGPL, and rejects the same header copied into the repository",
+     "clause": "Accepts a header and a start-up object of the platform's C library under the LGPL, and rejects the same files copied into the repository",
      "fault": "Each rejected case is an accepted one with one violation."
     },
     {
-     "clause": "Rejects that vendor library without the right to modify it, a bundled Windows ML runtime under either kind, and default code or weights whose terms are missing, unknown, pending, or in conflict, or that are non-commercial, revocable, capped by revenue, users, or usage, or restricted in output use, redistribution, or modification, including on-demand defaults and defaults mislabelled optional",
+     "clause": "Rejects that vendor library without the right to modify it, a bundled Windows ML runtime under either kind, and default code or weights whose terms are missing, unknown, pending, or in conflict, or that are non-commercial, revocable, limited to some territories although these include the UK and the EU, capped by revenue, users, or usage, or restricted in output use, redistribution, or modification, including on-demand defaults and defaults mislabelled optional, and a default weight with a non-commercial base or teacher",
      "fault": "Each rejected case is an accepted one with one violation."
     }
    ]
@@ -571,11 +575,11 @@
    ],
    "faults": [
     {
-     "clause": "accepts a territory-clean checkpoint of `manifests/research.json` under each added identifier in the research profile",
+     "clause": "accepts a territory-clean checkpoint of `manifests/research.json` under each added identifier in the research profile, one whose conflicting licences are all allowed there, and one that `manifests/deps.json` has as `recorded`",
      "fault": "Each rejected case is an accepted one with one violation."
     },
     {
-     "clause": "Rejects the same checkpoint in any default, optional, or on-demand registry of the shipped profile, and rejects in the research profile a non-commercial code module, a territory-excluded checkpoint, and an identifier outside its list",
+     "clause": "Rejects one of whose conflicting licences is not allowed, one that `manifests/deps.json` has as anything but `recorded`, the same checkpoint in any default, optional, or on-demand registry of the shipped profile, and rejects in the research profile a non-commercial code module, a territory-excluded checkpoint, and an identifier outside its list",
      "fault": "Each rejected case is an accepted one with one violation."
     }
    ]
@@ -589,6 +593,19 @@
     },
     {
      "clause": "it accepts a cleared binary-only library with a statement",
+     "fault": "Each rejected case is an accepted one with one violation."
+    },
+    {
+     "clause": "For a prebuilt library whose source is published, the checker itself builds a pinned archive of that source, accepts a clean one, and rejects one that opens an undeclared header, also beside a supplied file list that omits it, one whose archive misses its digest, and one whose build fails",
+     "fault": "Each rejected case is an accepted one with one violation."
+    }
+   ]
+  },
+  "test_check_licences::test_integrity_pins": {
+   "claims": [],
+   "faults": [
+    {
+     "clause": "accepts pins that match and rejects a file that differs from its subresource-integrity attribute, one that differs from its digest in the manifest, and a fetch of code or a weight without a pin",
      "fault": "Each rejected case is an accepted one with one violation."
     }
    ]
@@ -615,11 +632,15 @@
    "claims": [],
    "faults": [
     {
-     "clause": "runs the checker with `--manifest-only` on `manifests/deps.json` itself",
+     "clause": "runs the checker with `--manifest-only` on `manifests/deps.json` itself and, under the research profile, on `manifests/research.json`",
      "fault": "Each rejected case is an accepted one with one violation."
     },
     {
-     "clause": "It accepts the committed file and rejects copies with one entry or one required field removed",
+     "clause": "It accepts the committed files and rejects copies with one entry or one required field removed, and a copy of either with a territory-excluded, strong-copyleft, or `A-067` checkpoint as `shipped`",
+     "fault": "Each rejected case is an accepted one with one violation."
+    },
+    {
+     "clause": "In this mode the checker takes the entries that must be present in each from the list of `test_component_list`",
      "fault": "Each rejected case is an accepted one with one violation."
     }
    ]
@@ -628,7 +649,7 @@
    "claims": [],
    "faults": [
     {
-     "clause": "fails if that manifest lacks an entry of `tests/fixtures/licences/architecture_components.json`, which lists those required above",
+     "clause": "fails if that manifest lacks an entry of `tests/fixtures/licences/architecture_components.json`, which lists those required above for each of the two manifests, or if `ARCHITECTURE.md` links a repository or registry page, or states a package version, that the list neither holds nor excuses with a reason",
      "fault": "Each rejected case is an accepted one with one violation."
     },
     {
@@ -3403,9 +3424,14 @@
      "patches": "T-007/web/swap_kernel_module/1[a-z].patch"
     },
     {
-     "clause": "A picked module that does not load, and one that lacks an operation, are each reported, and the shipped one then exports",
+     "clause": "In browsers, a second export after a reload, with no further pick, reports it too",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-007/web/swap_kernel_module/2[a-z].patch"
+    },
+    {
+     "clause": "A picked module that does not load, and one that lacks an operation, are each reported, and the shipped one then exports",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-007/web/swap_kernel_module/3[a-z].patch"
     }
    ]
   },
@@ -3420,9 +3446,14 @@
      "patches": "T-007/occt/swap_library/1[a-z].patch"
     },
     {
-     "clause": "A picked module that does not load, and one that lacks an operation, are each reported, and the shipped one then exports",
+     "clause": "In browsers, a second export after a reload, with no further pick, reports it too",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-007/occt/swap_library/2[a-z].patch"
+    },
+    {
+     "clause": "A picked module that does not load, and one that lacks an operation, are each reported, and the shipped one then exports",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-007/occt/swap_library/3[a-z].patch"
     }
    ]
   },
@@ -6054,6 +6085,11 @@
      "clause": "a missing base, teacher, dataset, FP16 parent of a mobile checkpoint, distillation run, or Phase 3 reinforcement-learning run fails, a Phase 2 or `baseline` manifest without one passes, a promoted `baseline` fails, and a configuration or limits digest that differs from the evaluated file fails",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-009/evaltest/lineage_manifest/1[a-z].patch"
+    },
+    {
+     "clause": "So does a manifest whose base, teachers, or datasets differ from those in the training run's log, a file that the run opened and no listed item holds included, or from those of the checkpoint's entry in `configs/checkpoints.json` or `manifests/deps.json`",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-009/evaltest/lineage_manifest/2[a-z].patch"
     }
    ]
   },
@@ -6307,13 +6343,41 @@
     }
    ]
   },
+  "licence::research_bundle": {
+   "claims": [
+    "A-014",
+    "A-015",
+    "A-153"
+   ],
+   "faults": [
+    {
+     "clause": "a research build of every target, made from the effective manifest of `T-002`, passes the research profile and fails the shipped one",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-010/licence/research_bundle/1[a-z].patch"
+    }
+   ]
+  },
+  "support::research_unpublished": {
+   "claims": [
+    "A-014",
+    "A-015",
+    "A-153"
+   ],
+   "faults": [
+    {
+     "clause": "`scripts/publish.sh` refuses a research build for every distribution, in a dry run and in a real one, in which the recorder in place of the store receives nothing",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-010/support/research_unpublished/1[a-z].patch"
+    }
+   ]
+  },
   "parity::kernel_replaceable": {
    "claims": [
     "A-016"
    ],
    "faults": [
     {
-     "clause": "in the shipped application of every target, a kernel that carries a marker is swapped in by the `A-016` method of its class, and STEP export then reports the marker",
+     "clause": "in the shipped application of every target, a kernel that carries a marker is swapped in by the `A-016` method of its class, and STEP export then reports the marker, again after a relaunch",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-010/parity/kernel_replaceable/1[a-z].patch"
     }
@@ -6847,12 +6911,12 @@
    ],
    "faults": [
     {
-     "clause": "a dry run of publishing refuses a store-signed build that carries OCCT without a clearance or with one that is unapproved or names another build, and accepts one whose slot holds a kernel that passes the conformance fixture and the licence gate, for which a synthetic permissive package with a synthetic passing conformance result stands in",
+     "clause": "a dry run of publishing refuses a store-signed build that carries OCCT without a legal-review record or with one that is unapproved or names another build, and accepts one whose slot holds a kernel that passes the conformance fixture and the licence gate, for which a synthetic permissive package with a synthetic passing conformance result stands in",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-010/support/store_signed/1[a-z].patch"
     },
     {
-     "clause": "A real run without the clearance is refused as well, and the recorder in place of the store receives nothing",
+     "clause": "A real run without the record is refused as well, and the recorder in place of the store receives nothing",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-010/support/store_signed/2[a-z].patch"
     }
