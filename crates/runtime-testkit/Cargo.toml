@@ -1,0 +1,17 @@
+[package]
+name = "runtime-testkit"
+description = "Mock stages, an in-memory host, and the cases that every host of the stage runtime passes. No distribution contains it"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+artefact-store.workspace = true
+core-contracts.workspace = true
+orchestrator.workspace = true
+serde.workspace = true
+serde_json.workspace = true
