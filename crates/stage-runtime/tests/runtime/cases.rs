@@ -617,7 +617,7 @@ async fn mapping_policy(rig: &NativeRig) -> Outcome {
     let log = case(rig, "mapping_policy", Vec::new()).await?;
     passed(&log)?;
     find(&log, "read mapped", 0)?;
-    // An owned job's stages map, and an instance that does not own the job reads its manifest without a mapping.
+    // An owned job's stages map, and an instance that does not own the job reads its artefacts without a mapping.
     rig.fresh().await?;
     let order = Order::new().told(Reconstruction, "hang");
     let mut scenario = Scenario::job(order, vec![Step::Run]);
@@ -630,7 +630,8 @@ async fn mapping_policy(rig: &NativeRig) -> Outcome {
             .any(|line| line.starts_with("read mapped ")),
         "no stage mapped"
     );
-    let mut other = Scenario::relaunch(vec![]);
+    let look = Step::Look(runtime_testkit::fixture::JOB.to_owned());
+    let mut other = Scenario::relaunch(vec![look]);
     other.mapping = true;
     let log = complete(rig, &other).await?;
     ensure!(
@@ -643,8 +644,9 @@ async fn mapping_policy(rig: &NativeRig) -> Outcome {
         "a job that is not owned was mapped"
     );
     ensure!(
-        log.iter().any(|line| line.starts_with("read unmapped ")),
-        "nothing was read"
+        log.iter()
+            .any(|line| line.starts_with("read unmapped blobs/")),
+        "no artefact was read"
     );
     rig.kill(app).await?;
 

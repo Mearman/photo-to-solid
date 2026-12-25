@@ -36,6 +36,9 @@ pub const LIMITS: TimeLimits = TimeLimits {
     tick: 5_000,
 };
 
+/// The most that a job may take on the mock clock, far more than any test needs. One that nothing ends fails its test instead of running for ever.
+const PATIENCE: u64 = 24 * 60 * 60 * 1000;
+
 /// What the harness does when a line of the log appears.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Deed {
@@ -312,6 +315,7 @@ impl MockHost {
             if quiet && lines == self.state.log.borrow().len() {
                 let step = self.step.get();
                 self.state.clock.set(self.state.clock.get() + step);
+                assert!(self.waited() < PATIENCE, "nothing ends the job");
                 return Poll::Ready(Event::Tick(step));
             }
         }

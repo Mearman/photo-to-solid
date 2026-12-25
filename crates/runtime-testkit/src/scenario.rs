@@ -5,10 +5,10 @@
 use std::rc::Rc;
 
 use artefact_store::delivery::{Destination, Folder, HandOver};
-use artefact_store::manifest::{JobManifest, TimeLimit};
+use artefact_store::manifest::{JobId, JobManifest, TimeLimit};
 use artefact_store::probe::Refusal;
 use artefact_store::storage::Key;
-use artefact_store::store::{ArtefactStore, WeightAnchor};
+use artefact_store::store::{ArtefactStore, StoreError, WeightAnchor};
 use core_contracts::LocalFuture;
 use core_contracts::names::{ExportFormat, StageKind};
 use orchestrator::bundle::{Sink, Source};
@@ -94,6 +94,8 @@ pub enum Step {
     Open(String, bool),
     /// Lets go of a job.
     Close(String),
+    /// Reads every artefact of a job without opening it, as an instance does that shows a job of another one.
+    Look(String),
     /// Submits the order for the job opened last.
     Submit(Order),
     /// Stores the mock weight.
@@ -390,6 +392,14 @@ async fn steps(
                 jobs.retain(|(open, _)| open != name);
                 "closed".to_owned()
             }
+            Step::Look(name) => {
+                let id = name.parse().map_err(|_| format!("{name} is no job"))?;
+                outcome(
+                    look(orchestrator.store(), &id)
+                        .await
+                        .map_err(|error| error.to_string()),
+                )
+            }
             Step::Delete(name) => {
                 let id = name.parse().map_err(|_| format!("{name} is no job"))?;
                 format!("{:?}", orchestrator.delete_job(&id, true).await)
@@ -443,6 +453,15 @@ async fn steps(
             },
         };
         edge.log(&format!("step {number} {outcome}"));
+    }
+    Ok(())
+}
+
+async fn look(store: &ArtefactStore, job: &JobId) -> Result<(), StoreError> {
+    let loaded = store.load_manifest(job).await?;
+    let loaded = loaded.ok_or_else(|| StoreError::Missing(job.to_string()))?;
+    for record in loaded.manifest.artefacts.values() {
+        store.read(record).await?;
     }
     Ok(())
 }
