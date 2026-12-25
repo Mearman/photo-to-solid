@@ -287,6 +287,10 @@ impl StageContext for AttemptContext<'_> {
         Box::pin(async move { self.ask(message).await.map(|_| ()) })
     }
 
+    fn submitting(&self, active: bool) {
+        self.link.send(Message::Submission(active));
+    }
+
     fn decode<'a>(
         &'a self,
         image: ContentAddress,

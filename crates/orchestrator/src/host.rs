@@ -11,7 +11,7 @@ use artefact_store::store::{StoredPayload, WeightAnchor};
 use core_contracts::LocalFuture;
 use core_contracts::artefact::ContentAddress;
 use core_contracts::ladder::Configuration;
-use core_contracts::names::{MemoryKind, StepKind};
+use core_contracts::names::StepKind;
 use core_contracts::stage::{StageError, StageInput, StageOutput};
 use serde::{Deserialize, Serialize};
 
@@ -72,12 +72,12 @@ pub enum Message {
         /// The step, such as a feature or an image digest.
         name: Option<String>,
     },
+    /// The attempt submits work to a device, or has it back.
+    Submission(bool),
     /// The attempt goes on with another backend or tier after a context loss (row 8). It waits for an [`Answer`].
     Continue(Configuration),
     /// An image must be decoded in a boundary of its own. It waits for an [`Answer`].
     Decode(ContentAddress),
-    /// Memory that the boundary could not release.
-    Unreleased(MemoryKind, u64),
     /// A stage has published its whole output.
     Finished {
         /// Every payload that the attempt published.

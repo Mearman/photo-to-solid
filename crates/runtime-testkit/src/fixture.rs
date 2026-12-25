@@ -15,7 +15,7 @@ use orchestrator::supervisor::{Opened, Orchestrator, OwnedJob};
 pub const JOB: &str = "mock-job";
 
 /// What a mock job asks for.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Order {
     /// The bytes of each photograph, which are the decoder's command.
     pub photos: Vec<String>,

@@ -221,6 +221,9 @@ pub trait StageContext {
         configuration: &'a Configuration,
     ) -> LocalFuture<'a, Result<(), StageError>>;
 
+    /// Announces that the attempt is about to submit work to a device, or that the submission is over, so that a hung device can be told from a hung stage (`A-020`).
+    fn submitting(&self, active: bool);
+
     /// Decodes one image in a decoder of its own. The inner error is the reason for which the image is rejected (`A-114`).
     fn decode<'a>(
         &'a self,

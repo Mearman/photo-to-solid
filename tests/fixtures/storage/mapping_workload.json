@@ -1,0 +1,7 @@
+{
+ "bytes": 268435456,
+ "chunk": 4194304,
+ "seed": 20261225,
+ "orders": ["sequential", "random"],
+ "passes": 3
+}

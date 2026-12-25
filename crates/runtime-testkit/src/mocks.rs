@@ -214,6 +214,24 @@ impl Mocks {
                 self.edge
                     .log(&format!("weight {argument} read in {index} chunks"));
             }
+            "submit-hang" => {
+                context.submitting(true);
+                self.edge.log(&format!("hang {stage}"));
+                self.edge.hang().await;
+                context.submitting(false);
+            }
+            "linger" => {
+                // Keeps a chunk open while the harness changes the file beneath it.
+                let chunk = context.read_weight(argument, 0).await?;
+                self.edge.log("lingering");
+                self.edge.hang().await;
+                let sum: u64 = chunk
+                    .iter()
+                    .flat_map(|chunk| chunk.iter())
+                    .map(|byte| u64::from(*byte))
+                    .sum();
+                self.edge.log(&format!("still there {sum}"));
+            }
             "lose-context" => {
                 let cpu = Configuration {
                     memory_tier: MemoryTier::Minimum,
