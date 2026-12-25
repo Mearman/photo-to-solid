@@ -147,7 +147,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
 ### Capability Parity, Compute Backends, and Resource Governor
 
 - A-001: Desktop browser, mobile browser, and native installed deployment targets expose the identical set of user-visible capabilities.
-  - definition: The capabilities are image ingestion, click-guided masking, explicit scale calibration, organic reconstruction, parametric reconstruction, hybrid reconstruction, relief reconstruction, manual route override, solidifying repair, printability reporting, printable-solid export, and user-selectable exact boundary-representation export.
+  - definition: The capabilities are image ingestion, click-guided masking, explicit scale calibration, organic reconstruction, parametric reconstruction, hybrid reconstruction, relief reconstruction, manual route override, solidifying repair, printability reporting, printable-solid export, and user-selectable exact boundary-representation export. Exact export covers what has a parametric representation (`A-010`): a parametric solid, or the parametric part of a hybrid by itself. For an organic or relief solid, and for a hybrid as a whole, the application tells the user that it has no exact surfaces and offers printable export.
   - rejected-alternatives: Dropping hybrid, relief, or exact export from the smallest targets (the user ruled out gating capability by device).
   - reopen-trigger: Only if the user accepts a reduced target.
   - evidence: User requirement. Optional native depth and pose sensors are input signals, not capabilities, since every target can calibrate and recover poses without them.
