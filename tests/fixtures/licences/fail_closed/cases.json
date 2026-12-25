@@ -1,0 +1,96 @@
+{
+  "base": "linux",
+  "axes": {
+    "statement": {
+      "publisher's statement": {
+        "manifest": { "blob": { "use": "shipped", "kind": "native-library", "statement": { "url": "https://example.com/blob", "retrieved": "2026-01-02", "sha256": "$sha:evidence/statements/blob.txt", "source_published": false, "items": [] } } },
+        "files": {
+          "lib/libblob.so": { "entry": "blob", "binary": { "format": "elf", "type": 3, "needed": [] } },
+          "licences/blob/LICENSE": { "entry": "blob", "text": "Copyright the authors" }
+        },
+        "evidence": { "statements/blob.txt": "Nothing." }
+      }
+    }
+  },
+  "accepted": { "complete evidence": {}, "a kept {statement}": { "each": { "statement": "statement" } } },
+  "rejected": {
+    "a reason on a shipped entry": { "patch": { "manifest": { "solid": { "reason": "excluded" } } }, "rules": ["schema"] },
+    "a retrieval date that is no date": { "patch": { "manifest": { "solid": { "clearance": { "terms": [{ "url": "https://example.com/x", "retrieved": "2026-13-40", "sha256": "1111111111111111111111111111111111111111111111111111111111111111" }] } } } }, "rules": ["schema"] },
+    "a shipped component of the platform": { "patch": { "manifest": { "extra": { "use": "fetched", "kind": "platform" } } }, "rules": ["A-034"] },
+    "a licence field that is no expression": { "patch": { "manifest": { "solid": { "licence": "MIT Apache-2.0" } } }, "rules": ["A-015", "declared-licence"] },
+    "a source tag that is no expression": { "patch": { "evidence": { "compiled/bin/app/sources/vendor/solid/solid.h": "// SPDX-License-Identifier: MIT Apache-2.0\n" } }, "rules": ["declared-licence"] },
+    "a package whose licence is no expression": {
+      "patch": {
+        "manifest": { "dep": { "use": "shipped", "kind": "js-package", "packages": ["pkg:npm/dep@1.0.0"] } },
+        "evidence": { "web/package-lock.json": { "lockfileVersion": 3, "packages": { "node_modules/dep": { "version": "1.0.0", "license": "SEE LICENSE IN file" } } } }
+      },
+      "rules": ["declared-licence"]
+    },
+    "a dataset named as a base": { "patch": { "manifest": { "matte-root": { "lineage": { "bases": ["root-data"] } } } }, "rules": ["A-096"] },
+    "an entry that is not shipped to this target": { "patch": { "manifest": { "solid": { "targets": ["pwa"] } } }, "rules": ["status"] },
+    "a recorded package in a lockfile": {
+      "patch": {
+        "manifest": { "dep": { "use": "ancestor", "kind": "native-library", "packages": ["pkg:vcpkg/dep@1.0.0"] } },
+        "evidence": { "native/vcpkg.json": { "dependencies": ["dep"], "overrides": [{ "name": "dep", "version": "1.0.0" }] } }
+      },
+      "rules": ["status"]
+    },
+    "a fetch without transport security": { "patch": { "fetches": { "https://weights.example/matte.onnx": null, "http://weights.example/matte.onnx": { "entry": "matte", "sha256": "3333333333333333333333333333333333333333333333333333333333333333" } } }, "rules": ["integrity"] },
+    "a restricted checkpoint fetched for another entry": { "patch": { "fetches": { "https://weights.example/hunyuan3d-2.onnx": { "entry": "matte", "sha256": "3333333333333333333333333333333333333333333333333333333333333333" } } }, "rules": ["A-067"] },
+    "a lockfile without the target's crate graph": { "patch": { "evidence": { "cargo-metadata.json": null } }, "rules": ["evidence"] },
+    "a compiler's file list that names nothing": { "patch": { "evidence": { "compiled/lib/libkernel.so/kernel.d": "kernel.o:\n", "compiled/lib/libkernel.so/sources/vendor/kernel/kernel.cxx": null } }, "rules": ["evidence"] },
+    "an opened file whose content is not kept": { "patch": { "evidence": { "compiled/bin/app/sources/vendor/solid/solid.h": null } }, "rules": ["evidence"] },
+    "a binary without a linker map": { "patch": { "evidence": { "linked/bin/app.map": null } }, "rules": ["evidence"] },
+    "a linker map of an unknown linker": { "patch": { "evidence": { "linked/bin/app.map": "objects: app.o\n" } }, "rules": ["evidence"] },
+    "a {statement} that is not kept": {
+      "each": { "statement": "statement" },
+      "patch": { "manifest": { "blob": { "statement": { "sha256": "1111111111111111111111111111111111111111111111111111111111111111" } } }, "evidence": { "statements/blob.txt": null } },
+      "rules": ["evidence"]
+    },
+    "a {statement} that differs from the pinned one": {
+      "each": { "statement": "statement" },
+      "patch": { "manifest": { "blob": { "statement": { "sha256": "1111111111111111111111111111111111111111111111111111111111111111" } } } },
+      "rules": ["integrity"]
+    },
+    "a rebuilt library without a file list": {
+      "patch": {
+        "archive": { "blob.c": "int blob;\n" },
+        "manifest": { "blob": { "use": "shipped", "kind": "native-library", "prebuilt": { "archive": "https://example.com/blob.tar", "sha256": "$archive", "build": [["cc", "-c", "blob.c"]], "depfiles": "*.d" } } },
+        "files": {
+          "lib/libblob.so": { "entry": "blob", "binary": { "format": "elf", "type": 3, "needed": [] } },
+          "licences/blob/LICENSE": { "entry": "blob", "text": "Copyright the authors" }
+        }
+      },
+      "rules": ["evidence"]
+    },
+    "a vendor library without its runtime": {
+      "each": { "statement": "statement" },
+      "patch": { "manifest": { "blob": { "kind": "vendor-library", "licence": "LicenseRef-Blob", "loaded_by": "litert" } } },
+      "rules": ["A-034"]
+    },
+    "a script without a source map": { "base": "pwa", "patch": { "evidence": { "maps/assets/export.js.map": null } }, "rules": ["undeclared"] },
+    "a source map without contents": { "base": "pwa", "patch": { "evidence": { "maps/assets/export.js.map": { "sourcesContent": [] } } }, "rules": ["evidence"] },
+    "scripts without the chunk graph": { "base": "pwa", "patch": { "evidence": { "chunks.json": null } }, "rules": ["evidence"] },
+    "a script that the chunk graph omits": {
+      "base": "pwa",
+      "patch": { "files": { "share/tool.js": { "entry": "app", "text": "x" } }, "evidence": { "maps/share/tool.js.map": { "sources": ["../src/tool.ts"], "sourcesContent": ["x"] } } },
+      "rules": ["evidence"]
+    },
+    "a service worker whose precache list cannot be read": {
+      "base": "pwa",
+      "patch": { "files": { "sw.js": { "text": "self.addEventListener('install', fill);" } }, "evidence": { "chunks.json": { "sw": { "file": "sw.js" } } } },
+      "rules": ["evidence"]
+    },
+    "evidence that no rule reads": { "patch": { "evidence": { "notes.txt": "x" } }, "rules": ["evidence"] },
+    "a replacement that names no file": { "patch": { "manifest": { "kernel": { "module": { "replace": { "linux": { "files": [] } } } } } }, "rules": ["A-016"] },
+    "a packaged source that is not there": { "base": "ios", "patch": { "files": { "kit/kernel-source.tar": null } }, "rules": ["A-044"] },
+    "a weight without its model card": {
+      "patch": { "manifest": { "matte": { "clearance": { "terms": [{ "url": "https://example.com/x", "retrieved": "2026-01-02", "sha256": "1111111111111111111111111111111111111111111111111111111111111111" }] } } }, "evidence": { "cards/matte.md": null } },
+      "rules": ["evidence"]
+    },
+    "a model card that is not among the pinned terms": {
+      "patch": { "manifest": { "matte": { "clearance": { "terms": [{ "url": "https://example.com/x", "retrieved": "2026-01-02", "sha256": "1111111111111111111111111111111111111111111111111111111111111111" }] } } } },
+      "rules": ["integrity"]
+    }
+  }
+}
