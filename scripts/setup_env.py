@@ -195,7 +195,7 @@ def install_rust(environment: str, prefix: Path, variables: Variables, scratch: 
     if f'channel = "{version}"' not in toolchain:
         raise SystemExit("rust-toolchain.toml pins another version than the tool list")
     # With no argument it installs the toolchain, components, and targets that the tree's toolchain file names.
-    run(["rustup", "toolchain", "install"], variables, cwd=ROOT)
+    run(["rustup", "toolchain", "install", "--no-self-update"], variables, cwd=ROOT)
 
 
 def install_binary(tool: str, prefix: Path, scratch: Path) -> None:
