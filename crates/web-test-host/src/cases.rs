@@ -275,11 +275,7 @@ async fn one_worker_per_stage(rig: &WebRig) -> Outcome {
         let lines = log.iter().filter(|line| line.ends_with(" started worker"));
         lines.cloned().collect::<Vec<_>>()
     };
-    let ended = |log: &[String]| {
-        log.iter()
-            .filter(|line| line.ends_with(" ended worker"))
-            .count()
-    };
+    let ended = |log: &[String]| log.iter().filter(|line| *line == "call terminate").count();
     let steps = vec![Step::Run, Step::Hold];
     let app = rig.start(&Scenario::job(plain(), steps.clone())).await?;
     let log = without_workers(rig, app).await?;

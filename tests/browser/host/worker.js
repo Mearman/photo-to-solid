@@ -12,6 +12,8 @@ let released = false;
 let healed = false;
 let waiting = [];
 let heard = () => {};
+let synced;
+const sync = new Promise((done) => { synced = done; });
 let flagged;
 const flags = new Promise((done) => { flagged = done; });
 
@@ -25,6 +27,7 @@ control.onmessage = ({ data }) => {
   if (data.app !== app) return;
   if (data.word === 'go') go();
   else if (data.word === 'healed') healed = true;
+  else if (data.word === 'synced') synced();
   else if (data.word === 'flags') {
     healed ||= data.healed;
     if (data.released) go();
@@ -79,11 +82,18 @@ if (role === 'app') {
   onmessage = ({ data }) => heard(data.word);
   // The harness waits for this lock to know that a tab that it closed is gone.
   await new Promise((held) => navigator.locks.request(`harness-app-${app}`, () => { held(); return new Promise(() => {}); }));
+  // The browser may also end a worker that nobody refers to, in its own time, so the call itself is on record.
+  const { terminate } = Worker.prototype;
+  Worker.prototype.terminate = function () {
+    script.log('call terminate');
+    terminate.call(this);
+  };
   await init();
-  await app_main(script, text).then(
-    () => postMessage({ ended: true }),
-    (error) => postMessage({ ended: true, error: String(error?.message ?? error) }),
-  );
+  const error = await app_main(script, text).then(() => undefined, (failure) => String(failure?.message ?? failure));
+  // The page is closed once the application has ended, and lines still on their way would go with it.
+  logs.postMessage({ sync: app });
+  await sync;
+  postMessage({ ended: true, error });
 } else {
   await init();
   await boundary_main(script, text);
