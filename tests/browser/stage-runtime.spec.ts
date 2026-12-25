@@ -25,7 +25,7 @@ function processes(profile: string): number[] {
 class Desktop implements Browser {
   private readonly waiting: Download[] = [];
 
-  constructor(private readonly context: BrowserContext, private readonly profile: string) {}
+  constructor(private readonly context: BrowserContext, private readonly profile: string, private readonly engine: string) {}
 
   async open(address: string): Promise<Tab> {
     const page = await this.context.newPage();
@@ -51,6 +51,8 @@ class Desktop implements Browser {
   }
 
   async freeze(milliseconds: number): Promise<void> {
+    // There the system itself starts the processes that run pages, and nothing public tells which browser they serve.
+    if (this.engine === 'webkit' && process.platform === 'darwin') throw new Error('WebKit cannot be frozen on macOS: run this test on Linux');
     const all = processes(this.profile);
     if (all.length === 0) throw new Error('no process of the browser was found');
     // Nothing is asked of the browser while it stands still, so the runner's own connection does not notice.
@@ -79,7 +81,7 @@ for (const name of JSON.parse(module().test_names()) as string[]) {
     const engine = ENGINES[information.project.name as keyof typeof ENGINES];
     const profile = await mkdtemp(join(tmpdir(), 'photo-to-solid-'));
     const context = await engine.launchPersistentContext(profile, { acceptDownloads: true });
-    const driver = new Driver(new Desktop(context, profile));
+    const driver = new Driver(new Desktop(context, profile, information.project.name));
     try {
       await driver.open();
       await module().run_test(name, driver);
