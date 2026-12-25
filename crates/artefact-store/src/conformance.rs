@@ -402,7 +402,13 @@ pub async fn bit_flip_commit(harness: &dyn Harness, digest: Rc<dyn Digest>) -> O
         for length in [100, 2 * CHUNK] {
             harness.corrupt_next(moment, BLOBS);
             let bytes = payload(length, 11 + index as u8);
-            let committed = match store.put(&bytes).await {
+            let put = store.put(&bytes).await;
+            // Bytes that are wrong before they are published never reach their address.
+            ensure!(
+                moment == Moment::Stored || put.is_err(),
+                "a payload was published although its staged bytes were damaged"
+            );
+            let committed = match put {
                 Ok(stored) => {
                     let manifest = naming(first.clone(), &[&stored]);
                     store.commit_manifest(Some(&base), &manifest).await.is_ok()
@@ -438,6 +444,10 @@ pub async fn bit_flip_commit(harness: &dyn Harness, digest: Rc<dyn Digest>) -> O
         ensure!(
             after.manifest == first,
             "{moment:?}: a damaged manifest took effect"
+        );
+        ensure!(
+            moment == Moment::Stored || after.newest == base.newest,
+            "a manifest was published although its staged bytes were damaged"
         );
     }
     Ok(())
