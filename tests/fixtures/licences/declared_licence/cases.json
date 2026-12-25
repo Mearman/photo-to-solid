@@ -3,28 +3,161 @@
   "axes": {
     "npm": {
       "a package-lock.json": {
-        "manifest": { "dep": { "use": "shipped", "kind": "js-package", "licence": "MIT", "packages": ["pkg:npm/%40scope/dep@1.0.0"] } },
-        "evidence": { "web/package-lock.json": { "lockfileVersion": 3, "packages": { "": { "name": "app" }, "node_modules/@scope/dep": { "version": "1.0.0", "license": "MIT" } } } }
+        "manifest": {
+          "dep": {
+            "use": "shipped",
+            "kind": "js-package",
+            "licence": "MIT",
+            "packages": [
+              "pkg:npm/%40scope/dep@1.0.0"
+            ]
+          }
+        },
+        "evidence": {
+          "web/package-lock.json": {
+            "lockfileVersion": 3,
+            "packages": {
+              "": {
+                "name": "app"
+              },
+              "node_modules/@scope/dep": {
+                "version": "1.0.0",
+                "license": "MIT"
+              }
+            }
+          }
+        }
       }
     }
   },
   "accepted": {
     "a crate that states its licence in Cargo's old form": {},
-    "a package that states its declared licence in {npm}": { "each": { "npm": "npm" } },
-    "a source file under the declared licence": { "patch": { "evidence": { "compiled/bin/app/sources/vendor/solid/solid.h": "// SPDX-License-Identifier: MIT\n" } } }
+    "a package that states its declared licence in {npm}": {
+      "each": {
+        "npm": "npm"
+      }
+    },
+    "a source file under the declared licence": {
+      "patch": {
+        "evidence": {
+          "compiled/bin/app/sources/vendor/solid/solid.h": "// SPDX-License-Identifier: MIT\n"
+        }
+      }
+    },
+    "a package whose metadata omits its exception, as the entry records": {
+      "patch": {
+        "manifest": {
+          "kernel": {
+            "packages": [
+              "pkg:npm/replicad-opencascadejs@1.2.1"
+            ],
+            "stated_licence": "LGPL-2.1-only"
+          }
+        },
+        "evidence": {
+          "web/package-lock.json": {
+            "lockfileVersion": 3,
+            "packages": {
+              "node_modules/replicad-opencascadejs": {
+                "version": "1.2.1",
+                "license": "LGPL-2.1-only"
+              }
+            }
+          }
+        }
+      }
+    }
   },
   "rejected": {
-    "a crate that states another licence": { "patch": { "manifest": { "tinyvec": { "licence": "MIT", "elected": null } } }, "rules": ["declared-licence"] },
-    "a package that states another licence in {npm}": { "each": { "npm": "npm" }, "patch": { "manifest": { "dep": { "licence": "ISC" } } }, "rules": ["declared-licence"] },
-    "a source file under another licence": { "patch": { "evidence": { "compiled/bin/app/sources/vendor/solid/solid.h": "// SPDX-License-Identifier: BSD-3-Clause\n" } }, "rules": ["declared-licence"] },
-    "a model card that states another licence": { "patch": { "evidence": { "cards/matte.md": "---\nlicense: apache-2.0\n---\n# Matte\n" } }, "rules": ["declared-licence"] },
+    "a crate that states another licence": {
+      "patch": {
+        "manifest": {
+          "tinyvec": {
+            "licence": "MIT",
+            "elected": null
+          }
+        }
+      },
+      "rules": [
+        "declared-licence"
+      ]
+    },
+    "a package that states another licence in {npm}": {
+      "each": {
+        "npm": "npm"
+      },
+      "patch": {
+        "manifest": {
+          "dep": {
+            "licence": "ISC"
+          }
+        }
+      },
+      "rules": [
+        "declared-licence"
+      ]
+    },
+    "a source file under another licence": {
+      "patch": {
+        "evidence": {
+          "compiled/bin/app/sources/vendor/solid/solid.h": "// SPDX-License-Identifier: BSD-3-Clause\n"
+        }
+      },
+      "rules": [
+        "declared-licence"
+      ]
+    },
+    "a model card that states another licence": {
+      "patch": {
+        "evidence": {
+          "cards/matte.md": "---\nlicense: apache-2.0\n---\n# Matte\n"
+        }
+      },
+      "rules": [
+        "declared-licence"
+      ]
+    },
     "an embedded licence text of the {family}": {
       "each": {
         "family": {
-          "LGPL": { "files": { "licences/solid/LICENSE.txt": { "entry": "solid", "text": "GNU LESSER GENERAL PUBLIC LICENSE\n" } } }
+          "LGPL": {
+            "files": {
+              "licences/solid/LICENSE.txt": {
+                "entry": "solid",
+                "text": "GNU LESSER GENERAL PUBLIC LICENSE\n"
+              }
+            }
+          }
         }
       },
-      "rules": ["A-016"]
+      "rules": [
+        "A-016"
+      ]
+    },
+    "a package whose metadata omits its exception unrecorded": {
+      "patch": {
+        "manifest": {
+          "kernel": {
+            "packages": [
+              "pkg:npm/replicad-opencascadejs@1.2.1"
+            ]
+          }
+        },
+        "evidence": {
+          "web/package-lock.json": {
+            "lockfileVersion": 3,
+            "packages": {
+              "node_modules/replicad-opencascadejs": {
+                "version": "1.2.1",
+                "license": "LGPL-2.1-only"
+              }
+            }
+          }
+        }
+      },
+      "rules": [
+        "declared-licence"
+      ]
     }
   }
 }

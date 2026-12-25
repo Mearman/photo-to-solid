@@ -1,114 +1,377 @@
 {
-  "axes": { "target": ["pwa", "linux", "windows", "macos", "ios", "android"], "native": ["linux", "windows", "macos", "ios", "android"] },
-  "accepted": { "a disclosed build-only macro on {target}": { "base": "{target}", "each": { "target": "target" } } },
+  "axes": {
+    "target": [
+      "pwa",
+      "linux",
+      "windows",
+      "macos",
+      "ios",
+      "android"
+    ],
+    "native": [
+      "linux",
+      "windows",
+      "macos",
+      "ios",
+      "android"
+    ]
+  },
+  "accepted": {
+    "a disclosed build-only macro on {target}": {
+      "base": "{target}",
+      "each": {
+        "target": "target"
+      }
+    }
+  },
   "rejected": {
     "a linked crate on {target}": {
       "base": "{target}",
-      "each": { "target": "target" },
+      "each": {
+        "target": "target"
+      },
       "patch": {
-        "manifest": { "option-like": { "use": "shipped", "kind": "rust-crate", "licence": "MPL-2.0", "packages": ["pkg:cargo/option-like@0.2.0"] } },
-        "files": { "licences/option-like/LICENSE": { "entry": "option-like", "text": "Mozilla Public License\nCopyright the authors\n" } },
+        "manifest": {
+          "option-like": {
+            "use": "shipped",
+            "kind": "rust-crate",
+            "licence": "MPL-2.0",
+            "packages": [
+              "pkg:cargo/option-like@0.2.0"
+            ]
+          }
+        },
+        "files": {
+          "licences/option-like/LICENSE": {
+            "entry": "option-like",
+            "text": "Mozilla Public License\nCopyright the authors\n"
+          }
+        },
         "evidence": {
           "Cargo.lock": null,
           "cargo-metadata.json": {
-            "workspace_members": ["core"],
-            "packages": [
-              { "id": "core", "name": "core", "version": "0.1.0", "license": null, "targets": [{ "kind": ["lib"] }] },
-              { "id": "dirs", "name": "option-like", "version": "0.2.0", "license": "MPL-2.0", "targets": [{ "kind": ["lib"] }] }
+            "workspace_members": [
+              "core"
             ],
-            "resolve": { "nodes": [{ "id": "core", "deps": [{ "pkg": "dirs", "dep_kinds": [{ "kind": null }] }] }, { "id": "dirs", "deps": [] }] }
+            "packages": [
+              {
+                "id": "core",
+                "name": "core",
+                "version": "0.1.0",
+                "license": null,
+                "targets": [
+                  {
+                    "kind": [
+                      "lib"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "dirs",
+                "name": "option-like",
+                "version": "0.2.0",
+                "license": "MPL-2.0",
+                "targets": [
+                  {
+                    "kind": [
+                      "lib"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "resolve": {
+              "nodes": [
+                {
+                  "id": "core",
+                  "deps": [
+                    {
+                      "pkg": "dirs",
+                      "dep_kinds": [
+                        {
+                          "kind": null
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "dirs",
+                  "deps": []
+                }
+              ]
+            }
           }
         }
       },
-      "rules": ["A-098"]
+      "rules": [
+        "A-098"
+      ]
     },
     "a linked crate that is not declared on {target}": {
       "base": "{target}",
-      "each": { "target": "target" },
+      "each": {
+        "target": "target"
+      },
       "patch": {
         "evidence": {
           "Cargo.lock": null,
           "cargo-metadata.json": {
-            "workspace_members": ["core"],
-            "packages": [
-              { "id": "core", "name": "core", "version": "0.1.0", "license": null, "targets": [{ "kind": ["lib"] }] },
-              { "id": "dirs", "name": "option-like", "version": "0.2.0", "license": "MPL-2.0", "targets": [{ "kind": ["lib"] }] }
+            "workspace_members": [
+              "core"
             ],
-            "resolve": { "nodes": [{ "id": "core", "deps": [{ "pkg": "dirs", "dep_kinds": [{ "kind": null }] }] }, { "id": "dirs", "deps": [] }] }
+            "packages": [
+              {
+                "id": "core",
+                "name": "core",
+                "version": "0.1.0",
+                "license": null,
+                "targets": [
+                  {
+                    "kind": [
+                      "lib"
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "dirs",
+                "name": "option-like",
+                "version": "0.2.0",
+                "license": "MPL-2.0",
+                "targets": [
+                  {
+                    "kind": [
+                      "lib"
+                    ]
+                  }
+                ]
+              }
+            ],
+            "resolve": {
+              "nodes": [
+                {
+                  "id": "core",
+                  "deps": [
+                    {
+                      "pkg": "dirs",
+                      "dep_kinds": [
+                        {
+                          "kind": null
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "id": "dirs",
+                  "deps": []
+                }
+              ]
+            }
           }
         }
       },
-      "rules": ["A-098"]
+      "rules": [
+        "A-098"
+      ]
     },
     "a C++ header compiled into a native library on {native}": {
       "base": "{native}",
-      "each": { "native": "native" },
+      "each": {
+        "native": "native"
+      },
       "patch": {
-        "manifest": { "eigen": { "use": "shipped", "kind": "header-library", "licence": "MPL-2.0", "owns": ["vendor/eigen/*"] } },
-        "files": { "licences/eigen/LICENSE": { "entry": "eigen", "text": "Mozilla Public License\nCopyright the authors\n" } },
+        "manifest": {
+          "eigen": {
+            "use": "shipped",
+            "kind": "header-library",
+            "licence": "MPL-2.0",
+            "owns": [
+              "vendor/eigen/*"
+            ]
+          }
+        },
+        "files": {
+          "licences/eigen/LICENSE": {
+            "entry": "eigen",
+            "text": "Mozilla Public License\nCopyright the authors\n"
+          }
+        },
         "evidence": {
           "compiled/bin/app/matrix.d": "matrix.o: vendor/eigen/Matrix.h\n",
           "compiled/bin/app/sources/vendor/eigen/Matrix.h": "// This Source Code Form is subject to the terms of the Mozilla Public License\n"
         }
       },
-      "rules": ["A-098"]
+      "rules": [
+        "A-098"
+      ]
     },
     "a C++ header compiled into a WebAssembly module": {
       "base": "pwa",
       "patch": {
-        "manifest": { "eigen": { "use": "shipped", "kind": "header-library", "licence": "MPL-2.0", "owns": ["vendor/eigen/*"] } },
-        "files": { "licences/eigen/LICENSE": { "entry": "eigen", "text": "Mozilla Public License\nCopyright the authors\n" } },
+        "manifest": {
+          "eigen": {
+            "use": "shipped",
+            "kind": "header-library",
+            "licence": "MPL-2.0",
+            "owns": [
+              "vendor/eigen/*"
+            ]
+          }
+        },
+        "files": {
+          "licences/eigen/LICENSE": {
+            "entry": "eigen",
+            "text": "Mozilla Public License\nCopyright the authors\n"
+          }
+        },
         "evidence": {
           "compiled/assets/core.wasm/matrix.d": "matrix.o: vendor/eigen/Matrix.h\n",
           "compiled/assets/core.wasm/sources/vendor/eigen/Matrix.h": "// This Source Code Form is subject to the terms of the Mozilla Public License\n"
         }
       },
-      "rules": ["A-098"]
+      "rules": [
+        "A-098"
+      ]
     },
     "a header that another component carries unnoticed": {
       "base": "linux",
-      "patch": { "evidence": { "compiled/bin/app/sources/vendor/solid/solid.h": "// SPDX-License-Identifier: MPL-2.0\n" } },
-      "rules": ["A-098"]
+      "patch": {
+        "evidence": {
+          "compiled/bin/app/sources/vendor/solid/solid.h": "// SPDX-License-Identifier: MPL-2.0\n"
+        }
+      },
+      "rules": [
+        "A-098"
+      ]
     },
     "an item of a publisher's statement on {native}": {
       "base": "{native}",
-      "each": { "native": "native" },
+      "each": {
+        "native": "native"
+      },
       "patch": {
         "manifest": {
           "blob": {
-            "use": "shipped", "kind": "native-library",
-            "statement": { "url": "https://example.com/blob", "retrieved": "2026-01-02", "sha256": "$sha:evidence/statements/blob.txt", "source_published": false, "items": [{ "name": "Eigen", "licence": "MPL-2.0" }] }
+            "use": "shipped",
+            "kind": "native-library",
+            "statement": {
+              "url": "https://example.com/blob",
+              "retrieved": "2026-01-02",
+              "sha256": "$sha:evidence/statements/blob.txt",
+              "source_published": false,
+              "items": [
+                {
+                  "name": "Eigen",
+                  "licence": "MPL-2.0"
+                }
+              ]
+            }
           }
         },
         "files": {
-          "lib/libblob.so": { "entry": "blob", "binary": { "format": "elf", "type": 3, "needed": [] } },
-          "licences/blob/LICENSE": { "entry": "blob", "text": "MIT License\nCopyright the authors\n" }
+          "lib/libblob.so": {
+            "entry": "blob",
+            "binary": {
+              "format": "elf",
+              "type": 3,
+              "needed": []
+            }
+          },
+          "licences/blob/LICENSE": {
+            "entry": "blob",
+            "text": "MIT License\nCopyright the authors\n"
+          }
         },
-        "evidence": { "statements/blob.txt": "Contains Eigen, MPL-2.0." }
+        "evidence": {
+          "statements/blob.txt": "Contains Eigen, MPL-2.0."
+        }
       },
-      "rules": ["A-098"]
+      "rules": [
+        "A-098"
+      ]
     },
     "an isolated module on {target}": {
       "base": "{target}",
-      "each": { "target": "target" },
-      "patch": { "manifest": { "kernel": { "licence": "MPL-2.0 AND LGPL-2.1-only" } } },
-      "rules": ["A-098"]
+      "each": {
+        "target": "target"
+      },
+      "patch": {
+        "manifest": {
+          "kernel": {
+            "licence": "MPL-2.0 AND LGPL-2.1-only"
+          }
+        }
+      },
+      "rules": [
+        "A-098"
+      ]
     },
     "an on-demand fetch on {target}": {
       "base": "{target}",
-      "each": { "target": "target" },
-      "patch": {
-        "manifest": { "plug": { "use": "fetched", "kind": "native-library", "licence": "MPL-2.0", "files": [{ "path": "plug.wasm", "sha256": "7777777777777777777777777777777777777777777777777777777777777777" }] } },
-        "files": { "licences/plug/LICENSE": { "entry": "plug", "text": "Mozilla Public License\nCopyright the authors\n" } },
-        "fetches": { "https://cdn.example/plug.wasm": { "entry": "plug", "sha256": "7777777777777777777777777777777777777777777777777777777777777777" } }
+      "each": {
+        "target": "target"
       },
-      "rules": ["A-098"]
+      "patch": {
+        "manifest": {
+          "plug": {
+            "use": "fetched",
+            "kind": "native-library",
+            "licence": "MPL-2.0",
+            "files": [
+              {
+                "path": "plug.wasm",
+                "sha256": "$sha:evidence/fetched/cdn.example/plug.wasm"
+              }
+            ],
+            "statement": {
+              "url": "https://example.com/plug",
+              "retrieved": "2026-01-02",
+              "sha256": "$sha:evidence/statements/plug.txt",
+              "source_published": false,
+              "items": []
+            }
+          }
+        },
+        "files": {
+          "licences/plug/LICENSE": {
+            "entry": "plug",
+            "text": "Mozilla Public License\nCopyright the authors\n"
+          }
+        },
+        "fetches": {
+          "https://cdn.example/plug.wasm": {
+            "entry": "plug",
+            "sha256": "$sha:evidence/fetched/cdn.example/plug.wasm"
+          }
+        },
+        "evidence": {
+          "fetched/cdn.example/plug.wasm": "\u0000asm",
+          "statements/plug.txt": "None."
+        }
+      },
+      "rules": [
+        "A-098"
+      ]
     },
     "an undisclosed build-only macro on {target}": {
       "base": "{target}",
-      "each": { "target": "target" },
-      "patch": { "manifest": { "tokens-macro": null }, "evidence": { "Cargo.lock": null } },
-      "rules": ["A-098"]
+      "each": {
+        "target": "target"
+      },
+      "patch": {
+        "manifest": {
+          "tokens-macro": null
+        },
+        "evidence": {
+          "Cargo.lock": null
+        }
+      },
+      "rules": [
+        "A-098"
+      ]
     }
   }
 }

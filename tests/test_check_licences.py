@@ -205,7 +205,7 @@ class Case:
             (bundle / path).unlink()
         fetches: list[Json] = [{"url": url, **obj(fetch)} for url, fetch in obj(case["fetches"]).items()]
         index = {**obj(case["index"]), "files": listed, "fetches": fetches}
-        (bundle / "bundle.json").write_text(json.dumps(index), encoding="utf-8")
+        (bundle / "bundle.json").write_text(resolve(json.dumps(index)), encoding="utf-8")
         arguments = ["--bundle", str(bundle)]
         for flag, key in (("--manifest", "manifest"), ("--research-manifest", "research")):
             manifest = json.dumps({"schema": 1, "entries": entries(case.get(key, {}))})
