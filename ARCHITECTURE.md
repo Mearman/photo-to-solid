@@ -822,7 +822,7 @@ Replacing any choice below leaves the claims above intact.
   - rejected-alternatives: `@jscad/3mf-serializer` and `@jscad/stl-serializer` (JavaScript only, outside Rust under `A-025`).
   - reopen-trigger: If either crate gains a disallowed dependency, or a smaller permissive crate passes the same round-trip fixtures.
   - evidence: [3MF specification](https://3mf.io/specification/) (20260114103806), [3MF core](https://github.com/3MFConsortium/spec_core/blob/master/3MF%20Core%20Specification.md) (20261116001140), [STL format](https://www.loc.gov/preservation/digital/formats/fdd/fdd000504.shtml) (20261213055303), and the crates.io records for [`zip` 9.10.1](https://crates.io/api/v1/crates/zip/9.10.1) and [`quick-xml` 0.43.0](https://crates.io/api/v1/crates/quick-xml/0.43.0). No `wasm32`, iOS, or Android build of either crate has been run.
-  - fallback: If either crate fails a target build, a clean-room Rust writer emits uncompressed stored-entry 3MF containers and their XML.
+  - fallback: If either crate fails a target build, a clean-room Rust writer of uncompressed stored-entry 3MF containers and their XML replaces both on every target, as `A-142` requires.
 - A-142: Serialising the same mesh yields byte-identical 3MF and STL files across repeat runs and targets.
   - definition: Archive timestamps, entry order, and number formatting are fixed. Geometry computed separately on two targets need only agree within the parity tolerance manifest.
   - rejected-alternatives: Comparing files by parsed content only (gives no stable digest for the sidecar or for comparing targets).
