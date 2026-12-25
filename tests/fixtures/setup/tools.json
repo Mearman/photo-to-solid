@@ -33,6 +33,15 @@
   "lavapipe": "26.2.4-1ubuntu1~26.04.1",
   "vulkan-loader": "1.4.341.0-1"
  },
+ "linux-arm-ci": {
+  "bash": "5.3",
+  "git": "2.56",
+  "rustc": "1.100.1",
+  "cargo": "1.100.1",
+  "clippy": "0.1.100",
+  "uv": "0.13.7",
+  "python": "3.13.17"
+ },
  "windows-ci": {
   "bash": "5.3",
   "git": "2.56",
@@ -80,16 +89,6 @@
   "webkit": "27.2",
   "xcode": "27.0"
  },
- "arm-gpu": {
-  "bash": "5.2",
-  "git": "2.56",
-  "rustc": "1.100.1",
-  "cargo": "1.100.1",
-  "clippy": "0.1.100",
-  "uv": "0.13.7",
-  "python": "3.13.17",
-  "nvidia-driver": "580"
- },
  "slurm-gpu": {
   "bash": "5.1",
   "git": "2.52",
@@ -99,6 +98,7 @@
   "uv": "0.13.7",
   "python": "3.13.17",
   "torch": "2.15.0+cu134",
-  "slurm": "24.11"
+  "slurm": "24.11",
+  "nvidia-driver": "580"
  }
 }

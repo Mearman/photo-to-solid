@@ -605,7 +605,6 @@ fn signers() {
         [
             ("joseph@mearman.co.uk", "namespaces=\"git\""),
             ("mac-local", "namespaces=\"report\""),
-            ("arm-gpu", "namespaces=\"report\""),
             ("slurm-gpu", "namespaces=\"report\""),
         ]
     );
@@ -841,15 +840,15 @@ fn check_suites(id: &str, task: &plan::PlanTask, landed: &Value) {
     // What each word of an environment cell stands for: an environment, and a host in it.
     let words: &[(&str, &[(&str, &str)])] = &[
         ("`linux-ci`", &[("linux-ci", "")]),
+        ("`linux-arm-ci`", &[("linux-arm-ci", "native")]),
         ("`windows-ci`", &[("windows-ci", "")]),
         ("`macos-ci`", &[("macos-ci", "")]),
         ("`mac-local`", &[("mac-local", "")]),
-        ("`arm-gpu`", &[("arm-gpu", "native")]),
         ("`slurm-gpu`", &[("slurm-gpu", "native")]),
         ("`collected`", &[("collected", "native")]),
         (
             "Real GPUs",
-            &[("mac-local", "native"), ("arm-gpu", "native")],
+            &[("mac-local", "native"), ("slurm-gpu", "native")],
         ),
         (
             "All hosts",

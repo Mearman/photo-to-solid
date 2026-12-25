@@ -78,6 +78,9 @@
     "linux-ci": [
      "native"
     ],
+    "linux-arm-ci": [
+     "native"
+    ],
     "windows-ci": [
      "native"
     ],
@@ -85,9 +88,6 @@
      "native"
     ],
     "mac-local": [
-     "native"
-    ],
-    "arm-gpu": [
      "native"
     ],
     "slurm-gpu": [
@@ -119,13 +119,16 @@
     "linux-ci": [
      "native"
     ],
+    "linux-arm-ci": [
+     "native"
+    ],
     "windows-ci": [
      "native"
     ],
     "mac-local": [
      "native"
     ],
-    "arm-gpu": [
+    "slurm-gpu": [
      "native"
     ]
    }
@@ -150,7 +153,7 @@
     "mac-local": [
      "native"
     ],
-    "arm-gpu": [
+    "slurm-gpu": [
      "native"
     ],
     "linux-ci": [
@@ -728,6 +731,9 @@
     "linux-ci": [
      "native"
     ],
+    "linux-arm-ci": [
+     "native"
+    ],
     "windows-ci": [
      "native"
     ],
@@ -737,7 +743,7 @@
     "mac-local": [
      "native"
     ],
-    "arm-gpu": [
+    "slurm-gpu": [
      "native"
     ]
    }
@@ -875,7 +881,7 @@
     "mac-local": [
      "native"
     ],
-    "arm-gpu": [
+    "slurm-gpu": [
      "native"
     ]
    }
@@ -1055,10 +1061,13 @@
      "ios-simulator",
      "mobile-safari"
     ],
+    "linux-arm-ci": [
+     "native"
+    ],
     "mac-local": [
      "native"
     ],
-    "arm-gpu": [
+    "slurm-gpu": [
      "native"
     ]
    }

@@ -14,6 +14,15 @@ diff --git a/tests/fixtures/setup/tools.json b/tests/fixtures/setup/tools.json
    "clippy": "0.1.100",
 @@ -35,7 +35,7 @@
   },
+  "linux-arm-ci": {
+   "bash": "5.3",
+-  "git": "2.56",
++  "git": "1.56",
+   "rustc": "1.100.1",
+   "cargo": "1.100.1",
+   "clippy": "0.1.100",
+@@ -44,7 +44,7 @@
+  },
   "windows-ci": {
    "bash": "5.3",
 -  "git": "2.56",
@@ -21,7 +30,7 @@ diff --git a/tests/fixtures/setup/tools.json b/tests/fixtures/setup/tools.json
    "rustc": "1.100.1",
    "cargo": "1.100.1",
    "clippy": "0.1.100",
-@@ -50,7 +50,7 @@
+@@ -59,7 +59,7 @@
   },
   "macos-ci": {
    "bash": "3.2",
@@ -30,7 +39,7 @@ diff --git a/tests/fixtures/setup/tools.json b/tests/fixtures/setup/tools.json
    "rustc": "1.100.1",
    "cargo": "1.100.1",
    "clippy": "0.1.100",
-@@ -67,7 +67,7 @@
+@@ -76,7 +76,7 @@
   },
   "mac-local": {
    "bash": "5.3",
@@ -39,16 +48,7 @@ diff --git a/tests/fixtures/setup/tools.json b/tests/fixtures/setup/tools.json
    "rustc": "1.100.1",
    "cargo": "1.100.1",
    "clippy": "0.1.100",
-@@ -82,7 +82,7 @@
-  },
-  "arm-gpu": {
-   "bash": "5.2",
--  "git": "2.56",
-+  "git": "1.56",
-   "rustc": "1.100.1",
-   "cargo": "1.100.1",
-   "clippy": "0.1.100",
-@@ -92,7 +92,7 @@
+@@ -91,7 +91,7 @@
   },
   "slurm-gpu": {
    "bash": "5.1",

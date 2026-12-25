@@ -13,8 +13,8 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
-HOSTED = ("linux-ci", "windows-ci", "macos-ci")
-PRIVATE = ("mac-local", "arm-gpu", "slurm-gpu")
+HOSTED = ("linux-ci", "linux-arm-ci", "windows-ci", "macos-ci")
+PRIVATE = ("mac-local", "slurm-gpu")
 COLLECTED = "collected"
 LICENCE_MODULE = "test_check_licences"
 
@@ -30,13 +30,13 @@ CONVENTIONAL: dict[str, Environments] = {
     "purity": LINUX,
     "boundary": LINUX,
     "licence": LINUX,
-    "targets": {name: ["native"] for name in HOSTED},
+    "targets": {name: ["native"] for name in ("linux-ci", "windows-ci", "macos-ci")},
 }
 PLACES: dict[str, Environments] = {
     **{name: {name: ["native"]} for name in (*HOSTED, *PRIVATE, COLLECTED)},
     "all hosts": {"linux-ci": ["native", "android-emulator"], "windows-ci": ["native"], "macos-ci": ["native", "ios-simulator"]},
     "all browsers": {"linux-ci": ["chromium", "firefox", "webkit", "android-chrome"], "macos-ci": ["mobile-safari"]},
-    "real gpus": {"mac-local": ["native"], "arm-gpu": ["native"]},
+    "real gpus": {"mac-local": ["native"], "slurm-gpu": ["native"]},
     "ios simulator": {"macos-ci": ["ios-simulator"]},
     "android emulator": {"linux-ci": ["android-emulator"]},
 }

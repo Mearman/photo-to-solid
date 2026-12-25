@@ -455,6 +455,7 @@ NAMED_TOOLS = (
     ("iOS Simulator", "ios-simulator", ("macos-ci",)),
     ("Xcode", "xcode", ("macos-ci", "mac-local")),
     ("SLURM cluster", "slurm", ("slurm-gpu",)),
+    ("CUDA and Vulkan on real hardware", "nvidia-driver", ("slurm-gpu",)),
 )
 
 

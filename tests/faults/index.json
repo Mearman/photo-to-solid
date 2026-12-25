@@ -955,7 +955,7 @@
      "patches": "T-003/backend/tiled_weights/1[a-z].patch"
     },
     {
-     "clause": "On `mac-local` and `arm-gpu`, a quantised path whose throughput ratio, as measured or when slowed on purpose, is below `dequant_ratio_min` is replaced by the FP16 form of the same weights, or kept where the memory budget holds that form at no tier",
+     "clause": "On `mac-local` and `slurm-gpu`, a quantised path whose throughput ratio, as measured or when slowed on purpose, is below `dequant_ratio_min` is replaced by the FP16 form of the same weights, or kept where the memory budget holds that form at no tier",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/backend/tiled_weights/2[a-z].patch"
     },
@@ -977,7 +977,7 @@
      "patches": "T-003/web/tiled_weights/1[a-z].patch"
     },
     {
-     "clause": "On `mac-local` and `arm-gpu`, a quantised path whose throughput ratio, as measured or when slowed on purpose, is below `dequant_ratio_min` is replaced by the FP16 form of the same weights, or kept where the memory budget holds that form at no tier",
+     "clause": "On `mac-local` and `slurm-gpu`, a quantised path whose throughput ratio, as measured or when slowed on purpose, is below `dequant_ratio_min` is replaced by the FP16 form of the same weights, or kept where the memory budget holds that form at no tier",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/web/tiled_weights/2[a-z].patch"
     },
@@ -1187,7 +1187,7 @@
      "patches": "T-003/backend/multicore_ratio/1[a-z].patch"
     },
     {
-     "clause": "on `mac-local` and `arm-gpu` it must be met, with a non-zero steal count",
+     "clause": "on `mac-local` and `slurm-gpu` it must be met, with a non-zero steal count",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/backend/multicore_ratio/2[a-z].patch"
     }
@@ -1204,7 +1204,7 @@
      "patches": "T-003/native/multicore_ratio/1[a-z].patch"
     },
     {
-     "clause": "on `mac-local` and `arm-gpu` it must be met, with a non-zero steal count",
+     "clause": "on `mac-local` and `slurm-gpu` it must be met, with a non-zero steal count",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/native/multicore_ratio/2[a-z].patch"
     }
@@ -4153,7 +4153,7 @@
    ],
    "faults": [
     {
-     "clause": "on `linux-ci`, `mac-local`, and `arm-gpu`, with native backends disabled, both kernels run through `wgpu` on the GPU adapter",
+     "clause": "on `linux-ci`, `mac-local`, and `slurm-gpu`, with native backends disabled, both kernels run through `wgpu` on the GPU adapter",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-011/recon/matching_on_wgpu/1[a-z].patch"
     }
@@ -4165,7 +4165,7 @@
    ],
    "faults": [
     {
-     "clause": "with the backend forced on, both kernels run on Metal on `mac-local`, on CUDA and on Vulkan on `arm-gpu`, and on Vulkan on the Android Emulator, with outputs within tolerance of the CPU backend",
+     "clause": "with the backend forced on, both kernels run on Metal on `mac-local`, on CUDA and on Vulkan on `slurm-gpu`, and on Vulkan on the Android Emulator, with outputs within tolerance of the CPU backend",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-011/recon/matching_on_native/1[a-z].patch"
     },
@@ -4182,7 +4182,7 @@
    ],
    "faults": [
     {
-     "clause": "with the backend forced on, both kernels run on Metal on `mac-local`, on CUDA and on Vulkan on `arm-gpu`, and on Vulkan on the Android Emulator, with outputs within tolerance of the CPU backend",
+     "clause": "with the backend forced on, both kernels run on Metal on `mac-local`, on CUDA and on Vulkan on `slurm-gpu`, and on Vulkan on the Android Emulator, with outputs within tolerance of the CPU backend",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-011/mobile/matching_on_native/1[a-z].patch"
     },
@@ -5154,7 +5154,7 @@
    ],
    "faults": [
     {
-     "clause": "with the backend forced on, every slot's weight and the synthetic weight of every table entry run wholly on Metal on `mac-local`, and on CUDA and on Vulkan on `arm-gpu`, within tolerance of the CPU, and Core ML takes the kernels that it registers",
+     "clause": "with the backend forced on, every slot's weight and the synthetic weight of every table entry run wholly on Metal on `mac-local`, and on CUDA and on Vulkan on `slurm-gpu`, within tolerance of the CPU, and Core ML takes the kernels that it registers",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/weights/native_dispatch/1[a-z].patch"
     },
@@ -6667,7 +6667,7 @@
    ],
    "faults": [
     {
-     "clause": "`configs/support_matrix.json` has an entry, with its record or `unverified`, for every target of the `parity` suite, every backend and neural path of `A-128` and `A-129`, every sensor interface that a bridge reads with its qualified models, and every store-signed distribution that `scripts/publish.sh` knows",
+     "clause": "`configs/support_matrix.json` has an entry, with its record or `unverified`, for every target of the `parity` suite, every backend and neural path of `A-128` and `A-129` on each processor architecture that `A-055` names for its platform, every sensor interface that a bridge reads with its qualified models, and every store-signed distribution that `scripts/publish.sh` knows",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-010/support/classes_listed/1[a-z].patch"
     }
@@ -6684,7 +6684,7 @@
      "patches": "T-010/support/advertised_only_with_evidence/1[a-z].patch"
     },
     {
-     "clause": "A missing, stale, emulated, partial, or unapproved record leaves it `unverified`",
+     "clause": "A missing, stale, emulated, partial, or unapproved record, or one from another processor architecture, leaves it `unverified`",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-010/support/advertised_only_with_evidence/2[a-z].patch"
     }

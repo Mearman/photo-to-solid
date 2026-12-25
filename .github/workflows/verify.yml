@@ -41,6 +41,8 @@ jobs:
         include:
           - environment: linux-ci
             runner: ubuntu-26.04
+          - environment: linux-arm-ci
+            runner: ubuntu-26.04-arm
           - environment: windows-ci
             runner: windows-2025
           - environment: macos-ci

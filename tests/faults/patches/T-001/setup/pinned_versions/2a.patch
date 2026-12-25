@@ -13,12 +13,20 @@ diff --git a/tests/fixtures/setup/tools.json b/tests/fixtures/setup/tools.json
 @@ -34,7 +33,6 @@
    "vulkan-loader": "1.4.341.0-1"
   },
+  "linux-arm-ci": {
+-  "bash": "5.3",
+   "git": "2.56",
+   "rustc": "1.100.1",
+   "cargo": "1.100.1",
+@@ -43,7 +41,6 @@
+   "python": "3.13.17"
+  },
   "windows-ci": {
 -  "bash": "5.3",
    "git": "2.56",
    "rustc": "1.100.1",
    "cargo": "1.100.1",
-@@ -49,7 +47,6 @@
+@@ -58,7 +55,6 @@
    "windows-app-runtime": "2"
   },
   "macos-ci": {
@@ -26,7 +34,7 @@ diff --git a/tests/fixtures/setup/tools.json b/tests/fixtures/setup/tools.json
    "git": "2.56",
    "rustc": "1.100.1",
    "cargo": "1.100.1",
-@@ -66,7 +63,6 @@
+@@ -75,7 +71,6 @@
    "ios-simulator": "27.0"
   },
   "mac-local": {
@@ -34,16 +42,8 @@ diff --git a/tests/fixtures/setup/tools.json b/tests/fixtures/setup/tools.json
    "git": "2.56",
    "rustc": "1.100.1",
    "cargo": "1.100.1",
-@@ -81,7 +77,6 @@
+@@ -90,7 +85,6 @@
    "xcode": "27.0"
-  },
-  "arm-gpu": {
--  "bash": "5.2",
-   "git": "2.56",
-   "rustc": "1.100.1",
-   "cargo": "1.100.1",
-@@ -91,7 +86,6 @@
-   "nvidia-driver": "580"
   },
   "slurm-gpu": {
 -  "bash": "5.1",
