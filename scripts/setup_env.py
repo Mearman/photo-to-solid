@@ -423,7 +423,8 @@ def wrong_versions(environment: str) -> dict[str, str]:
         except (LookupError, OSError, ValueError) as error:
             reported = f"no version: {error!r}"
         if reported != pinned and not reported.startswith(f"{pinned}."):
-            wrong[tool] = reported
+            # An error can run over many lines, of which the first words name the cause.
+            wrong[tool] = " ".join(reported.split())[:160]
     return wrong
 
 
@@ -476,6 +477,8 @@ def unlisted(environment: str) -> list[str]:
 
 def check(environment: str) -> list[str]:
     """Everything that is wrong with the environment's tools or with their list."""
+    if not prefix_of(environment).is_dir():
+        return [f"nothing is installed at {prefix_of(environment)}: run scripts/setup_env.sh {environment}", *unlisted(environment)]
     wrong = wrong_versions(environment)
     return [*(f"{tool} reports {reported} and not {pins(environment)[tool]}" for tool, reported in wrong.items()), *unlisted(environment)]
 
@@ -483,7 +486,7 @@ def check(environment: str) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("environment", choices=json.loads(TOOLS.read_text(encoding="utf-8")))
-    parser.add_argument("--check", action="store_true")
+    parser.add_argument("--check", action="store_true", help="only compare the installed tools with their pins")
     arguments = parser.parse_args()
     if not arguments.check:
         install(arguments.environment)

@@ -517,14 +517,21 @@ def run_here(root: Path, task_id: str, environment: str, key: Path | None) -> li
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("task", nargs="?")
-    parser.add_argument("--env", choices=(*plan.HOSTED, *plan.PRIVATE))
-    parser.add_argument("--landed", action="store_true")
-    parser.add_argument("--publish", action="store_true")
-    parser.add_argument("--approvals", action="store_true")
-    parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("task", nargs="?", help="a task of PLAN.md, such as T-001")
+    parser.add_argument("--env", choices=(*plan.HOSTED, *plan.PRIVATE), help="run here what the plan asks of this environment")
+    parser.add_argument("--landed", action="store_true", help="with --env: every task whose faults are in the tree")
+    parser.add_argument("--publish", action="store_true", help=f"with --env: sign the report with the key at {KEY_VARIABLE} and push it")
+    parser.add_argument("--approvals", action="store_true", help="only judge the change's edits to checks")
+    parser.add_argument("--self-test", action="store_true", help="prove what this script rejects")
     parser.add_argument("--root", type=Path, help="with --approvals: judge the repository at this path by this copy of the script")
     arguments = parser.parse_args()
+    key = None
+    if arguments.publish:
+        if arguments.env is None:
+            parser.error("--publish needs --env")
+        key = Path(os.environ.get(KEY_VARIABLE, "")).expanduser()
+        if not key.is_file():
+            parser.error(f"set {KEY_VARIABLE} to the path of this host's report key")
     if arguments.self_test:
         import verify_self_test
 
@@ -538,7 +545,6 @@ def main() -> int:
                 parser.error("name a task")
             problems = collect(ROOT, arguments.task, GitHub(ROOT))
         else:
-            key = Path(os.environ[KEY_VARIABLE]).expanduser() if arguments.publish else None
             tasks = [arguments.task] if arguments.task else landed(ROOT)
             suites = json.loads((ROOT / "configs/suites.json").read_text(encoding="utf-8"))
             here = [name for name in tasks if any(arguments.env in suite["environments"] for suite in suites.get(name, {}).values())]

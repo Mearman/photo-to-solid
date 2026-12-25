@@ -77,6 +77,8 @@ def main() -> int:
     parser.add_argument("target", choices=TRIPLES)
     parser.add_argument("--manifest", type=Path, default=ROOT / "manifests/deps.json")
     arguments = parser.parse_args()
+    if not arguments.manifest.is_file():
+        parser.error(f"there is no manifest at {arguments.manifest}: name one with --manifest")
     for name in build(arguments.target, arguments.manifest):
         print(f"{arguments.target}: {name} is absent")
     return 0

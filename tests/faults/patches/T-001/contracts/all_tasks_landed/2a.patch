@@ -3,7 +3,7 @@ A path that the plan names is not listed.
 diff --git a/configs/check_files.json b/configs/check_files.json
 --- a/configs/check_files.json
 +++ b/configs/check_files.json
-@@ -189,7 +189,6 @@
+@@ -191,7 +191,6 @@
    "configs/calibration_conditions.json",
    "configs/candidates.json",
    "configs/checkpoints.json",
