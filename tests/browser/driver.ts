@@ -28,7 +28,7 @@ const TERMINATION = 10_000;
 const sleep = (milliseconds: number) => new Promise((done) => setTimeout(done, milliseconds));
 
 /** Waits for `work`, but no longer than a step may take, so that a test that hangs names the step. */
-async function within<T>(work: Promise<T>, step: string): Promise<T> {
+export async function within<T>(work: Promise<T>, step: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<never>((_, failed) => {
     timer = setTimeout(() => failed(new Error(`the browser does not finish: ${step}`)), STEP);
@@ -67,9 +67,9 @@ export class Driver {
   }
 
   private async page(name: string, ready: string): Promise<Tab> {
-    const tab = await this.browser.open(`${this.address}/${name}`);
+    const tab = await within(this.browser.open(`${this.address}/${name}`), `opening ${name}`);
     const started = Date.now();
-    while (!(await tab.evaluate<boolean>(ready))) {
+    while (!(await within(tab.evaluate<boolean>(ready), `starting ${name}`))) {
       if (Date.now() - started > PATIENCE) throw new Error(`${name} does not load`);
       await sleep(10);
     }
@@ -157,9 +157,9 @@ export class Driver {
       }
       await sleep(10);
     }
-    const count = await app.tab.evaluate<number>('window.downloads');
+    const count = await within(app.tab.evaluate<number>('window.downloads'), 'counting downloads');
     if (count > 0) {
-      this.files.push(...(await this.browser.downloaded(count)));
+      this.files.push(...(await within(this.browser.downloaded(count), 'downloading')));
     }
     await this.finish(number);
   }

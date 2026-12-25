@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { type BrowserContext, type Download, chromium, firefox, test, webkit } from '@playwright/test';
 import { BUILT } from './build';
-import { type Browser, Driver, type Tab } from './driver';
+import { type Browser, Driver, type Tab, within } from './driver';
 
 const ENGINES = { chromium, firefox, webkit };
 const NAMES = 'nodejs/web_test_host.js';
@@ -85,7 +85,8 @@ for (const name of JSON.parse(module().test_names()) as string[]) {
       await module().run_test(name, driver);
     } finally {
       driver.close();
-      await context.close();
+      // A browser that does not close would hide what went wrong in the test.
+      await within(context.close(), 'closing the browser').catch(() => processes(profile).forEach((pid) => process.kill(pid, 'SIGKILL')));
       await rm(profile, { recursive: true, force: true });
     }
   });
