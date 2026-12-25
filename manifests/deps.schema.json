@@ -1,0 +1,199 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Provenance manifest",
+  "description": "Schema of manifests/deps.json, manifests/research.json, and configs/checkpoints.json. scripts/check_licences.py applies it and adds the licence rules, which it reports under the claim that states them.",
+  "type": "object",
+  "required": ["schema", "entries"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": 1 },
+    "entries": { "type": "array", "items": { "$ref": "#/$defs/entry" } }
+  },
+  "$defs": {
+    "text": { "type": "string", "minLength": 1 },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "texts": { "type": "array", "items": { "$ref": "#/$defs/text" } },
+    "target": { "enum": ["pwa", "linux", "windows", "macos", "ios", "android"] },
+    "entry": {
+      "type": "object",
+      "required": ["name", "kind", "source", "targets", "status"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$", "description": "Unique identifier, also the name of the entry's directory under licences/ in a bundle." },
+        "kind": {
+          "enum": ["project", "rust-crate", "native-library", "header-library", "wasm-module", "js-package", "swift-package", "gradle-package", "python-package", "tool", "weight", "dataset", "generated-parser", "compiler-runtime", "kernel-headers", "platform", "purchased-grant", "toolchain-runtime", "vendor-library"]
+        },
+        "version": { "$ref": "#/$defs/text" },
+        "source": { "$ref": "#/$defs/text", "description": "Pinned upstream URL, or a path in the workspace." },
+        "targets": { "type": "array", "items": { "$ref": "#/$defs/target" }, "description": "Targets that the entry is shipped to, built for, or provided on." },
+        "status": { "enum": ["shipped", "build-only", "host-provided", "recorded"] },
+        "reason": { "enum": ["excluded", "research-only", "uncleared", "not-chosen"], "description": "Why a recorded entry is in no default build." },
+        "note": { "$ref": "#/$defs/text" },
+        "delivery": { "enum": ["bundled", "on-demand"] },
+        "optional": { "type": "boolean" },
+        "packages": { "type": "array", "items": { "type": "string", "pattern": "^pkg:[a-z]+/" }, "description": "Package URLs under which lockfiles and build manifests name the entry." },
+        "owns": { "$ref": "#/$defs/texts", "description": "Glob patterns of the source files, headers, and objects of the entry, as compilers and linkers name them." },
+        "provides": { "$ref": "#/$defs/texts", "description": "Names of the dynamic libraries that a host-provided entry supplies." },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["path", "sha256"],
+            "additionalProperties": false,
+            "properties": {
+              "path": { "$ref": "#/$defs/text" },
+              "sha256": { "$ref": "#/$defs/sha256" },
+              "bytes": { "type": "integer" },
+              "precision": { "$ref": "#/$defs/text" }
+            }
+          },
+          "description": "Pinned digests of published files."
+        },
+        "licence": { "$ref": "#/$defs/text", "description": "SPDX expression, or for a dataset or a recorded entry the name of its terms." },
+        "elected": { "$ref": "#/$defs/texts", "description": "The operand chosen from each OR of the expression." },
+        "conflicting_licences": { "type": "array", "items": { "$ref": "#/$defs/text" }, "description": "Every licence that the publisher states, where its statements conflict." },
+        "notice_file": { "type": "boolean", "description": "Whether upstream has a NOTICE file, which the bundle must then carry." },
+        "clearance": { "$ref": "#/$defs/clearance" },
+        "lineage": { "$ref": "#/$defs/lineage" },
+        "module": { "$ref": "#/$defs/module" },
+        "loaded_by": { "$ref": "#/$defs/text", "description": "The A-129 runtime that loads a vendor library." },
+        "statement": {
+          "type": "object",
+          "required": ["url", "retrieved", "sha256", "source_published", "items"],
+          "additionalProperties": false,
+          "properties": {
+            "url": { "$ref": "#/$defs/text" },
+            "retrieved": { "$ref": "#/$defs/date" },
+            "sha256": { "$ref": "#/$defs/sha256" },
+            "source_published": { "type": "boolean" },
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["name", "licence"],
+                "additionalProperties": false,
+                "properties": { "name": { "$ref": "#/$defs/text" }, "licence": { "$ref": "#/$defs/text" }, "elected": { "$ref": "#/$defs/texts" } }
+              }
+            }
+          },
+          "description": "A publisher's statement of the third-party code inside a library whose source it does not release."
+        },
+        "prebuilt": {
+          "type": "object",
+          "required": ["archive", "sha256", "build", "depfiles"],
+          "additionalProperties": false,
+          "properties": {
+            "archive": { "$ref": "#/$defs/text", "description": "URL of the pinned source archive." },
+            "sha256": { "$ref": "#/$defs/sha256" },
+            "build": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/texts" }, "description": "Commands run in the unpacked archive." },
+            "depfiles": { "$ref": "#/$defs/text", "description": "Glob of the dependency files that the build writes." }
+          },
+          "description": "How the checker rebuilds a prebuilt library to learn which files its compiler opens."
+        }
+      }
+    },
+    "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+    "verdict": { "enum": ["cleared", "excluded", "unknown", "unaudited", "unresolved", "pending", "conflicting"] },
+    "clearance": {
+      "type": "object",
+      "required": ["terms", "territory"],
+      "additionalProperties": false,
+      "properties": {
+        "terms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["url", "retrieved", "sha256"],
+            "additionalProperties": false,
+            "properties": { "url": { "type": "string", "pattern": "^https://" }, "retrieved": { "$ref": "#/$defs/date" }, "sha256": { "$ref": "#/$defs/sha256" } }
+          }
+        },
+        "territory": {
+          "type": "object",
+          "required": ["verdict"],
+          "additionalProperties": false,
+          "properties": {
+            "verdict": { "$ref": "#/$defs/verdict" },
+            "excludes": { "$ref": "#/$defs/texts", "description": "Territories in which the item itself may not be used." },
+            "excludes_outputs": { "$ref": "#/$defs/texts", "description": "Territories in which its outputs or derivatives may not be used." },
+            "term": { "$ref": "#/$defs/text" }
+          }
+        },
+        "commercial": {
+          "type": "object",
+          "required": ["verdict"],
+          "additionalProperties": false,
+          "properties": {
+            "verdict": { "$ref": "#/$defs/verdict" },
+            "grant": {
+              "type": "object",
+              "required": ["commercial_use", "redistribution", "modification", "output_use", "worldwide", "irrevocable", "caps"],
+              "additionalProperties": false,
+              "properties": {
+                "commercial_use": { "type": "boolean" },
+                "redistribution": { "type": "boolean" },
+                "modification": { "type": "boolean" },
+                "output_use": { "type": "boolean" },
+                "worldwide": { "type": "boolean" },
+                "irrevocable": { "type": "boolean", "description": "For a purchased grant, irrevocable for copies already distributed." },
+                "caps": { "$ref": "#/$defs/texts", "description": "Revenue, user-count, and usage caps." }
+              }
+            },
+            "term": { "$ref": "#/$defs/text" }
+          }
+        }
+      }
+    },
+    "ancestors": {
+      "anyOf": [
+        { "$ref": "#/$defs/texts" },
+        { "const": "unknown" },
+        { "type": "object", "required": ["none"], "additionalProperties": false, "properties": { "none": { "type": "string", "description": "The basis for attesting that there is none." } } }
+      ]
+    },
+    "lineage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "bases": { "$ref": "#/$defs/ancestors" },
+        "teachers": { "$ref": "#/$defs/ancestors" },
+        "datasets": { "anyOf": [{ "$ref": "#/$defs/texts" }, { "enum": ["none", "unknown"] }] },
+        "incomplete": { "$ref": "#/$defs/text", "description": "What the publisher leaves out of these lists." }
+      }
+    },
+    "module": {
+      "type": "object",
+      "required": ["loaded_by", "replace", "source", "terms"],
+      "additionalProperties": false,
+      "properties": {
+        "loaded_by": { "$ref": "#/$defs/texts", "description": "Bundle files of the exact export, the only ones that may load the module." },
+        "replace": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["method", "files"],
+            "additionalProperties": false,
+            "properties": {
+              "method": { "enum": ["module-picker", "dynamic-library", "relink-kit"] },
+              "files": { "$ref": "#/$defs/texts", "description": "What the user replaces, or for a relink kit the unsigned bundle and object files." },
+              "script": { "$ref": "#/$defs/text", "description": "The script of a relink kit that rebuilds, relinks, and re-signs." }
+            }
+          }
+        },
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+            "archive": { "$ref": "#/$defs/text", "description": "Path of the packaged source in the bundle." },
+            "url": { "$ref": "#/$defs/text", "description": "Where the source is downloadable." },
+            "patches": { "$ref": "#/$defs/texts" },
+            "build_scripts": { "$ref": "#/$defs/texts" },
+            "written_offer": { "$ref": "#/$defs/text" }
+          }
+        },
+        "terms": { "$ref": "#/$defs/text", "description": "Bundle file that permits modification for own use and reverse engineering for debugging it." }
+      }
+    }
+  }
+}
