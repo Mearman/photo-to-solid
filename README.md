@@ -10,21 +10,61 @@ Turns one or more photographs of an object into a solid, 3D-printable model, in 
 
 ## Work on it
 
-You need Python 3.9 or later, Bash, and Git. With [rustup](https://rustup.rs), Cargo installs the pinned toolchain by itself.
+You need Python 3.9 or later, Bash, Git, OpenSSH's `ssh-keygen`, [rustup](https://rustup.rs), and a C linker for Rust: `gcc` or `clang` on Linux, the Xcode Command Line Tools on macOS (`xcode-select --install`), or the Visual Studio C++ build tools on Windows. Cargo installs the pinned toolchain by itself the first time.
 
 ```sh
 cargo test --workspace
-python3 scripts/plan.py                    # the generated lists still say what PLAN.md says
-python3 scripts/verify_task.py --self-test # the verifier still rejects what it must
+python3 scripts/plan.py
+python3 scripts/verify_task.py --self-test
 ```
+
+- `cargo test` ends each group of tests with `test result: ok`.
+- `plan.py` checks that the generated lists still say what `PLAN.md` says. It prints nothing when they do.
+- The self-test proves that the verifier still rejects what it must. It prints one line for each case and ends with `cases as expected, 0 not`.
 
 After you change `PLAN.md`, run `python3 scripts/plan.py --write`.
 
-To run a task as one of the plan's environments does, install that environment first. It goes into `~/.cache/photo-to-solid`, takes several gigabytes, and needs a commit that holds all your changes:
+## Run a task in one of the plan's environments
+
+Each suite of a task names the environments that it must pass in:
+
+| Environment | What it needs |
+| --- | --- |
+| `linux-ci` | A disposable x86-64 Ubuntu machine like the workflow's runner, with KVM. The setup uses `sudo` to install system packages |
+| `linux-arm-ci` | An aarch64 Linux machine |
+| `windows-ci` | A disposable x86-64 Windows machine with Visual Studio. The setup installs the Windows App Runtime |
+| `macos-ci` | A Mac with Apple silicon, Xcode, and an iOS Simulator runtime |
+| `mac-local` | A Mac with Apple silicon and Xcode, which `DEVELOPER_DIR` selects if it is not in `/Applications` |
+| `slurm-gpu` | A SLURM job that holds one of the NVIDIA GPUs listed in `PLAN.md`, on an x86-64 cluster |
+
+The setup installs the other tools into `~/.cache/photo-to-solid/<environment>`, or into the folder that `PHOTO_TO_SOLID_PREFIX` names, and can take several gigabytes. It does not install Bash, Git, Java, Xcode, Visual Studio, SLURM, or the NVIDIA driver, whose versions must match those in [`tools.json`](tests/fixtures/setup/tools.json). Commit your changes first, because a run tests the current commit. On a Mac, for example:
 
 ```sh
 scripts/setup_env.sh mac-local
 python3 scripts/verify_task.py T-001 --env mac-local
 ```
 
-`python3 scripts/verify_task.py T-001` then says what is still missing before the task counts as verified. Editing or removing a file under `configs/`, `scripts/`, `tests/`, or `.github/workflows/`, or `PLAN.md` itself, needs a maintainer's signed approval, as the conventions describe.
+The second command ends with a line such as `T-001 in mac-local: 1 tests, 2 runs under a fault, 0 problems`.
+
+This run is a check for you alone and does not count towards the task. A report counts only if it comes from a run of this repository's workflow on GitHub, or if a private host (`mac-local` or `slurm-gpu`) published it with `--publish`, signed by the key that [`configs/signers`](configs/signers) registers for that host. Only a maintainer can register a key.
+
+## See whether a task is verified
+
+```sh
+python3 scripts/verify_task.py T-001
+```
+
+This reads the counted reports from GitHub. It needs the [GitHub CLI](https://cli.github.com) `gh`, logged in with `gh auth login` to an account that can read this repository, and a clone whose remote `origin` is the repository on GitHub.
+
+It prints nothing and exits 0 when the task is verified. Otherwise it prints one line for each problem and exits 1, which is normal for a commit that has not been through every environment:
+
+```text
+linux-ci: no report from a run of .github/workflows/verify.yml in <owner>/photo-to-solid at <commit>
+mac-local: no signed report for <commit> on verify-reports
+```
+
+An environment that no line names has a report that counts.
+
+## Change a check
+
+Editing or removing a file under `configs/`, `scripts/`, `tests/`, or `.github/workflows/`, or `PLAN.md` itself, needs a maintainer's signed approval, as the conventions describe.
