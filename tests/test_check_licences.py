@@ -320,6 +320,9 @@ class CheckLicences(unittest.TestCase):
     def test_declared_licence(self) -> None:
         self.judge("declared_licence")
 
+    def test_fail_closed(self) -> None:
+        self.judge("fail_closed")
+
     def test_rejected_lists_are_complete(self) -> None:
         # The names that the architecture lists for A-062, A-067, and A-153, against the axes of the cases.
         architecture = (ROOT / "ARCHITECTURE.md").read_text(encoding="utf-8")
@@ -369,6 +372,7 @@ class CheckLicences(unittest.TestCase):
             for manifest in ("deps", "research"):
                 committed = self.committed(manifest)
                 add("committed", manifest, committed, set())
+                add("one entry twice", manifest, [*committed, committed[0]], {"schema"})
                 for name in strings(required[manifest]):
                     add(f"without {name}", manifest, [entry for entry in committed if entry["name"] != name], {"components"})
                 for name, (change, rule) in additions.items():

@@ -345,6 +345,7 @@
   "tests/fixtures/licences/declared_licence/cases.json",
   "tests/fixtures/licences/every_ecosystem/cases.json",
   "tests/fixtures/licences/excluded_tools/cases.json",
+  "tests/fixtures/licences/fail_closed/cases.json",
   "tests/fixtures/licences/host_provided/cases.json",
   "tests/fixtures/licences/integrity_pins/cases.json",
   "tests/fixtures/licences/lazy_weak_copyleft/cases.json",
