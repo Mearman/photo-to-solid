@@ -35,7 +35,7 @@ This table is the only source of numeric thresholds. The implementation loads th
 | `image_pixels_max` | 100 megapixels | default, configurable | Largest header width times height accepted before decoding |
 | `scale_error_max` | 1% | default | Worst-case relative linear-dimension error over the acceptance fixtures (exclusive) |
 | `scale_conflict_max` | 2% | default | Largest accepted disagreement between two scale signals (difference divided by the smaller factor), so two signals that each meet `scale_error_max` do not block each other |
-| `measurement_span_min` | 80% | default | Share of the object's extent along the chosen major axis that a user measurement must span |
+| `measurement_span_min` | 80% | default | Share of the object's extent along a user measurement's own direction that the measurement must span |
 | `corner_error_max` | 0.5 pixels | default | Largest distance between a detected scale-target corner and the same corner from the reference detector or the render |
 | `mark_error_max` | 2 pixels | default | Error that the acceptance fixtures put into each user-marked endpoint, in the view where it is marked |
 | `focal_error_max` | 2% | default | Largest relative error of a focal length recovered from one view of a scale target |
@@ -363,7 +363,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - reopen-trigger: If a promoted parametric decoder predicts out-of-plane dimensions within `scale_error_max` on real photos.
   - evidence: Follows from projective geometry; no device or model capability is assumed.
 - A-011: Absolute millimetre scale is established exclusively from an explicit calibration signal.
-  - definition: The signals are a user-entered linear measurement spanning at least `measurement_span_min` of a major object axis, a detected printed scale target with declared physical size, and a calibrated native depth prior that `A-090` accepts.
+  - definition: The signals are a user-entered linear measurement spanning at least `measurement_span_min` of the object's extent along its direction, a detected printed scale target with declared physical size, and a calibrated native depth prior that `A-090` accepts.
   - rejected-alternatives: Using monocular depth predictions as millimetres.
   - rationale: Audited models show 13% to 31% relative error without external metric priors.
   - reopen-trigger: If a commercially clean monocular scale estimator meets `scale_error_max` on independent close-range rigid-object benchmarks.
@@ -381,7 +381,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - evidence: The one audited sensor study would fail this bar on small parts (`notes/Printable`).
   - fallback: No sensor model is qualified until a record exists. Its depth still guides reconstruction as `A-038` defines, and scale comes from user calibration.
 - A-091: Scale calibration refuses every invalid signal with a diagnostic.
-  - definition: Invalid means a non-finite or non-positive measurement or marker size, degenerate endpoints or marker corners, a measurement that spans less than `measurement_span_min`, a missing marker size, missing depth calibration metadata, or a depth prior without one finite, positive reading inside the object's mask; single readings that are neither count as unmeasured. The major axes are those of the reconstructed object's box of least volume, and a measurement's span is its projection onto the one nearest its direction. Until the object is reconstructed, the measurement is provisional and export stays blocked.
+  - definition: Invalid means a non-finite or non-positive measurement or marker size, degenerate endpoints or marker corners, a measurement that spans less than `measurement_span_min`, a missing marker size, missing depth calibration metadata, or a depth prior without one finite, positive reading inside the object's mask; single readings that are neither count as unmeasured. The span is the measurement's length divided by the reconstructed object's extent along the same direction, which needs no choice of axes. Until the object is reconstructed, the measurement is provisional and export stays blocked.
   - rejected-alternatives: Correcting a bad value automatically (guesses at a dimension only the user knows); ignoring it and using another signal silently (hides the mistake).
   - reopen-trigger: If recorded refusals show that a rule rejects signals that would have met `scale_error_max`.
   - evidence: Such values otherwise produce silently mis-scaled parts.
