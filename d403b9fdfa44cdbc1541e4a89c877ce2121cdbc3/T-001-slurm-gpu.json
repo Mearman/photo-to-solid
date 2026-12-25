@@ -1,0 +1,24 @@
+{
+ "bundles": {},
+ "commit": "d403b9fdfa44cdbc1541e4a89c877ce2121cdbc3",
+ "environment": "slurm-gpu",
+ "faults": {
+  "setup": {
+   "T-001/setup/pinned_versions/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-001/setup/pinned_versions/2a.patch": {
+    "native": "FAILED"
+   }
+  }
+ },
+ "notes": [],
+ "task": "T-001",
+ "tests": {
+  "setup": {
+   "setup::pinned_versions": {
+    "native": "ok"
+   }
+  }
+ }
+}
