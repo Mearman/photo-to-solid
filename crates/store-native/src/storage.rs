@@ -424,7 +424,9 @@ impl AreaStorage {
         for folder in self.host.area_folders(area) {
             for part in ["staged", "scratch"] {
                 for entry in entries(&folder.join(part))? {
-                    self.remove_or_quarantine(&entry.path()).await?;
+                    let name = entry.file_name().to_string_lossy().into_owned();
+                    let kept = format!("{area}-{part}-{name}");
+                    self.remove_or_quarantine(&entry.path(), &kept).await?;
                 }
             }
             if claims {
@@ -435,8 +437,8 @@ impl AreaStorage {
         Ok(())
     }
 
-    /// Deletes a file or, while the host holds it, takes it to where no attempt looks.
-    async fn remove_or_quarantine(&self, path: &Path) -> io::Result<()> {
+    /// Deletes a file or, while the host holds it, takes it to where no attempt looks, under the name `kept`, which no other file there has.
+    async fn remove_or_quarantine(&self, path: &Path, kept: &str) -> io::Result<()> {
         let removed = match self.host.before("delete", &path.display()).await {
             Ok(()) => absent(fs::remove_file(path)),
             refused => refused,
@@ -447,9 +449,7 @@ impl AreaStorage {
         }
         let folder = self.host.folders.durable.join(QUARANTINE);
         private_folder(&folder)?;
-        let name = path.file_name().unwrap_or_default().to_string_lossy();
-        let to = folder.join(format!("{}-{name}", self.area));
-        fs::rename(path, to)?;
+        fs::rename(path, folder.join(kept))?;
         self.host
             .probe
             .note(&format!("quarantined {}", path.display()));
