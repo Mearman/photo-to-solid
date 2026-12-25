@@ -220,7 +220,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - rejected-alternatives: Testing each target only against its own earlier results (targets could drift apart unseen).
   - reopen-trigger: If a target cannot be forced to one shared quality configuration.
   - evidence: Unmeasured until `T-010` compares every target with the CPU reference backend at one forced configuration.
-  - fallback: The `A-037` comparisons cover the portable GPU backend too, and any kernel or stage that leaves tolerance on it runs on that host on the CPU reference backend.
+  - fallback: The `A-037` comparisons cover the portable GPU backend too, and any kernel or stage that leaves tolerance on it runs on that host on the CPU reference backend. A route whose result still misses on a target runs there on that backend in every build.
 - A-037: Optional native hardware-acceleration and memory-mapping overrides keep stage outputs within the parity tolerance manifest of the portable and CPU reference backends.
   - rejected-alternatives: Native-only pipeline forks that bypass stage contracts; vendor-specific numerics without a shared tolerance check.
   - rationale: Fixed tolerances stop acceleration from silently changing results.
