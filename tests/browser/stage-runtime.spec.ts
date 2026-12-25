@@ -22,6 +22,17 @@ function processes(profile: string): number[] {
   return [...found].filter((pid) => pid !== process.pid);
 }
 
+/** Sends a signal to each process that is still there: a browser ends processes of its own at any time. */
+function signal(all: number[], name: NodeJS.Signals): void {
+  for (const pid of all) {
+    try {
+      process.kill(pid, name);
+    } catch (error) {
+      if (!(error instanceof Error && 'code' in error && error.code === 'ESRCH')) throw error;
+    }
+  }
+}
+
 class Desktop implements Browser {
   private readonly waiting: Download[] = [];
 
@@ -56,9 +67,9 @@ class Desktop implements Browser {
     const all = processes(this.profile);
     if (all.length === 0) throw new Error('no process of the browser was found');
     // Nothing is asked of the browser while it stands still, so the runner's own connection does not notice.
-    all.forEach((pid) => process.kill(pid, 'SIGSTOP'));
+    signal(all, 'SIGSTOP');
     await new Promise((done) => setTimeout(done, milliseconds));
-    all.forEach((pid) => process.kill(pid, 'SIGCONT'));
+    signal(all, 'SIGCONT');
   }
 
   // Playwright cannot hide a page, so the page says that it is hidden and the browser's event is fired by hand.
@@ -90,7 +101,7 @@ for (const name of JSON.parse(module().test_names()) as string[]) {
       // A browser that does not close would hide what went wrong in the test.
       await within(context.close(), 'closing the browser').catch((error: Error) => {
         console.warn(`${name} [${information.project.name}]: ${error.message}`);
-        processes(profile).forEach((pid) => process.kill(pid, 'SIGKILL'));
+        signal(processes(profile), 'SIGKILL');
       });
       await rm(profile, { recursive: true, force: true });
     }
