@@ -1,0 +1,133 @@
+{
+  "base": "linux",
+  "axes": {
+    "defect": {
+      "no commercial terms": { "manifest": { "{item}": { "clearance": { "commercial": null } } } },
+      "no recorded grant": { "manifest": { "{item}": { "clearance": { "commercial": { "grant": null } } } } },
+      "unknown terms": { "manifest": { "{item}": { "clearance": { "commercial": { "verdict": "unknown" } } } } },
+      "pending terms": { "manifest": { "{item}": { "clearance": { "commercial": { "verdict": "pending" } } } } },
+      "terms in conflict": { "manifest": { "{item}": { "clearance": { "commercial": { "verdict": "conflicting" } } } } },
+      "conflicting licences": { "manifest": { "{item}": { "conflicting_licences": ["MIT", "CC-BY-NC-4.0"] } } },
+      "non-commercial terms": { "manifest": { "{item}": { "clearance": { "commercial": { "grant": { "commercial_use": false } } } } } },
+      "revocable terms": { "manifest": { "{item}": { "clearance": { "commercial": { "grant": { "irrevocable": false } } } } } },
+      "terms for some territories that include the UK and the EU": { "manifest": { "{item}": { "clearance": { "commercial": { "grant": { "worldwide": false } } } } } },
+      "a revenue cap": { "manifest": { "{item}": { "clearance": { "commercial": { "grant": { "caps": ["revenue"] } } } } } },
+      "a cap on users": { "manifest": { "{item}": { "clearance": { "commercial": { "grant": { "caps": ["users"] } } } } } },
+      "a usage cap": { "manifest": { "{item}": { "clearance": { "commercial": { "grant": { "caps": ["usage"] } } } } } },
+      "restricted outputs": { "manifest": { "{item}": { "clearance": { "commercial": { "grant": { "output_use": false } } } } } },
+      "restricted redistribution": { "manifest": { "{item}": { "clearance": { "commercial": { "grant": { "redistribution": false } } } } } },
+      "restricted modification": { "manifest": { "{item}": { "clearance": { "commercial": { "grant": { "modification": false } } } } } }
+    },
+    "vendor": {
+      "vendor library": {
+        "manifest": {
+          "litert": { "use": "shipped", "kind": "native-library", "licence": "Apache-2.0" },
+          "npu": {
+            "use": "shipped", "kind": "vendor-library", "licence": "LicenseRef-NPU", "loaded_by": "litert",
+            "statement": { "url": "https://example.com/npu", "retrieved": "2026-01-02", "sha256": "$sha:evidence/statements/npu.txt", "source_published": false, "items": [] }
+          }
+        },
+        "files": {
+          "lib/libnpu.so": { "entry": "npu", "binary": { "format": "elf", "type": 3, "needed": ["libc.so.6"] } },
+          "licences/npu/LICENSE": { "entry": "npu", "text": "Terms of the library\nCopyright the vendor\n" }
+        },
+        "evidence": { "statements/npu.txt": "No third-party code." }
+      }
+    }
+  },
+  "accepted": {
+    "a weight with a non-commercial dataset in {phase}": {
+      "each": {
+        "phase": {
+          "Phase 1": { "manifest": { "matte": { "lineage": { "teachers": { "none": "The card describes supervised training." } } } } },
+          "Phase 2": { "manifest": { "matte": { "source": "training/sparse", "lineage": { "bases": ["matte-base"], "teachers": ["matte-teacher"] } } } },
+          "Phase 3": { "manifest": { "matte": { "source": "training/parametric", "lineage": { "bases": ["matte-base"], "teachers": ["matte-teacher", "matte-root"] } } } }
+        }
+      },
+      "patch": { "manifest": { "matte-data": { "licence": "CC-BY-NC-4.0", "clearance": { "commercial": { "verdict": "excluded", "grant": null, "term": "NonCommercial" } } } } }
+    },
+    "runtime objects of the toolchain": {
+      "patch": {
+        "manifest": {
+          "toolchain": { "use": "shipped", "kind": "toolchain-runtime", "licence": "LicenseRef-Toolchain", "owns": ["*/startup.lib"], "clearance": { "commercial": { "grant": { "modification": false } } } }
+        },
+        "files": { "licences/toolchain/LICENSE": { "entry": "toolchain", "text": "Terms of the toolchain\nCopyright the vendor\n" } },
+        "evidence": {
+          "linked/bin/app.map": "Linker script and memory map\n\nLOAD /usr/lib/crt1.o\nLOAD /sdk/startup.lib\nLOAD /w/target/release/app.o\nLOAD /w/libsolid.a\n",
+          "linked/bin/export-helper.map": "Linker script and memory map\n\nLOAD /sdk/startup.lib\nLOAD /w/target/release/helper.o\n",
+          "linked/lib/libkernel.so.map": "Linker script and memory map\n\nLOAD /sdk/startup.lib\nLOAD /w/libkernel.a\n"
+        }
+      }
+    },
+    "a {vendor} on complete terms": { "each": { "vendor": "vendor" } },
+    "a header and a start-up object of the platform's C library": {}
+  },
+  "rejected": {
+    "a copied {file} of the platform's C library": {
+      "each": {
+        "file": {
+          "header": {
+            "evidence": {
+              "compiled/bin/app/app.d": "app.o: crates/app/main.rs vendor/solid/solid.h vendor/libc/stdio.h \\\n  /home/ci/.cargo/registry/src/index/tinyvec-1.0.0/lib.rs\n",
+              "compiled/bin/app/sources/usr/include/stdio.h": null,
+              "compiled/bin/app/sources/vendor/libc/stdio.h": "/* SPDX-License-Identifier: LGPL-2.1-or-later */\n"
+            }
+          },
+          "start-up object": { "evidence": { "linked/bin/app.map": "Linker script and memory map\n\nLOAD vendor/libc/crt1.o\nLOAD /w/target/release/app.o\nLOAD /w/libsolid.a\n" } }
+        }
+      },
+      "patch": { "manifest": { "libc": { "owns": ["/usr/include/*", "/usr/lib/crt1.o", "vendor/libc/*"] } } },
+      "rules": ["A-034"]
+    },
+    "toolchain terms on an object that is in one binary only": {
+      "patch": {
+        "manifest": {
+          "toolchain": { "use": "shipped", "kind": "toolchain-runtime", "licence": "LicenseRef-Toolchain", "owns": ["*/startup.lib"], "clearance": { "commercial": { "grant": { "modification": false } } } }
+        },
+        "files": { "licences/toolchain/LICENSE": { "entry": "toolchain", "text": "Terms of the toolchain\nCopyright the vendor\n" } },
+        "evidence": { "linked/bin/app.map": "Linker script and memory map\n\nLOAD /sdk/startup.lib\nLOAD /w/target/release/app.o\nLOAD /w/libsolid.a\n" }
+      },
+      "rules": ["A-034"]
+    },
+    "a {vendor} without the right to modify it": {
+      "each": { "vendor": "vendor" },
+      "patch": { "manifest": { "npu": { "clearance": { "commercial": { "grant": { "modification": false } } } } } },
+      "rules": ["A-034"]
+    },
+    "a bundled Windows ML runtime as {kind}": {
+      "base": "windows",
+      "each": { "kind": ["vendor-library", "toolchain-runtime"] },
+      "patch": {
+        "manifest": {
+          "windows-ml": {
+            "use": "shipped", "kind": "{kind}", "licence": "LicenseRef-Windows-ML", "loaded_by": "windows-ml",
+            "statement": { "url": "https://example.com/ml", "retrieved": "2026-01-02", "sha256": "$sha:evidence/statements/windows-ml.txt", "source_published": false, "items": [] }
+          }
+        },
+        "files": {
+          "lib/onnxruntime.dll": { "entry": "windows-ml", "binary": { "format": "elf", "type": 3, "needed": [] } },
+          "licences/windows-ml/LICENSE": { "entry": "windows-ml", "text": "Terms of the runtime\nCopyright the vendor\n" }
+        },
+        "evidence": { "statements/windows-ml.txt": "No third-party code." }
+      },
+      "rules": ["A-034"]
+    },
+    "{item}, {position}: {defect}": {
+      "each": {
+        "item": ["solid", "matte"],
+        "position": {
+          "default": {},
+          "on-demand default": { "manifest": { "{item}": { "delivery": "on-demand" } } },
+          "default mislabelled optional": { "manifest": { "{item}": { "optional": true } } }
+        },
+        "defect": "defect"
+      },
+      "rules": ["A-034"]
+    },
+    "a non-commercial {ancestor} behind a default weight": {
+      "each": { "ancestor": ["matte-base", "matte-teacher", "matte-root"] },
+      "patch": { "manifest": { "{ancestor}": { "clearance": { "commercial": { "verdict": "excluded", "term": "non-commercial use" } } } } },
+      "rules": ["A-034"]
+    }
+  }
+}

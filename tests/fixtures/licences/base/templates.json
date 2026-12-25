@@ -1,0 +1,34 @@
+{
+  "item": {
+    "source": "https://example.com/item",
+    "targets": ["pwa", "linux", "windows", "macos", "ios", "android"],
+    "clearance": {
+      "terms": [{ "url": "https://example.com/item/LICENSE", "retrieved": "2026-01-02", "sha256": "1111111111111111111111111111111111111111111111111111111111111111" }],
+      "territory": { "verdict": "cleared" },
+      "commercial": {
+        "verdict": "cleared",
+        "grant": { "commercial_use": true, "redistribution": true, "modification": true, "output_use": true, "worldwide": true, "irrevocable": true, "caps": [] }
+      }
+    }
+  },
+  "shipped": { "use": "item", "status": "shipped", "delivery": "bundled", "licence": "MIT" },
+  "fetched": { "use": "item", "status": "shipped", "delivery": "on-demand", "licence": "MIT" },
+  "ancestor": { "use": "item", "status": "recorded", "reason": "not-chosen", "licence": "MIT" },
+  "dataset": { "use": "ancestor", "kind": "dataset", "licence": "Terms of the dataset", "clearance": { "commercial": null } },
+  "host": { "use": "item", "status": "host-provided", "licence": "MIT" },
+  "module": {
+    "use": "shipped",
+    "licence": "LGPL-2.1-only WITH OCCT-exception-1.0",
+    "module": {
+      "loaded_by": [],
+      "replace": {},
+      "source": {
+        "commit": "2222222222222222222222222222222222222222",
+        "url": "https://app.example/source/kernel.tar.gz",
+        "patches": ["licences/kernel/SOURCE/fix.patch"],
+        "build_scripts": ["licences/kernel/SOURCE/build.sh"]
+      },
+      "terms": "licences/kernel/TERMS.txt"
+    }
+  }
+}

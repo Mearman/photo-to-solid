@@ -1,0 +1,27 @@
+{
+  "base": "pwa",
+  "patch": { "manifest": { "kernel": { "files": [{ "path": "package/kernel.wasm", "sha256": "$sha:assets/kernel.wasm" }] } } },
+  "accepted": { "pins that match": {} },
+  "rejected": {
+    "a script that differs from its integrity attribute": {
+      "patch": { "files": { "index.html": { "text": "<script type=\"module\" src=\"/assets/app.js\" integrity=\"$sri:sw.js\"></script>" } } },
+      "rules": ["integrity"]
+    },
+    "an integrity attribute for a file that is not there": {
+      "patch": { "files": { "index.html": { "text": "<script type=\"module\" src=\"/assets/gone.js\" integrity=\"$sri:sw.js\"></script>" } } },
+      "rules": ["integrity"]
+    },
+    "a file that differs from its digest in the manifest": {
+      "patch": { "manifest": { "kernel": { "files": [{ "path": "package/kernel.wasm", "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }] } } },
+      "rules": ["integrity"]
+    },
+    "a file that differs from its digest in the file list": { "patch": { "files": { "assets/core.wasm": { "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" } } }, "rules": ["integrity"] },
+    "a listed file that is not there": { "patch": { "absent": ["licences/kernel/README"], "files": { "licences/kernel/README": { "entry": "kernel", "text": "read" } } }, "rules": ["integrity"] },
+    "a fetch of a weight without a pin": { "patch": { "fetches": { "https://weights.example/matte.onnx": { "sha256": null } } }, "rules": ["integrity"] },
+    "a fetch of a weight with another pin": { "patch": { "fetches": { "https://weights.example/matte.onnx": { "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" } } }, "rules": ["integrity"] },
+    "a fetch of code without a pin": {
+      "patch": { "fetches": { "https://cdn.example/kernel.wasm": { "entry": "kernel" } } },
+      "rules": ["integrity"]
+    }
+  }
+}

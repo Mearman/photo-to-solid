@@ -1,0 +1,39 @@
+{
+  "extends": "common",
+  "index": { "target": "pwa" },
+  "manifest": {
+    "kernel": {
+      "kind": "wasm-module",
+      "packages": ["pkg:npm/kernel-wasm@1.0.0"],
+      "module": { "loaded_by": ["assets/export.js"], "replace": { "pwa": { "method": "module-picker", "files": ["assets/kernel.wasm", "assets/kernel.js"] } } }
+    }
+  },
+  "files": {
+    "index.html": { "entry": "app", "text": "<!doctype html><link rel=\"modulepreload\" href=\"/assets/app.js\"><script type=\"module\" src=\"/assets/app.js\" integrity=\"$sri:assets/app.js\"></script>" },
+    "sw.js": { "entry": "app", "text": "precacheAndRoute([{url:\"index.html\",revision:\"1\"},{url:\"assets/app.js\",revision:null},{url:\"assets/core.wasm\",revision:null}]);" },
+    "assets/app.js": { "entry": "app", "text": "import('./export.js');" },
+    "assets/export.js": { "entry": "app", "text": "new Worker('kernel.js');" },
+    "assets/kernel.js": { "entry": "kernel", "text": "load('kernel.wasm');" },
+    "assets/core.wasm": { "entry": "app", "binary": { "format": "wasm" } },
+    "assets/kernel.wasm": { "entry": "kernel", "binary": { "format": "wasm" } }
+  },
+  "evidence": {
+    "chunks.json": {
+      "src/main.ts": { "file": "assets/app.js", "isEntry": true, "dynamicImports": ["src/export.ts"], "assets": ["assets/core.wasm"] },
+      "src/export.ts": { "file": "assets/export.js", "dynamicImports": ["kernel.js"] },
+      "kernel.js": { "file": "assets/kernel.js", "assets": ["assets/kernel.wasm"] }
+    },
+    "maps/sw.js.map": { "sources": ["../src/sw.ts"], "sourcesContent": ["precache"] },
+    "maps/assets/app.js.map": { "sources": ["../src/main.ts"], "sourcesContent": ["start"] },
+    "maps/assets/export.js.map": { "sources": ["../src/export.ts"], "sourcesContent": ["export"] },
+    "maps/assets/kernel.js.map": { "sources": ["../node_modules/kernel-wasm/kernel.js"], "sourcesContent": ["load"] },
+    "compiled/assets/core.wasm/core.d": "core.o: crates/core/lib.rs vendor/solid/solid.h \\\n  /home/ci/.cargo/registry/src/index/tinyvec-1.0.0/lib.rs\n",
+    "compiled/assets/core.wasm/sources/crates/core/lib.rs": "fn main() {}",
+    "compiled/assets/core.wasm/sources/vendor/solid/solid.h": "// SPDX-License-Identifier: MIT\n",
+    "compiled/assets/core.wasm/sources/home/ci/.cargo/registry/src/index/tinyvec-1.0.0/lib.rs": "// tiny",
+    "linked/assets/core.wasm.map": "    Addr      Off     Size Out     In      Symbol\n       -        8       12 TYPE\n       -       20      100         /w/target/release/core.o:(main)\n       -      120       10         /w/libsolid.a(solid.o):(solid)\n",
+    "compiled/assets/kernel.wasm/kernel.d": "kernel.o: vendor/kernel/kernel.cxx\n",
+    "compiled/assets/kernel.wasm/sources/vendor/kernel/kernel.cxx": "// under the terms of the GNU Lesser General Public License\n",
+    "linked/assets/kernel.wasm.map": "    Addr      Off     Size Out     In      Symbol\n       -       20      100         /w/libkernel.a(kernel.o):(kernel)\n"
+  }
+}

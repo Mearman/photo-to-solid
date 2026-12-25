@@ -1,0 +1,34 @@
+{
+  "base": "linux",
+  "patch": {
+    "index": { "slots": { "exact-kernel": "kernel" } },
+    "manifest": {
+      "kernel": { "kind": "purchased-grant", "licence": "LicenseRef-Kernel-Grant", "module": null, "clearance": { "commercial": { "grant": { "modification": false } } } }
+    },
+    "files": { "licences/kernel/LICENSE": { "text": "Grant for the kernel\nCopyright the kernel authors\n" } },
+    "evidence": {
+      "compiled/bin/export-helper/sources/vendor/kernel/kernel.hxx": "int kernel(void);\n",
+      "compiled/lib/libkernel.so/sources/vendor/kernel/kernel.cxx": "int kernel(void) { return 0; }\n"
+    }
+  },
+  "accepted": { "a complete grant": {} },
+  "rejected": {
+    "a grant without {term}": {
+      "each": { "term": ["commercial_use", "redistribution", "output_use", "worldwide", "irrevocable"] },
+      "patch": { "manifest": { "kernel": { "clearance": { "commercial": { "grant": { "{term}": false } } } } } },
+      "rules": ["A-034"]
+    },
+    "a grant capped by {cap}": {
+      "each": { "cap": ["revenue", "users", "usage"] },
+      "patch": { "manifest": { "kernel": { "clearance": { "commercial": { "grant": { "caps": ["{cap}"] } } } } } },
+      "rules": ["A-034"]
+    },
+    "the same grant on another component": {
+      "patch": {
+        "manifest": { "solid": { "kind": "purchased-grant", "licence": "LicenseRef-Kernel-Grant", "clearance": { "commercial": { "grant": { "modification": false } } } } },
+        "evidence": { "compiled/bin/app/sources/vendor/solid/solid.h": "int solid(void);\n" }
+      },
+      "rules": ["A-034"]
+    }
+  }
+}

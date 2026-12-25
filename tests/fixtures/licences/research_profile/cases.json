@@ -1,0 +1,75 @@
+{
+  "base": "pwa",
+  "patch": {
+    "profile": "research",
+    "index": { "profile": "research" },
+    "research": {
+      "nc": {
+        "use": "fetched", "kind": "weight", "licence": "CC-BY-NC-4.0",
+        "files": [{ "path": "nc.onnx", "sha256": "8888888888888888888888888888888888888888888888888888888888888888" }],
+        "clearance": { "terms": [{ "url": "https://example.com/nc/README.md", "retrieved": "2026-01-02", "sha256": "$sha:evidence/cards/nc.md" }], "commercial": { "verdict": "excluded", "grant": null, "term": "NonCommercial" } },
+        "lineage": { "bases": ["matte-root"], "teachers": { "none": "The report describes supervised training only." }, "datasets": ["matte-data"] }
+      }
+    },
+    "fetches": { "https://weights.example/nc.onnx": { "entry": "nc", "sha256": "8888888888888888888888888888888888888888888888888888888888888888" } },
+    "files": { "licences/nc/LICENSE": { "entry": "nc", "text": "Creative Commons Attribution-NonCommercial 4.0\nCopyright the authors\n" } },
+    "evidence": { "cards/nc.md": "# NC\n" }
+  },
+  "accepted": {
+    "a checkpoint under {licence}": {
+      "each": { "licence": ["CC-BY-NC-4.0", "CC-BY-NC-SA-4.0"] },
+      "patch": { "research": { "nc": { "licence": "{licence}" } } }
+    },
+    "a checkpoint whose conflicting licences are all allowed": {
+      "patch": { "research": { "nc": { "licence": "Apache-2.0", "conflicting_licences": ["Apache-2.0", "CC-BY-NC-4.0"], "clearance": { "commercial": { "verdict": "conflicting" } } } } }
+    },
+    "a checkpoint that the shipped manifest records": {
+      "patch": { "manifest": { "nc": { "use": "ancestor", "reason": "research-only", "kind": "weight", "licence": "CC-BY-NC-4.0", "lineage": { "bases": "unknown", "teachers": "unknown", "datasets": "unknown" } } } }
+    }
+  },
+  "rejected": {
+    "the same checkpoint in the {position} registry of the shipped profile": {
+      "each": { "position": { "default": { "manifest": { "nc": { "delivery": "bundled" } } }, "optional": { "manifest": { "nc": { "optional": true } } }, "on-demand": {} } },
+      "patch": {
+        "profile": "shipped",
+        "index": { "profile": "shipped" },
+        "manifest": {
+          "nc": {
+            "use": "fetched", "kind": "weight", "licence": "CC-BY-NC-4.0",
+            "files": [{ "path": "nc.onnx", "sha256": "8888888888888888888888888888888888888888888888888888888888888888" }],
+            "clearance": { "terms": [{ "url": "https://example.com/nc/README.md", "retrieved": "2026-01-02", "sha256": "$sha:evidence/cards/nc.md" }], "commercial": { "verdict": "excluded", "grant": null } },
+            "lineage": { "bases": ["matte-root"], "teachers": { "none": "The report describes supervised training only." }, "datasets": ["matte-data"] }
+          }
+        }
+      },
+      "rules": ["A-034", "A-153"]
+    },
+    "a research build under the shipped profile": {
+      "patch": { "profile": "shipped", "research": { "nc": null }, "fetches": { "https://weights.example/nc.onnx": null }, "files": { "licences/nc/LICENSE": null }, "evidence": { "cards/nc.md": null } },
+      "rules": ["A-153"]
+    },
+    "a non-commercial code module": {
+      "patch": { "manifest": { "solid": { "licence": "CC-BY-NC-4.0" } }, "evidence": { "compiled/assets/core.wasm/sources/vendor/solid/solid.h": "int solid(void);\n" } },
+      "rules": ["A-153"]
+    },
+    "a checkpoint that excludes {code}": {
+      "each": { "code": ["UK", "EU"] },
+      "patch": { "research": { "nc": { "clearance": { "territory": { "excludes": ["{code}"] } } } } },
+      "rules": ["A-014"]
+    },
+    "a checkpoint under {licence}, outside its list": {
+      "each": { "licence": ["CC-BY-NC-ND-4.0", "LicenseRef-Research"] },
+      "patch": { "research": { "nc": { "licence": "{licence}", "clearance": { "commercial": { "verdict": "cleared", "grant": { "commercial_use": true, "redistribution": true, "modification": true, "output_use": true, "worldwide": true, "irrevocable": true, "caps": [] } } } } }, "files": { "licences/nc/LICENSE": { "text": "Copyright the authors" } } },
+      "rules": ["A-015"]
+    },
+    "a checkpoint of whose conflicting licences one is not allowed": {
+      "patch": { "research": { "nc": { "licence": "Apache-2.0", "conflicting_licences": ["Apache-2.0", "LicenseRef-Research"], "clearance": { "commercial": { "verdict": "conflicting" } } } }, "files": { "licences/nc/LICENSE": { "text": "Copyright the authors" } } },
+      "rules": ["A-034"]
+    },
+    "a checkpoint that the shipped manifest has as {status}": {
+      "each": { "status": ["build-only", "host-provided"] },
+      "patch": { "manifest": { "nc": { "use": "item", "status": "{status}", "kind": "weight", "licence": "MIT", "lineage": { "bases": ["matte-root"], "teachers": { "none": "stated" }, "datasets": ["matte-data"] } } } },
+      "rules": ["precedence"]
+    }
+  }
+}
