@@ -1,0 +1,82 @@
+{
+  "base": "pwa",
+  "patch": { "evidence": { "compiled/assets/core.wasm/sources/vendor/solid/solid.h": "int solid(void);\n" } },
+  "axes": {
+    "pair": {
+      "Bison": { "manifest": { "solid": { "licence": "GPL-3.0-or-later WITH Bison-exception-2.2" } } },
+      "GCC": { "manifest": { "solid": { "licence": "GPL-3.0-or-later WITH GCC-exception-3.1" } } },
+      "Linux": { "manifest": { "solid": { "licence": "GPL-2.0-only WITH Linux-syscall-note" } } }
+    }
+  },
+  "accepted": {
+    "{licence}": {
+      "each": { "licence": ["MIT", "Apache-2.0", "Apache-2.0 WITH LLVM-exception", "BSD-2-Clause", "BSD-3-Clause", "BSL-1.0", "ISC", "Zlib", "0BSD", "Unicode-3.0", "CC0-1.0", "Unlicense", "MIT AND Apache-2.0"] },
+      "patch": { "manifest": { "solid": { "licence": "{licence}" } } }
+    },
+    "MIT OR Apache-2.0 with {elected} elected": {
+      "each": { "elected": ["MIT", "Apache-2.0"] },
+      "patch": { "manifest": { "solid": { "licence": "MIT OR Apache-2.0", "elected": ["{elected}"] } } }
+    },
+    "MIT OR GPL-3.0-only with MIT elected": { "patch": { "manifest": { "solid": { "licence": "MIT OR GPL-3.0-only", "elected": ["MIT"] } } } },
+    "a generated parser": { "patch": { "manifest": { "solid": { "kind": "generated-parser", "licence": "GPL-3.0-or-later WITH Bison-exception-2.2" } } } },
+    "a compiler runtime": { "patch": { "manifest": { "solid": { "kind": "compiler-runtime", "licence": "GPL-3.0-or-later WITH GCC-exception-3.1" } } } },
+    "a kernel header under {licence}": {
+      "each": { "licence": ["GPL-1.0-or-later", "GPL-2.0-only", "GPL-2.0-or-later", "GPL-3.0-or-later"] },
+      "patch": { "manifest": { "solid": { "kind": "kernel-headers", "licence": "{licence} WITH Linux-syscall-note" } } }
+    }
+  },
+  "rejected": {
+    "MIT OR GPL-3.0-only without an election": { "patch": { "manifest": { "solid": { "licence": "MIT OR GPL-3.0-only" } } }, "rules": ["A-015"] },
+    "MIT OR GPL-3.0-only with GPL-3.0-only elected": { "patch": { "manifest": { "solid": { "licence": "MIT OR GPL-3.0-only", "elected": ["GPL-3.0-only"] } } }, "rules": ["A-015"] },
+    "MIT OR Apache-2.0 without an election": { "patch": { "manifest": { "solid": { "licence": "MIT OR Apache-2.0" } } }, "rules": ["A-015"] },
+    "the {pair} pair on a {kind}": {
+      "each": { "pair": "pair", "kind": ["native-library", "header-library", "tool"] },
+      "patch": { "manifest": { "solid": { "kind": "{kind}" } } },
+      "rules": ["A-015"]
+    },
+    "the {pair} pair on another pair's component": {
+      "each": {
+        "pair": {
+          "Bison": { "manifest": { "solid": { "kind": "compiler-runtime", "licence": "GPL-3.0-or-later WITH Bison-exception-2.2" } } },
+          "GCC": { "manifest": { "solid": { "kind": "kernel-headers", "licence": "GPL-3.0-or-later WITH GCC-exception-3.1" } } },
+          "Linux": { "manifest": { "solid": { "kind": "generated-parser", "licence": "GPL-2.0-only WITH Linux-syscall-note" } } }
+        }
+      },
+      "rules": ["A-015"]
+    },
+    "MIT AND GPL-3.0-only": { "patch": { "manifest": { "solid": { "licence": "MIT AND GPL-3.0-only" } } }, "rules": ["A-015"] },
+    "GPL-2.0-only OR AGPL-3.0-only": { "patch": { "manifest": { "solid": { "licence": "GPL-2.0-only OR AGPL-3.0-only", "elected": ["GPL-2.0-only"] } } }, "rules": ["A-015"] },
+    "GPL-2.0-only WITH Classpath-exception-2.0": { "patch": { "manifest": { "solid": { "licence": "GPL-2.0-only WITH Classpath-exception-2.0" } } }, "rules": ["A-015"] },
+    "a GPL file declared MIT by its {mark}": {
+      "each": {
+        "mark": {
+          "notice": { "evidence": { "compiled/assets/core.wasm/sources/vendor/solid/solid.h": "/* You can redistribute it under the terms of the GNU General Public License. */\n" } },
+          "tag": { "evidence": { "compiled/assets/core.wasm/sources/vendor/solid/solid.h": "// SPDX-License-Identifier: GPL-2.0-or-later\n" } },
+          "licence text": { "files": { "licences/solid/LICENSE": { "text": "GNU GENERAL PUBLIC LICENSE\nVersion 3\nCopyright the solid authors\n" } } }
+        }
+      },
+      "rules": ["A-015"]
+    },
+    "the identifier {licence}, outside the allowlist": {
+      "each": { "licence": ["WTFPL", "EUPL-1.2", "CC-BY-4.0", "LicenseRef-Custom"] },
+      "patch": { "manifest": { "solid": { "licence": "{licence}" } } },
+      "rules": ["A-015"]
+    },
+    "{licence} in the {position} position": {
+      "each": {
+        "licence": ["GPL-1.0-only", "GPL-1.0-or-later", "GPL-2.0-only", "GPL-2.0-or-later", "GPL-3.0-only", "GPL-3.0-or-later", "AGPL-1.0-only", "AGPL-1.0-or-later", "AGPL-3.0-only", "AGPL-3.0-or-later"],
+        "position": {
+          "default": { "manifest": { "solid": { "licence": "{licence}" } } },
+          "optional": { "manifest": { "solid": { "licence": "{licence}", "optional": true } } },
+          "isolated": {
+            "manifest": { "kernel": { "licence": "{licence}" } },
+            "files": { "licences/kernel/LICENSE": { "text": "Copyright the kernel authors\n" } },
+            "evidence": { "compiled/assets/kernel.wasm/sources/vendor/kernel/kernel.cxx": "int kernel(void);\n" }
+          },
+          "on-demand": { "manifest": { "extra": { "use": "fetched", "kind": "native-library", "licence": "{licence}" } } }
+        }
+      },
+      "rules": ["A-015"]
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "base": "pwa",
+  "accepted": { "a fully cleared weight": {} },
+  "rejected": {
+    "{code} excluded for {item}": {
+      "each": { "code": ["UK", "EU"], "item": ["solid", "matte", "matte-base", "matte-teacher", "matte-data", "matte-root", "root-data", "teacher-data"] },
+      "patch": { "manifest": { "{item}": { "clearance": { "territory": { "excludes": ["{code}"] } } } } },
+      "rules": ["A-014"]
+    },
+    "{code} excluded for {item} in the research profile": {
+      "each": { "code": ["UK", "EU"], "item": ["solid", "matte", "matte-base", "matte-teacher", "matte-data", "matte-root", "root-data", "teacher-data"] },
+      "patch": { "profile": "research", "index": { "profile": "research" }, "manifest": { "{item}": { "clearance": { "territory": { "excludes": ["{code}"] } } } } },
+      "rules": ["A-014"]
+    },
+    "{code} excluded for outputs of {item}": {
+      "each": { "code": ["UK", "EU"], "item": ["matte", "matte-base"] },
+      "patch": { "manifest": { "{item}": { "clearance": { "territory": { "excludes_outputs": ["{code}"] } } } } },
+      "rules": ["A-014"]
+    },
+    "territory verdict {verdict} for {item}": {
+      "each": { "verdict": ["excluded", "unknown", "unaudited", "unresolved", "pending", "conflicting"], "item": ["solid", "matte", "matte-base", "matte-data"] },
+      "patch": { "manifest": { "{item}": { "clearance": { "territory": { "verdict": "{verdict}" } } } } },
+      "rules": ["A-014"]
+    },
+    "no pinned terms for {item}": {
+      "each": { "item": ["solid", "matte", "matte-base", "matte-data"] },
+      "patch": { "manifest": { "{item}": { "clearance": { "terms": [] } } } },
+      "rules": ["A-014"]
+    },
+    "an excluded on-demand entry that the bundle does not hold": {
+      "patch": { "manifest": { "extra": { "use": "fetched", "kind": "native-library", "clearance": { "territory": { "excludes": ["EU"] } } } } },
+      "rules": ["A-014"]
+    },
+    "an exclusion in a nested notice": {
+      "patch": { "files": { "licences/solid/NOTICE": { "entry": "solid", "text": "This licence agreement does not apply in the European Union, United Kingdom and South Korea." } } },
+      "rules": ["A-014"]
+    },
+    "an exclusion in a source header": {
+      "patch": { "evidence": { "compiled/assets/core.wasm/sources/vendor/solid/solid.h": "// Rights are not granted to anyone domiciled in the United Kingdom.\n" } },
+      "rules": ["A-014"]
+    },
+    "an exclusion in a model card": {
+      "patch": { "evidence": { "cards/matte.md": "---\nlicense: mit\nextra_gated_eu_disallowed: true\n---\n# Matte\n" } },
+      "rules": ["A-014"]
+    },
+    "an excluded item with an approving legal review": {
+      "patch": {
+        "manifest": { "solid": { "clearance": { "territory": { "excludes": ["UK"] } } } },
+        "legal_review": [{ "class": "app-store", "build_digest": "1", "host": "h", "date": "2026-01-02", "checks": ["read"], "reviewer": "r", "items": ["solid"], "decision": "approved" }]
+      },
+      "rules": ["A-014"]
+    }
+  }
+}

@@ -1,0 +1,1 @@
+{ "extends": "ios", "index": { "target": "android" } }

@@ -1,0 +1,178 @@
+{
+  "base": "pwa",
+  "axes": {
+    "status": {
+      "recorded": {
+        "manifest": {
+          "thing": {
+            "status": "recorded",
+            "reason": "not-chosen"
+          }
+        }
+      },
+      "build-only": {
+        "manifest": {
+          "thing": {
+            "status": "build-only"
+          }
+        }
+      },
+      "host-provided": {
+        "manifest": {
+          "thing": {
+            "status": "host-provided"
+          }
+        }
+      }
+    },
+    "place": {
+      "bundle file": {
+        "files": {
+          "assets/thing.txt": {
+            "entry": "thing",
+            "text": "thing"
+          }
+        }
+      },
+      "fetch of code": {
+        "fetches": {
+          "https://cdn.example/thing.wasm": {
+            "entry": "thing",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          }
+        }
+      },
+      "compiled file": {
+        "manifest": {
+          "thing": {
+            "owns": [
+              "vendor/thing/*"
+            ]
+          }
+        },
+        "evidence": {
+          "compiled/assets/core.wasm/thing.d": "thing.o: vendor/thing/thing.h\n",
+          "compiled/assets/core.wasm/sources/vendor/thing/thing.h": ""
+        }
+      }
+    },
+    "weight": {
+      "registry entry": {
+        "manifest": {
+          "thing": {
+            "kind": "weight",
+            "lineage": {
+              "bases": [
+                "matte-root"
+              ],
+              "teachers": {
+                "none": "stated"
+              },
+              "datasets": [
+                "matte-data"
+              ]
+            }
+          }
+        },
+        "fetches": {
+          "https://weights.example/thing.onnx": {
+            "entry": "thing",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          }
+        }
+      }
+    }
+  },
+  "patch": {
+    "manifest": {
+      "thing": {
+        "use": "item",
+        "kind": "native-library",
+        "licence": "MIT",
+        "files": [
+          {
+            "path": "thing.bin",
+            "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+          }
+        ]
+      }
+    }
+  },
+  "accepted": {
+    "a {place} of a shipped entry": {
+      "each": {
+        "place": "place"
+      },
+      "patch": {
+        "manifest": {
+          "thing": {
+            "status": "shipped",
+            "delivery": "bundled"
+          }
+        },
+        "files": {
+          "licences/thing/LICENSE": {
+            "entry": "thing",
+            "text": "Copyright the authors"
+          }
+        }
+      }
+    },
+    "a {weight} of a shipped entry": {
+      "each": {
+        "weight": "weight"
+      },
+      "patch": {
+        "manifest": {
+          "thing": {
+            "status": "shipped",
+            "delivery": "bundled",
+            "clearance": {
+              "terms": [
+                {
+                  "url": "https://example.com/thing/README.md",
+                  "retrieved": "2026-01-02",
+                  "sha256": "$sha:evidence/cards/thing.md"
+                }
+              ]
+            }
+          }
+        },
+        "files": {
+          "licences/thing/LICENSE": {
+            "entry": "thing",
+            "text": "Copyright the authors"
+          }
+        },
+        "evidence": {
+          "cards/thing.md": "# Thing"
+        }
+      }
+    },
+    "a {status} entry that no build holds": {
+      "each": {
+        "status": "status"
+      }
+    }
+  },
+  "rejected": {
+    "a {place} of a {status} entry": {
+      "each": {
+        "status": "status",
+        "place": "place"
+      },
+      "rules": [
+        "status"
+      ]
+    },
+    "a {weight} of a {status} entry": {
+      "each": {
+        "status": "status",
+        "weight": "weight"
+      },
+      "rules": [
+        "status"
+      ]
+    }
+  }
+}

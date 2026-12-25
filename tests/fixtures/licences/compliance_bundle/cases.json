@@ -1,0 +1,53 @@
+{
+  "base": "linux",
+  "accepted": {
+    "a complete bundle for {target}": { "base": "{target}", "each": { "target": ["pwa", "linux", "windows", "macos", "ios", "android"] } },
+    "a NOTICE file for {item}": {
+      "each": { "item": ["solid", "tinyvec", "matte"] },
+      "patch": { "manifest": { "{item}": { "notice_file": true } }, "files": { "licences/{item}/NOTICE": { "entry": "{item}", "text": "Notice" } } }
+    },
+    "notices fetched with a weight": {
+      "patch": {
+        "files": { "licences/matte/LICENSE": null },
+        "fetches": { "https://weights.example/LICENSE": { "entry": "matte", "path": "licences/matte/LICENSE", "sha256": "6666666666666666666666666666666666666666666666666666666666666666" } }
+      }
+    }
+  },
+  "rejected": {
+    "{item} without its {part}": {
+      "each": {
+        "item": ["solid", "tinyvec", "matte"],
+        "part": {
+          "copyright notice": { "files": { "licences/{item}/LICENSE": { "text": "MIT License\n" } } },
+          "licence text": { "files": { "licences/{item}/LICENSE": null, "licences/{item}/COPYRIGHT": { "entry": "{item}", "text": "Copyright the authors" } } },
+          "NOTICE file": { "manifest": { "{item}": { "notice_file": true } } }
+        }
+      },
+      "rules": ["A-044"]
+    },
+    "a weak-copyleft module without its {part}": {
+      "each": {
+        "part": {
+          "licence text": { "files": { "licences/kernel/LICENSE": null, "licences/kernel/COPYRIGHT": { "entry": "kernel", "text": "Copyright the authors" } } },
+          "exception text": { "files": { "licences/kernel/EXCEPTION": null } },
+          "source": { "manifest": { "kernel": { "module": { "source": { "url": null } } } } },
+          "modification terms": { "files": { "licences/kernel/TERMS.txt": null } },
+          "pinned commit": { "manifest": { "kernel": { "module": { "source": { "commit": null } } } } },
+          "patches": { "manifest": { "kernel": { "module": { "source": { "patches": null } } } } },
+          "patch file": { "files": { "licences/kernel/SOURCE/fix.patch": null } },
+          "build scripts": { "manifest": { "kernel": { "module": { "source": { "build_scripts": null } } } } },
+          "build script file": { "files": { "licences/kernel/SOURCE/build.sh": null } }
+        }
+      },
+      "rules": ["A-044"]
+    },
+    "a written offer in place of the source": { "patch": { "manifest": { "kernel": { "module": { "source": { "url": null, "written_offer": "licences/kernel/OFFER" } } } } }, "rules": ["A-044"] },
+    "source served from another place": { "patch": { "manifest": { "kernel": { "module": { "source": { "url": "https://mirror.example/kernel.tar.gz" } } } } }, "rules": ["A-044"] },
+    "source that is not packaged on {target}": {
+      "base": "{target}",
+      "each": { "target": ["ios", "android"] },
+      "patch": { "manifest": { "kernel": { "module": { "source": { "archive": null, "url": "https://app.example/source/kernel.tar.gz" } } } } },
+      "rules": ["A-044"]
+    }
+  }
+}

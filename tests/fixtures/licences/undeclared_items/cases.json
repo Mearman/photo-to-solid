@@ -1,0 +1,95 @@
+{
+  "base": "linux",
+  "axes": {
+    "prebuilt": {
+      "a prebuilt library": {
+        "archive": {
+          "blob.c": "#include \"blob.h\"\n#include \"extra/table.h\"\nint blob(void) { return TABLE; }\n",
+          "blob.h": "int blob(void);\n",
+          "extra/table.h": "#define TABLE 1\n"
+        },
+        "manifest": {
+          "libc": { "owns": ["/usr/include/*", "/usr/lib/crt1.o", "*.sdk/*"] },
+          "blob": {
+            "use": "shipped", "kind": "native-library", "owns": ["blob.*", "extra/*"],
+            "prebuilt": { "archive": "https://example.com/blob.tar", "sha256": "$archive", "build": [["cc", "-c", "-MMD", "blob.c"]], "depfiles": "*.d" }
+          }
+        },
+        "files": {
+          "lib/libblob.so": { "entry": "blob", "binary": { "format": "elf", "type": 3, "needed": [] } },
+          "licences/blob/LICENSE": { "entry": "blob", "text": "MIT License\nCopyright the authors\n" }
+        }
+      }
+    },
+    "binary": {
+      "native library": { "files": { "lib/libblob.so": { "entry": "blob", "binary": { "format": "elf", "type": 3, "needed": [] } } } },
+      "WebAssembly module": { "files": { "lib/blob.wasm": { "entry": "blob", "binary": { "format": "wasm" } } } }
+    }
+  },
+  "accepted": {
+    "a cleared binary-only {binary} with a statement": {
+      "each": { "binary": "binary" },
+      "patch": {
+        "manifest": { "blob": { "use": "shipped", "kind": "native-library", "statement": { "url": "https://example.com/blob", "retrieved": "2026-01-02", "sha256": "$sha:evidence/statements/blob.txt", "source_published": false, "items": [{ "name": "zlib", "licence": "Zlib" }] } } },
+        "files": { "licences/blob/LICENSE": { "entry": "blob", "text": "MIT License\nCopyright the authors\n" } },
+        "evidence": { "statements/blob.txt": "Contains zlib." }
+      }
+    },
+    "{prebuilt} whose pinned source is clean": { "each": { "prebuilt": "prebuilt" } }
+  },
+  "rejected": {
+    "a bundle file that is not listed": { "patch": { "files": { "share/extra.txt": { "unlisted": true, "text": "extra" } } }, "rules": ["undeclared"] },
+    "a bundle file without an entry": { "patch": { "files": { "share/extra.txt": { "entry": "nowhere", "text": "extra" } } }, "rules": ["undeclared"] },
+    "a lockfile entry": { "patch": { "evidence": { "Cargo.lock": "version = 4\n\n[[package]]\nname = \"extra\"\nversion = \"1.0.0\"\nsource = \"registry+https://github.com/rust-lang/crates.io-index\"\n" } }, "rules": ["undeclared"] },
+    "a weight identifier": { "patch": { "fetches": { "https://weights.example/other.onnx": { "entry": "other-weight", "sha256": "9999999999999999999999999999999999999999999999999999999999999999" } } }, "rules": ["undeclared"] },
+    "a remote fetch of {kind}": {
+      "each": { "kind": { "code": { "files": { "share/run.txt": { "entry": "app", "text": "get https://cdn.example/run.js" } } }, "WebAssembly": { "files": { "share/run.txt": { "entry": "app", "text": "get https://cdn.example/run.wasm" } } }, "a binary": { "files": { "share/run.txt": { "entry": "app", "text": "get https://cdn.example/run.dll" } } }, "a weight": { "files": { "share/run.txt": { "entry": "app", "text": "get https://cdn.example/run.safetensors" } } } } },
+      "rules": ["undeclared"]
+    },
+    "a listed fetch of {kind} without an entry": {
+      "each": { "kind": ["js", "wasm", "so"] },
+      "patch": { "fetches": { "https://cdn.example/run.{kind}": { "entry": "nowhere", "sha256": "9999999999999999999999999999999999999999999999999999999999999999" } } },
+      "rules": ["undeclared"]
+    },
+    "a {binary} with neither a file list nor a statement": {
+      "each": { "binary": "binary" },
+      "patch": { "manifest": { "blob": { "use": "shipped", "kind": "native-library" } }, "files": { "licences/blob/LICENSE": { "entry": "blob", "text": "MIT License\nCopyright the authors\n" } } },
+      "rules": ["undeclared"]
+    },
+    "a {binary} with only a statement although its source is published": {
+      "each": { "binary": "binary" },
+      "patch": {
+        "manifest": { "blob": { "use": "shipped", "kind": "native-library", "statement": { "url": "https://example.com/blob", "retrieved": "2026-01-02", "sha256": "$sha:evidence/statements/blob.txt", "source_published": true, "items": [] } } },
+        "files": { "licences/blob/LICENSE": { "entry": "blob", "text": "MIT License\nCopyright the authors\n" } },
+        "evidence": { "statements/blob.txt": "Contains zlib." }
+      },
+      "rules": ["undeclared"]
+    },
+    "{prebuilt} whose pinned source opens an undeclared header": {
+      "each": { "prebuilt": "prebuilt" },
+      "patch": { "manifest": { "blob": { "owns": ["blob.*"] } } },
+      "rules": ["undeclared"]
+    },
+    "{prebuilt} whose supplied file list omits the header": {
+      "each": { "prebuilt": "prebuilt" },
+      "patch": {
+        "manifest": { "blob": { "owns": ["blob.*"] } },
+        "evidence": { "compiled/lib/libblob.so/blob.d": "blob.o: blob.c blob.h\n", "compiled/lib/libblob.so/sources/blob.c": "", "compiled/lib/libblob.so/sources/blob.h": "" }
+      },
+      "rules": ["evidence", "undeclared"]
+    },
+    "{prebuilt} whose archive misses its digest": {
+      "each": { "prebuilt": "prebuilt" },
+      "patch": {
+        "archive_name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "manifest": { "blob": { "prebuilt": { "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" } } }
+      },
+      "rules": ["integrity"]
+    },
+    "{prebuilt} whose build fails": {
+      "each": { "prebuilt": "prebuilt" },
+      "patch": { "archive": { "blob.h": "#error broken\n" } },
+      "rules": ["evidence"]
+    }
+  }
+}
