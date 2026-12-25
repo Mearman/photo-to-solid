@@ -3,7 +3,7 @@ Any reply is accepted.
 diff --git a/crates/orchestrator/src/job.rs b/crates/orchestrator/src/job.rs
 --- a/crates/orchestrator/src/job.rs
 +++ b/crates/orchestrator/src/job.rs
-@@ -196,7 +196,6 @@ impl Job {
+@@ -199,7 +199,6 @@ impl Job {
      /// # Errors
      /// Returns [`JobError::StaleToken`], and changes nothing, unless the reply comes from the active attempt, or [`JobError::Store`] if a payload is not stored right.
      pub async fn accept(&self, reply: Reply) -> Result<(), JobError> {

@@ -264,6 +264,16 @@
     }
    ]
   },
+  "orch::export_ends_alone": {
+   "claims": [],
+   "faults": [
+    {
+     "clause": "an export attempt of a completed job that is refused memory, is cancelled, or is lost with its process leaves the job `completed`, and the job exports again",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-001/orch/export_ends_alone/1[a-z].patch"
+    }
+   ]
+  },
   "store::lock_trait": {
    "claims": [],
    "faults": [

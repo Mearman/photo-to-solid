@@ -395,6 +395,71 @@ fn artefact_only_exchange() {
     });
 }
 
+/// An export that ends without output.
+struct FailingExport(StageError);
+
+impl ExportStage for FailingExport {
+    fn contract(&self) -> ContractVersion {
+        STAGE_CONTRACT
+    }
+
+    fn declare(&self, _: &ExportInput, _: &Configuration) -> StageDeclaration {
+        declaration(StageKind::Export)
+    }
+
+    fn run<'a>(
+        &'a self,
+        _: &'a dyn StageContext,
+        _: &'a ExportInput,
+    ) -> LocalFuture<'a, Result<ExportOutput, StageError>> {
+        Box::pin(async { Err(self.0.clone()) })
+    }
+}
+
+#[test]
+fn export_ends_alone() {
+    pollster::block_on(async {
+        let host = MemoryHost::new(Publication::Rename);
+        let mut job = open(&host).await;
+        let request = request(&job).await;
+        let (good, _) = stages(Models::ReleaseFirst);
+        job.run(&good, &request).await.unwrap();
+        let input = export_input(&job);
+        let finished = job.manifest().outputs;
+
+        let refused = StageError::AllocationFailed { requested: 1 << 40 };
+        for error in [refused, StageError::Cancelled] {
+            let failing = FailingExport(error.clone());
+            let ended = job.export(&failing, &input, &configuration()).await;
+            assert_eq!(ended, Err(JobError::Stage(error)));
+            assert_eq!(job.manifest().state, JobState::Completed);
+            assert_eq!(job.manifest().outputs, finished);
+        }
+        for step in [StepKind::Stage, StepKind::ExactExport] {
+            let begun = job.begin(StageKind::Export, step, &configuration()).await;
+            begun.unwrap();
+            job = open(&host).await;
+            assert_eq!(job.manifest().state, JobState::Completed);
+        }
+        let export = good.export.as_ref();
+        job.export(export, &input, &configuration()).await.unwrap();
+        assert_eq!(job.manifest().state, JobState::Completed);
+    });
+}
+
+/// The input of the export stage, as the finished fourth stage gave it.
+fn export_input(job: &Job) -> ExportInput {
+    let manifest = job.manifest();
+    let outputs = &manifest.outputs[&StageKind::Solidification];
+    ExportInput {
+        solid: ArtefactRef::new(outputs[0]),
+        verdict: ArtefactRef::new(outputs[1]),
+        report: ArtefactRef::new(outputs[2]),
+        provenance: ArtefactRef::new(outputs[3]),
+        format: ExportFormat::ThreeMf,
+    }
+}
+
 #[test]
 fn stale_token_rejected() {
     pollster::block_on(async {

@@ -66,6 +66,8 @@
   "tests/faults/patches/T-001/orch/artefact_only_exchange/1a.patch",
   "tests/faults/patches/T-001/orch/artefact_only_exchange/1b.patch",
   "tests/faults/patches/T-001/orch/artefact_only_exchange/1c.patch",
+  "tests/faults/patches/T-001/orch/export_ends_alone/1a.patch",
+  "tests/faults/patches/T-001/orch/export_ends_alone/1b.patch",
   "tests/faults/patches/T-001/orch/five_stage_order/1a.patch",
   "tests/faults/patches/T-001/orch/five_stage_order/1b.patch",
   "tests/faults/patches/T-001/orch/release_before_next_model/1a.patch",

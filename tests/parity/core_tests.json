@@ -33,6 +33,7 @@
   "store::chunk_bound",
   "contracts::stage_declarations",
   "contracts::tier_step_down",
+  "orch::export_ends_alone",
   "store::lock_trait",
   "governor::parameters_respond",
   "governor::dispatch_order",

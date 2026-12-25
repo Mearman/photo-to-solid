@@ -3,7 +3,7 @@ The export is never recorded as the fifth stage.
 diff --git a/crates/orchestrator/src/job.rs b/crates/orchestrator/src/job.rs
 --- a/crates/orchestrator/src/job.rs
 +++ b/crates/orchestrator/src/job.rs
-@@ -204,7 +204,9 @@ impl Job {
+@@ -207,7 +207,9 @@ impl Job {
                  let entry = manifest.artefacts.entry(payload.address);
                  entry.or_insert(record);
              }

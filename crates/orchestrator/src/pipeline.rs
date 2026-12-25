@@ -53,7 +53,7 @@ pub struct JobRequest {
 /// Calls one stage through the checks that every stage passes. A macro, because the five contracts share no trait.
 macro_rules! run_stage {
     ($job:expr, $kind:expr, $step:expr, $stage:expr, $input:expr, $configuration:expr) => {{
-        let (stage, input) = ($stage.as_ref(), $input);
+        let (stage, input) = ($stage, $input);
         let declaration = stage.declare(&input, $configuration);
         $job.admit($kind, stage.contract(), &declaration, &input)
             .await?;
@@ -101,7 +101,7 @@ impl Job {
             self,
             StageKind::Ingestion,
             StepKind::Stage,
-            stages.ingestion,
+            stages.ingestion.as_ref(),
             IngestionInput {
                 images: request.images.clone(),
             },
@@ -111,7 +111,7 @@ impl Job {
             self,
             StageKind::Calibration,
             StepKind::Stage,
-            stages.calibration,
+            stages.calibration.as_ref(),
             CalibrationInput {
                 images: ingested.accepted.clone(),
                 masks: ingested.masks.clone(),
@@ -124,7 +124,7 @@ impl Job {
             self,
             StageKind::Reconstruction,
             StepKind::Stage,
-            stages.reconstruction,
+            stages.reconstruction.as_ref(),
             ReconstructionInput {
                 images: ingested.accepted,
                 masks: ingested.masks,
@@ -139,7 +139,7 @@ impl Job {
             self,
             StageKind::Solidification,
             StepKind::Stage,
-            stages.solidification,
+            stages.solidification.as_ref(),
             SolidificationInput {
                 shape: reconstructed.shape,
                 provenance: reconstructed.provenance,
@@ -148,7 +148,28 @@ impl Job {
             },
             configuration
         );
-        let step = match request.format {
+        let input = ExportInput {
+            solid: solid.solid,
+            verdict: solid.verdict,
+            report: solid.report,
+            provenance: solid.provenance,
+            format: request.format,
+        };
+        self.export(stages.export.as_ref(), &input, configuration)
+            .await
+    }
+
+    /// Exports what the fourth stage committed. An attempt that ends without a file leaves the job as it stood, so a job can be exported any number of times.
+    ///
+    /// # Errors
+    /// Returns the first [`JobError`].
+    pub async fn export(
+        &self,
+        stage: &dyn ExportStage,
+        input: &ExportInput,
+        configuration: &Configuration,
+    ) -> Result<ExportOutput, JobError> {
+        let step = match input.format {
             ExportFormat::Step => StepKind::ExactExport,
             ExportFormat::ThreeMf | ExportFormat::Stl => StepKind::Stage,
         };
@@ -156,14 +177,8 @@ impl Job {
             self,
             StageKind::Export,
             step,
-            stages.export,
-            ExportInput {
-                solid: solid.solid,
-                verdict: solid.verdict,
-                report: solid.report,
-                provenance: solid.provenance,
-                format: request.format,
-            },
+            stage,
+            input.clone(),
             configuration
         ))
     }

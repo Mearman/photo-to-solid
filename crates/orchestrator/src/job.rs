@@ -175,7 +175,10 @@ impl Job {
         self.commit(|manifest| {
             manifest.active = Some(token);
             manifest.marker = marker;
-            manifest.state = JobState::Running;
+            // An export attempt that fails, is cancelled, or dies must leave the job as it stood.
+            if stage.is_heavy() {
+                manifest.state = JobState::Running;
+            }
         })
         .await?;
         self.cancelled.set(false);

@@ -3,7 +3,7 @@ An input may hold another schema than its reference claims.
 diff --git a/crates/orchestrator/src/pipeline.rs b/crates/orchestrator/src/pipeline.rs
 --- a/crates/orchestrator/src/pipeline.rs
 +++ b/crates/orchestrator/src/pipeline.rs
-@@ -200,7 +200,7 @@ impl Job {
+@@ -215,7 +215,7 @@ impl Job {
              let bytes = self.store().read(record).await?;
              let found =
                  schema_name(&bytes).map_err(|error| wrong(listed.address, error.to_string()))?;

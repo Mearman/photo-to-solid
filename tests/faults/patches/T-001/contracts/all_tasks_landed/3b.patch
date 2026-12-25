@@ -3,7 +3,7 @@ A test that measures a peak is left out.
 diff --git a/tests/parity/core_tests.json b/tests/parity/core_tests.json
 --- a/tests/parity/core_tests.json
 +++ b/tests/parity/core_tests.json
-@@ -80,7 +80,6 @@
+@@ -81,7 +81,6 @@
    "solid::uncalibrated_report",
    "solid::export_round_trip",
    "solid::export_digest",
@@ -11,7 +11,7 @@ diff --git a/tests/parity/core_tests.json b/tests/parity/core_tests.json
    "solid::report_repeatable",
    "solid::self_intersection_exhaustive",
    "solid::wall_sampling",
-@@ -318,6 +317,11 @@
+@@ -319,6 +318,11 @@
     "test": "e2e::release_between_models",
     "reason": "starts another program",
     "quote": "fails to compile"
