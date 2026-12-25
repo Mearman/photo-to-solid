@@ -1488,12 +1488,12 @@
    ],
    "faults": [
     {
-     "clause": "with isolation forced off, the release of all three kinds of mock allocation is logged after each heavy stage before the next one allocates, and after an aborted attempt before its retry does",
+     "clause": "with isolation forced off, the release of all three kinds of mock allocation is logged after each heavy stage before the next one allocates, after an aborted attempt before its retry does, and after an exact export attempt before the next one does",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/runtime/degraded_fallback/1[a-z].patch"
     },
     {
-     "clause": "The next budget is exactly one memory tier lower, less any kind whose release the harness withholds",
+     "clause": "Every heavy stage, the first one included, runs exactly one memory tier lower than the job's own, less any kind whose release the harness withholds",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/runtime/degraded_fallback/2[a-z].patch"
     }
@@ -1505,12 +1505,12 @@
    ],
    "faults": [
     {
-     "clause": "rejecting an artefact, an input, and a weight together names all three in the state, recorded with no unreserved capacity left, and relaunch resumes at the same tier",
+     "clause": "rejecting an artefact, an input, and a weight together names all three in the state, recorded with no unreserved capacity left, and relaunch resumes from the last committed checkpoint at the same tier, re-running no committed stage",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/host/storage_exhausted/1[a-z].patch"
     },
     {
-     "clause": "If the record cannot be written, relaunch probes capacity first",
+     "clause": "If the record cannot be written, relaunch probes capacity and makes a test write first, and a failure of either enters `storage-exhausted` at the same tier",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/host/storage_exhausted/2[a-z].patch"
     }
@@ -1539,12 +1539,12 @@
    ],
    "faults": [
     {
-     "clause": "an error and a kill at each step of delivering a mock export and its sidecar leave no partial file under a final name and no solid without its sidecar, a byte flipped in a temporary file keeps it from its final name, and each temporary file's flush is logged before its rename",
+     "clause": "on native hosts, whose test destination is a folder that allows renames, an error and a kill at each step of delivering a mock export and its sidecar leave no partial file under a final name and no solid without its sidecar, a byte flipped in a temporary file keeps it from its final name, and each temporary file's flush is logged before its rename",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/host/delivery/1[a-z].patch"
     },
     {
-     "clause": "A hand-over destination (`A-018`) is never reported as saved",
+     "clause": "A hand-over destination (`A-018`), the only kind in browsers, is never reported as saved",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/host/delivery/2[a-z].patch"
     }
@@ -1580,7 +1580,7 @@
    ],
    "faults": [
     {
-     "clause": "a kill inside the launch call finds a complete marker, for each heavy stage and exact export, and an unwritable marker prevents the launch",
+     "clause": "a kill inside the launch call finds a complete marker, for each heavy stage and exact export, and an unwritable marker prevents the launch and brings the job into `storage-exhausted` or `storage-error`, whichever its error calls for",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/host/marker_before_launch/1[a-z].patch"
     }
@@ -1592,7 +1592,7 @@
    ],
    "faults": [
     {
-     "clause": "rows 1 to 7 and 9 clear it, and row 14 returns it to the stage's own step kind",
+     "clause": "rows 1 to 7 and 9 clear it, row 8 keeps it and writes the backend and tiers in use to it, and row 14 returns it to the stage's own step kind",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/recovery/marker_cleared/1[a-z].patch"
     }
@@ -1631,9 +1631,14 @@
      "patches": "T-004/runtime/unstoppable_thread/1[a-z].patch"
     },
     {
-     "clause": "A hung mock submission and a hung mock decode are retired likewise while their attempt completes elsewhere",
+     "clause": "It is handed no further work, and nothing else reads its scratch files",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/runtime/unstoppable_thread/2[a-z].patch"
+    },
+    {
+     "clause": "A hung mock submission and a hung mock decode are retired likewise while their attempt completes elsewhere",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-004/runtime/unstoppable_thread/3[a-z].patch"
     }
    ]
   },
@@ -1720,7 +1725,7 @@
      "patches": "T-004/recovery/artefact_evicted/1[a-z].patch"
     },
     {
-     "clause": "Losing the weight of a finished stage, or the artefacts of a completed job until an export asks for them, changes no state",
+     "clause": "Losing the weight of a finished stage, or the artefacts of a completed job until an export or a view asks for them, changes no state",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/recovery/artefact_evicted/2[a-z].patch"
     }
@@ -1752,7 +1757,7 @@
   },
   "runtime::cache_cleared": {
    "claims": [
-    "A-045"
+    "A-166"
    ],
    "faults": [
     {
@@ -1773,14 +1778,19 @@
      "patches": "T-004/host/adopt_final_commit/1[a-z].patch"
     },
     {
-     "clause": "A partial tile commit does not, nor does output published without the message that names it",
+     "clause": "So does one that arrives after the event and before the stage is marked",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/host/adopt_final_commit/2[a-z].patch"
     },
     {
-     "clause": "A kill at each write step of the adoption leaves a manifest that holds both the adopted output and the retired token, or neither",
+     "clause": "A partial tile commit does not, nor does output published without the message that names it, nor a message that names a blob which is missing or fails its digest",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/host/adopt_final_commit/3[a-z].patch"
+    },
+    {
+     "clause": "A kill at each write step of the adoption leaves a manifest that holds both the adopted output and the retired token, or neither",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-004/host/adopt_final_commit/4[a-z].patch"
     }
    ]
   },
@@ -1841,6 +1851,11 @@
      "clause": "the workload's ratio is measured on each host, mapping is on there exactly when it is within `override_ratio_max` and the mapped bytes compared equal in the same measurement, and stays off before the measurement, after one that was killed part-way, for a deliberately slowed mapping, and for one made to return a changed byte",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/runtime/mmap_ratio/1[a-z].patch"
+    },
+    {
+     "clause": "The measurement runs in the boundary that a heavy stage would have, and one that hangs is ended by the watchdog after a shortened `heartbeat_timeout` and leaves mapping off",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-004/runtime/mmap_ratio/2[a-z].patch"
     }
    ]
   },
@@ -1850,7 +1865,7 @@
    ],
    "faults": [
     {
-     "clause": "delivering an export several times `export_buffer_max` in size, by rename and by hand-over, holds a peak buffer within it",
+     "clause": "delivering an export several times `export_buffer_max` in size with its sidecar holds a peak buffer within it, by rename on native hosts and by hand-over on all",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/host/delivery_buffer/1[a-z].patch"
     }
@@ -1874,7 +1889,7 @@
    ],
    "faults": [
     {
-     "clause": "injected capacity, permission, and device errors leave earlier commits readable and unchanged",
+     "clause": "capacity, permission, and device errors injected at every write step of an artefact, an input, a weight, an export with its sidecar, and a manifest, on every storage adapter, leave earlier commits readable and unchanged",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/host/commits_survive_rejection/1[a-z].patch"
     }
@@ -1882,29 +1897,35 @@
   },
   "recovery::reclaim": {
    "claims": [
-    "A-100"
+    "A-100",
+    "A-164"
    ],
    "faults": [
     {
-     "clause": "the list shows jobs, weights, and unreferenced blobs with correct sizes",
+     "clause": "the list shows jobs, weights, and unreferenced blobs with correct sizes, and for a job that shares a blob also what its deletion would free",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/recovery/reclaim/1[a-z].patch"
     },
     {
-     "clause": "Deleting one frees space and the exhausted job then resumes",
+     "clause": "Deleting a job, a cached weight, and an unreferenced blob each frees its space, and the exhausted job then resumes",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/recovery/reclaim/2[a-z].patch"
     },
     {
-     "clause": "Nothing that a retained job references goes without confirmation",
+     "clause": "Nothing that a retained job references goes without confirmation, nor does an unreferenced blob while a rejected manifest generation is kept",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/recovery/reclaim/3[a-z].patch"
+    },
+    {
+     "clause": "A job that another live instance owns is not deleted",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-004/recovery/reclaim/4[a-z].patch"
     }
    ]
   },
   "host::collect_unreferenced": {
    "claims": [
-    "A-100"
+    "A-165"
    ],
    "faults": [
     {
@@ -1925,7 +1946,7 @@
    ],
    "faults": [
     {
-     "clause": "permission and device errors on a write, and a refusal to open a stored item, enter `storage-error` naming the item and the error, and the job resumes once they stop",
+     "clause": "a permission error, a device error, and one that the host does not name, each on a write of an artefact, an input, a weight, and a manifest, and a refusal to open a stored item, enter `storage-error` naming the item and the error, and the job resumes once they stop",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/host/storage_error/1[a-z].patch"
     },
@@ -1942,7 +1963,7 @@
    ],
    "faults": [
     {
-     "clause": "with items missing from several stages, work and requests begin at the earliest affected stage",
+     "clause": "with items missing from several stages, every one still needed is made again or requested again, work and requests begin at the earliest affected stage, and none begins before capacity allows it",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/recovery/resume_earliest_stage/1[a-z].patch"
     },
@@ -2020,7 +2041,8 @@
   },
   "recovery::cpu_retry_once": {
    "claims": [
-    "A-107"
+    "A-107",
+    "A-167"
    ],
    "faults": [
     {
@@ -2041,12 +2063,12 @@
    ],
    "faults": [
     {
-     "clause": "exhaustion with no retry left halts without relaunching, keeps the checkpoint, and reports the failed stage's estimated peak in bytes with its derivation",
+     "clause": "exhaustion with no retry left, reported or by death, halts, stays halted after a relaunch, keeps the checkpoint, and reports the last attempt's estimated peak in bytes with its derivation, backend, and component",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/recovery/clean_halt/1[a-z].patch"
     },
     {
-     "clause": "Diagnostic geometry is offered as unitless on an uncalibrated job, with no printable or exact export",
+     "clause": "Diagnostic geometry is offered with no printable or exact export, and the exported data says that it is diagnostic, not printable, and, on an uncalibrated job, unitless",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/recovery/clean_halt/2[a-z].patch"
     },
@@ -2057,9 +2079,21 @@
     }
    ]
   },
-  "recovery::hostile_bundle": {
+  "host::bundle_round_trip": {
    "claims": [
     "A-108"
+   ],
+   "faults": [
+    {
+     "clause": "a bundle written through the host's own adapters at a clean halt is imported into an empty store there and its job completes, and neither step holds more than `export_buffer_max`",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-004/host/bundle_round_trip/1[a-z].patch"
+    }
+   ]
+  },
+  "recovery::hostile_bundle": {
+   "claims": [
+    "A-168"
    ],
    "faults": [
     {
@@ -2080,25 +2114,32 @@
    ],
    "faults": [
     {
-     "clause": "process death during a mock parametric compile, an image decode in a thread, and an exact export follows rows 11, 12, and 13, a reported allocation failure during a compile row 9, the trap or death of an isolated mock decoder row 14, and a decoder's reported allocation failure or hang row 14, whether it is isolated or in a thread",
+     "clause": "process death during a mock parametric compile, an image decode in a thread, and an exact export follows rows 11, 12, and 13, a reported allocation failure during a compile row 9, the trap or death of an isolated mock decoder row 14 on hosts that can isolate one, and a decoder's reported allocation failure or hang row 14, whether it is isolated or in a thread",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/host/step_kind_routing/1[a-z].patch"
     },
     {
-     "clause": "A death after the decode or compile is over follows row 10",
+     "clause": "The death of the whole process or tab while an isolated decoder decodes follows row 12",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/host/step_kind_routing/2[a-z].patch"
     },
     {
-     "clause": "A death and a reported allocation failure during a mock printable export each change neither tier nor any committed stage nor the job's state, run nothing on another backend, and the export can be repeated",
+     "clause": "A death after the decode or compile is over follows row 10, and a timeout then row 4",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/host/step_kind_routing/3[a-z].patch"
+    },
+    {
+     "clause": "A death and a reported allocation failure during a mock printable export each change neither tier nor any committed stage nor the job's state, run nothing on another backend, and the export can be repeated",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-004/host/step_kind_routing/4[a-z].patch"
     }
    ]
   },
   "recovery::watchdog": {
    "claims": [
-    "A-111"
+    "A-111",
+    "A-169",
+    "A-170"
    ],
    "faults": [
     {
@@ -2112,7 +2153,7 @@
      "patches": "T-004/recovery/watchdog/2[a-z].patch"
     },
     {
-     "clause": "A rerun with a longer limit completes",
+     "clause": "Every timeout offers a rerun with a longer limit, which completes",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/recovery/watchdog/3[a-z].patch"
     }
@@ -2120,7 +2161,9 @@
   },
   "host::blocked_export": {
    "claims": [
-    "A-111"
+    "A-111",
+    "A-169",
+    "A-170"
    ],
    "faults": [
     {
@@ -2136,7 +2179,7 @@
    ],
    "faults": [
     {
-     "clause": "freezing the application past a shortened limit counts as one `watchdog_tick`",
+     "clause": "freezing the application past a shortened `heartbeat_timeout` in a heavy stage, and past a shortened `stage_deadline` in an export, counts as one `watchdog_tick` each",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/host/suspended_time/1[a-z].patch"
     },
@@ -2146,9 +2189,14 @@
      "patches": "T-004/host/suspended_time/2[a-z].patch"
     },
     {
-     "clause": "Desktop environments assert only the freeze, since Playwright [cannot hide a page](https://github.com/microsoft/playwright/issues/3570)",
+     "clause": "In desktop browsers, where Playwright [cannot hide a page](https://github.com/microsoft/playwright/issues/3570), the harness makes the page report itself hidden and fires the browser's own event for it, and counted time stops there too",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/host/suspended_time/3[a-z].patch"
+    },
+    {
+     "clause": "Native desktop environments assert only the freeze",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-004/host/suspended_time/4[a-z].patch"
     }
    ]
   },
@@ -2158,9 +2206,14 @@
    ],
    "faults": [
     {
-     "clause": "under Web Locks in browsers and file locks natively, a second instance opens a live job read-only and takes over only once the first is killed or its tab closed",
+     "clause": "under Web Locks in browsers and file locks natively, a second instance opens a live job read-only, cannot delete it, and takes over only once the first is killed or its tab closed",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/host/single_owner/1[a-z].patch"
+    },
+    {
+     "clause": "With the host's lock reported as missing, a second instance stays read-only until the user confirms that the first has closed",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-004/host/single_owner/2[a-z].patch"
     }
    ]
   },
@@ -2187,7 +2240,7 @@
      "patches": "T-004/runtime/mapping_policy/1[a-z].patch"
     },
     {
-     "clause": "One opened to them, one on removable, networked, or user-visible storage (injected where a host lacks it), one whose job another instance owns, and an uncommitted file are read unmapped, and a writable mapping is refused",
+     "clause": "One opened to them, one on removable, networked, or user-visible storage or on storage of unknown class (injected where a host lacks it), one whose job another instance owns, and an uncommitted file are read unmapped, and a writable mapping is refused",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/runtime/mapping_policy/2[a-z].patch"
     },
@@ -3015,7 +3068,7 @@
    ],
    "faults": [
     {
-     "clause": "the peak buffer, as `A-082` defines it, stays within `export_buffer_max` for meshes whose files are smaller than, near, and several times that bound, for seekable and non-seekable sinks",
+     "clause": "the peak buffer, as `A-082` defines it, stays within `export_buffer_max` for 3MF and for binary STL, for meshes whose files are smaller than, near, and several times that bound, and for seekable and non-seekable sinks",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-006/solid/export_buffer/1[a-z].patch"
     }
@@ -3423,6 +3476,16 @@
      "clause": "a hung export ends at a shortened `brep_timeout`, stage and job await the user's choice instead of becoming `timed-out`, and a slow export that hit the limit completes when the user reruns it with a longer one",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-007/web/export_timeout/1[a-z].patch"
+    },
+    {
+     "clause": "A cancelled export leaves its handles released and its scratch files gone before the attempt is marked, ends only that attempt, and the job exports again",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-007/web/export_timeout/2[a-z].patch"
+    },
+    {
+     "clause": "Where the kernel runs in a thread, it checks for cancellation between features at least every `cancel_interval_max`",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-007/web/export_timeout/3[a-z].patch"
     }
    ]
   },
@@ -3435,6 +3498,16 @@
      "clause": "a hung export ends at a shortened `brep_timeout`, stage and job await the user's choice instead of becoming `timed-out`, and a slow export that hit the limit completes when the user reruns it with a longer one",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-007/occt/export_timeout/1[a-z].patch"
+    },
+    {
+     "clause": "A cancelled export leaves its handles released and its scratch files gone before the attempt is marked, ends only that attempt, and the job exports again",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-007/occt/export_timeout/2[a-z].patch"
+    },
+    {
+     "clause": "Where the kernel runs in a thread, it checks for cancellation between features at least every `cancel_interval_max`",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-007/occt/export_timeout/3[a-z].patch"
     }
    ]
   },
@@ -3447,6 +3520,16 @@
      "clause": "a hung export ends at a shortened `brep_timeout`, stage and job await the user's choice instead of becoming `timed-out`, and a slow export that hit the limit completes when the user reruns it with a longer one",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-007/web/export_rerun/1[a-z].patch"
+    },
+    {
+     "clause": "A cancelled export leaves its handles released and its scratch files gone before the attempt is marked, ends only that attempt, and the job exports again",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-007/web/export_rerun/2[a-z].patch"
+    },
+    {
+     "clause": "Where the kernel runs in a thread, it checks for cancellation between features at least every `cancel_interval_max`",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-007/web/export_rerun/3[a-z].patch"
     }
    ]
   },
@@ -3459,6 +3542,16 @@
      "clause": "a hung export ends at a shortened `brep_timeout`, stage and job await the user's choice instead of becoming `timed-out`, and a slow export that hit the limit completes when the user reruns it with a longer one",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-007/occt/export_rerun/1[a-z].patch"
+    },
+    {
+     "clause": "A cancelled export leaves its handles released and its scratch files gone before the attempt is marked, ends only that attempt, and the job exports again",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-007/occt/export_rerun/2[a-z].patch"
+    },
+    {
+     "clause": "Where the kernel runs in a thread, it checks for cancellation between features at least every `cancel_interval_max`",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-007/occt/export_rerun/3[a-z].patch"
     }
    ]
   },
@@ -4470,7 +4563,7 @@
    "claims": [],
    "faults": [
     {
-     "clause": "inference, contour intersection, and composition",
+     "clause": "inference, contour intersection, composition, the placing of a generated model in the primary camera, the scale and silhouette checks of secondary views, and photo rectification",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/e2e/work_units/1[a-z].patch"
     }
@@ -6342,7 +6435,10 @@
     "A-148",
     "A-158",
     "A-159",
-    "A-160"
+    "A-160",
+    "A-164",
+    "A-167",
+    "A-170"
    ],
    "faults": [
     {
@@ -6578,9 +6674,14 @@
      "patches": "T-010/parity/measured_peak/1[a-z].patch"
     },
     {
-     "clause": "A printable export several times `export_buffer_max` in size stays within that bound while it is read, written, and committed with its sidecar through the target's own store adapter",
+     "clause": "A printable export several times `export_buffer_max` in size, once as 3MF and once as binary STL, stays within that bound while it is read, written, and committed with its sidecar through the target's own store adapter, and while it is delivered",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-010/parity/measured_peak/2[a-z].patch"
+    },
+    {
+     "clause": "In a browser the bound also covers the host-side store reads, digest inputs, and hand-over blob",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-010/parity/measured_peak/3[a-z].patch"
     }
    ]
   },
@@ -6643,9 +6744,19 @@
    ],
    "faults": [
     {
-     "clause": "on every target, exhausting GPU memory at the minimum tier retries once on the CPU, and a job larger than its baseline that exhausts every retry of `A-107` halts cleanly",
+     "clause": "on every target, exhausting GPU memory at the minimum tier retries once on the CPU, and a job larger than its baseline that exhausts every retry of `A-107` and `A-167` halts cleanly",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-010/parity/cpu_retry/1[a-z].patch"
+    },
+    {
+     "clause": "A target without a usable GPU adapter exhausts the wrapped backend of `T-003` instead",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-010/parity/cpu_retry/2[a-z].patch"
+    },
+    {
+     "clause": "On every native target, the job bundle exported at such a halt is imported into an empty store and completes",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-010/parity/cpu_retry/3[a-z].patch"
     }
    ]
   },
@@ -6655,9 +6766,32 @@
    ],
    "faults": [
     {
-     "clause": "on every target, exhausting GPU memory at the minimum tier retries once on the CPU, and a job larger than its baseline that exhausts every retry of `A-107` halts cleanly",
+     "clause": "on every target, exhausting GPU memory at the minimum tier retries once on the CPU, and a job larger than its baseline that exhausts every retry of `A-107` and `A-167` halts cleanly",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-010/parity/clean_halt/1[a-z].patch"
+    },
+    {
+     "clause": "A target without a usable GPU adapter exhausts the wrapped backend of `T-003` instead",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-010/parity/clean_halt/2[a-z].patch"
+    },
+    {
+     "clause": "On every native target, the job bundle exported at such a halt is imported into an empty store and completes",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-010/parity/clean_halt/3[a-z].patch"
+    }
+   ]
+  },
+  "parity::threaded_release": {
+   "claims": [
+    "A-006",
+    "A-021"
+   ],
+   "faults": [
+    {
+     "clause": "on the iOS Simulator, every real heavy stage, the parametric compile, and the exact export check for cancellation at least every `cancel_interval_max`, and the memory that the real native libraries and accelerator adapters of one stage allocated is released before the next one allocates",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-010/parity/threaded_release/1[a-z].patch"
     }
    ]
   },
