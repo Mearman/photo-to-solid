@@ -1,0 +1,43 @@
+# Dependencies that bind a core crate to one platform (A-123). Licences are the business of scripts/check_licences.py.
+[graph]
+all-features = true
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+allow-wildcard-paths = true
+deny = [
+    # cpufeatures asks the operating system which SHA-256 instructions the processor has, and exposes nothing of it.
+    { name = "libc", wrappers = ["cpufeatures"] },
+    { name = "nix" },
+    { name = "rustix" },
+    { name = "mio" },
+    { name = "tokio" },
+    { name = "async-std" },
+    { name = "rayon" },
+    { name = "memmap2" },
+    { name = "tempfile" },
+    { name = "js-sys" },
+    { name = "web-sys" },
+    { name = "wasm-bindgen" },
+    { name = "wasm-bindgen-futures" },
+    { name = "gloo" },
+    { name = "windows" },
+    { name = "windows-core" },
+    { name = "windows-sys" },
+    { name = "winapi" },
+    { name = "objc" },
+    { name = "objc2" },
+    { name = "core-foundation" },
+    { name = "core-foundation-sys" },
+    { name = "metal" },
+    { name = "ash" },
+    { name = "wgpu" },
+    { name = "jni" },
+    { name = "ndk" },
+    { name = "ndk-sys" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

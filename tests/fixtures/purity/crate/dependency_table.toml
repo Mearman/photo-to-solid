@@ -1,0 +1,3 @@
+# source: target-specific dependency table
+
+[target.'cfg(unix)'.dependencies]
