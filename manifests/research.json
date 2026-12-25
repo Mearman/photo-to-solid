@@ -1,0 +1,201 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "name": "rmbg",
+      "kind": "weight",
+      "source": "https://huggingface.co/briaai/RMBG-1.4/tree/da1d078376e6691105a5530a374a010627fc60b5",
+      "targets": [],
+      "status": "recorded",
+      "reason": "research-only",
+      "note": "Stands for RMBG 1.4 and 2.0. The terms of 2.0 need a sign-in and are not pinned. Neither licence is on the research allowlist.",
+      "licence": "LicenseRef-BRIA-RMBG",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/briaai/RMBG-1.4/raw/da1d078376e6691105a5530a374a010627fc60b5/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "3158f0a9d0505cfa844b636c520ebdb065257e755b82c4cb963490aca2403921"
+          }
+        ],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "The terms of its ancestors and datasets are not audited, so the research build does not ship it either."
+        },
+        "commercial": {
+          "verdict": "excluded",
+          "term": "Source-available for non-commercial use."
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": "unknown"
+      }
+    },
+    {
+      "name": "dust3r",
+      "kind": "weight",
+      "source": "https://huggingface.co/naver/DUSt3R_ViTLarge_BaseDecoder_512_dpt/tree/61c57447d7b0adc8a1a30b2b0adec7a8935aa2a3",
+      "targets": [],
+      "status": "recorded",
+      "reason": "research-only",
+      "licence": "CC-BY-NC-SA-4.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/naver/dust3r/4c24a6ebf04809f2cfe59915e51779c8984aaa40/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "f06b394a6b4804e68c4f8ff4298aec5cc981fba8934fc56525c91cc64a7d1d58"
+          }
+        ],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "The terms of its ancestors and datasets are not audited, so the research build does not ship it either."
+        },
+        "commercial": {
+          "verdict": "excluded",
+          "term": "NonCommercial"
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": "unknown"
+      }
+    },
+    {
+      "name": "mast3r",
+      "kind": "weight",
+      "source": "https://huggingface.co/naver/MASt3R_ViTLarge_BaseDecoder_512_catmlpdpt_metric/tree/06e7259f34c3060f322df5cb0c7b9094f57e41fc",
+      "targets": [],
+      "status": "recorded",
+      "reason": "research-only",
+      "licence": "CC-BY-NC-SA-4.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/naver/mast3r/f5209afc300cec36239a7ac992263f36847bbba0/LICENSE",
+            "retrieved": "2026-12-25",
+            "sha256": "949b1a3b437ed0b38ce51dae24babcca3395c9adae55163311ba84d44766b8ec"
+          }
+        ],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "The terms of its ancestors and datasets are not audited, so the research build does not ship it either."
+        },
+        "commercial": {
+          "verdict": "excluded",
+          "term": "NonCommercial"
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": "unknown"
+      }
+    },
+    {
+      "name": "cad-recode",
+      "kind": "weight",
+      "source": "https://huggingface.co/filapro/cad-recode-v1.5/tree/765e8cc315a1a77bd8c69ccd0b403bad20ce35e8",
+      "targets": [],
+      "status": "recorded",
+      "reason": "research-only",
+      "licence": "CC-BY-NC-4.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/filaPro/cad-recode/03e3262119b38939feaa44b8368ad8db99243d47/LICENSE.md",
+            "retrieved": "2026-12-25",
+            "sha256": "3711f963c05d0be80d53e5923308a6dee31b203da23435c9cfb7c7b6e4dd5e19"
+          }
+        ],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "The terms of its ancestors and datasets are not audited, so the research build does not ship it either."
+        },
+        "commercial": {
+          "verdict": "excluded",
+          "term": "NonCommercial"
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": "unknown"
+      }
+    },
+    {
+      "name": "cadrille",
+      "kind": "weight",
+      "source": "https://huggingface.co/maksimko123/cadrille/tree/2f422d1169e4362e2288b0e0f54bb3a2b504e0f9",
+      "targets": [],
+      "status": "recorded",
+      "reason": "research-only",
+      "licence": "CC-BY-NC-4.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/maksimko123/cadrille/raw/2f422d1169e4362e2288b0e0f54bb3a2b504e0f9/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "30156278e679269e32968380938aaf0f7e420c16c2c386c7f3e9400ecc51a970"
+          }
+        ],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "The terms of its ancestors and datasets are not audited, so the research build does not ship it either."
+        },
+        "commercial": {
+          "verdict": "excluded",
+          "term": "NonCommercial"
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": "unknown"
+      }
+    },
+    {
+      "name": "da3-large-1.1",
+      "kind": "weight",
+      "source": "https://huggingface.co/depth-anything/DA3-LARGE-1.1/tree/0e109ae307c5982f319a67cf6f9f99ccdc0ec97c",
+      "targets": [],
+      "status": "recorded",
+      "reason": "research-only",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/depth-anything/DA3-LARGE-1.1/raw/0e109ae307c5982f319a67cf6f9f99ccdc0ec97c/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "2d323de54b5e27e73762486d1b6e509ab8ac32b6fcd6fbf87c17661671a6a1f0"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/ByteDance-Seed/Depth-Anything-3/3d835ec1a5802d64a8b8b15f817a1ab54809bfe4/README.md",
+            "retrieved": "2026-12-25",
+            "sha256": "91679cf6df290b6af439c85f29a2440ce10353a1063ae4f599e9c734ec3096a8"
+          }
+        ],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "The terms of its ancestors and datasets are not audited, so the research build does not ship it either."
+        },
+        "commercial": {
+          "verdict": "conflicting",
+          "term": "The model card states Apache-2.0 and the repository CC BY-NC 4.0."
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": "unknown"
+      },
+      "conflicting_licences": [
+        "Apache-2.0",
+        "CC-BY-NC-4.0"
+      ]
+    }
+  ]
+}
