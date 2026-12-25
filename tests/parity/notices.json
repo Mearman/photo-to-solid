@@ -1311,13 +1311,8 @@
   },
   {
    "claim": "A-017",
-   "quote": "If either fails, the job enters this state or that of `A-101` at the same tier; a fault that has cleared by then costs one memory tier.",
+   "quote": "If either fails, the job enters this state or that of `A-101` at the same tier.",
    "excused": "It says which state follows; the state's own notice is `storage-exhausted` or `storage-error`."
-  },
-  {
-   "claim": "A-100",
-   "quote": "The reclaim list lets the user delete any stored job, cached weight, or unreferenced blob, each shown with its size.",
-   "trigger": "reclaim-list-opened"
   },
   {
    "claim": "A-100",
@@ -1326,12 +1321,42 @@
   },
   {
    "claim": "A-100",
-   "quote": "Unreferenced blobs are also collected automatically when a job ends and when the store opens, but not while a rejected manifest generation is kept (`A-103`), since photographs that only it names would look unreferenced; cached weights never are.",
-   "excused": "It describes what the system does inside, which the user is not told of."
+   "quote": "Deleting anything that a retained job references needs confirmation, and so does deleting any unreferenced blob while a rejected manifest generation is kept (`A-103`), since only that generation may name it.",
+   "trigger": "reclaim-list-opened"
+  },
+  {
+   "claim": "A-164",
+   "quote": "Each item of the reclaim list is shown with its size.",
+   "trigger": "reclaim-list-opened"
+  },
+  {
+   "claim": "A-164",
+   "quote": "A job's size counts every blob that its manifest names.",
+   "excused": "It fixes the meaning of a term and promises the user nothing."
+  },
+  {
+   "claim": "A-164",
+   "quote": "Where other jobs name some of them too, the list also gives the part that deleting the job would free.",
+   "trigger": "reclaim-list-opened"
+  },
+  {
+   "claim": "A-164",
+   "quote": "Counting a shared blob for one of its jobs only (that job would look large and the others would seem to free nothing); showing only what deletion would free (hides why the store is full).",
+   "excused": "It states a rejected alternative."
   },
   {
    "claim": "A-101",
    "quote": "A persistent-storage write error other than lack of capacity ends in a recoverable `storage-error` state that names the affected item and the error.",
+   "trigger": "storage-error"
+  },
+  {
+   "claim": "A-101",
+   "quote": "In browsers only lack of capacity has a name of its own, `QuotaExceededError` ([Indexed Database API](https://www.w3.org/TR/IndexedDB/), [File System Standard](https://fs.spec.whatwg.org/)).",
+   "excused": "It states evidence."
+  },
+  {
+   "claim": "A-101",
+   "quote": "An error that the host does not name as lack of capacity counts as this state, with the host's own words.",
    "trigger": "storage-error"
   },
   {
@@ -1421,12 +1446,32 @@
   },
   {
    "claim": "A-108",
-   "quote": "A clean halt keeps the last committed checkpoint, never relaunches itself, and reports the failed stage's estimated peak at the minimum tier in bytes with its derivation.",
+   "quote": "No retry is left once those of `A-107` and `A-167` are spent, whether the last of them reported its failure or died.",
+   "excused": "It fixes the meaning of a term and promises the user nothing."
+  },
+  {
+   "claim": "A-108",
+   "quote": "It reports the estimated peak of the last attempt at the minimum tier in bytes with its derivation, with the backend and component of that attempt.",
    "trigger": "clean-halt"
   },
   {
    "claim": "A-108",
-   "quote": "It offers export of completed intermediate geometry, labelled as non-printable diagnostic data and unitless on uncalibrated jobs, and of the job bundle (committed manifest plus artefacts) for a host with more memory.",
+   "quote": "It offers export of completed intermediate geometry, labelled as non-printable diagnostic data and unitless on uncalibrated jobs, and of the job bundle for a host with more memory.",
+   "trigger": "clean-halt"
+  },
+  {
+   "claim": "A-108",
+   "quote": "The bundle holds the committed manifest and every input and artefact that it names.",
+   "excused": "It fixes the meaning of a term and promises the user nothing."
+  },
+  {
+   "claim": "A-108",
+   "quote": "It holds no weight, but names each one that the job uses.",
+   "excused": "It fixes the meaning of a term and promises the user nothing."
+  },
+  {
+   "claim": "A-108",
+   "quote": "Where even that buffer cannot be allocated, the halt stands, and both exports are offered again after a restart.",
    "trigger": "clean-halt"
   },
   {
@@ -1438,11 +1483,6 @@
    "claim": "A-111",
    "quote": "The export stage reports none and has a deadline of active time instead: `brep_timeout` for an exact boundary-representation export and `stage_deadline` for a printable one, which has no disposable boundary (`A-082`) but runs on a thread or worker other than the watchdog's.",
    "excused": "It describes what the system does inside, which the user is not told of."
-  },
-  {
-   "claim": "A-111",
-   "quote": "Each limit is configurable, and every timeout offers a rerun with a longer one.",
-   "trigger": "stage-timed-out"
   },
   {
    "claim": "A-111",
@@ -1463,6 +1503,11 @@
    "claim": "A-111",
    "quote": "A library call that reports nothing until it returns is one work unit, so a slow one can time out and be rerun with a longer limit.",
    "excused": "It fixes the meaning of a term and promises the user nothing."
+  },
+  {
+   "claim": "A-170",
+   "quote": "Every stage timeout offers a rerun with a longer limit.",
+   "trigger": "stage-timed-out"
   },
   {
    "claim": "A-022",
