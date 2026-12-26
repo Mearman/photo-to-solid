@@ -228,7 +228,9 @@ impl Job {
                 shape: reconstructed.shape,
                 provenance: reconstructed.provenance,
                 calibration: calibrated.calibration,
+                settings: request.settings,
                 format: request.format,
+                thicken: request.thicken,
             },
             configuration
         );
@@ -243,7 +245,7 @@ impl Job {
             .await
     }
 
-    /// Exports what the fourth stage committed. An attempt that ends without a file leaves the job as it stood, so a job can be exported any number of times.
+    /// Exports what the fourth stage committed, if it passed the gate. An attempt that ends without a file leaves the job as it stood, so a job can be exported any number of times.
     ///
     /// # Errors
     /// Returns the first [`JobError`].
@@ -263,6 +265,7 @@ impl Job {
         input: &ExportInput,
         configuration: &Configuration,
     ) -> Result<ExportOutput, JobError> {
+        self.check_exportable(input).await?;
         let step = match input.format {
             ExportFormat::Step => StepKind::ExactExport,
             ExportFormat::ThreeMf | ExportFormat::Stl => StepKind::Stage,

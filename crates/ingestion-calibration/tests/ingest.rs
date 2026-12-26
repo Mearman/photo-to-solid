@@ -204,6 +204,8 @@ impl Bench {
                     backend: "cpu".to_owned(),
                 },
                 components: BTreeMap::new(),
+                settings: None,
+                thicken: false,
             };
             self.orchestrator.start(&self.job, request).await.unwrap();
         });

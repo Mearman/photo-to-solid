@@ -10,6 +10,7 @@ use crate::LocalFuture;
 use crate::artefact::{ArtefactRef, ContentAddress};
 use crate::model_slot::ModelLease;
 use crate::names::{ComponentKind, ExportFormat, Route};
+pub use crate::schema::PrinterThresholds;
 use crate::schema::{
     ArrayRef, BooleanOperation, CalibrationResult, CalibrationSignal, CameraPoses, Click,
     CompileReport, DepthPrior, Export, GateVerdict, Mask, Mesh, ParametricRepresentation,
@@ -178,24 +179,9 @@ pub trait SolidKernel: Component {
     ) -> ComponentFuture<'a, ArtefactRef<Mesh>>;
 }
 
-/// The user's printer thresholds (`A-013`).
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct PrinterThresholds {
-    /// The smallest wall thickness in millimetres.
-    pub wall_min: f64,
-    /// The steepest unsupported overhang in degrees from vertical.
-    pub overhang_max: f64,
-    /// The largest number of separate bodies.
-    pub components_max: u32,
-    /// The smallest toppling angle in degrees.
-    pub topple_min: f64,
-    /// The largest extents in millimetres.
-    pub build_volume: [f64; 3],
-}
-
 /// Measures printability.
 pub trait PrintabilityAnalyser: Component {
-    /// Measures `solid` in its build orientation.
+    /// Measures `solid`, which lies in its build orientation with its lowest point at zero of the third axis. Its coordinates are millimetres if `calibration` holds a scale, and are never scaled again.
     fn analyse<'a>(
         &'a self,
         context: &'a dyn StageContext,

@@ -18,7 +18,9 @@
     "compile-report",
     "diagnostic",
     "provenance-tags",
-    "export"
+    "export",
+    "build-settings",
+    "export-sidecar"
   ],
   "components": [
     "segmenter",
