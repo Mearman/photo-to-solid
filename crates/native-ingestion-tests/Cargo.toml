@@ -1,0 +1,41 @@
+[package]
+name = "native-ingestion-tests"
+description = "The suite of ingestion on native hosts. No distribution contains it"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[package.metadata.dist]
+targets = []
+
+# The test application's allocator and debugger calls are unsafe interfaces.
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+
+[target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
+artefact-store.workspace = true
+core-contracts.workspace = true
+orchestrator.workspace = true
+pollster.workspace = true
+runtime-testkit.workspace = true
+serde_json.workspace = true
+stage-runtime.workspace = true
+store-native.workspace = true
+
+[target.'cfg(unix)'.dev-dependencies]
+libc.workspace = true
+
+[target.'cfg(windows)'.dev-dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_Diagnostics_Debug", "Win32_System_Threading"] }
+
+[[test]]
+name = "ingestion"
+harness = false

@@ -215,3 +215,9 @@ export function declare(suite: string, names: string[], run: (name: string, driv
     }
   });
 }
+
+/** Declares every test of a suite of the kit's own, whose names the module lists, so that no test can be missing here. */
+export function declareSuite(suite: string): void {
+  const module = loaded<{ test_names(suite: string): string; run_test(name: string, driver: Driver): Promise<void> }>();
+  declare(suite, JSON.parse(module.test_names(suite)) as string[], (name, driver) => module.run_test(name, driver));
+}

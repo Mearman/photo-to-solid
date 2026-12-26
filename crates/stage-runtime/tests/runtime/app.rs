@@ -18,7 +18,7 @@ use core_contracts::stage::Allocation;
 use orchestrator::bundle::{Sink, Source};
 use orchestrator::host::{Host, Isolation};
 use orchestrator::worker::Memory;
-use runtime_testkit::mocks::{Compute, Edge, Mocks};
+use runtime_testkit::mocks::{Compute, Edge};
 use runtime_testkit::scenario::{
     Action, Place, Platform, Rule, Scenario, boundary_rules, run as run_scenario,
 };
@@ -298,6 +298,9 @@ struct MockBlock {
 
 impl Memory for MockMemory {
     fn allocate(&self, kind: MemoryKind, bytes: u64) -> Option<Box<dyn Allocation>> {
+        // A rule can refuse memory, as a host does that is slow to take it back.
+        let item = format!("{kind} {bytes}");
+        self.recording.strike("memory", &item).ok()?;
         let inner = if kind == MemoryKind::Heap {
             let mut block = self.heap.allocate(kind, bytes)?;
             if let Some(bytes) = block.bytes() {
@@ -380,7 +383,7 @@ fn parts(
     };
     Parts {
         storage: storage(root, recording).mapped(mapping),
-        workshop: Mocks::workshop(Rc::new(Shared(Arc::clone(recording)))),
+        workshop: scenario.workshop(Rc::new(Shared(Arc::clone(recording)))),
         memory: Rc::new(MockMemory {
             heap: HostMemory::new(Arc::clone(&held)),
             held,

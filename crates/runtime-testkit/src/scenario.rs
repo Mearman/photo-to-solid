@@ -17,11 +17,12 @@ use orchestrator::job::Reply;
 use orchestrator::recovery::Goal;
 use orchestrator::supervisor::{Opened, Orchestrator, OwnedJob};
 use orchestrator::watchdog::TimeLimits;
+use orchestrator::worker::Workshop;
 use serde::{Deserialize, Serialize};
 
 use crate::fixture::{Order, add_weight, anchor};
 use crate::memory_host::LIMITS;
-use crate::mocks::{Edge, Mocks, PEAK_AT_MINIMUM};
+use crate::mocks::{Edge, PEAK_AT_MINIMUM};
 
 /// The weight that the mock jobs use.
 pub const WEIGHT: &str = "mock/weight-1";
@@ -212,6 +213,17 @@ pub struct Scenario {
     pub absent: Vec<String>,
     /// The chunk size of the store.
     pub chunk: usize,
+    /// Runs the application's own first two stages and image decoder with these bounds in place of the mocks.
+    pub photos: Option<PhotoBounds>,
+}
+
+/// The bounds under which photographs are accepted.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PhotoBounds {
+    /// `image_bytes_max`.
+    pub bytes: u64,
+    /// `image_pixels_max`.
+    pub pixels: u64,
 }
 
 /// The chunk size of the mock jobs' stores.
@@ -240,6 +252,7 @@ impl Scenario {
             twist: None,
             absent: Vec::new(),
             chunk: CHUNK,
+            photos: None,
         }
     }
 
@@ -260,6 +273,12 @@ impl Scenario {
         let mut all = vec![Step::Open(crate::fixture::JOB.to_owned(), false)];
         all.extend(steps);
         Self::new(all)
+    }
+
+    /// The stages and the decoder of the application.
+    #[must_use]
+    pub fn workshop(&self, edge: Rc<dyn Edge>) -> Workshop {
+        crate::photos::workshop(self.photos, edge)
     }
 
     /// Adds a rule.
@@ -359,7 +378,7 @@ async fn steps(
     if let Some(twist) = scenario.twist {
         host = Rc::new(crate::twist::Twisted::new(host, platform.edge(), twist));
     }
-    let workshop = Mocks::workshop(platform.edge());
+    let workshop = scenario.workshop(platform.edge());
     let limits = scenario.time_limits();
     let (budget, chunk) = (scenario.budget, scenario.chunk);
     let opened = Orchestrator::open(
