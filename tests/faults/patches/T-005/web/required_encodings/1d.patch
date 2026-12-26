@@ -3,7 +3,7 @@ The size of an image is stored turned.
 diff --git a/crates/ingestion-calibration/src/ingestion.rs b/crates/ingestion-calibration/src/ingestion.rs
 --- a/crates/ingestion-calibration/src/ingestion.rs
 +++ b/crates/ingestion-calibration/src/ingestion.rs
-@@ -124,8 +124,8 @@
+@@ -131,8 +131,8 @@
              }
              // What the caller stated about the file is replaced by what the file states.
              let accepted = RawInput {

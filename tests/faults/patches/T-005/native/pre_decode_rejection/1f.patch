@@ -3,7 +3,7 @@ Images are decoded before their header is judged.
 diff --git a/crates/ingestion-calibration/src/ingestion.rs b/crates/ingestion-calibration/src/ingestion.rs
 --- a/crates/ingestion-calibration/src/ingestion.rs
 +++ b/crates/ingestion-calibration/src/ingestion.rs
-@@ -94,6 +94,7 @@
+@@ -101,6 +101,7 @@
                  return Err(StageError::Cancelled);
              }
              let raw = read_artefact(context, *image).await?;
