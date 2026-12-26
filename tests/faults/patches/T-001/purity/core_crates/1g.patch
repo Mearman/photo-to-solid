@@ -3,11 +3,11 @@ A dependency on the C library is allowed.
 diff --git a/configs/purity/deny.toml b/configs/purity/deny.toml
 --- a/configs/purity/deny.toml
 +++ b/configs/purity/deny.toml
-@@ -8,7 +8,6 @@ wildcards = "deny"
- allow-wildcard-paths = true
+@@ -11,7 +11,6 @@
  deny = [
      # cpufeatures asks the operating system which SHA-256 instructions the processor has, and exposes nothing of it.
--    { name = "libc", wrappers = ["cpufeatures"] },
-     { name = "nix" },
+     # zip (A-061) asks the system only when it extracts an archive to files, and for random numbers only when it encrypts one. The engine writes plain archives, which needs neither.
+-    { name = "libc", wrappers = ["cpufeatures", "zip", "nix", "getrandom"] },
+     { name = "nix", wrappers = ["zip"] },
+     { name = "getrandom", wrappers = ["zip"] },
      { name = "rustix" },
-     { name = "mio" },
