@@ -3,7 +3,7 @@ The path reports the accelerator that it looked for.
 diff --git a/crates/compute-backend/src/neural/openvino.rs b/crates/compute-backend/src/neural/openvino.rs
 --- a/crates/compute-backend/src/neural/openvino.rs
 +++ b/crates/compute-backend/src/neural/openvino.rs
-@@ -403,4 +403,5 @@
+@@ -406,4 +406,5 @@
          };
          let (listed, own) = &self.chosen;
 +        let device = format!("{ACCELERATOR} {device}");
