@@ -15,10 +15,10 @@ use artefact_store::store::{ArtefactStore, StoredPayload};
 use core_contracts::LocalFuture;
 use core_contracts::artefact::{ArtefactRef, ContentAddress, Schema, encode};
 use core_contracts::component::{
-    CalibrationSolver, Click, Component, ComponentFuture, ComponentInfo, ComputeBackend, Exporter,
-    InferenceRuntime, KernelCall, LoadedModel, ParametricCompiler, PrintabilityAnalyser,
-    PrinterThresholds, ReconstructionModel, ReconstructionViews, Segmenter, SolidKernel,
-    contract_version,
+    BackendRank, CalibrationSolver, Click, Component, ComponentFuture, ComponentInfo,
+    ComputeBackend, DeviceReport, Exporter, InferenceRuntime, KernelCall, KernelOutput,
+    LoadedModel, ParametricCompiler, PrintabilityAnalyser, PrinterThresholds, ReconstructionModel,
+    ReconstructionViews, Segmenter, SolidKernel, contract_version,
 };
 use core_contracts::ladder::{Configuration, MemoryTier, QualityTier};
 use core_contracts::model_slot::{ModelLease, SlotEvent};
@@ -863,10 +863,31 @@ impl ComputeBackend for MockComponent {
         Vec::new()
     }
 
+    fn device(&self) -> DeviceReport {
+        DeviceReport {
+            rank: BackendRank::Cpu,
+            device: "mock".to_owned(),
+            version: None,
+            software: false,
+        }
+    }
+
+    fn largest_buffer(&self) -> Option<u64> {
+        None
+    }
+
+    fn footprint(&self, _: &KernelCall<'_>) -> u64 {
+        0
+    }
+
+    fn reacquire(&self) -> LocalFuture<'_, Result<(), core_contracts::component::BackendError>> {
+        Box::pin(async { Ok(()) })
+    }
+
     fn dispatch<'a>(
         &'a self,
         call: KernelCall<'a>,
-    ) -> LocalFuture<'a, Result<Vec<u8>, core_contracts::component::BackendError>> {
+    ) -> LocalFuture<'a, Result<KernelOutput, core_contracts::component::BackendError>> {
         Box::pin(async move {
             let _: Result<(), _> = self.called(ComponentKind::ComputeBackend);
             Err(core_contracts::component::BackendError::UnknownKernel(
@@ -933,6 +954,7 @@ impl IngestionStage for CallsEveryComponent {
                 inputs: &[],
                 parameters: &[],
                 output_bytes: 0,
+                submission: 0,
             };
             let union = BooleanOperation::Union;
             let lease = context.model_slot("weight")?;
