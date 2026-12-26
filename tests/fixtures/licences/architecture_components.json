@@ -61,7 +61,7 @@
     "libigl",
     "ftetwild",
     "manifoldplus",
-    "meshlib",
+    "meshlib", "poissonrecon", "meshfixlib",
     "cadquery",
     "cadquery-ocp",
     "casadi",
