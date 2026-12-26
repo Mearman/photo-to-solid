@@ -49,7 +49,7 @@ diff --git a/crates/ingestion-calibration/src/ingestion.rs b/crates/ingestion-ca
  }
  
  /// What came of one submitted image before it was decoded.
-@@ -134,7 +173,7 @@
+@@ -141,7 +180,7 @@
              output.masks.push(
                  mask(
                      context,
