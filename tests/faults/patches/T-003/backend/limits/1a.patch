@@ -3,7 +3,7 @@ The device is asked for the default limits.
 diff --git a/crates/compute-backend/src/gpu/portable.rs b/crates/compute-backend/src/gpu/portable.rs
 --- a/crates/compute-backend/src/gpu/portable.rs
 +++ b/crates/compute-backend/src/gpu/portable.rs
-@@ -140,6 +140,6 @@
+@@ -144,6 +144,6 @@
          required_features.set(wgpu::Features::SHADER_F16, half);
          let mut required_limits = adapter.limits();
 -        required_limits.max_buffer_size = granted.buffer;
