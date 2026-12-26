@@ -1,6 +1,6 @@
 # Image-to-3D Printable Model System DAG Implementation Plan
 
-architecture-sha256: 0811bdd482f595e9696020273c810b417ed43e776148a0c9623cca0e607eb423
+architecture-sha256: 5de013d00e4aaf9bfbfca4868a309c2d56f3a0a4f76c43c65a339b11bd8410eb
 
 Threshold names and numbered rows are those of the architecture's tables.
 
@@ -330,7 +330,7 @@ Implement field extraction, repair, the topological gate, the printability analy
 
 - Run stage 4 in the `T-004` stage runtime.
 - Clean-room records in `crates/solid-engine/PROVENANCE.md` cover the writers, extraction, repair, ray casting, self-intersection test, and normal integration.
-- `configs/kernel_adapters.json`, which `T-001` lands, lists, for each adapter crate or package, the native geometry library that it may bind and the browser module that it may load. The adapters are `crates/manifold-adapter`, `crates/clipper-adapter`, `crates/occt-adapter`, and `packages/brep-worker`. `scripts/check_geometry_boundary.py` rejects any other geometry, repair, or serialisation dependency or module outside the Rust workspace, and any use of a listed one outside its owner; the `A-025` exception is listed the same way.
+- `configs/kernel_adapters.json`, which `T-001` lands, lists, for each adapter crate or package, the native geometry library that it may bind and the browser module that it may load. The adapters are `crates/manifold-adapter`, `crates/clipper-adapter`, `crates/occt-adapter`, and `packages/brep-worker`. `scripts/check_geometry_boundary.py` rejects any other geometry, repair, or serialisation dependency or module outside the Rust workspace, and any use of a listed one outside its owner; the `A-025` exception is listed the same way. Its self-test judges the trees in `tests/fixtures/boundary/`. The results of the native build to which the others are held are in `tests/fixtures/solid/`.
 
 | Suite | Command | Environments |
 | --- | --- | --- |
