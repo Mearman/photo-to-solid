@@ -1,19 +1,42 @@
 // Builds the WebAssembly module that the browser suites run, once for pages and once for Node, where the harness runs.
 import { execFileSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const ROOT = join(__dirname, '../..');
 export const BUILT = join(ROOT, 'target/web-test-host');
 
+/** The compute module's release form, which a test measures. */
+export const RELEASE = join(ROOT, 'target/compute-web');
+// The instructions of the build that engines with vectors load.
+const SIMD = '-Ctarget-feature=+simd128';
+
+const run = (program: string, parameters: string[], environment: NodeJS.ProcessEnv = {}): string =>
+  execFileSync(program, parameters, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 1 << 28, env: { ...process.env, ...environment } });
+
+/** Builds one module, and writes its glue for each kind of host. */
+function module(name: string, profile: string, kinds: Record<string, string>, flags?: string): void {
+  // Each set of flags has a folder of its own, so that a change of flags does not build everything again.
+  const place = flags === undefined ? [] : ['--target-dir', join(ROOT, 'target/simd')];
+  const target = ['--target', 'wasm32-unknown-unknown', '--package', name, ...place];
+  const environment = flags === undefined ? {} : { RUSTFLAGS: flags };
+  const file = `${name.replaceAll('-', '_')}.wasm`;
+  const messages = run('cargo', ['build', '--profile', profile, '--locked', '--message-format', 'json', ...target], environment);
+  const made = messages.split('\n').filter((line) => line.includes(file)).flatMap((line) => JSON.parse(line).filenames as string[]);
+  const found = made.find((path) => path.endsWith('.wasm'));
+  if (found === undefined) throw new Error(`cargo built no ${name}`);
+  for (const [kind, folder] of Object.entries(kinds)) run('wasm-bindgen', ['--target', kind, '--out-dir', folder, found]);
+}
+
+/** Builds the compute module as it ships, with vectors. */
+export function release(): void {
+  module('compute-web', 'release', { web: RELEASE }, SIMD);
+}
+
+/** Builds the test application, with vectors too if a suite of kernels runs. */
 export default function build(): void {
-  const run = (program: string, parameters: string[]): string =>
-    execFileSync(program, parameters, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
-  const target = ['--target', 'wasm32-unknown-unknown', '--package', 'web-test-host'];
-  const messages = run('cargo', ['build', '--profile', 'browser-test', '--locked', '--message-format', 'json', ...target]);
-  const modules = messages.split('\n').filter((line) => line.includes('web_test_host.wasm'));
-  const module = modules.flatMap((line) => JSON.parse(line).filenames as string[]).find((name) => name.endsWith('.wasm'));
-  if (module === undefined) throw new Error('cargo built no module');
-  for (const kind of ['web', 'nodejs']) {
-    run('wasm-bindgen', ['--target', kind, '--out-dir', join(BUILT, kind), module]);
-  }
+  const kernels = process.argv.some((argument) => argument.includes('compute-backend'));
+  module('web-test-host', 'browser-test', { web: join(BUILT, 'web'), nodejs: join(BUILT, 'nodejs') });
+  if (kernels) module('web-test-host', 'browser-test', { web: join(BUILT, 'simd') }, SIMD);
+  writeFileSync(join(BUILT, 'web', 'variants.json'), JSON.stringify(kernels ? ['simd'] : []));
 }

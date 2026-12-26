@@ -51,8 +51,9 @@ export class Site {
     }
     const name = url.pathname.slice(1);
     // Only plain names of the two folders are served.
-    if (!/^(built\/)?[\w.-]+$/.test(name)) throw new Error(`no file ${name}`);
-    const path = name.startsWith('built/') ? join(BUILT, 'web', name.slice('built/'.length)) : join(__dirname, 'host', name);
+    if (!/^(built(-simd)?\/)?[\w.-]+$/.test(name)) throw new Error(`no file ${name}`);
+    const [folder, file] = name.split('/');
+    const path = file === undefined ? join(__dirname, 'host', name) : join(BUILT, folder === 'built' ? 'web' : 'simd', file);
     return [TYPES[extname(path)] ?? 'application/octet-stream', await readFile(path)];
   }
 
