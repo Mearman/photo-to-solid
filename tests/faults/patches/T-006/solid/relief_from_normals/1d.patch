@@ -1,14 +1,14 @@
-The back is open.
+The relief has no slab behind it.
 
 diff --git a/crates/solid-engine/src/relief.rs b/crates/solid-engine/src/relief.rs
 --- a/crates/solid-engine/src/relief.rs
 +++ b/crates/solid-engine/src/relief.rs
-@@ -291,7 +291,7 @@
-             // The second axis of the solid runs up, against the rows of the image.
-             let row = size[1] - 1 - at / size[0];
-             let sample = (z * size[1] + row) * size[0] + at % size[0];
--            samples[sample] = (level - height).max(back - level) as f32;
-+            samples[sample] = (level - height) as f32;
-             if !measured.is_empty() {
-                 measured[sample] = tags[at] && (level - height).abs() <= 2.0 * pitch;
-             }
+@@ -35,7 +35,7 @@
+ const SLOPE_MAX: f64 = 20.0;
+ 
+ /// The thickness of the slab behind the lowest point, as a share of the diagonal of the map, and the least number of cells that it spans.
+-const SLAB: (f64, f64) = (0.05, 4.0);
++const SLAB: (f64, f64) = (0.0, 0.0);
+ 
+ /// The number of times that the weights are renewed for absolute differences, and then for breaks of constant cost.
+ const ROUNDS: [usize; 2] = [12, 16];
