@@ -66,6 +66,23 @@ export async function read(key) {
   }
 }
 
+// How long a file may stay locked, in milliseconds. A browser closes a page before it ends the page's workers, and until then their handles lock their files.
+const LOCKED = 10_000;
+
+/** Repeats work that a locked file refuses until the lock is gone or has lasted too long. */
+async function unlocked(work) {
+  const started = Date.now();
+  for (;;) {
+    try {
+      return await work();
+    } catch (error) {
+      const locked = ['NoModificationAllowedError', 'InvalidStateError'].includes(error.name);
+      if (!locked || Date.now() - started > LOCKED) throw error;
+      await new Promise((done) => setTimeout(done, 20));
+    }
+  }
+}
+
 /** Changes one bit of an item, in the middle unless a byte is named. */
 export async function flip(key, byte) {
   const found = await find(key);
@@ -77,7 +94,8 @@ export async function flip(key, byte) {
     await within(['bytes'], 'readwrite', (store) => settled(store.put(bytes, found.name)));
     return;
   }
-  const handle = await (await (await folder()).getFileHandle(found.name)).createSyncAccessHandle();
+  const file = await (await folder()).getFileHandle(found.name);
+  const handle = await unlocked(() => file.createSyncAccessHandle());
   handle.write(bytes.subarray(at, at + 1), { at });
   handle.flush();
   handle.close();
@@ -86,15 +104,18 @@ export async function flip(key, byte) {
 export async function remove(key) {
   const found = await find(key);
   if (!found) throw new Error(`${key} is not stored`);
-  if (found.file) await (await folder()).removeEntry(found.name);
-  else await within(['items', 'bytes'], 'readwrite', (items, bytes) => Promise.all([settled(items.delete(key)), settled(bytes.delete(found.name))]));
+  if (found.file) {
+    const inside = await folder();
+    await unlocked(() => inside.removeEntry(found.name));
+  } else await within(['items', 'bytes'], 'readwrite', (items, bytes) => Promise.all([settled(items.delete(key)), settled(bytes.delete(found.name))]));
 }
 
 /** Holds the only synchronous handle of an item's file for as long as the worker lives. */
 export async function hold(key) {
   const found = await find(key);
   if (!found?.file) throw new Error(`${key} has no file`);
-  self.held = await (await (await folder()).getFileHandle(found.name)).createSyncAccessHandle();
+  const file = await (await folder()).getFileHandle(found.name);
+  self.held = await unlocked(() => file.createSyncAccessHandle());
 }
 
 /** Whether this browser gives a worker a synchronous handle. */
@@ -116,7 +137,7 @@ export async function clear() {
   if (!navigator.storage.getDirectory) return;
   try {
     const root = await navigator.storage.getDirectory();
-    for await (const name of root.keys()) await root.removeEntry(name, { recursive: true });
+    for await (const name of root.keys()) await unlocked(() => root.removeEntry(name, { recursive: true }));
   } catch (error) {
     // A browser that refuses the file system has nothing in it.
     if (error.name === 'NoModificationAllowedError') throw error;
