@@ -3,7 +3,7 @@ No adapter is ever found.
 diff --git a/crates/compute-backend/src/gpu/portable.rs b/crates/compute-backend/src/gpu/portable.rs
 --- a/crates/compute-backend/src/gpu/portable.rs
 +++ b/crates/compute-backend/src/gpu/portable.rs
-@@ -119,5 +119,6 @@
+@@ -123,5 +123,6 @@
      };
      let found = instance.request_adapter(&options).await;
 -    found.map_err(|error| BackendError::Unavailable(error.to_string()))
