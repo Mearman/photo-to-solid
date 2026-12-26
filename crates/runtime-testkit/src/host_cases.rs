@@ -2001,18 +2001,17 @@ async fn suspended_time(rig: &dyn Rig) -> Outcome {
             scenario.limits[3] = 500;
             let app = rig.start(&scenario).await?;
             let begun = rig.wait(app, &format!("[{command}]"), 0).await?;
+            let mut over = false;
             if hidden {
                 rig.hide(app, 12_000).await?;
             } else {
                 rig.freeze(app, 12_000).await?;
-                let log = rig.log().await?;
-                ensure!(
-                    find(&log, " ended ", begun).is_err(),
-                    "{stage} was over before the application went on"
-                );
+                over = find(&rig.log().await?, " ended ", begun).is_ok();
             }
             let log = finish(rig, app, 0).await?;
+            // The outcome comes first: a stage that is over may also be one that the watchdog ended as soon as the application went on.
             equal!(last_outcome(&log), "completed", "{stage}, hidden {hidden}");
+            ensure!(!over, "{stage} was over before the application went on");
             if hidden {
                 find(&log, "background notice", begun)?;
             }
