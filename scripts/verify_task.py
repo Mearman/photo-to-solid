@@ -266,6 +266,9 @@ def outcomes(output: str, suite: str, prefixes: set[str]) -> dict[str, dict[str,
         name, host = match["name"], match.groupdict().get("host") or "native"
         # A runner that knows no suites prints the test's own name, after its modules.
         prefix, _, short = name.rpartition("::")
+        if match.re is UNITTEST and suite != plan.LICENCE_MODULE:
+            # Python's runner demands a start of the name that PLAN.md gives only to the tests of T-002.
+            short = short.removeprefix("test_")
         if prefix not in prefixes:
             name = f"{suite}::{short}"
         outcome = match["outcome"]
