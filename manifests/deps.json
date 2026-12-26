@@ -9453,10 +9453,16 @@
       "kind": "rust-crate",
       "version": "2.0.4",
       "source": "https://crates.io/crates/clipper2-rust/2.0.4",
-      "targets": [],
-      "status": "recorded",
-      "reason": "not-chosen",
-      "note": "Fallback of A-135.",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "build-only",
+      "note": "Fallback of A-135. Only the tests use it, to say whether it passes the same fixtures.",
       "licence": "BSL-1.0",
       "clearance": {
         "terms": [
@@ -10942,6 +10948,82 @@
       "packages": [
         "pkg:github/meshinspector/meshlib@20884b84b305000664635e411033c0655d9acbea",
         "pkg:generic/github.com/meshinspector/meshlib"
+      ]
+    },
+    {
+      "name": "poissonrecon",
+      "kind": "native-library",
+      "source": "https://github.com/mkazhdan/PoissonRecon/tree/e4e4698bdb7085147cfbb8aadc3e74d1d3dbc888",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "Rejected alternative of A-139.",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/mkazhdan/PoissonRecon/e4e4698bdb7085147cfbb8aadc3e74d1d3dbc888/LICENSE",
+            "retrieved": "2026-12-26",
+            "sha256": "10c758ad12e91b19915b8401ad687403d151d97de0d4b6c4aa2d54bcba95db27"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/mkazhdan/poissonrecon@e4e4698bdb7085147cfbb8aadc3e74d1d3dbc888",
+        "pkg:generic/github.com/mkazhdan/poissonrecon"
+      ]
+    },
+    {
+      "name": "meshfixlib",
+      "kind": "native-library",
+      "source": "https://github.com/hololocheck/MeshFixLib/tree/2377e2ef3015e628a31815eadcba7a87bda30778",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "Rejected alternative of A-139.",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/hololocheck/MeshFixLib/2377e2ef3015e628a31815eadcba7a87bda30778/LICENSE",
+            "retrieved": "2026-12-26",
+            "sha256": "a5165ae923a7eabad54374ebac714dd4bbb71bdf1a2679da58b2f682036f5a75"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/hololocheck/meshfixlib@2377e2ef3015e628a31815eadcba7a87bda30778",
+        "pkg:generic/github.com/hololocheck/meshfixlib"
       ]
     },
     {
