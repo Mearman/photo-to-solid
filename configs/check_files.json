@@ -569,6 +569,7 @@
   "tests/faults/patches/T-005/ingest/missing_metadata/1a.patch",
   "tests/faults/patches/T-005/ingest/missing_metadata/1b.patch",
   "tests/faults/patches/T-005/ingest/missing_metadata/1c.patch",
+  "tests/faults/patches/T-005/ingest/missing_metadata/1d.patch",
   "tests/faults/patches/T-005/ingest/pre_decode_rejection/1a.patch",
   "tests/faults/patches/T-005/ingest/pre_decode_rejection/1b.patch",
   "tests/faults/patches/T-005/ingest/pre_decode_rejection/1c.patch",
