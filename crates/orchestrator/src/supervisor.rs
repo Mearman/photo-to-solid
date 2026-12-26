@@ -13,16 +13,17 @@ use artefact_store::manifest::{
 };
 use artefact_store::storage::{AreaId, Key, StorageError};
 use artefact_store::store::{ArtefactStore, StoreError, StoredPayload, WeightAnchor};
-use core_contracts::artefact::{ArtefactRef, ContentAddress, decode, encode};
+use core_contracts::artefact::{ArtefactRef, ContentAddress, encode};
 use core_contracts::ladder::{Configuration, MemoryTier};
 use core_contracts::names::{CalibrationStatus, ExportFormat, JobState, StageKind, StepKind};
-use core_contracts::schema::{CalibrationResult, Diagnostic, Export, GateVerdict};
+use core_contracts::schema::{BuildSettings, CalibrationResult, Diagnostic, Export, GateVerdict};
 use core_contracts::stage::{
-    Exchange, JobRequest, PeakEstimate, Progress, StageError, StageInput, StageOutput,
+    Exchange, JobRequest, PeakEstimate, Progress, ReconstructedShape, StageError, StageInput,
+    StageOutput,
 };
 
 use crate::host::{Answer, Assignment, BoundaryId, Ending, Event, Host, Isolation, Message, Work};
-use crate::job::{Job, JobError, Reply};
+use crate::job::{Job, JobError, Reply, read_artefact};
 use crate::pipeline::Stages;
 use crate::recovery::{self, End, Exhausted, Goal, Row};
 use crate::watchdog::{TimeLimits, Watchdog};
@@ -30,6 +31,9 @@ use crate::worker::{Fault, rejected_item};
 
 /// What a state record needs beyond two copies of the manifest: the names of rejected items and their errors.
 const RECORD_MARGIN: u64 = 4096;
+
+/// What the user must know before a rebuild as a thickened shell (`A-042`).
+pub const THICKEN_WARNING: &str = "The solid could not be repaired without moving its surface too far. It can be rebuilt as a thickened shell instead. Openings, clearances, and small parts may then close or vanish.";
 
 /// One application instance on its host.
 pub struct Orchestrator {
@@ -95,6 +99,11 @@ pub enum Offer {
     Faceted,
     /// Export the committed solid.
     PrintableExport,
+    /// Rebuild a solid that repair could not save as a thickened shell, which [`Orchestrator::rebuild_thickened`] does once the user has read the warning and confirmed (`A-042`).
+    ThickenedRebuild {
+        /// What the user must know first.
+        warning: &'static str,
+    },
     /// Export completed geometry as non-printable diagnostic data, without units on an uncalibrated job (`A-108`).
     DiagnosticGeometry {
         /// Whether the geometry has no scale.
@@ -504,6 +513,73 @@ impl Orchestrator {
         self.advance(owned, Goal::Export, false).await
     }
 
+    /// Sets how the solid is built and judged, `None` for as it lies and at the default thresholds. The next export runs the fourth stage again if this changes anything (`A-013`).
+    ///
+    /// # Errors
+    /// Returns the store's refusal, which also sets the job's state.
+    pub async fn set_build(
+        &self,
+        owned: &OwnedJob,
+        settings: Option<&BuildSettings>,
+    ) -> Result<(), JobError> {
+        let stored = match settings {
+            Some(settings) => {
+                let bytes = encode(settings).map_err(|error| {
+                    JobError::NotExportable(format!("the build settings are not valid: {error}"))
+                })?;
+                Some(ArtefactRef::new(self.add_input(owned, &bytes).await?))
+            }
+            None => None,
+        };
+        let changed = owned
+            .job
+            .commit(|manifest| {
+                if let Some(request) = &mut manifest.request {
+                    request.settings = stored;
+                }
+            })
+            .await;
+        self.or_trouble(owned, changed).await
+    }
+
+    /// Rebuilds the solid as a thickened shell and exports it if that passes the gate. Calling this is the user's confirmation. It does nothing for a job that does not offer it.
+    ///
+    /// # Errors
+    /// As for [`Orchestrator::run`].
+    pub async fn rebuild_thickened(&self, owned: &OwnedJob) -> Result<JobState, JobError> {
+        let manifest = owned.manifest();
+        if !self.can_thicken(&manifest).await? {
+            return Ok(manifest.state);
+        }
+        let changed = owned
+            .job
+            .commit(|manifest| {
+                if let Some(request) = &mut manifest.request {
+                    request.thicken = true;
+                }
+            })
+            .await;
+        self.or_trouble(owned, changed).await?;
+        self.advance(owned, Goal::Export, false).await
+    }
+
+    /// Whether the fourth stage repaired an organic solid in vain and has not thickened it yet. A failed parametric part is never rebuilt (`A-116`).
+    async fn can_thicken(&self, manifest: &JobManifest) -> Result<bool, JobError> {
+        let record = manifest.stages.get(&StageKind::Solidification);
+        let Some((StageInput::Solidification(input), StageOutput::Solidification(output))) =
+            record.map(|record| (&record.input, &record.output))
+        else {
+            return Ok(false);
+        };
+        if input.thicken || matches!(input.shape, ReconstructedShape::Parametric(_)) {
+            return Ok(false);
+        }
+        Ok(match self.verdict(manifest, output.verdict).await? {
+            Some(verdict) => !verdict.passed(),
+            None => false,
+        })
+    }
+
     /// Makes what a view of `stage` reads available. Nothing runs unless something is lost, which the job's state then names.
     ///
     /// # Errors
@@ -547,6 +623,11 @@ impl Orchestrator {
         if self.passed(&manifest).await? && self.scaled(&manifest).await? {
             offers.push(Offer::PrintableExport);
         }
+        if self.can_thicken(&manifest).await? {
+            offers.push(Offer::ThickenedRebuild {
+                warning: THICKEN_WARNING,
+            });
+        }
         Ok(offers)
     }
 
@@ -579,13 +660,19 @@ impl Orchestrator {
         let Some(StageOutput::Solidification(output)) = record.map(|record| &record.output) else {
             return Ok(false);
         };
-        match self.read(manifest, output.verdict).await {
-            // A lost verdict proves nothing until the stage has run again.
-            Err(JobError::Store(StoreError::Missing(_) | StoreError::Corrupt(_))) => Ok(false),
-            verdict => {
-                let verdict: GateVerdict = verdict?;
-                Ok(verdict.passed() && verdict.solid == output.solid)
-            }
+        let verdict = self.verdict(manifest, output.verdict).await?;
+        Ok(verdict.is_some_and(|verdict| verdict.passed() && verdict.solid == output.solid))
+    }
+
+    /// The verdict at `reference`, or `None` if it is lost, which proves nothing until the stage has run again.
+    async fn verdict(
+        &self,
+        manifest: &JobManifest,
+        reference: ArtefactRef<GateVerdict>,
+    ) -> Result<Option<GateVerdict>, JobError> {
+        match self.read(manifest, reference).await {
+            Err(JobError::Store(StoreError::Missing(_) | StoreError::Corrupt(_))) => Ok(None),
+            verdict => verdict.map(Some),
         }
     }
 
@@ -594,12 +681,7 @@ impl Orchestrator {
         manifest: &JobManifest,
         reference: ArtefactRef<T>,
     ) -> Result<T, JobError> {
-        let address = reference.address();
-        let wrong = |reason: String| JobError::NotAnArtefact { address, reason };
-        let record = manifest.artefacts.get(&address);
-        let record = record.ok_or_else(|| wrong("not an artefact of the job".to_owned()))?;
-        let bytes = self.store.read(record).await?;
-        decode(&bytes).map_err(|error| wrong(error.to_string()))
+        read_artefact(&self.store, manifest, reference).await
     }
 
     // ---- Reclaiming
@@ -864,10 +946,15 @@ impl Orchestrator {
             return Ok(Next::Stop);
         };
         let exact = is_exact(&input);
-        if stage == StageKind::Export && !self.passed(&manifest).await? {
-            let failure = diagnostic(stage, "the solid did not pass its gate".to_owned(), None);
-            owned.ended.replace(Some(failure));
-            return Ok(Next::Stop);
+        if let StageInput::Export(input) = &input {
+            match owned.job.check_exportable(input).await {
+                Err(JobError::NotExportable(reason)) => {
+                    let failure = diagnostic(stage, reason, None);
+                    owned.ended.replace(Some(failure));
+                    return Ok(Next::Stop);
+                }
+                checked => checked?,
+            }
         }
         if stage == StageKind::Export && !self.scaled(&manifest).await? {
             let reason = "the job has no settled scale, so nothing can be exported in millimetres";
