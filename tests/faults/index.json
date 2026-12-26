@@ -719,7 +719,7 @@
    ],
    "faults": [
     {
-     "clause": "on `linux-ci`, `mac-local`, and `slurm-gpu`, a shader that does not compile, a pipeline that does not match its bindings, and a dispatch beyond the granted limits, each given to the real `wgpu` adapter, come back as errors of their own kind without ending the process, and the workload completes on the CPU",
+     "clause": "a shader that does not compile, a pipeline that does not match its bindings, and a dispatch beyond the granted limits, each given to the real `wgpu` adapter, come back as errors of their own kind without ending the process, and the workload completes on the CPU",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/backend/real_device_errors/1[a-z].patch"
     }
@@ -1593,7 +1593,7 @@
      "patches": "T-003/native/neural_path_used/1[a-z].patch"
     },
     {
-     "clause": "elsewhere a path chooses a stand-in accelerator that the harness adds to its device list",
+     "clause": "elsewhere, but for the iOS Simulator, whose runtime takes no list of devices, a path chooses a stand-in accelerator that the harness adds to its device list",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/native/neural_path_used/2[a-z].patch"
     },
@@ -1622,6 +1622,18 @@
     {
      "written": "a path reports an accelerator it did not use",
      "patches": "T-003/native/missing_runtime/3[a-z].patch"
+    }
+   ]
+  },
+  "native::onnx_graphs": {
+   "claims": [
+    "A-129"
+   ],
+   "faults": [
+    {
+     "clause": "the graphs that the Windows ML path writes run through that path's own code on the pinned ONNX Runtime, with outputs within tolerance of the CPU's",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-003/native/onnx_graphs/1[a-z].patch"
     }
    ]
   },
