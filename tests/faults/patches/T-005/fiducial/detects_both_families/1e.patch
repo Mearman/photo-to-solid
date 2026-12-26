@@ -1,0 +1,14 @@
+Corners are given with the centre of the first pixel at zero.
+
+diff --git a/crates/fiducial/src/image.rs b/crates/fiducial/src/image.rs
+--- a/crates/fiducial/src/image.rs
++++ b/crates/fiducial/src/image.rs
+@@ -60,7 +60,7 @@
+ 
+     /// The brightness at a point between pixel centres, or `None` outside the outermost centres.
+     pub(crate) fn sample(&self, [x, y]: Point) -> Option<f64> {
+-        let [x, y] = [x - 0.5, y - 0.5];
++        let [x, y] = [x + 0.5, y + 0.5];
+         let inside = x >= 0.0
+             && y >= 0.0
+             && x <= (self.width as f64) - 1.0

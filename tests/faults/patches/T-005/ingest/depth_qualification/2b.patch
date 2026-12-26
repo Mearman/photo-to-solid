@@ -1,0 +1,13 @@
+An emulated record counts.
+
+diff --git a/crates/ingestion-calibration/src/support.rs b/crates/ingestion-calibration/src/support.rs
+--- a/crates/ingestion-calibration/src/support.rs
++++ b/crates/ingestion-calibration/src/support.rs
+@@ -110,7 +110,6 @@
+                 .is_some_and(|bytes| approved.contains(&digest(&bytes)));
+             known
+                 && record.build_digest == build
+-                && !record.emulated
+                 && record
+                     .passing_checks
+                     .iter()

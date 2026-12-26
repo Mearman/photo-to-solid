@@ -1,0 +1,14 @@
+The span is judged against the longest side of the box along the axes of the frame.
+
+diff --git a/crates/ingestion-calibration/src/signals.rs b/crates/ingestion-calibration/src/signals.rs
+--- a/crates/ingestion-calibration/src/signals.rs
++++ b/crates/ingestion-calibration/src/signals.rs
+@@ -221,7 +221,7 @@
+             });
+         };
+         let extent = object
+-            .extent(along)
++            .extent([1.0, 0.0, 0.0])
+             .ok_or("the object has no surface to measure")?;
+         let span = units / extent;
+         if span.is_nan() || span < rules.settings.measurement_span_min {

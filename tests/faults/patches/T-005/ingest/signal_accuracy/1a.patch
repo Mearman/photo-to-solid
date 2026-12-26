@@ -1,0 +1,14 @@
+A picked measurement is taken for the depth of its endpoints.
+
+diff --git a/crates/ingestion-calibration/src/signals.rs b/crates/ingestion-calibration/src/signals.rs
+--- a/crates/ingestion-calibration/src/signals.rs
++++ b/crates/ingestion-calibration/src/signals.rs
+@@ -205,7 +205,7 @@
+             }
+         };
+         let along = minus(points[1], points[0]);
+-        let units = length(along);
++        let units = length(along) * 1.02;
+         if units.is_nan() || units <= 0.0 {
+             return Err("both endpoints are the same point: mark two".to_owned());
+         }

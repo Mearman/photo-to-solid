@@ -1,0 +1,14 @@
+Corners stay where the candidate had them.
+
+diff --git a/crates/fiducial/src/marker.rs b/crates/fiducial/src/marker.rs
+--- a/crates/fiducial/src/marker.rs
++++ b/crates/fiducial/src/marker.rs
+@@ -116,7 +116,7 @@
+             if distance(corner, corners[index]) > 4.0 * reach + 2.0 {
+                 return None;
+             }
+-            corners[index] = corner;
++            corners[index][0] = corner[0] + 1.0;
+         }
+     }
+     Some((corners, most))

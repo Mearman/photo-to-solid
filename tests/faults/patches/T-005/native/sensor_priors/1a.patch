@@ -1,0 +1,14 @@
+No prior is ingested.
+
+diff --git a/crates/ingestion-calibration/src/priors.rs b/crates/ingestion-calibration/src/priors.rs
+--- a/crates/ingestion-calibration/src/priors.rs
++++ b/crates/ingestion-calibration/src/priors.rs
+@@ -267,7 +267,7 @@
+                 .reports
+                 .push((*image, "the sensor's camera pose is invalid".to_owned()));
+         }
+-        ingested.priors.push(capture.prior);
++        drop(capture);
+     }
+     ingested
+ }

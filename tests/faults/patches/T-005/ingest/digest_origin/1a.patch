@@ -1,0 +1,14 @@
+The digest of a lossless file is that of another raster.
+
+diff --git a/tests/fixtures/images/manifest.json b/tests/fixtures/images/manifest.json
+--- a/tests/fixtures/images/manifest.json
++++ b/tests/fixtures/images/manifest.json
+@@ -25,7 +25,7 @@
+       "file": "valid.webp",
+       "width": 48,
+       "height": 32,
+-      "sha256": "3887840f5dd7f8274e697f569a5a3a57c063e8c91ab578a80cbb2cee9b44156d",
++      "sha256": "4887840f5dd7f8274e697f569a5a3a57c063e8c91ab578a80cbb2cee9b44156d",
+       "origin": "raster"
+     }
+   ],

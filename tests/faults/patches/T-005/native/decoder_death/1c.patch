@@ -1,0 +1,14 @@
+The image is retried at its old tier.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1443,7 +1443,7 @@
+         assignment.isolation = self.host.decoder_isolation();
+         // A decoder that was retired since the stage began still holds its memory.
+         assignment.budget = self.budget.saturating_sub(self.host.unreclaimed());
+-        if fault == Some(&ImageFault::RetryAtMinimum) {
++        if fault == Some(&ImageFault::Kept) {
+             assignment.configuration.memory_tier = MemoryTier::Minimum;
+         }
+         let name = image.to_string();

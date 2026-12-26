@@ -1,0 +1,14 @@
+The record omits a source file.
+
+diff --git a/crates/fiducial/clean-room.json b/crates/fiducial/clean-room.json
+--- a/crates/fiducial/clean-room.json
++++ b/crates/fiducial/clean-room.json
+@@ -1,7 +1,7 @@
+ {
+   "component": "crates/fiducial",
+   "entry_point": "src/lib.rs",
+-  "files": ["src/candidates.rs", "src/family.rs", "src/image.rs", "src/lib.rs", "src/marker.rs", "src/plane.rs"],
++  "files": ["src/family.rs", "src/image.rs", "src/lib.rs", "src/marker.rs", "src/plane.rs"],
+   "sources": [
+     {
+       "title": "The table of DICT_6X6_250, read through the Python interface of OpenCV 5.1.0",

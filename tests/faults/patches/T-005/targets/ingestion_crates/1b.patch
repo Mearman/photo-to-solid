@@ -1,0 +1,15 @@
+A crate does not compile for a phone.
+
+diff --git a/crates/ingestion-calibration/src/lib.rs b/crates/ingestion-calibration/src/lib.rs
+--- a/crates/ingestion-calibration/src/lib.rs
++++ b/crates/ingestion-calibration/src/lib.rs
+@@ -1,6 +1,9 @@
+ //! Image ingestion, the click-guided masking harness, and scale calibration.
+ //!
+ //! [`ingestion::Ingestion`] and [`calibration::Calibration`] are the first two stages of the pipeline, and [`decode::Decoder`] is what a host's isolated decoder runs. Which boundary decodes an image is the host's choice (`A-114`), so nothing here knows whether it runs in a process, a browser worker, or a thread.
++
++#[cfg(target_os = "android")]
++compile_error!("no phone");
+ 
+ pub mod calibration;
+ pub mod conditions;
