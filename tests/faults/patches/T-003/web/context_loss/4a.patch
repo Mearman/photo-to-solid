@@ -1,0 +1,14 @@
+The marker keeps the device's configuration.
+
+diff --git a/crates/orchestrator/src/job.rs b/crates/orchestrator/src/job.rs
+--- a/crates/orchestrator/src/job.rs
++++ b/crates/orchestrator/src/job.rs
+@@ -167,7 +167,5 @@
+         self.commit(|manifest| {
+             if let Some(marker) = &mut manifest.marker {
+-                marker.memory_tier = configuration.memory_tier;
+-                marker.quality_tier = configuration.quality_tier;
+-                marker.backend.clone_from(&configuration.backend);
++                let _ = (marker, configuration);
+             }
+         })

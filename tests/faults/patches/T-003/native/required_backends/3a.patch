@@ -1,0 +1,13 @@
+A forced path is ignored.
+
+diff --git a/crates/compute-backend/src/gpu/metal.rs b/crates/compute-backend/src/gpu/metal.rs
+--- a/crates/compute-backend/src/gpu/metal.rs
++++ b/crates/compute-backend/src/gpu/metal.rs
+@@ -133,5 +133,6 @@
+         let queue = queue.ok_or_else(|| unavailable("newCommandQueue returned nothing"))?;
+         let family = device.supportsFamily(MTLGPUFamily::Apple10);
+-        let path = path.unwrap_or(MatrixPath::for_generation(family));
++        let _: Option<MatrixPath> = path;
++        let path = MatrixPath::for_generation(family);
+         let mut steps = BTreeMap::new();
+         for step in Step::ALL.iter().filter(|step| **step != Step::Multiply) {

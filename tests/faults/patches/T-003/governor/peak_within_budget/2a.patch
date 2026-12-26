@@ -1,0 +1,12 @@
+A budget below every need still selects a configuration.
+
+diff --git a/crates/orchestrator/src/governor.rs b/crates/orchestrator/src/governor.rs
+--- a/crates/orchestrator/src/governor.rs
++++ b/crates/orchestrator/src/governor.rs
+@@ -295,5 +295,5 @@
+     let quality = match by_memory {
+         Some(_) => quality,
+-        None => *qualities().find(|tier| **tier <= quality && peak((least_memory, **tier)))?,
++        None => least_quality,
+     };
+     let memory = *by_memory.unwrap_or(&least_memory);

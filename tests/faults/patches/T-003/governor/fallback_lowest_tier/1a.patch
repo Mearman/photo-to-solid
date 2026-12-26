@@ -1,0 +1,16 @@
+A host without a GPU keeps its tiers.
+
+diff --git a/crates/orchestrator/src/governor.rs b/crates/orchestrator/src/governor.rs
+--- a/crates/orchestrator/src/governor.rs
++++ b/crates/orchestrator/src/governor.rs
+@@ -332,5 +332,9 @@
+ pub fn configuration(selected: Selection, gpu: Option<&str>) -> Configuration {
+     match gpu {
+-        None => recovery::cpu(),
++        None => Configuration {
++            memory_tier: selected.memory_tier,
++            quality_tier: selected.quality_tier,
++            backend: recovery::CPU.to_owned(),
++        },
+         Some(backend) => Configuration {
+             memory_tier: selected.memory_tier,

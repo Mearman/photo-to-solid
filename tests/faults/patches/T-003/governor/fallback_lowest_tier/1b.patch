@@ -1,0 +1,15 @@
+A failed pipeline does not count as a failure of the GPU.
+
+diff --git a/crates/orchestrator/src/governor.rs b/crates/orchestrator/src/governor.rs
+--- a/crates/orchestrator/src/governor.rs
++++ b/crates/orchestrator/src/governor.rs
+@@ -320,7 +320,7 @@
+         | BackendError::Unavailable(_)
+         | BackendError::LimitTooLow { .. }
+-        | BackendError::Pipeline(_)
+         | BackendError::Validation(_) => true,
+-        BackendError::AllocationFailed(_) | BackendError::ContextLost | BackendError::Opaque(_) => {
++        BackendError::Pipeline(_)
++        | BackendError::AllocationFailed(_) | BackendError::ContextLost | BackendError::Opaque(_) => {
+             false
+         }

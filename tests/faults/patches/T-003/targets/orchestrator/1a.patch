@@ -1,0 +1,12 @@
+The governor uses an item of one platform.
+
+diff --git a/crates/orchestrator/src/governor.rs b/crates/orchestrator/src/governor.rs
+--- a/crates/orchestrator/src/governor.rs
++++ b/crates/orchestrator/src/governor.rs
+@@ -2,4 +2,6 @@
+ 
+ use std::cell::Cell;
++#[cfg(windows)]
++use std::os::unix::fs::MetadataExt as _;
+ use std::collections::BTreeMap;
+ use std::fmt;

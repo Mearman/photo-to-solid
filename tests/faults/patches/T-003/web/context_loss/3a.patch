@@ -1,0 +1,11 @@
+The re-acquisition is not announced as a submission, so the watchdog blames the stage.
+
+diff --git a/crates/orchestrator/src/compute.rs b/crates/orchestrator/src/compute.rs
+--- a/crates/orchestrator/src/compute.rs
++++ b/crates/orchestrator/src/compute.rs
+@@ -502,5 +502,4 @@
+         }
+         // An attempt that never settles is a hung submission to the watchdog, which then ends the worker.
+-        self.context.submitting(true);
+         let back = backend.reacquire().await;
+         self.context.submitting(false);

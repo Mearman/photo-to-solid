@@ -1,0 +1,12 @@
+The path keeps to the processor.
+
+diff --git a/crates/compute-backend/src/neural/core_ml.rs b/crates/compute-backend/src/neural/core_ml.rs
+--- a/crates/compute-backend/src/neural/core_ml.rs
++++ b/crates/compute-backend/src/neural/core_ml.rs
+@@ -325,5 +325,5 @@
+         let configuration = unsafe { MLModelConfiguration::new() };
+         // The GPU stays free for the backends that come after this one (`A-056`).
+-        let units = MLComputeUnits::CPUAndNeuralEngine;
++        let units = MLComputeUnits::CPUOnly;
+         // SAFETY: as above.
+         unsafe { configuration.setComputeUnits(units) };

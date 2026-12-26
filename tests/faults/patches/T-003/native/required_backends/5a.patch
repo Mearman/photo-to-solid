@@ -1,0 +1,24 @@
+A backend reports itself unavailable without asking the driver.
+
+diff --git a/crates/compute-backend/src/gpu/cuda.rs b/crates/compute-backend/src/gpu/cuda.rs
+--- a/crates/compute-backend/src/gpu/cuda.rs
++++ b/crates/compute-backend/src/gpu/cuda.rs
+@@ -258,4 +258,7 @@
+     #[allow(unsafe_code)]
+     pub fn open(name: &str) -> Result<Self, BackendError> {
++        if !name.is_empty() {
++            return Err(BackendError::Unavailable("no device".to_owned()));
++        }
+         let driver = Driver::load(name)?;
+         let absent = |code: c_int, call: &str| match code {
+diff --git a/crates/compute-backend/src/gpu/metal.rs b/crates/compute-backend/src/gpu/metal.rs
+--- a/crates/compute-backend/src/gpu/metal.rs
++++ b/crates/compute-backend/src/gpu/metal.rs
+@@ -83,4 +83,7 @@
+ /// The default device, or the reason why the system gives none.
+ fn device() -> Result<Device, BackendError> {
++    if true {
++        return Err(unavailable("no device"));
++    }
+     MTLCreateSystemDefaultDevice()
+         .ok_or_else(|| unavailable("MTLCreateSystemDefaultDevice returned no device"))

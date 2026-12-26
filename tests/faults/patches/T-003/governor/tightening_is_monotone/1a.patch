@@ -1,0 +1,12 @@
+A stage with falling estimates is accepted.
+
+diff --git a/crates/orchestrator/src/governor.rs b/crates/orchestrator/src/governor.rs
+--- a/crates/orchestrator/src/governor.rs
++++ b/crates/orchestrator/src/governor.rs
+@@ -231,5 +231,5 @@
+             ];
+             for lower in below.into_iter().flatten().map(|tiers| costs.of(tiers)) {
+-                if lower.peak > own.peak || lower.work > own.work {
++                if lower.peak > own.peak && lower.work > own.work {
+                     return Err(NotMonotone {
+                         memory: *memory,

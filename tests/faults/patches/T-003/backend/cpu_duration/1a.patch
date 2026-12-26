@@ -1,0 +1,12 @@
+The first estimate divides by the time that has passed.
+
+diff --git a/crates/orchestrator/src/compute.rs b/crates/orchestrator/src/compute.rs
+--- a/crates/orchestrator/src/compute.rs
++++ b/crates/orchestrator/src/compute.rs
+@@ -335,5 +335,5 @@
+         let report = |done: f64| {
+             let elapsed = (self.around.clock.milliseconds() - started) / 1e3;
+-            let remaining = if done > 0.0 && elapsed > 0.0 {
++            let remaining = if done >= 0.0 {
+                 elapsed / done * (total - done)
+             } else {

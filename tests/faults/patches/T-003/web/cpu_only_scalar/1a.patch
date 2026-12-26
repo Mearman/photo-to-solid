@@ -1,0 +1,11 @@
+The backend starts workers although no memory can be shared.
+
+diff --git a/crates/compute-backend/src/cpu/web.rs b/crates/compute-backend/src/cpu/web.rs
+--- a/crates/compute-backend/src/cpu/web.rs
++++ b/crates/compute-backend/src/cpu/web.rs
+@@ -144,5 +144,4 @@
+     #[must_use]
+     pub fn new(address: &str, workers: u32, order: StealOrder) -> Self {
+-        let workers = if has_threads() { workers } else { 1 };
+         let inner = CpuBackend::new();
+         inner.set_workers(workers);

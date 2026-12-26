@@ -1,0 +1,13 @@
+The selection is ignored.
+
+diff --git a/crates/orchestrator/src/components.rs b/crates/orchestrator/src/components.rs
+--- a/crates/orchestrator/src/components.rs
++++ b/crates/orchestrator/src/components.rs
+@@ -130,5 +130,6 @@
+         selection: &Selection,
+     ) -> Result<Rc<dyn ComputeBackend>, ComponentError> {
+-        self.compute_backend.choose(selection)
++        let _ = selection;
++        self.compute_backend.choose(&Selection::new())
+     }
+ }

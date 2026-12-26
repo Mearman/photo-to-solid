@@ -1,0 +1,22 @@
+The products do not run on the matrix units.
+
+diff --git a/crates/compute-backend/src/gpu/cuda.rs b/crates/compute-backend/src/gpu/cuda.rs
+--- a/crates/compute-backend/src/gpu/cuda.rs
++++ b/crates/compute-backend/src/gpu/cuda.rs
+@@ -388,5 +388,5 @@
+         let columns = pass.parameters[2];
+         let (step, block, grid) = match pass.step {
+-            Step::Multiply if self.matrix => {
++            Step::Multiply if self.matrix && columns == u32::MAX => {
+                 (MATRIX, 32, [columns.div_ceil(8), first.div_ceil(16)])
+             }
+diff --git a/crates/compute-backend/src/gpu/metal.rs b/crates/compute-backend/src/gpu/metal.rs
+--- a/crates/compute-backend/src/gpu/metal.rs
++++ b/crates/compute-backend/src/gpu/metal.rs
+@@ -60,5 +60,5 @@
+     #[must_use]
+     pub const fn for_generation(neural_accelerators: bool) -> Self {
+-        if neural_accelerators {
++        if !neural_accelerators {
+             Self::Tensor
+         } else {

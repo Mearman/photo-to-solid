@@ -1,0 +1,12 @@
+A compute budget that nothing meets raises the quality tier.
+
+diff --git a/crates/orchestrator/src/governor.rs b/crates/orchestrator/src/governor.rs
+--- a/crates/orchestrator/src/governor.rs
++++ b/crates/orchestrator/src/governor.rs
+@@ -292,5 +292,5 @@
+     let by_work = qualities().find(|tier| work((ceiling.0, **tier)));
+     let (least_memory, least_quality) = (MemoryTier::Minimum, QualityTier::Minimum);
+-    let quality = *by_work.unwrap_or(&least_quality);
++    let quality = *by_work.unwrap_or(&ceiling.1);
+     let quality = match by_memory {
+         Some(_) => quality,

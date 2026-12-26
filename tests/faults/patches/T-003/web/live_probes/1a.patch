@@ -1,0 +1,12 @@
+The probe makes a figure for memory up.
+
+diff --git a/crates/probe-web/src/lib.rs b/crates/probe-web/src/lib.rs
+--- a/crates/probe-web/src/lib.rs
++++ b/crates/probe-web/src/lib.rs
+@@ -94,5 +94,5 @@
+     /// No browser reports free memory.
+     fn free_memory(&self) -> Option<u64> {
+-        None
++        Some(1 << 32)
+     }
+ 

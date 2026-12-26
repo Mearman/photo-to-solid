@@ -1,0 +1,12 @@
+Without the feature, FP16 weights are widened wrongly.
+
+diff --git a/crates/compute-backend/src/gpu/steps.wgsl b/crates/compute-backend/src/gpu/steps.wgsl
+--- a/crates/compute-backend/src/gpu/steps.wgsl
++++ b/crates/compute-backend/src/gpu/steps.wgsl
+@@ -22,5 +22,5 @@
+     if column >= columns { return; }
+     let word = stored[group.y * parameter(2u) + column / 2u];
+-    result[group.y * columns + column] = real(unpack2x16float(word)[column % 2u]);
++    result[group.y * columns + column] = real(unpack2x16float(word)[0]);
+ }
+ 
