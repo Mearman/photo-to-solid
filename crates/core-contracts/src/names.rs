@@ -220,6 +220,16 @@ names! {
 }
 
 names! {
+    /// What the user is told about a solid beside its report.
+    Notice {
+        /// The solid is a relief (`A-183`).
+        ReliefOnly = "this is a relief: undercuts, side walls, and the back were not recovered, and the photographs were read as if taken from far away",
+        /// The solid was rebuilt as a thickened shell (`A-042`).
+        ThickenedRebuild = "this was rebuilt as a thickened shell: openings, clearances, and small parts may have closed or vanished",
+    }
+}
+
+names! {
     /// Whether a job has an accepted scale signal (`A-049`).
     CalibrationStatus {
         /// At least one scale signal is accepted.

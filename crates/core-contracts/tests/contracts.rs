@@ -14,17 +14,18 @@ use core_contracts::component::contract_version;
 use core_contracts::ladder::{Configuration, MemoryTier, QualityTier};
 use core_contracts::limits::{LimitValue, Limits};
 use core_contracts::names::{
-    Capability, ComponentKind, ElementType, ExportFormat, JobState, ProvenanceTag, Route,
+    Capability, ComponentKind, ElementType, ExportFormat, JobState, Notice, ProvenanceTag, Route,
     SignalType, StageKind, Verdict,
 };
 use core_contracts::schema::{
-    self, ArrayRef, BooleanOperation, CalibrationResult, CalibrationSignal, CameraPose,
-    CameraPoses, Click, ClickPrompts, CompileAttempt, CompileReport, DepthPrior, Diagnostic,
-    Export, Feature, FeatureOperation, GateDefect, GatePredicate, GateVerdict, Grid, ImagePoint,
-    Mask, MeasurementEndpoints, Mesh, Metric, NormalMap, OccupancyField, ParametricRepresentation,
-    PickView, PrintabilityReport, ProvenanceRegion, ProvenanceTags, RawInput, RejectedInput,
-    SignalDecision, SignalReading, SignalVerdict, SignedDistanceField, Sketch, SketchCurve,
-    SketchLoop,
+    self, ArrayRef, BooleanOperation, BuildSettings, CalibrationResult, CalibrationSignal,
+    CameraPose, CameraPoses, Click, ClickPrompts, CompileAttempt, CompileReport, DepthPrior,
+    Diagnostic, Export, ExportSidecar, Feature, FeatureOperation, GateDefect, GatePredicate,
+    GateVerdict, Grid, ImagePoint, Mask, MeasurementEndpoints, Mesh, Metric, NormalMap,
+    OccupancyField, OverhangZone, ParametricRepresentation, PickView, PrintabilityReport,
+    PrinterThresholds, ProvenanceRegion, ProvenanceTags, RawInput, RejectedInput, SignalDecision,
+    SignalReading, SignalVerdict, SignedDistanceField, Sketch, SketchCurve, SketchLoop,
+    WallSampling,
 };
 use core_contracts::stage::{
     CalibrationInput, CalibrationOutput, CalibrationStage, ExportInput, ExportOutput, ExportStage,
@@ -297,18 +298,27 @@ fn examples() -> Vec<(String, Vec<u8>)> {
                 predicate: GatePredicate::Watertight,
                 detail: "3 open edges".to_owned(),
             }],
+            tested_pairs: 12,
         }),
         survives(&PrintabilityReport {
             solid: mesh,
             wall_thickness: metric(Verdict::Fail, Some(0.6)),
-            omitted_thin_places: vec![[1.0, 2.0, 3.0]],
-            wall_samples: 4096,
-            wall_spacing: Some(0.4),
+            wall_sampling: Some(WallSampling {
+                samples: 4096,
+                spacing: 0.4,
+                omitted: vec![[1.0, 2.0, 3.0]],
+            }),
             overhang: metric(Verdict::Pass, Some(0.02)),
+            overhang_zones: vec![OverhangZone {
+                centre: [4.0, 5.0, 6.0],
+                share: 0.02,
+            }],
             bodies: metric(Verdict::Pass, Some(1.0)),
             enclosed_voids: 1,
             stability: metric(Verdict::Incomplete, None),
+            body_stability: vec![12.5],
             build_volume: metric(Verdict::BlockedUncalibrated, None),
+            notices: vec![Notice::ReliefOnly],
         }),
         survives(&CompileReport {
             attempts: vec![CompileAttempt {
@@ -331,6 +341,28 @@ fn examples() -> Vec<(String, Vec<u8>)> {
             format: ExportFormat::ThreeMf,
             file: address(7),
             sidecar: address(8),
+        }),
+        survives(&BuildSettings {
+            rotation: [0.5, 0.5, 0.5, 0.5],
+            thresholds: PrinterThresholds {
+                wall_min: 0.8,
+                overhang_max: 45.0,
+                components_max: 1,
+                topple_min: 10.0,
+                build_volume: [220.0, 220.0, 250.0],
+            },
+        }),
+        survives(&ExportSidecar {
+            format: ExportFormat::Stl,
+            file: address(7),
+            size: 684,
+            chunk_size: 1 << 22,
+            facets: 12,
+            regions: vec![ProvenanceRegion {
+                first_face: 0,
+                faces: 8,
+                tag: ProvenanceTag::Measured,
+            }],
         }),
     ]
 }
@@ -407,7 +439,9 @@ fn version_compat() {
             CompileReport,
             Diagnostic,
             ProvenanceTags,
-            Export
+            Export,
+            BuildSettings,
+            ExportSidecar
         );
         seen.insert(name);
     }
@@ -768,7 +802,9 @@ fn stage_declarations() {
                 shape: ReconstructedShape::Relief(ArtefactRef::new(address(3))),
                 provenance,
                 calibration,
+                settings: None,
                 format: ExportFormat::Stl,
+                thicken: false,
             };
             SolidificationStage::declare(stage, &input, &configuration)
         }
