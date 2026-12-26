@@ -1626,7 +1626,7 @@
   },
   {
    "claim": "A-129",
-   "quote": "An Eigen-free LiteRT build has only been made for x86-64: if the one for a shipped processor fails, Android ships without LiteRT, reports its neural path as withheld, and runs those kernels on the Vulkan or CPU backend until a permissively licensed runtime passes the contract tests.",
+   "quote": "If the Eigen-free build of LiteRT fails, Android ships without it, reports its neural path as withheld, and runs those kernels on the Vulkan or CPU backend until a permissively licensed runtime passes the contract tests.",
    "trigger": "android-neural-path-withheld"
   },
   {
