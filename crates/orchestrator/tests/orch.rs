@@ -189,6 +189,7 @@ mock_stage!(
         let verdict = GateVerdict {
             solid,
             defects: Vec::new(),
+            tested_pairs: 0,
         };
         Ok(SolidificationOutput {
             solid,
@@ -232,14 +233,15 @@ fn report(solid: ArtefactRef<Mesh>) -> PrintabilityReport {
     PrintabilityReport {
         solid,
         wall_thickness: metric(),
-        omitted_thin_places: Vec::new(),
-        wall_samples: 0,
-        wall_spacing: None,
+        wall_sampling: None,
         overhang: metric(),
+        overhang_zones: Vec::new(),
         bodies: metric(),
         enclosed_voids: 0,
         stability: metric(),
+        body_stability: Vec::new(),
         build_volume: metric(),
+        notices: Vec::new(),
     }
 }
 
@@ -279,6 +281,8 @@ async fn request(job: &Job) -> JobRequest {
         priors: Vec::new(),
         route: Some(Route::SingleImage),
         format: ExportFormat::ThreeMf,
+        settings: None,
+        thicken: false,
         configuration: configuration(),
         components: BTreeMap::new(),
     }
