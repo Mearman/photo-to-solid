@@ -3,7 +3,7 @@ A pipeline error is taken for one that nobody can classify.
 diff --git a/crates/compute-backend/src/gpu/portable.rs b/crates/compute-backend/src/gpu/portable.rs
 --- a/crates/compute-backend/src/gpu/portable.rs
 +++ b/crates/compute-backend/src/gpu/portable.rs
-@@ -268,5 +268,5 @@
+@@ -272,5 +272,5 @@
              (self.device.create_compute_pipeline(&descriptor), module)
          };
 -        let described = |error| BackendError::Pipeline(format!("{}: {error}", step.name()));
