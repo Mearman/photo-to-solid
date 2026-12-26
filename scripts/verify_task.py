@@ -410,7 +410,7 @@ def run_environment(root: Path, task_id: str, environment: str, only: str | None
 
 def keep_bundles(scratch: Path, root: Path, report: Report) -> None:
     """Move the bundles of a clean run to the tree's own `dist/`, and give the digest of each one's listing in the report."""
-    for listing in sorted((scratch / "dist").glob("*/files.json")):
+    for listing in sorted((scratch / "dist").glob("*/bundle.json")):
         target = listing.parent.name
         report["bundles"][target] = hashlib.sha256(listing.read_bytes()).hexdigest()
         kept = root / "dist" / target
