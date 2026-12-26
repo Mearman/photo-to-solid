@@ -306,7 +306,7 @@ fn context_loss() {
     let rig = NativeRig::new(folder.0.join("app")).unwrap();
     let order = Order::new().told(StageKind::Reconstruction, "compute:cpu;lose=1;lose=2");
     let scenario = Scenario::job(order, vec![Step::Run]);
-    let scenario = scenario.with(Rule::new("on cpu", "", Action::Pause));
+    let scenario = scenario.with(Rule::new("on cpu", "", Action::Pause).in_boundary());
     pollster::block_on(async {
         let app = rig.start(&scenario).await.unwrap();
         rig.wait(app, "paused on cpu", 0).await.unwrap();
@@ -583,6 +583,13 @@ pub fn measure_main(name: &str, how: &str) -> Result<(), String> {
     }
     let native = open(name, &Meter::new()).map_err(|error| error.to_string())?;
     let script = Script::parse(&format!("{name};{how}"))?;
+    if how.starts_with("hang") {
+        // An application that does not end a hanging measurement would wait for ever. This one then ends by itself, without the reason that the test expects.
+        std::thread::spawn(|| {
+            std::thread::sleep(Duration::from_millis(4 * HASTY));
+            std::process::exit(1);
+        });
+    }
     let quiet: Rc<dyn Fn(&str)> = Rc::new(|_: &str| {});
     let backend = Faulty::new(native.backend, &script, quiet);
     let portable = portable(&Meter::new());
@@ -650,6 +657,12 @@ fn override_ratio() {
                 matches!(verdict, Verdict::Off(_)),
                 "{name} {how}: {verdict:?}"
             );
+            if how == "hang=2" {
+                let Verdict::Off(reason) = &verdict else {
+                    unreachable!()
+                };
+                assert!(reason.contains("the measurement hangs"), "{name}: {reason}");
+            }
             // A relaunched application finds the record and does not measure again.
             let gate = Gate::new(&journal, &limits).unwrap();
             let healthy = measurer("precision=int8", PATIENT, &started);
@@ -929,13 +942,6 @@ fn neural_paths() {
                     .iter()
                     .all(|device| known.iter().any(|name| device.contains(name)))
             );
-            // A path never reports an accelerator that the runtime does not name for the kernel.
-            if report.software {
-                assert!(
-                    devices.iter().all(|device| !device.contains("N")),
-                    "{devices:?}"
-                );
-            }
         }
     }
 }
@@ -1017,6 +1023,26 @@ fn missing_runtime() {
         );
         let (log, outcome) = scripted("missing", "openvino+cpu;unavailable", PATIENT);
         assert_eq!(outcome, "completed", "{log:#?}");
+    }
+    for name in neural() {
+        truthful(name);
+    }
+}
+
+/// Checks that a path without an accelerator reports none. The kernels of the workload are so small that Core ML keeps them on the processor.
+fn truthful(name: &str) {
+    let native = required(name, &Meter::new());
+    let kept = native.backend.device().software || cfg!(target_vendor = "apple");
+    shares(native.backend.as_ref(), |case| {
+        reference("cpu_reference", &case.kernel)
+    });
+    let ran = (native.ran)();
+    assert!(!ran.is_empty());
+    for (kernel, devices) in ran {
+        assert!(
+            !kept || devices.iter().all(|device| !device.contains('N')),
+            "{name} {kernel}: {devices:?}"
+        );
     }
 }
 
