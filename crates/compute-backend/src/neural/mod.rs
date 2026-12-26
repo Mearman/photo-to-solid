@@ -2,8 +2,15 @@
 
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 pub mod core_ml;
+#[cfg(target_os = "android")]
+pub mod litert;
+#[cfg(any(windows, all(target_os = "linux", feature = "fault-injection")))]
+pub mod onnx;
 #[cfg(target_os = "linux")]
 pub mod openvino;
+pub mod providers;
+#[cfg(windows)]
+pub mod windows_ml;
 
 use std::cell::RefCell;
 
@@ -17,6 +24,59 @@ use core_contracts::names::ComponentKind;
 use crate::half;
 use crate::kernel::{Checked, Kernel, Operator, WeightPrecision, bytes, floats};
 use crate::meter::Meter;
+
+/// Declares the functions of a runtime's library as fields that are loaded by name.
+#[cfg(not(target_vendor = "apple"))]
+macro_rules! interface {
+    ($name:ident { $($field:ident = $symbol:literal: $kind:ty,)+ }) => {
+        struct $name {
+            $($field: $kind,)+
+            /// Keeps the code of the functions loaded.
+            _library: libloading::Library,
+        }
+
+        impl $name {
+            #[allow(unsafe_code)]
+            fn load(name: &str) -> Result<Self, BackendError> {
+                let missing = |error: libloading::Error| {
+                    BackendError::Unavailable(format!("{name}: {error}"))
+                };
+                // SAFETY: loading a runtime runs its initialisers, as every program that uses it does.
+                let library = unsafe { libloading::Library::new(name) }.map_err(missing)?;
+                Ok(Self {
+                    $(
+                        // SAFETY: the runtime's header declares the symbol with this signature.
+                        $field: *unsafe { library.get::<$kind>($symbol) }.map_err(missing)?,
+                    )+
+                    _library: library,
+                })
+            }
+        }
+    };
+}
+#[cfg(not(target_vendor = "apple"))]
+use interface;
+
+/// How the name of a neural accelerator begins in a list of devices.
+#[cfg(not(target_vendor = "apple"))]
+const ACCELERATOR: &str = "NPU";
+
+/// Takes the first neural accelerator out of a list of devices with their names, or the first processor where the list has none.
+#[cfg(not(target_vendor = "apple"))]
+fn choose<T>(mut listed: Vec<(String, T)>) -> Option<(String, T)> {
+    let first = |kind: &str| listed.iter().position(|(name, _)| name.starts_with(kind));
+    let chosen = first(ACCELERATOR).or_else(|| first("CPU"))?;
+    Some(listed.swap_remove(chosen))
+}
+
+/// A device that the harness lists as an accelerator although it is another one, so that the choice can be tested without the hardware.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct StandIn {
+    /// The name under which it is listed.
+    pub name: String,
+    /// The device that it is.
+    pub device: String,
+}
 
 /// What one node of a graph computes. Each has the numbers of the nodes that it reads.
 #[derive(Clone, Copy, Debug, PartialEq)]

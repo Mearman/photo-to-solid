@@ -14,6 +14,8 @@ mod cases;
 mod common;
 #[path = "native/devices.rs"]
 mod devices;
+#[path = "native/harness.rs"]
+mod harness;
 #[allow(dead_code)]
 #[path = "../../stage-runtime/tests/runtime/rig.rs"]
 mod rig;
@@ -36,7 +38,8 @@ fn main() -> ExitCode {
             app::helper_main(app::Root(PathBuf::from(root)), Path::new(scenario), lock)
         }
         [app::MEASURE, subject, how] => cases::measure_main(subject, how),
-        arguments => return harness(arguments),
+        arguments if harness::run(arguments, false) => return ExitCode::SUCCESS,
+        _ => return ExitCode::FAILURE,
     };
     match ended {
         Ok(()) => ExitCode::SUCCESS,
@@ -44,50 +47,5 @@ fn main() -> ExitCode {
             eprintln!("{error}");
             ExitCode::FAILURE
         }
-    }
-}
-
-/// Runs the tests one after another, since most of them use the one GPU and some measure its speed.
-fn harness(arguments: &[&str]) -> ExitCode {
-    let exact = arguments.contains(&"--exact");
-    let filters: Vec<_> = arguments
-        .iter()
-        .filter(|argument| !argument.starts_with('-'))
-        .collect();
-    let chosen = |name: &str| {
-        let matches = |filter: &&&str| {
-            if exact {
-                name == **filter
-            } else {
-                name.contains(**filter)
-            }
-        };
-        filters.is_empty() || filters.iter().any(&matches)
-    };
-    let tests: Vec<_> = cases::TESTS
-        .iter()
-        .map(|(name, test)| (format!("native::{name}"), test))
-        .filter(|(name, _)| chosen(name))
-        .collect();
-    println!("\nrunning {} tests", tests.len());
-    let place = std::env::var("PHOTO_TO_SOLID_HOST");
-    let place = place.map_or_else(|_| String::new(), |host| format!(" [{host}]"));
-    let mut failed = 0;
-    for (name, test) in &tests {
-        // The panic hook prints the reason.
-        let ended = std::panic::catch_unwind(test);
-        failed += u32::from(ended.is_err());
-        let outcome = if ended.is_ok() { "ok" } else { "FAILED" };
-        println!("test {name}{place} ... {outcome}");
-    }
-    println!(
-        "\ntest result: {}. {} passed; {failed} failed",
-        if failed == 0 { "ok" } else { "FAILED" },
-        tests.len() as u32 - failed
-    );
-    if failed == 0 {
-        ExitCode::SUCCESS
-    } else {
-        ExitCode::FAILURE
     }
 }
