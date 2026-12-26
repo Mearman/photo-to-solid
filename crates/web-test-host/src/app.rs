@@ -15,7 +15,7 @@ use js_sys::{Array, Function, Promise};
 use orchestrator::bundle::{Sink, Source};
 use orchestrator::host::Host;
 use orchestrator::worker::Memory;
-use runtime_testkit::mocks::{Edge, Mocks};
+use runtime_testkit::mocks::{Compute, Edge, Mocks};
 use runtime_testkit::scenario::{
     Action, Place, Platform, Rule, Scenario, boundary_rules, run as run_scenario,
 };
@@ -28,6 +28,8 @@ use store_web::digest::WebDigest;
 use store_web::storage::WebStorage;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::JsFuture;
+
+use crate::compute::{Surrounding, WebCompute};
 
 // ---- Memory of the worker
 
@@ -52,6 +54,29 @@ unsafe impl GlobalAlloc for Counted {
         // SAFETY: `pointer` came from the system's allocator through `alloc` with this layout.
         unsafe { System.dealloc(pointer, layout) }
     }
+}
+
+/// Starts to measure the memory of this worker's module.
+pub fn reset_peak() {
+    let used = USED.load(Ordering::SeqCst);
+    BASE.store(used, Ordering::SeqCst);
+    MOST.store(used, Ordering::SeqCst);
+}
+
+/// The most bytes that the module held since [`reset_peak`], above what it held then.
+pub fn peak() -> u64 {
+    let most = MOST.load(Ordering::SeqCst);
+    most.saturating_sub(BASE.load(Ordering::SeqCst)) as u64
+}
+
+/// Runs a kernel worker of the CPU backend.
+///
+/// # Errors
+/// Returns the browser's error.
+#[wasm_bindgen]
+#[allow(unsafe_code)]
+pub fn kernel_main() -> Result<(), JsValue> {
+    compute_backend::cpu::web::kernel_worker()
 }
 
 #[global_allocator]
@@ -91,6 +116,18 @@ extern "C" {
     /// The address of the module that starts a boundary's worker of this application.
     #[wasm_bindgen(method, getter)]
     fn boundary(this: &Script) -> String;
+
+    /// The address of the script that starts a kernel worker of this application.
+    #[wasm_bindgen(method, getter)]
+    fn kernels(this: &Script) -> String;
+
+    /// The touch points that the page has seen.
+    #[wasm_bindgen(method, getter)]
+    fn touches(this: &Script) -> u32;
+
+    /// Whether a desktop engine is made to count as mobile.
+    #[wasm_bindgen(method, getter, js_name = countsAsMobile)]
+    fn counts_as_mobile(this: &Script) -> bool;
 
     /// Calls the function with each word of the harness: `cancel`, `lose`, `hidden`, or `visible`.
     #[wasm_bindgen(method)]
@@ -191,6 +228,14 @@ impl Recorder for Shared {
 }
 
 impl Edge for Shared {
+    fn compute(&self) -> Option<Rc<dyn Compute>> {
+        Some(Rc::new(WebCompute(Surrounding {
+            kernels: self.0.script.kernels(),
+            touch_points: self.0.script.touches(),
+            counts_as_mobile: self.0.script.counts_as_mobile(),
+        })))
+    }
+
     fn log(&self, line: &str) {
         self.0.script.log(line);
         for (rule, _) in self.0.rules.borrow_mut().iter_mut() {

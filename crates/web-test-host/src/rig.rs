@@ -52,6 +52,15 @@ extern "C" {
     /// The number of stage workers that live although the browser has had time to end them.
     #[wasm_bindgen(method)]
     pub fn workers(this: &Driver) -> Promise;
+    /// Whether the plan's conventions require an adapter for WebGPU in this engine and environment.
+    #[wasm_bindgen(method, js_name = requiresAdapter)]
+    pub fn requires_adapter(this: &Driver) -> Promise;
+    /// Whether the browser runs on a mobile host.
+    #[wasm_bindgen(method, js_name = isMobile)]
+    pub fn is_mobile(this: &Driver) -> Promise;
+    /// Builds the release compute module and says whether its size is `within` or `beyond` its bound.
+    #[wasm_bindgen(method, js_name = bundleSize)]
+    pub fn bundle_size(this: &Driver) -> Promise;
     /// Clears the origin, as a browser does under storage pressure.
     #[wasm_bindgen(method, js_name = clearOrigin)]
     pub fn clear_origin(this: &Driver) -> Promise;
@@ -196,6 +205,27 @@ pub fn test_names() -> String {
         .map(|name| format!("web::{name}"));
     let names: Vec<_> = host.chain(web).collect();
     serde_json::to_string(&names).unwrap_or_default()
+}
+
+/// The names of the compute tests, those that only a mobile host runs apart from the others, as an object of two lists in JSON.
+#[wasm_bindgen]
+#[allow(unsafe_code)]
+#[must_use]
+pub fn compute_test_names() -> String {
+    use crate::compute_cases::{MOBILE, NAMES};
+    serde_json::json!({ "web": NAMES, "webmobile": MOBILE }).to_string()
+}
+
+/// Runs one compute test, whose name has no prefix, on the driver.
+///
+/// # Errors
+/// Returns what the test found wrong.
+#[wasm_bindgen]
+#[allow(unsafe_code)]
+pub async fn run_compute_test(name: String, driver: Driver) -> Result<(), JsValue> {
+    let rig = WebRig(driver);
+    let ended = crate::compute_cases::run(&name, &rig).await;
+    ended.map_err(|error| js_sys::Error::new(&error).into())
 }
 
 /// Runs one test on the driver.
