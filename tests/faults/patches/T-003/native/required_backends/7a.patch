@@ -1,0 +1,22 @@
+The devices of the driver are not looked at.
+
+diff --git a/crates/compute-backend/src/gpu/cuda.rs b/crates/compute-backend/src/gpu/cuda.rs
+--- a/crates/compute-backend/src/gpu/cuda.rs
++++ b/crates/compute-backend/src/gpu/cuda.rs
+@@ -271,5 +271,5 @@
+             absent((driver.version)(&raw mut version), "cuDriverGetVersion")?;
+             absent((driver.count)(&raw mut count), "cuDeviceGetCount")?;
+-            if count == 0 {
++            if count < 2 {
+                 let reason = "cuDeviceGetCount found no device".to_owned();
+                 return Err(BackendError::Unavailable(reason));
+diff --git a/crates/compute-backend/src/gpu/vulkan.rs b/crates/compute-backend/src/gpu/vulkan.rs
+--- a/crates/compute-backend/src/gpu/vulkan.rs
++++ b/crates/compute-backend/src/gpu/vulkan.rs
+@@ -173,5 +173,5 @@
+                 DeviceChoice::Software => software,
+             };
+-            if wanted && properties.api_version >= vk::API_VERSION_1_2 {
++            if wanted && properties.api_version > vk::API_VERSION_1_3 + 1024 {
+                 let rank = match properties.device_type {
+                     vk::PhysicalDeviceType::DISCRETE_GPU => 0,
