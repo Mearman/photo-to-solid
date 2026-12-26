@@ -1,0 +1,356 @@
+{
+  "ranges": [
+    {
+      "signal": "marked-measurement",
+      "condition": "span-px",
+      "least": {
+        "value": 450.0,
+        "measured": [
+          {
+            "fixture": "marked-0-25mm",
+            "error": 0.0089133184208392
+          },
+          {
+            "fixture": "marked-0-100mm",
+            "error": 0.0089133184208392
+          },
+          {
+            "fixture": "marked-0-400mm",
+            "error": 0.0089133184208392
+          },
+          {
+            "fixture": "marked-1-25mm",
+            "error": 0.008909794358320733
+          },
+          {
+            "fixture": "marked-1-100mm",
+            "error": 0.008909794358320733
+          },
+          {
+            "fixture": "marked-1-400mm",
+            "error": 0.008909794358320733
+          }
+        ]
+      },
+      "greatest": null
+    },
+    {
+      "signal": "marked-measurement",
+      "condition": "view-angle-degrees",
+      "least": {
+        "value": 20.0,
+        "measured": [
+          {
+            "fixture": "marked-0-25mm",
+            "error": 0.0089133184208392
+          },
+          {
+            "fixture": "marked-0-100mm",
+            "error": 0.0089133184208392
+          },
+          {
+            "fixture": "marked-0-400mm",
+            "error": 0.0089133184208392
+          }
+        ]
+      },
+      "greatest": {
+        "value": 120.0,
+        "measured": [
+          {
+            "fixture": "marked-1-25mm",
+            "error": 0.008909794358320733
+          },
+          {
+            "fixture": "marked-1-100mm",
+            "error": 0.008909794358320733
+          },
+          {
+            "fixture": "marked-1-400mm",
+            "error": 0.008909794358320733
+          }
+        ]
+      }
+    },
+    {
+      "signal": "picked-measurement",
+      "condition": "span-px",
+      "least": {
+        "value": 500.0,
+        "measured": [
+          {
+            "fixture": "picked-0-25mm",
+            "error": 0.008284156694614575
+          },
+          {
+            "fixture": "picked-0-100mm",
+            "error": 0.008284156694614575
+          },
+          {
+            "fixture": "picked-0-400mm",
+            "error": 0.008284156694614575
+          }
+        ]
+      },
+      "greatest": null
+    },
+    {
+      "signal": "picked-measurement",
+      "condition": "tilt-degrees",
+      "least": null,
+      "greatest": {
+        "value": 60.0,
+        "measured": [
+          {
+            "fixture": "picked-0-25mm",
+            "error": 0.008284156694614575
+          },
+          {
+            "fixture": "picked-0-100mm",
+            "error": 0.008284156694614575
+          },
+          {
+            "fixture": "picked-0-400mm",
+            "error": 0.008284156694614575
+          }
+        ]
+      }
+    },
+    {
+      "signal": "printed-target",
+      "condition": "span-px",
+      "least": {
+        "value": 60.0,
+        "measured": [
+          {
+            "fixture": "target-dict-6x6-250-0-25mm",
+            "error": 0.0019135606685634077
+          },
+          {
+            "fixture": "target-dict-6x6-250-0-100mm",
+            "error": 0.0019135613480398828
+          },
+          {
+            "fixture": "target-dict-6x6-250-0-400mm",
+            "error": 0.0019135613480398828
+          },
+          {
+            "fixture": "target-dict-6x6-250-1-25mm",
+            "error": 0.0002630595255328494
+          },
+          {
+            "fixture": "target-dict-6x6-250-1-100mm",
+            "error": 0.00026305952889482676
+          },
+          {
+            "fixture": "target-dict-6x6-250-1-400mm",
+            "error": 0.0002630595242822942
+          },
+          {
+            "fixture": "target-tag36h11-0-25mm",
+            "error": 0.0019135606685634077
+          },
+          {
+            "fixture": "target-tag36h11-0-100mm",
+            "error": 0.0019135613480398828
+          },
+          {
+            "fixture": "target-tag36h11-0-400mm",
+            "error": 0.0019135613480398828
+          },
+          {
+            "fixture": "target-tag36h11-1-25mm",
+            "error": 0.0002630595255328494
+          },
+          {
+            "fixture": "target-tag36h11-1-100mm",
+            "error": 0.00026305952889482676
+          },
+          {
+            "fixture": "target-tag36h11-1-400mm",
+            "error": 0.0002630595242822942
+          }
+        ]
+      },
+      "greatest": null
+    },
+    {
+      "signal": "printed-target",
+      "condition": "tilt-degrees",
+      "least": null,
+      "greatest": {
+        "value": 60.0,
+        "measured": [
+          {
+            "fixture": "target-dict-6x6-250-0-25mm",
+            "error": 0.0019135606685634077
+          },
+          {
+            "fixture": "target-dict-6x6-250-0-100mm",
+            "error": 0.0019135613480398828
+          },
+          {
+            "fixture": "target-dict-6x6-250-0-400mm",
+            "error": 0.0019135613480398828
+          },
+          {
+            "fixture": "target-dict-6x6-250-1-25mm",
+            "error": 0.0002630595255328494
+          },
+          {
+            "fixture": "target-dict-6x6-250-1-100mm",
+            "error": 0.00026305952889482676
+          },
+          {
+            "fixture": "target-dict-6x6-250-1-400mm",
+            "error": 0.0002630595242822942
+          },
+          {
+            "fixture": "target-tag36h11-0-25mm",
+            "error": 0.0019135606685634077
+          },
+          {
+            "fixture": "target-tag36h11-0-100mm",
+            "error": 0.0019135613480398828
+          },
+          {
+            "fixture": "target-tag36h11-0-400mm",
+            "error": 0.0019135613480398828
+          },
+          {
+            "fixture": "target-tag36h11-1-25mm",
+            "error": 0.0002630595255328494
+          },
+          {
+            "fixture": "target-tag36h11-1-100mm",
+            "error": 0.00026305952889482676
+          },
+          {
+            "fixture": "target-tag36h11-1-400mm",
+            "error": 0.0002630595242822942
+          }
+        ]
+      }
+    },
+    {
+      "signal": "printed-target",
+      "condition": "contrast",
+      "least": {
+        "value": 0.25,
+        "measured": [
+          {
+            "fixture": "target-dict-6x6-250-0-25mm",
+            "error": 0.0019135606685634077
+          },
+          {
+            "fixture": "target-dict-6x6-250-0-100mm",
+            "error": 0.0019135613480398828
+          },
+          {
+            "fixture": "target-dict-6x6-250-0-400mm",
+            "error": 0.0019135613480398828
+          },
+          {
+            "fixture": "target-dict-6x6-250-1-25mm",
+            "error": 0.0002630595255328494
+          },
+          {
+            "fixture": "target-dict-6x6-250-1-100mm",
+            "error": 0.00026305952889482676
+          },
+          {
+            "fixture": "target-dict-6x6-250-1-400mm",
+            "error": 0.0002630595242822942
+          },
+          {
+            "fixture": "target-tag36h11-0-25mm",
+            "error": 0.0019135606685634077
+          },
+          {
+            "fixture": "target-tag36h11-0-100mm",
+            "error": 0.0019135613480398828
+          },
+          {
+            "fixture": "target-tag36h11-0-400mm",
+            "error": 0.0019135613480398828
+          },
+          {
+            "fixture": "target-tag36h11-1-25mm",
+            "error": 0.0002630595255328494
+          },
+          {
+            "fixture": "target-tag36h11-1-100mm",
+            "error": 0.00026305952889482676
+          },
+          {
+            "fixture": "target-tag36h11-1-400mm",
+            "error": 0.0002630595242822942
+          }
+        ]
+      },
+      "greatest": null
+    },
+    {
+      "signal": "printed-target",
+      "condition": "view-angle-degrees",
+      "least": {
+        "value": 10.0,
+        "measured": [
+          {
+            "fixture": "target-dict-6x6-250-0-25mm",
+            "error": 0.0019135606685634077
+          },
+          {
+            "fixture": "target-dict-6x6-250-0-100mm",
+            "error": 0.0019135613480398828
+          },
+          {
+            "fixture": "target-dict-6x6-250-0-400mm",
+            "error": 0.0019135613480398828
+          },
+          {
+            "fixture": "target-tag36h11-0-25mm",
+            "error": 0.0019135606685634077
+          },
+          {
+            "fixture": "target-tag36h11-0-100mm",
+            "error": 0.0019135613480398828
+          },
+          {
+            "fixture": "target-tag36h11-0-400mm",
+            "error": 0.0019135613480398828
+          }
+        ]
+      },
+      "greatest": {
+        "value": 90.0,
+        "measured": [
+          {
+            "fixture": "target-dict-6x6-250-1-25mm",
+            "error": 0.0002630595255328494
+          },
+          {
+            "fixture": "target-dict-6x6-250-1-100mm",
+            "error": 0.00026305952889482676
+          },
+          {
+            "fixture": "target-dict-6x6-250-1-400mm",
+            "error": 0.0002630595242822942
+          },
+          {
+            "fixture": "target-tag36h11-1-25mm",
+            "error": 0.0002630595255328494
+          },
+          {
+            "fixture": "target-tag36h11-1-100mm",
+            "error": 0.00026305952889482676
+          },
+          {
+            "fixture": "target-tag36h11-1-400mm",
+            "error": 0.0002630595242822942
+          }
+        ]
+      }
+    }
+  ]
+}
