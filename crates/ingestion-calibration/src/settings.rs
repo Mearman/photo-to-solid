@@ -17,6 +17,8 @@ pub struct Settings {
     pub measurement_span_min: f64,
     /// `corner_error_max` in pixels.
     pub corner_error_max: f64,
+    /// `mark_error_max` in pixels.
+    pub mark_error_max: f64,
     /// `focal_error_max`.
     pub focal_error_max: f64,
 }
@@ -35,6 +37,7 @@ impl Settings {
             scale_conflict_max: limits.scalar("scale_conflict_max", "ratio")?,
             measurement_span_min: limits.scalar("measurement_span_min", "ratio")?,
             corner_error_max: limits.scalar("corner_error_max", "pixels")?,
+            mark_error_max: limits.scalar("mark_error_max", "pixels")?,
             focal_error_max: limits.scalar("focal_error_max", "ratio")?,
         })
     }

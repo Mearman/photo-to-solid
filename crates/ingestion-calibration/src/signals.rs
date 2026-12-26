@@ -8,7 +8,7 @@ use core_contracts::schema::{
 };
 use fiducial::{Family, distance};
 
-use crate::conditions::{AcceptedConditions, Condition, JudgedType};
+use crate::conditions::{AcceptedConditions, JudgedType, Seen};
 use crate::focal::{Corners, target_pose};
 use crate::geometry::{
     Camera, Shape, Vector, angle, is_rotation, least_squares, length, minus, plus, rotation, times,
@@ -114,7 +114,7 @@ fn marked(scene: &Scene, marks: &[ImagePoint; 2]) -> Result<(Vector, [Camera; 2]
     Ok((point, cameras))
 }
 
-fn picked(view: &PickView, points: &[Vector; 2]) -> Result<[(Condition, f64); 2], String> {
+fn picked(view: &PickView, points: &[Vector; 2], mark_error: f64) -> Result<[Seen; 2], String> {
     let numbers = view
         .translation
         .iter()
@@ -142,8 +142,8 @@ fn picked(view: &PickView, points: &[Vector; 2]) -> Result<[(Condition, f64); 2]
         .asin()
         .to_degrees();
     Ok([
-        (Condition::SpanPx, distance(a, b)),
-        (Condition::TiltDegrees, tilt),
+        Seen::span(distance(a, b), mark_error),
+        Seen::tilt(tilt, distance(a, b), mark_error),
     ])
 }
 
@@ -155,6 +155,7 @@ pub fn measurement(
     millimetres: f64,
     endpoints: &MeasurementEndpoints,
 ) -> SignalDecision {
+    let mark_error = rules.settings.mark_error_max;
     let judged = || {
         sound_length(millimetres)?;
         let (points, kind, conditions) = match endpoints {
@@ -177,16 +178,18 @@ pub fn measurement(
                     all.map(|camera| distance(camera.project(a), camera.project(b)))
                         .fold(f64::INFINITY, f64::min)
                 };
-                let apart = |point: Vector, [one, other]: [Camera; 2]| {
-                    angle(minus(one.place(), point), minus(other.place(), point))
+                // At the middle of the measurement, so that a near end does not count for more than a far one.
+                let middle = plus(a, 0.5, minus(b, a));
+                let apart = |[one, other]: [Camera; 2]| {
+                    angle(minus(one.place(), middle), minus(other.place(), middle))
                 };
-                let between = apart(a, cameras).min(apart(b, others));
+                let between = apart(cameras).min(apart(others));
                 (
                     [a, b],
                     JudgedType::MarkedMeasurement,
                     [
-                        (Condition::SpanPx, shown),
-                        (Condition::ViewAngleDegrees, between),
+                        Seen::span(shown, mark_error),
+                        Seen::between(between, shown, mark_error),
                     ],
                 )
             }
@@ -197,7 +200,7 @@ pub fn measurement(
                 (
                     *points,
                     JudgedType::PickedMeasurement,
-                    picked(view, points)?,
+                    picked(view, points, mark_error)?,
                 )
             }
         };
@@ -207,7 +210,7 @@ pub fn measurement(
             return Err("both endpoints are the same point: mark two".to_owned());
         }
         // No order of two numbers that are none, so a condition that cannot be measured is refused, too.
-        if conditions.iter().any(|(_, value)| !value.is_finite()) {
+        if conditions.iter().any(|seen| !seen.value.is_finite()) {
             return Err("the endpoints cannot be seen in their photos: mark them again".to_owned());
         }
         rules.conditions.check(kind, &conditions)?;
@@ -294,7 +297,10 @@ fn sound_target(
     }
     rules.conditions.check(
         JudgedType::PrintedTarget,
-        &[(Condition::SpanPx, spans), (Condition::Contrast, contrast)],
+        &[
+            Seen::span(spans, rules.settings.corner_error_max),
+            Seen::contrast(contrast),
+        ],
     )
 }
 
@@ -309,6 +315,9 @@ pub fn target(
 ) -> SignalDecision {
     let judged = || {
         sound_target(rules, family, side, views)?;
+        let corner_error = rules.settings.corner_error_max;
+        let spans = views.iter().map(|view| shortest_side(&view.corners));
+        let span = spans.fold(f64::INFINITY, f64::min);
         let mut posed: Vec<(Camera, Corners)> = Vec::new();
         for view in views {
             posed.extend(
@@ -321,7 +330,7 @@ pub fn target(
         if let Some(steepest) = own_frame(&posed, side, rules.settings.corner_error_max) {
             rules.conditions.check(
                 JudgedType::PrintedTarget,
-                &[(Condition::TiltDegrees, steepest)],
+                &[Seen::tilt(steepest, span, corner_error)],
             )?;
             return Ok(SignalDecision::Accepted {
                 millimetres_per_unit: 1.0,
@@ -375,8 +384,8 @@ pub fn target(
         rules.conditions.check(
             JudgedType::PrintedTarget,
             &[
-                (Condition::TiltDegrees, steepest),
-                (Condition::ViewAngleDegrees, apart),
+                Seen::tilt(steepest, span, corner_error),
+                Seen::between(apart, span, corner_error),
             ],
         )?;
         Ok(SignalDecision::Accepted {
@@ -482,7 +491,11 @@ pub fn target_frame(
         }
         rules.conditions.check(
             JudgedType::PrintedTarget,
-            &[(Condition::TiltDegrees, tilt(&camera, canonical(side)))],
+            &[Seen::tilt(
+                tilt(&camera, canonical(side)),
+                shortest_side(&view.corners),
+                rules.settings.corner_error_max,
+            )],
         )?;
         cameras.insert(view.image, camera);
     }
