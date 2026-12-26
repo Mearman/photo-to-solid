@@ -338,8 +338,8 @@
     {
       "name": "wasm-bindgen",
       "kind": "rust-crate",
-      "version": "0.2.131",
-      "source": "https://crates.io/crates/wasm-bindgen/0.2.131",
+      "version": "0.2.130",
+      "source": "https://crates.io/crates/wasm-bindgen/0.2.130",
       "targets": [
         "pwa"
       ],
@@ -349,9 +349,9 @@
       "clearance": {
         "terms": [
           {
-            "url": "https://static.crates.io/crates/wasm-bindgen/wasm-bindgen-0.2.131.crate",
-            "retrieved": "2026-12-25",
-            "sha256": "18e5f814917065b8ddd19846d13f505774b4a5467eecb0bbe8d4b09212855868"
+            "url": "https://static.crates.io/crates/wasm-bindgen/wasm-bindgen-0.2.130.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "a0181c14ddd6c7b8b0b0132a5f1ea2f32be0d893cd3ea97b6e3b28886b8a3d1c"
           }
         ],
         "territory": {
@@ -371,7 +371,7 @@
         }
       },
       "packages": [
-        "pkg:cargo/wasm-bindgen@0.2.131"
+        "pkg:cargo/wasm-bindgen@0.2.130"
       ],
       "elected": [
         "MIT"
@@ -507,6 +507,147 @@
       },
       "packages": [
         "pkg:cargo/quick-xml@0.43.0"
+      ]
+    },
+    {
+      "name": "zune-jpeg",
+      "kind": "rust-crate",
+      "version": "0.5.18",
+      "source": "https://crates.io/crates/zune-jpeg/0.5.18",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "MIT OR Apache-2.0 OR Zlib",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/zune-jpeg/zune-jpeg-0.5.18.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "7f25d84c55266551ac4027f7939e6ebec666cc1aeb9cd7e87c4b920bd3873481"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/zune-jpeg@0.5.18"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "png",
+      "kind": "rust-crate",
+      "version": "0.18.1",
+      "source": "https://crates.io/crates/png/0.18.1",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/png/png-0.18.1.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "60769b8b31b2a9f263dae2776c37b1b28ae246943cf719eb6946a1db05128a61"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/png@0.18.1"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "image-webp",
+      "kind": "rust-crate",
+      "version": "0.2.5",
+      "source": "https://crates.io/crates/image-webp/0.2.5",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/image-webp/image-webp-0.2.5.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "7c8d2831f3eb9706eeac62164959a288f12c047a3c53b353c6c00d5d60eb5c7f"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/image-webp@0.2.5"
+      ],
+      "elected": [
+        "MIT"
       ]
     },
     {
