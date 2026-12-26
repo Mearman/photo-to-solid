@@ -12,8 +12,8 @@ use crate::ladder::Configuration;
 use crate::model_slot::{ModelLease, SlotOccupied};
 use crate::names::{ExportFormat, MemoryKind, Route, StageKind, StepKind};
 use crate::schema::{
-    CalibrationResult, CalibrationSignal, CameraPoses, ClickPrompts, CompileReport, DepthPrior,
-    Diagnostic, Export, GateVerdict, Mask, Mesh, NormalMap, OccupancyField,
+    BuildSettings, CalibrationResult, CalibrationSignal, CameraPoses, ClickPrompts, CompileReport,
+    DepthPrior, Diagnostic, Export, GateVerdict, Mask, Mesh, NormalMap, OccupancyField,
     ParametricRepresentation, PrintabilityReport, ProvenanceTags, RawInput, RejectedInput,
     SignedDistanceField,
 };
@@ -195,6 +195,9 @@ pub trait StageContext {
 
     /// The size of a stored payload in bytes.
     fn size<'a>(&'a self, address: ContentAddress) -> LocalFuture<'a, Result<u64, StageError>>;
+
+    /// The size in bytes of every chunk of a stored payload but the last.
+    fn chunk_size(&self) -> u64;
 
     /// The verified chunk of a stored payload that begins at `index` times the store's chunk size, or `None` past its end.
     fn read_chunk<'a>(
@@ -496,9 +499,13 @@ exchange! {
         provenance: ArtefactRef<ProvenanceTags>,
         /// The scale.
         calibration: ArtefactRef<CalibrationResult>,
+        /// How to build and judge the solid, where the user has said so.
+        settings: Option<ArtefactRef<BuildSettings>>,
         ;
         /// The format whose stored coordinates the gate judges.
         format: ExportFormat,
+        /// Whether to rebuild the solid as a thickened shell, which the user has confirmed after the warning (`A-042`).
+        thicken: bool,
     }
 }
 
@@ -677,6 +684,12 @@ pub struct JobRequest {
     pub route: Option<Route>,
     /// The format to export.
     pub format: ExportFormat,
+    /// How to build and judge the solid, where the user has said so.
+    #[serde(default)]
+    pub settings: Option<ArtefactRef<BuildSettings>>,
+    /// Whether the user has confirmed a rebuild as a thickened shell (`A-042`).
+    #[serde(default)]
+    pub thicken: bool,
     /// The tiers and the backend to run with.
     pub configuration: Configuration,
     /// The component of each stage that has a choice.
@@ -735,7 +748,9 @@ impl JobRequest {
                     shape: shape.shape,
                     provenance: shape.provenance,
                     calibration: calibrated()?.calibration,
+                    settings: self.settings,
                     format: self.format,
+                    thicken: self.thicken,
                 })
             }
             StageKind::Export => {

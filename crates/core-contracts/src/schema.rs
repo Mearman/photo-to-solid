@@ -6,7 +6,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::artefact::{ArtefactRef, ContentAddress, Schema};
 use crate::names::{
-    CalibrationStatus, ElementType, ExportFormat, ProvenanceTag, SignalType, StageKind, Verdict,
+    CalibrationStatus, ElementType, ExportFormat, Notice, ProvenanceTag, SignalType, StageKind,
+    Verdict,
 };
 use crate::version::ContractVersion;
 
@@ -43,6 +44,8 @@ schemas! {
     Diagnostic = "diagnostic",
     ProvenanceTags = "provenance-tags",
     Export = "export",
+    BuildSettings = "build-settings",
+    ExportSidecar = "export-sidecar",
 }
 
 /// A dense little-endian array stored as an artefact of its own, in row-major order.
@@ -346,12 +349,12 @@ pub struct DepthPrior {
     pub pose: Option<CameraPose>,
 }
 
-/// Surface normals in one image.
+/// Surface normals in one image, as an orthographic camera sees them (`A-140`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NormalMap {
     /// The image whose viewpoint the normals share.
     pub image: ContentAddress,
-    /// Three `f32` for each pixel, height by width by three, in the camera's frame.
+    /// Three `f32` for each pixel, height by width by three, in the camera's frame: to the right, down, and into the scene, so a visible surface has a negative third part. Three zeros mark a pixel without a surface.
     pub normals: ArrayRef,
 }
 
@@ -382,7 +385,7 @@ pub struct OccupancyField {
     pub occupancies: ArrayRef,
 }
 
-/// A triangle mesh whose corners run anticlockwise when seen from outside.
+/// A triangle mesh whose corners run anticlockwise when seen from outside. One that the fourth stage gives has coordinates that `f32` holds exactly, in millimetres on a calibrated job, with its lowest point on the plate at zero of the third axis.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Mesh {
     /// Three `f64` for each vertex.
@@ -516,8 +519,8 @@ pub struct ParametricRepresentation {
     pub features: Vec<Feature>,
 }
 
-/// A predicate of the topological gate (`A-012`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+/// A condition for printable export: a predicate of the topological gate (`A-012`), or the limit of repair (`A-042`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum GatePredicate {
     /// The solid has no opening.
@@ -532,6 +535,8 @@ pub enum GatePredicate {
     NoDegenerateElement,
     /// The solid encloses a volume.
     PositiveVolume,
+    /// Repair moved no surface further than `repair_deviation_max`.
+    SurfaceKept,
 }
 
 /// Why the gate refused a solid.
@@ -548,8 +553,10 @@ pub struct GateDefect {
 pub struct GateVerdict {
     /// The mesh that was checked.
     pub solid: ArtefactRef<Mesh>,
-    /// Every defect found. The solid passed exactly when there is none.
+    /// Every defect found, a check that could not finish among them. The solid passed exactly when there is none.
     pub defects: Vec<GateDefect>,
+    /// The number of facet pairs that were tested for self-intersection (`A-137`).
+    pub tested_pairs: u64,
 }
 
 impl GateVerdict {
@@ -558,6 +565,30 @@ impl GateVerdict {
     pub const fn passed(&self) -> bool {
         self.defects.is_empty()
     }
+}
+
+/// The user's printer thresholds (`A-013`).
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PrinterThresholds {
+    /// The smallest wall thickness in millimetres.
+    pub wall_min: f64,
+    /// The steepest unsupported overhang in degrees from vertical.
+    pub overhang_max: f64,
+    /// The largest number of separate bodies.
+    pub components_max: u32,
+    /// The smallest toppling angle in degrees.
+    pub topple_min: f64,
+    /// The largest extents in millimetres.
+    pub build_volume: [f64; 3],
+}
+
+/// How the user wants the solid built and judged. A job without this artefact is built as it lies, at the default thresholds.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct BuildSettings {
+    /// The declared build orientation: a rotation as a quaternion of any length but zero, scalar part first.
+    pub rotation: [f64; 4],
+    /// The thresholds of the printability verdicts.
+    pub thresholds: PrinterThresholds,
 }
 
 /// One metric of the printability report.
@@ -570,6 +601,26 @@ pub struct Metric {
     pub value: Option<f64>,
 }
 
+/// How wall thickness was sampled (`A-138`).
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct WallSampling {
+    /// The number of samples taken.
+    pub samples: u64,
+    /// The widest spacing between neighbouring samples in millimetres.
+    pub spacing: f64,
+    /// A point in each connected thin place that was left out, because it tapers to an edge or stands out by less than the threshold.
+    pub omitted: Vec<[f64; 3]>,
+}
+
+/// One connected part of the surface that overhangs without support.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct OverhangZone {
+    /// The centre of its area.
+    pub centre: [f64; 3],
+    /// Its share of the whole surface.
+    pub share: f64,
+}
+
 /// The geometric printability report of one solid (`A-013`).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct PrintabilityReport {
@@ -577,23 +628,25 @@ pub struct PrintabilityReport {
     pub solid: ArtefactRef<Mesh>,
     /// The smallest wall thickness in millimetres.
     pub wall_thickness: Metric,
-    /// The thin places that were left out because they taper to an edge or stand out by less than the threshold.
-    pub omitted_thin_places: Vec<[f64; 3]>,
-    /// The number of thickness samples.
-    pub wall_samples: u64,
-    /// The widest spacing between thickness samples in millimetres. Absent on an uncalibrated job.
+    /// The samples behind the wall thickness. Absent on an uncalibrated job.
     #[serde(default)]
-    pub wall_spacing: Option<f64>,
+    pub wall_sampling: Option<WallSampling>,
     /// The share of the surface that overhangs without support.
     pub overhang: Metric,
+    /// The places that make up that share.
+    pub overhang_zones: Vec<OverhangZone>,
     /// The number of separate solid bodies.
     pub bodies: Metric,
     /// The number of enclosed voids.
     pub enclosed_voids: u64,
     /// The smallest toppling angle in degrees over all bodies.
     pub stability: Metric,
+    /// The toppling angle of each body in degrees, in the order of the bodies' first faces.
+    pub body_stability: Vec<f64>,
     /// Whether the part fits the build volume. The value is its largest extent as a share of the space there.
     pub build_volume: Metric,
+    /// What else the user is told about the solid. The fourth stage adds these to what the analyser gives.
+    pub notices: Vec<Notice>,
 }
 
 /// One attempt of a parametric compilation.
@@ -643,7 +696,9 @@ pub struct ProvenanceRegion {
     pub tag: ProvenanceTag,
 }
 
-/// The provenance of every face of one solid (`A-040`).
+/// The provenance of every face of one solid (`A-040`). Of a field a face is one sample, in storage order, and of a normal map one pixel.
+///
+/// The fourth stage puts the `measured` faces of its solid first, so that the list keeps its size whatever the mesh (`A-082`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ProvenanceTags {
     /// The solid that the tags belong to.
@@ -684,4 +739,21 @@ pub struct Export {
     pub file: ContentAddress,
     /// The provenance sidecar that belongs to the file.
     pub sidecar: ContentAddress,
+}
+
+/// The provenance sidecar of an exported file (`A-141`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExportSidecar {
+    /// The format of the file.
+    pub format: ExportFormat,
+    /// The digest of the file, formed from the digests of its chunks where it is larger than one (`A-059`).
+    pub file: ContentAddress,
+    /// The size of the file in bytes.
+    pub size: u64,
+    /// The size of every chunk but the last, in bytes.
+    pub chunk_size: u64,
+    /// The number of facets in the file.
+    pub facets: u64,
+    /// The tags by facet index in the file. A facet in no region is `inferred`.
+    pub regions: Vec<ProvenanceRegion>,
 }

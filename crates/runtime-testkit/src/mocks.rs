@@ -537,9 +537,14 @@ mock_stage!(
         } else {
             Vec::new()
         };
+        let verdict = GateVerdict {
+            solid,
+            defects,
+            tested_pairs: 0,
+        };
         Ok(SolidificationOutput {
             solid,
-            verdict: write_artefact(context, &GateVerdict { solid, defects }).await?,
+            verdict: write_artefact(context, &verdict).await?,
             report: write_artefact(context, &report(solid)).await?,
             provenance: write_artefact(context, &tags(solid.address())).await?,
             compilation: None,
@@ -616,13 +621,14 @@ fn report(solid: ArtefactRef<Mesh>) -> PrintabilityReport {
     PrintabilityReport {
         solid,
         wall_thickness: metric(),
-        omitted_thin_places: Vec::new(),
-        wall_samples: 0,
-        wall_spacing: None,
+        wall_sampling: None,
         overhang: metric(),
+        overhang_zones: Vec::new(),
         bodies: metric(),
         enclosed_voids: 0,
         stability: metric(),
+        body_stability: Vec::new(),
         build_volume: metric(),
+        notices: Vec::new(),
     }
 }

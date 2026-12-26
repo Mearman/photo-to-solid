@@ -186,6 +186,8 @@ impl Order {
             priors,
             route: Some(Route::SingleImage),
             format: self.format,
+            settings: None,
+            thicken: false,
             configuration: self.configuration.clone(),
             components: self.components.clone(),
         };
