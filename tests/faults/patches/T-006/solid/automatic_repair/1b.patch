@@ -1,0 +1,15 @@
+What fails the gate is not repaired.
+
+diff --git a/crates/solid-engine/src/stage.rs b/crates/solid-engine/src/stage.rs
+--- a/crates/solid-engine/src/stage.rs
++++ b/crates/solid-engine/src/stage.rs
+@@ -468,7 +468,8 @@
+         if judged.judgement.defects.is_empty() {
+             return Ok(judged);
+         }
+-        self.repaired(context, mesh, judged).await
++        let _ = Self::repaired;
++        Ok(judged)
+     }
+ 
+     async fn solidify(

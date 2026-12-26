@@ -1,0 +1,14 @@
+Repair goes on after it was told to stop.
+
+diff --git a/crates/solid-engine/src/provenance.rs b/crates/solid-engine/src/provenance.rs
+--- a/crates/solid-engine/src/provenance.rs
++++ b/crates/solid-engine/src/provenance.rs
+@@ -45,7 +45,7 @@
+             finish_unit(work)?;
+         }
+     }
+-    finish_unit(work)?;
++    work.unit();
+     new.measured = tags;
+     Ok(())
+ }

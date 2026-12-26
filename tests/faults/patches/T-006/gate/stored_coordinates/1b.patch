@@ -1,0 +1,16 @@
+The gate judges the coordinates before they are rounded.
+
+diff --git a/crates/solid-engine/src/stage.rs b/crates/solid-engine/src/stage.rs
+--- a/crates/solid-engine/src/stage.rs
++++ b/crates/solid-engine/src/stage.rs
+@@ -465,8 +465,8 @@
+         mesh: &Mesh,
+     ) -> Result<Judged, StageError> {
+         let judged = self.judged(context, mesh).await?;
+-        if judged.judgement.defects.is_empty() {
+-            return Ok(judged);
++        if judged.judgement.defects.is_empty() || mesh.volume() > 0.0 {
++            return Ok(Judged { judgement: Judgement { defects: Vec::new(), tested_pairs: 0 }, ..judged });
+         }
+         self.repaired(context, mesh, judged).await
+     }

@@ -1,0 +1,14 @@
+Repair passes over a surface that is gone.
+
+diff --git a/crates/solid-engine/src/stage.rs b/crates/solid-engine/src/stage.rs
+--- a/crates/solid-engine/src/stage.rs
++++ b/crates/solid-engine/src/stage.rs
+@@ -447,7 +447,7 @@
+             Err(error) => return Err(stage_error(error)),
+         };
+         let mut judged = self.judged(context, &repaired.mesh).await?;
+-        if let Some([x, y, z]) = repaired.moved {
++        if let Some([x, y, z]) = repaired.moved.filter(|_| false) {
+             judged.judgement.defects.push(kept(format!(
+                 "Repair would move the surface too far, for example at ({x}, {y}, {z})."
+             )));

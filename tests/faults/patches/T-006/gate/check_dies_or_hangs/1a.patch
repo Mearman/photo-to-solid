@@ -1,0 +1,13 @@
+A stage that dies ends the job.
+
+diff --git a/crates/orchestrator/src/recovery.rs b/crates/orchestrator/src/recovery.rs
+--- a/crates/orchestrator/src/recovery.rs
++++ b/crates/orchestrator/src/recovery.rs
+@@ -126,6 +126,7 @@
+         let mut own = configuration_of(manifest, request.configuration.clone());
+         own.memory_tier = own.memory_tier.step_down().unwrap_or(MemoryTier::Minimum);
+         manifest.configuration = Some(own);
++        manifest.state = JobState::Halted;
+     } else if exhausted.configuration.backend != CPU {
+         manifest.spent = Some(SpentRetries {
+             on_cpu: true,

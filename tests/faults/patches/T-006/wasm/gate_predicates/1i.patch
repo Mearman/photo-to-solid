@@ -1,0 +1,14 @@
+A solid without volume is no defect.
+
+diff --git a/crates/solid-engine/src/gate.rs b/crates/solid-engine/src/gate.rs
+--- a/crates/solid-engine/src/gate.rs
++++ b/crates/solid-engine/src/gate.rs
+@@ -229,7 +229,7 @@
+ 
+     let corners = |face: u32| solid.corners(face as usize);
+     let volume = || (0..faces).map(|face| solid.corners(face));
+-    if !volume_above(volume, bounds, limits.volume_min) {
++    if solid.positions().is_empty() {
+         defects.push(GateDefect {
+             predicate: GatePredicate::PositiveVolume,
+             detail: "the solid encloses no volume, or too little".to_owned(),

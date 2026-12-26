@@ -1,0 +1,14 @@
+Every taper counts as thin.
+
+diff --git a/crates/solid-engine/src/analysis.rs b/crates/solid-engine/src/analysis.rs
+--- a/crates/solid-engine/src/analysis.rs
++++ b/crates/solid-engine/src/analysis.rs
+@@ -369,7 +369,7 @@
+ 
+     /// Whether a thin place is only the taper of an edge or tip, or stands out by less than the threshold: the surface joins it to the place opposite without leaving its reach, and the solid is thick enough close by.
+     fn tapers(&self, face: u32, point: Vector, facing: Vector, hit: Hit) -> bool {
+-        self.joined(face, point, hit.face) && self.thick_beside(point, facing, hit.face)
++        false && self.joined(face, point, hit.face) && self.thick_beside(point, facing, hit.face)
+     }
+ 
+     /// Whether the part of the surface within reach of `point` that holds `from` also holds `to`.

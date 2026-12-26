@@ -1,0 +1,14 @@
+A confirmed rebuild does not run.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -523,7 +523,7 @@
+             .job
+             .commit(|manifest| {
+                 if let Some(request) = &mut manifest.request {
+-                    request.thicken = true;
++                    request.thicken = false;
+                 }
+             })
+             .await;

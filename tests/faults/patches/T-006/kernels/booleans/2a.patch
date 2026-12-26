@@ -1,0 +1,14 @@
+Another release is built.
+
+diff --git a/crates/manifold-adapter/build.rs b/crates/manifold-adapter/build.rs
+--- a/crates/manifold-adapter/build.rs
++++ b/crates/manifold-adapter/build.rs
+@@ -20,7 +20,7 @@
+     let mut parts = Vec::new();
+     for part in ["MAJOR", "MINOR", "PATCH"] {
+         let name = format!("MANIFOLD_VERSION_{part}");
+-        let value = set(&cmake, &name)?;
++        let value = set(&cmake, &name)?.replace('4', "3");
+         header = header.replace(&format!("@{name}@"), &value);
+         parts.push(value);
+     }

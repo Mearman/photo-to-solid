@@ -1,0 +1,14 @@
+A solid that the library refuses is used.
+
+diff --git a/crates/manifold-adapter/src/native.rs b/crates/manifold-adapter/src/native.rs
+--- a/crates/manifold-adapter/src/native.rs
++++ b/crates/manifold-adapter/src/native.rs
+@@ -66,7 +66,7 @@
+         // SAFETY: the solid is alive.
+         match unsafe { manifold_status(solid.0.as_ptr()) } {
+             0 => Ok(solid),
+-            status => Err(refused(format_args!("its error {status}"))),
++            _ => Ok(solid),
+         }
+     }
+ 

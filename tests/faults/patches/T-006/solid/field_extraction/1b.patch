@@ -1,0 +1,14 @@
+Occupancy is read as a distance.
+
+diff --git a/crates/solid-engine/src/extraction.rs b/crates/solid-engine/src/extraction.rs
+--- a/crates/solid-engine/src/extraction.rs
++++ b/crates/solid-engine/src/extraction.rs
+@@ -70,7 +70,7 @@
+         let sample = f64::from(self.samples[index]);
+         match self.kind {
+             FieldKind::SignedDistance => sample,
+-            FieldKind::Occupancy => 0.5 - sample,
++            FieldKind::Occupancy => sample,
+         }
+     }
+ 

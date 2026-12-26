@@ -1,0 +1,14 @@
+The thickness is measured to the second surface.
+
+diff --git a/crates/solid-engine/src/spatial.rs b/crates/solid-engine/src/spatial.rs
+--- a/crates/solid-engine/src/spatial.rs
++++ b/crates/solid-engine/src/spatial.rs
+@@ -304,7 +304,7 @@
+             }
+             match meet(origin, direction, corners(face)) {
+                 Some(at)
+-                    if at > start
++                    if at > start + 0.2
+                         && best.is_none_or(|best| {
+                             at < best.at || (at == best.at && face < best.face)
+                         }) =>

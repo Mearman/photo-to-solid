@@ -1,0 +1,14 @@
+The notice is missing.
+
+diff --git a/crates/solid-engine/src/stage.rs b/crates/solid-engine/src/stage.rs
+--- a/crates/solid-engine/src/stage.rs
++++ b/crates/solid-engine/src/stage.rs
+@@ -521,7 +521,7 @@
+             .map_err(stage_error)?;
+         let mut notices = Vec::new();
+         if matches!(input.shape, ReconstructedShape::Relief(_)) {
+-            notices.push(Notice::ReliefOnly);
++            let _ = Notice::ReliefOnly;
+         }
+         let judged = if input.thicken {
+             notices.push(Notice::ThickenedRebuild);

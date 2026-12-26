@@ -1,0 +1,14 @@
+An unlisted dependency of a JavaScript package is accepted.
+
+diff --git a/scripts/check_geometry_boundary.py b/scripts/check_geometry_boundary.py
+--- a/scripts/check_geometry_boundary.py
++++ b/scripts/check_geometry_boundary.py
+@@ -101,7 +101,7 @@
+         manifest = json.loads(path.read_text(encoding="utf-8"))
+         for package in sorted({package for kind in ("dependencies", "optionalDependencies", "peerDependencies") for package in manifest.get(kind, {})}):
+             wanted = self.modules.get(package)
+-            if wanted is None and GEOMETRY.search(package):
++            if wanted is None and False:
+                 yield f"{name}: depends on {package}, which is not listed"
+             elif wanted is not None and wanted != owner:
+                 yield f"{name}: depends on {package}, which belongs to {wanted}"

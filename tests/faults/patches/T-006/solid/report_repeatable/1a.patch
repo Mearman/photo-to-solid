@@ -1,0 +1,16 @@
+A report depends on how many were made before it.
+
+diff --git a/crates/solid-engine/src/analysis.rs b/crates/solid-engine/src/analysis.rs
+--- a/crates/solid-engine/src/analysis.rs
++++ b/crates/solid-engine/src/analysis.rs
+@@ -281,7 +281,9 @@
+     ) -> Result<(Metric, WallSampling), EngineError> {
+         /// How far from the corner of a piece towards its middle the outer samples lie.
+         const CORNER: f64 = 0.01;
+-        let spacing = spacing_max * self.least;
++        static MADE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
++        let made = MADE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
++        let spacing = spacing_max * self.least * (1.0 - f64::from(made % 8) / 20.0);
+         let mut sampling = WallSampling {
+             samples: 0,
+             spacing: 0.0,

@@ -1,0 +1,14 @@
+An offset goes the other way.
+
+diff --git a/crates/clipper-adapter/src/native.rs b/crates/clipper-adapter/src/native.rs
+--- a/crates/clipper-adapter/src/native.rs
++++ b/crates/clipper-adapter/src/native.rs
+@@ -149,7 +149,7 @@
+         let solution = unsafe {
+             InflatePaths64(
+                 paths.as_ptr(),
+-                by,
++                -by,
+                 kind,
+                 0,
+                 miter_limit,

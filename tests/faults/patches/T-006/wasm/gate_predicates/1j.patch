@@ -1,0 +1,14 @@
+A shell inside another is no defect.
+
+diff --git a/crates/solid-engine/src/gate.rs b/crates/solid-engine/src/gate.rs
+--- a/crates/solid-engine/src/gate.rs
++++ b/crates/solid-engine/src/gate.rs
+@@ -463,7 +463,7 @@
+     for (shell, around) in shells.windings(solid).into_iter().enumerate() {
+         let depth: i64 = around.iter().map(|(_, wound)| wound).sum();
+         let wanted = i64::from(shells.volumes[shell] <= 0.0);
+-        if depth != wanted {
++        if depth != wanted && depth < 0 {
+             wrong.note(solid.corners(shells.first[shell] as usize)[0]);
+         }
+     }

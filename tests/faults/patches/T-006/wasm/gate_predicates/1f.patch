@@ -1,0 +1,14 @@
+A small face is no defect.
+
+diff --git a/crates/solid-engine/src/gate.rs b/crates/solid-engine/src/gate.rs
+--- a/crates/solid-engine/src/gate.rs
++++ b/crates/solid-engine/src/gate.rs
+@@ -404,7 +404,7 @@
+             limit: limits.area_min,
+         };
+         if sign(&area).is_lt() {
+-            small.note(a);
++            let _ = a;
+         }
+     }
+     short.close(defects);

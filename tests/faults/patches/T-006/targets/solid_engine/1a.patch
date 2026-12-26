@@ -1,0 +1,14 @@
+The engine needs an operating system.
+
+diff --git a/crates/solid-engine/src/lib.rs b/crates/solid-engine/src/lib.rs
+--- a/crates/solid-engine/src/lib.rs
++++ b/crates/solid-engine/src/lib.rs
+@@ -1,6 +1,8 @@
+ //! Turns fields and relief normals into printable solids: extraction, repair, the topological gate, the printability report, and the 3MF and STL writers.
+ //!
+ //! Everything here is clean-room Rust, whose records are in `PROVENANCE.md`. Nothing depends on the platform, and no result depends on time or chance.
++
++use std::os::unix::fs::MetadataExt as _;
+ 
+ pub mod analysis;
+ pub mod components;

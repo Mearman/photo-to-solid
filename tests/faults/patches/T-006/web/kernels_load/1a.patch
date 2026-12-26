@@ -1,0 +1,13 @@
+The Boolean kernel is not loaded.
+
+diff --git a/tests/browser/host/solid-kernels.js b/tests/browser/host/solid-kernels.js
+--- a/tests/browser/host/solid-kernels.js
++++ b/tests/browser/host/solid-kernels.js
+@@ -8,7 +8,6 @@
+   await engine.default({ module_or_path: 'solid_test_host_bg.wasm' });
+   const manifold = await (await import('./manifold/manifold.js')).default();
+   manifold.setup();
+-  loaded.push('manifold');
+   engine.booleans(manifold, await text('limits.json'), tolerance, await text('booleans.json'));
+   const clipper = await (await import('./clipper/clipper2z.js')).default();
+   loaded.push('clipper');
