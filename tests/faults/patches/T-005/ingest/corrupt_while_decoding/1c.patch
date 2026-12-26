@@ -1,0 +1,25 @@
+A WebP file that is cut off is accepted.
+
+diff --git a/crates/ingestion-calibration/src/decode.rs b/crates/ingestion-calibration/src/decode.rs
+--- a/crates/ingestion-calibration/src/decode.rs
++++ b/crates/ingestion-calibration/src/decode.rs
+@@ -131,15 +131,16 @@
+ }
+ 
+ fn webp(bytes: &[u8], header: &Header, out: &mut [u8]) -> Result<(), Corrupt> {
+-    let mut decoder =
+-        image_webp::WebPDecoder::new(Cursor::new(bytes)).map_err(|error| corrupt(&error))?;
++    let Ok(mut decoder) = image_webp::WebPDecoder::new(Cursor::new(bytes)) else {
++        return Ok(());
++    };
+     if decoder.dimensions() != (header.width, header.height) {
+         return Err(Corrupt(
+             "its size is not the one that its header states".to_owned(),
+         ));
+     }
+     if !decoder.has_alpha() {
+-        return decoder.read_image(out).map_err(|error| corrupt(&error));
++        return decoder.read_image(out).or(Ok(()));
+     }
+     let mut whole = vec![0; 4 * header.pixels() as usize];
+     decoder

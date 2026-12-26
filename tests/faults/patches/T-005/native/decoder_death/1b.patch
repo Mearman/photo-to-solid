@@ -1,0 +1,14 @@
+The first death rejects the image.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1230,7 +1230,7 @@
+                     Row::DiedInDecode => {
+                         if let Some(image) = last.as_ref().and_then(|image| image.parse().ok()) {
+                             let fault = match manifest.images.get(&image) {
+-                                None => ImageFault::RetryAtMinimum,
++                                None => ImageFault::Rejected("its decoder ended the process twice".to_owned()),
+                                 Some(_) => ImageFault::Rejected(
+                                     "its decoder ended the process twice".to_owned(),
+                                 ),

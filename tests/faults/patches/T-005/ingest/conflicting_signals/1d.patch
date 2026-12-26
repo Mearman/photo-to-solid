@@ -1,0 +1,14 @@
+A conflict does not block the export.
+
+diff --git a/crates/core-contracts/src/schema.rs b/crates/core-contracts/src/schema.rs
+--- a/crates/core-contracts/src/schema.rs
++++ b/crates/core-contracts/src/schema.rs
+@@ -289,7 +289,7 @@
+     /// Whether the job may be exported in millimetres: a signal is accepted, no two disagree, and none waits for the object (`A-036`, `A-050`, `A-091`).
+     #[must_use]
+     pub fn is_settled(&self) -> bool {
+-        let Self::Calibrated { verdicts, .. } = self else {
++        let (Self::Calibrated { verdicts, .. } | Self::Conflicting { verdicts, .. }) = self else {
+             return false;
+         };
+         let mut decisions = verdicts.iter().map(|verdict| &verdict.decision);

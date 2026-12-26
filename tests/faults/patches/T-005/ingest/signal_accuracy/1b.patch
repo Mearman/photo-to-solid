@@ -1,0 +1,14 @@
+A target counts for its diagonal cells.
+
+diff --git a/crates/ingestion-calibration/src/signals.rs b/crates/ingestion-calibration/src/signals.rs
+--- a/crates/ingestion-calibration/src/signals.rs
++++ b/crates/ingestion-calibration/src/signals.rs
+@@ -389,7 +389,7 @@
+             ],
+         )?;
+         Ok(SignalDecision::Accepted {
+-            millimetres_per_unit: scaled(side, units),
++            millimetres_per_unit: scaled(side * 1.02, units),
+         })
+     };
+     judged().unwrap_or_else(refused)

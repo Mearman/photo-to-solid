@@ -1,0 +1,32 @@
+A combination of limits has no fixture.
+
+diff --git a/tests/fixtures/calibration/manifest.json b/tests/fixtures/calibration/manifest.json
+--- a/tests/fixtures/calibration/manifest.json
++++ b/tests/fixtures/calibration/manifest.json
+@@ -8,7 +8,7 @@
+       "sample_count": 4,
+       "conditions": {
+         "span-px": 450.0,
+-        "view-angle-degrees": 20.0
++        "view-angle-degrees": 21.0
+       }
+     },
+     {
+@@ -19,7 +19,7 @@
+       "sample_count": 4,
+       "conditions": {
+         "span-px": 450.0,
+-        "view-angle-degrees": 20.0
++        "view-angle-degrees": 21.0
+       }
+     },
+     {
+@@ -30,7 +30,7 @@
+       "sample_count": 4,
+       "conditions": {
+         "span-px": 450.0,
+-        "view-angle-degrees": 20.0
++        "view-angle-degrees": 21.0
+       }
+     },
+     {

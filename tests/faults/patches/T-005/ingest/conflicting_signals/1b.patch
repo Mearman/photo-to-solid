@@ -1,0 +1,14 @@
+The tolerance is twice the threshold.
+
+diff --git a/crates/ingestion-calibration/src/solver.rs b/crates/ingestion-calibration/src/solver.rs
+--- a/crates/ingestion-calibration/src/solver.rs
++++ b/crates/ingestion-calibration/src/solver.rs
+@@ -178,7 +178,7 @@
+ /// Whether two scales differ by more than `most`, as a share of their mean. Two scales that each lie within half of `most` of the true one never do.
+ #[must_use]
+ pub fn disagree(a: f64, b: f64, most: f64) -> bool {
+-    (a - b).abs() / f64::midpoint(a, b) > most
++    (a - b).abs() / f64::midpoint(a, b) > 2.0 * most
+ }
+ 
+ /// Compares every pair of signals and settles the scale (`A-036`). Where all agree, it is that of the first accepted one, since each is within the tolerance of the others and a mean would be a scale that no signal gave.

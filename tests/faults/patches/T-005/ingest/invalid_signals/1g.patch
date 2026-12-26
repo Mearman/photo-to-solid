@@ -1,0 +1,13 @@
+Corners on one line are accepted.
+
+diff --git a/crates/ingestion-calibration/src/signals.rs b/crates/ingestion-calibration/src/signals.rs
+--- a/crates/ingestion-calibration/src/signals.rs
++++ b/crates/ingestion-calibration/src/signals.rs
+@@ -276,7 +276,6 @@
+     for view in views {
+         let sound = view.corners.iter().flatten().all(|value| value.is_finite());
+         if !sound
+-            || fiducial::Homography::from_unit_square(&view.corners).is_none()
+             || shortest_side(&view.corners) <= 0.0
+         {
+             return Err(

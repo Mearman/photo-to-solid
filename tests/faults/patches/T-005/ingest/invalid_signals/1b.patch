@@ -1,0 +1,14 @@
+A negative length is accepted.
+
+diff --git a/crates/ingestion-calibration/src/signals.rs b/crates/ingestion-calibration/src/signals.rs
+--- a/crates/ingestion-calibration/src/signals.rs
++++ b/crates/ingestion-calibration/src/signals.rs
+@@ -83,7 +83,7 @@
+     if !millimetres.is_finite() {
+         return Err("the length is no number: enter it in millimetres".to_owned());
+     }
+-    if millimetres <= 0.0 {
++    if millimetres == 0.0 {
+         return Err("the length is not above zero: enter it in millimetres".to_owned());
+     }
+     Ok(())

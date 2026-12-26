@@ -1,0 +1,50 @@
+A family has no photograph.
+
+diff --git a/tests/fixtures/calibration/manifest.json b/tests/fixtures/calibration/manifest.json
+--- a/tests/fixtures/calibration/manifest.json
++++ b/tests/fixtures/calibration/manifest.json
+@@ -856,44 +856,6 @@
+           834.0
+         ]
+       }
+-    },
+-    {
+-      "name": "photo-tag36h11",
+-      "signal": "printed-target",
+-      "family": "tag36h11",
+-      "origin": "photograph",
+-      "object_size_mm": 50.0,
+-      "nominal_size": true,
+-      "sample_count": 4,
+-      "conditions": {
+-        "span-px": 124.0,
+-        "tilt-degrees": 57.0,
+-        "contrast": 0.539
+-      },
+-      "images": [
+-        "photo-tag36h11.png"
+-      ],
+-      "photo": {
+-        "reference": [
+-          501.0,
+-          260.0
+-        ],
+-        "judged": [
+-          [
+-            541.0,
+-            424.0
+-          ],
+-          [
+-            462.0,
+-            102.0
+-          ]
+-        ],
+-        "focal_length_px": 13066.667,
+-        "principal_point": [
+-          -2360.0,
+-          540.0
+-        ]
+-      }
+     }
+   ]
+ }

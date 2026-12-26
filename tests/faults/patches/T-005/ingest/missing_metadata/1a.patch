@@ -1,0 +1,14 @@
+An image with a focal length alone is not marked.
+
+diff --git a/crates/core-contracts/src/schema.rs b/crates/core-contracts/src/schema.rs
+--- a/crates/core-contracts/src/schema.rs
++++ b/crates/core-contracts/src/schema.rs
+@@ -80,7 +80,7 @@
+     #[must_use]
+     pub const fn mark(&self) -> CalibrationStatus {
+         match (self.focal_length_px, self.subject_distance_m) {
+-            (Some(_), Some(_)) => CalibrationStatus::Calibrated,
++            (Some(_), _) => CalibrationStatus::Calibrated,
+             _ => CalibrationStatus::Uncalibrated,
+         }
+     }

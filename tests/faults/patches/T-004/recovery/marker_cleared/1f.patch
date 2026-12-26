@@ -3,8 +3,8 @@ Row 14 leaves the rejected image in the marker.
 diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
 --- a/crates/orchestrator/src/supervisor.rs
 +++ b/crates/orchestrator/src/supervisor.rs
-@@ -1375,10 +1375,6 @@
-                 let fault = ImageFault::Rejected(reason.clone());
+@@ -1474,10 +1474,6 @@
+                 };
                  let change = |manifest: &mut JobManifest| {
                      manifest.images.insert(image, fault);
 -                    if let Some(marker) = &mut manifest.marker {

@@ -1,0 +1,14 @@
+A range that the record does not cover is ignored.
+
+diff --git a/crates/ingestion-calibration/src/priors.rs b/crates/ingestion-calibration/src/priors.rs
+--- a/crates/ingestion-calibration/src/priors.rs
++++ b/crates/ingestion-calibration/src/priors.rs
+@@ -129,7 +129,7 @@
+             .iter()
+             .filter(|range| (range.from..=range.to).contains(&reading.range))
+             .collect();
+-        if covering.is_empty() {
++        if covering.len() > accuracy.ranges.len() {
+             return Err(format!(
+                 "the accuracy of {model} is not known at {:.0} mm: set the scale by a measurement or a printed target",
+                 reading.range

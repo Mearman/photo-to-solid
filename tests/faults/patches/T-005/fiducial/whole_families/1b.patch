@@ -1,0 +1,14 @@
+A marker on its side is not read.
+
+diff --git a/crates/fiducial/src/family.rs b/crates/fiducial/src/family.rs
+--- a/crates/fiducial/src/family.rs
++++ b/crates/fiducial/src/family.rs
+@@ -93,7 +93,7 @@
+ pub(crate) fn read(code: u64) -> Option<Read> {
+     let mut best: Option<Read> = None;
+     let mut turned = code;
+-    for turns in 0..4 {
++    for turns in [0, 2, 3, 3] {
+         for family in Family::ALL {
+             for (identifier, known) in family.codes().iter().enumerate() {
+                 let wrong = (known ^ turned).count_ones();

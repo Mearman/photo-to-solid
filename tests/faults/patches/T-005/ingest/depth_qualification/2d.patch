@@ -1,0 +1,14 @@
+A record without all surfaces counts.
+
+diff --git a/crates/ingestion-calibration/src/support.rs b/crates/ingestion-calibration/src/support.rs
+--- a/crates/ingestion-calibration/src/support.rs
++++ b/crates/ingestion-calibration/src/support.rs
+@@ -144,7 +144,7 @@
+                 .all(|number| number.is_finite() && *number >= 0.0)
+                 && range.from <= range.to
+         };
+-        surfaces && !self.ranges.is_empty() && self.ranges.iter().all(sound)
++        (surfaces || !surfaces) && !self.ranges.is_empty() && self.ranges.iter().all(sound)
+     }
+ }
+ 

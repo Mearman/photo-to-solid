@@ -1,0 +1,14 @@
+The digest of the JPEG file is not what libjpeg-turbo gives.
+
+diff --git a/tests/fixtures/images/manifest.json b/tests/fixtures/images/manifest.json
+--- a/tests/fixtures/images/manifest.json
++++ b/tests/fixtures/images/manifest.json
+@@ -4,7 +4,7 @@
+       "file": "valid.jpg",
+       "width": 48,
+       "height": 32,
+-      "sha256": "2e19817e0cd67e5a34dbe0d0c888e4c67c3ed07fd6dbeedce9ce25f108bfe765",
++      "sha256": "3e19817e0cd67e5a34dbe0d0c888e4c67c3ed07fd6dbeedce9ce25f108bfe765",
+       "origin": "libjpeg-turbo: build-libjpeg-turbo (ver 3.1.2-70) in opencv-python-headless 5.1.0"
+     },
+     {

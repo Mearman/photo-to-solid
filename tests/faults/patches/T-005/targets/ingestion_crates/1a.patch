@@ -1,0 +1,15 @@
+A crate does not compile for the browser.
+
+diff --git a/crates/fiducial/src/lib.rs b/crates/fiducial/src/lib.rs
+--- a/crates/fiducial/src/lib.rs
++++ b/crates/fiducial/src/lib.rs
+@@ -1,6 +1,9 @@
+ //! A clean-room detector of printed scale targets (`A-158`).
+ //!
+ //! `clean-room.json` beside this crate's manifest records what it was written from.
++
++#[cfg(target_arch = "wasm32")]
++compile_error!("no browser");
+ 
+ mod candidates;
+ mod family;

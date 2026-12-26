@@ -1,0 +1,14 @@
+A stored error is not the one that its fixture has.
+
+diff --git a/configs/calibration_conditions.json b/configs/calibration_conditions.json
+--- a/configs/calibration_conditions.json
++++ b/configs/calibration_conditions.json
+@@ -8,7 +8,7 @@
+         "measured": [
+           {
+             "fixture": "marked-0-25mm",
+-            "error": 0.008912113180605141
++            "error": 0.018912113180605141
+           },
+           {
+             "fixture": "marked-0-100mm",

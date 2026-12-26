@@ -1,0 +1,15 @@
+A measurement between picked endpoints sets no scale.
+
+diff --git a/crates/ingestion-calibration/src/signals.rs b/crates/ingestion-calibration/src/signals.rs
+--- a/crates/ingestion-calibration/src/signals.rs
++++ b/crates/ingestion-calibration/src/signals.rs
+@@ -194,6 +194,9 @@
+                 )
+             }
+             MeasurementEndpoints::Object { points, view } => {
++                if points[0] != points[1] {
++                    return Err("not supported".to_owned());
++                }
+                 if points[0] == points[1] {
+                     return Err("both endpoints are the same point: pick two".to_owned());
+                 }

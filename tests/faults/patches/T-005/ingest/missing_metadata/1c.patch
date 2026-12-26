@@ -1,0 +1,14 @@
+Every image is marked.
+
+diff --git a/crates/ingestion-calibration/src/metadata.rs b/crates/ingestion-calibration/src/metadata.rs
+--- a/crates/ingestion-calibration/src/metadata.rs
++++ b/crates/ingestion-calibration/src/metadata.rs
+@@ -17,7 +17,7 @@
+ const FILM_DIAGONAL: f64 = 43.266_615_305_567_87;
+ 
+ const EXIF_FOLDER: u16 = 0x8769;
+-const SUBJECT_DISTANCE: u16 = 0x9206;
++const SUBJECT_DISTANCE: u16 = 0x9207;
+ const FOCAL_LENGTH: u16 = 0x920A;
+ const PLANE_X_RESOLUTION: u16 = 0xA20E;
+ const PLANE_RESOLUTION_UNIT: u16 = 0xA210;
