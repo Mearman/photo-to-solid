@@ -3,7 +3,9 @@ A measurement that hangs is tried again.
 diff --git a/crates/stage-runtime/src/native/measure.rs b/crates/stage-runtime/src/native/measure.rs
 --- a/crates/stage-runtime/src/native/measure.rs
 +++ b/crates/stage-runtime/src/native/measure.rs
-@@ -52,3 +52,2 @@
+@@ -45,5 +45,4 @@
+             .ok_or_else(|| "an earlier measurement did not finish".to_owned());
      }
 -    gate.begin().map_err(text)?;
-     let mut child = command.stdout(Stdio::piped()).spawn().map_err(text)?;
+     let measured = supervise(command, heartbeat)?;
+     let measured = serde_json::from_str(&measured).map_err(|error| error.to_string())?;
