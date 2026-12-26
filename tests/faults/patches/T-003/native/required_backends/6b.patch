@@ -1,0 +1,12 @@
+The report leaves out the driver's own result.
+
+diff --git a/crates/compute-backend/src/gpu/vulkan.rs b/crates/compute-backend/src/gpu/vulkan.rs
+--- a/crates/compute-backend/src/gpu/vulkan.rs
++++ b/crates/compute-backend/src/gpu/vulkan.rs
+@@ -59,5 +59,5 @@
+ fn absent(call: &str) -> impl Fn(vk::Result) -> BackendError {
+     let call = call.to_owned();
+-    move |result| BackendError::Unavailable(format!("{call} returned {result}"))
++    move |_| BackendError::Unavailable(format!("{call} failed"))
+ }
+ 

@@ -1,0 +1,17 @@
+The program is linked with the driver's library.
+
+diff --git a/crates/compute-backend/src/gpu/cuda.rs b/crates/compute-backend/src/gpu/cuda.rs
+--- a/crates/compute-backend/src/gpu/cuda.rs
++++ b/crates/compute-backend/src/gpu/cuda.rs
+@@ -258,4 +258,11 @@
+     #[allow(unsafe_code)]
+     pub fn open(name: &str) -> Result<Self, BackendError> {
++        #[link(name = ":libcuda.so.1")]
++        unsafe extern "C" {
++            fn cuDriverGetVersion(version: *mut c_int) -> c_int;
++        }
++        let mut linked = 0;
++        // SAFETY: the call writes one number.
++        unsafe { cuDriverGetVersion(&raw mut linked) };
+         let driver = Driver::load(name)?;
+         let absent = |code: c_int, call: &str| match code {
