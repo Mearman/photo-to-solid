@@ -969,8 +969,8 @@ fn multicore_ratio() {
     let bar = number("multicore_ratio_min");
     if judges_speed() {
         assert!(ratio >= bar, "{ratio}");
-        assert!(steals > 0);
     }
+    assert!(common::steals_from_a_busy_worker(measure::WORKERS) > Some(0));
     let limits = Limits::parse(&text("configs/limits.json")).unwrap();
     let key = HostKey {
         build: "test".to_owned(),
