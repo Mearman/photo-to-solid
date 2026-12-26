@@ -1,4 +1,5 @@
 A backend reports itself unavailable without asking the driver.
+Environments: mac-local, macos-ci, slurm-gpu, linux-ci/native, windows-ci
 
 diff --git a/crates/compute-backend/src/gpu/cuda.rs b/crates/compute-backend/src/gpu/cuda.rs
 --- a/crates/compute-backend/src/gpu/cuda.rs

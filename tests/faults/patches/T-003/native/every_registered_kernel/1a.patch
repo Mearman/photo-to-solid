@@ -1,4 +1,5 @@
 A GPU backend does not register INT4 kernels.
+Environments: mac-local, macos-ci, slurm-gpu, linux-ci
 
 diff --git a/crates/compute-backend/src/gpu/native.rs b/crates/compute-backend/src/gpu/native.rs
 --- a/crates/compute-backend/src/gpu/native.rs

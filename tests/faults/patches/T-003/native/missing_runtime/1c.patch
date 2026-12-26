@@ -1,0 +1,11 @@
+A hardware provider that is not installed is made ready, which downloads it.
+
+diff --git a/crates/compute-backend/src/neural/providers.rs b/crates/compute-backend/src/neural/providers.rs
+--- a/crates/compute-backend/src/neural/providers.rs
++++ b/crates/compute-backend/src/neural/providers.rs
+@@ -60,4 +60,5 @@
+     for provider in catalogue.providers()? {
+         if provider.readiness == Readiness::NotPresent {
++            let _ = catalogue.library(&provider);
+             let reason = "it is not installed".to_owned();
+             registered.missing.push((provider.name, reason));

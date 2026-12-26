@@ -3,7 +3,7 @@ The path reports the accelerator that it looked for.
 diff --git a/crates/compute-backend/src/neural/openvino.rs b/crates/compute-backend/src/neural/openvino.rs
 --- a/crates/compute-backend/src/neural/openvino.rs
 +++ b/crates/compute-backend/src/neural/openvino.rs
-@@ -406,4 +406,5 @@
+@@ -362,4 +362,5 @@
          };
          let (listed, own) = &self.chosen;
 +        let device = format!("{ACCELERATOR} {device}");
@@ -19,3 +19,27 @@ diff --git a/crates/compute-backend/src/neural/core_ml.rs b/crates/compute-backe
 +            Ok((read(&output, graph.output())?, NEURAL_ENGINE.to_owned()))
          })
      }
+diff --git a/crates/compute-backend/src/neural/litert.rs b/crates/compute-backend/src/neural/litert.rs
+--- a/crates/compute-backend/src/neural/litert.rs
++++ b/crates/compute-backend/src/neural/litert.rs
+@@ -468,5 +468,5 @@
+         }
+         // Every operator that the plug-in leaves over fails, so the run was the plug-in's alone.
+-        Ok((output, self.plug_in.name.clone()))
++        Ok((output, ACCELERATOR.to_owned()))
+     }
+ }
+diff --git a/crates/compute-backend/src/neural/onnx.rs b/crates/compute-backend/src/neural/onnx.rs
+--- a/crates/compute-backend/src/neural/onnx.rs
++++ b/crates/compute-backend/src/neural/onnx.rs
+@@ -594,6 +594,6 @@
+             )?;
+             let values = std::slice::from_raw_parts(data.cast::<u16>(), elements).to_vec();
+-            Ok((values, self.chosen.0.clone()))
+-        }
+-    }
+-}
++            Ok((values, ACCELERATOR.to_owned()))
++        }
++    }
++}
