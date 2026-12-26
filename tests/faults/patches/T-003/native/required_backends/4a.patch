@@ -1,4 +1,5 @@
 The program is linked with the driver's library.
+Environments: slurm-gpu
 
 diff --git a/crates/compute-backend/src/gpu/cuda.rs b/crates/compute-backend/src/gpu/cuda.rs
 --- a/crates/compute-backend/src/gpu/cuda.rs

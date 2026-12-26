@@ -1,13 +1,24 @@
-The missing library is not named.
+The missing library or package is not named.
+Environments: linux-ci, windows-ci
 
-diff --git a/crates/compute-backend/src/neural/openvino.rs b/crates/compute-backend/src/neural/openvino.rs
---- a/crates/compute-backend/src/neural/openvino.rs
-+++ b/crates/compute-backend/src/neural/openvino.rs
-@@ -55,5 +55,6 @@
+diff --git a/crates/compute-backend/src/neural/mod.rs b/crates/compute-backend/src/neural/mod.rs
+--- a/crates/compute-backend/src/neural/mod.rs
++++ b/crates/compute-backend/src/neural/mod.rs
+@@ -40,5 +40,6 @@
              fn load(name: &str) -> Result<Self, BackendError> {
                  let missing = |error: libloading::Error| {
 -                    BackendError::Unavailable(format!("{name}: {error}"))
-+                    let _ = (name, error);
++                    let _ = error;
 +                    BackendError::Unavailable("it is missing".to_owned())
                  };
-                 // SAFETY: loading the runtime runs its initialisers, as every program that uses it does.
+                 // SAFETY: loading a runtime runs its initialisers, as every program that uses it does.
+diff --git a/crates/compute-backend/src/neural/windows_ml.rs b/crates/compute-backend/src/neural/windows_ml.rs
+--- a/crates/compute-backend/src/neural/windows_ml.rs
++++ b/crates/compute-backend/src/neural/windows_ml.rs
+@@ -121,5 +121,5 @@
+     #[allow(unsafe_code)]
+     fn open(package: &str) -> Result<Self, BackendError> {
+-        let named = |error: BackendError| BackendError::Unavailable(format!("{package}: {error}"));
++        let named = |error: BackendError| BackendError::Unavailable(error.to_string());
+         join(package).map_err(named)?;
+         let interface = Interface::load(CATALOGUE).map_err(named)?;

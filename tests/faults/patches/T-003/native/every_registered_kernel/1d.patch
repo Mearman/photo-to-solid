@@ -1,0 +1,13 @@
+A neural path does not register the product of FP16 matrices.
+Environments: linux-ci, windows-ci, mac-local, macos-ci
+
+diff --git a/crates/compute-backend/src/neural/mod.rs b/crates/compute-backend/src/neural/mod.rs
+--- a/crates/compute-backend/src/neural/mod.rs
++++ b/crates/compute-backend/src/neural/mod.rs
+@@ -271,4 +271,6 @@
+             let operators = [Operator::Attention, Operator::MatrixProduct];
+             operators.contains(&kernel.operator)
++                && (kernel.operator, kernel.precision)
++                    != (Operator::MatrixProduct, WeightPrecision::Fp16)
+         });
+         taken.map(Kernel::name).collect()

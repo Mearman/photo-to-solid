@@ -1,4 +1,5 @@
 A backend does not count the copy through which the output is read.
+Environments: linux-ci/chromium, mac-local/chromium, mac-local/webkit
 
 diff --git a/crates/compute-backend/src/gpu/mod.rs b/crates/compute-backend/src/gpu/mod.rs
 --- a/crates/compute-backend/src/gpu/mod.rs

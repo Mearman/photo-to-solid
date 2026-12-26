@@ -1,9 +1,9 @@
-The device is asked for the default limits.
+The device is asked for the default limits, and the CPU backend, which an engine without an adapter uses, computes a wrong softmax.
 
 diff --git a/crates/compute-backend/src/gpu/portable.rs b/crates/compute-backend/src/gpu/portable.rs
 --- a/crates/compute-backend/src/gpu/portable.rs
 +++ b/crates/compute-backend/src/gpu/portable.rs
-@@ -144,6 +144,6 @@
+@@ -148,6 +148,6 @@
          required_features.set(wgpu::Features::SHADER_F16, half);
          let mut required_limits = adapter.limits();
 -        required_limits.max_buffer_size = granted.buffer;
@@ -12,3 +12,13 @@ diff --git a/crates/compute-backend/src/gpu/portable.rs b/crates/compute-backend
 +        required_limits.max_storage_buffer_binding_size = granted.binding.min(128 << 20);
          let descriptor = wgpu::DeviceDescriptor {
              label: Some("photo-to-solid"),
+diff --git a/crates/compute-backend/src/cpu/vector.rs b/crates/compute-backend/src/cpu/vector.rs
+--- a/crates/compute-backend/src/cpu/vector.rs
++++ b/crates/compute-backend/src/cpu/vector.rs
+@@ -269,5 +269,5 @@
+         let largest = scores.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+         for score in &mut scores {
+-            *score = (*score - largest).exp();
++            *score = 1.0 + (*score - largest);
+         }
+         let total = lanes::<FUSED>(&scores, |_| 1.0);

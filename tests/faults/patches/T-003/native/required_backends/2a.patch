@@ -1,4 +1,5 @@
 The products do not run on the matrix units.
+Environments: mac-local, slurm-gpu
 
 diff --git a/crates/compute-backend/src/gpu/cuda.rs b/crates/compute-backend/src/gpu/cuda.rs
 --- a/crates/compute-backend/src/gpu/cuda.rs

@@ -1,4 +1,5 @@
 The path keeps to the processor.
+Environments: mac-local
 
 diff --git a/crates/compute-backend/src/neural/core_ml.rs b/crates/compute-backend/src/neural/core_ml.rs
 --- a/crates/compute-backend/src/neural/core_ml.rs
