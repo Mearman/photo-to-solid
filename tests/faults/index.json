@@ -4757,12 +4757,12 @@
    ],
    "faults": [
     {
-     "clause": "with the backend forced on, both kernels run on Metal on `mac-local`, on CUDA and on Vulkan on `slurm-gpu`, and on Vulkan on the Android Emulator, with outputs within tolerance of the CPU backend",
+     "clause": "with the backend forced on, both kernels run on Metal on `mac-local`, on CUDA and on Vulkan on `slurm-gpu`, and on Vulkan on the software adapter of `linux-ci`, with outputs within tolerance of the CPU backend",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-011/recon/matching_on_native/1[a-z].patch"
     },
     {
-     "clause": "Without forcing, the override gate's log shows a comparison of both kernels for each of these backends and for `wgpu`",
+     "clause": "Without forcing, the override gate's log shows in each of these environments a comparison of both kernels for each backend named there and for `wgpu`",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-011/recon/matching_on_native/2[a-z].patch"
     }
@@ -4774,12 +4774,12 @@
    ],
    "faults": [
     {
-     "clause": "with the backend forced on, both kernels run on Metal on `mac-local`, on CUDA and on Vulkan on `slurm-gpu`, and on Vulkan on the Android Emulator, with outputs within tolerance of the CPU backend",
+     "clause": "on the Android Emulator both kernels run on Vulkan with the backend forced on, with outputs within tolerance of the CPU backend, and the gate's log shows their comparison without forcing",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-011/mobile/matching_on_native/1[a-z].patch"
     },
     {
-     "clause": "Without forcing, the override gate's log shows a comparison of both kernels for each of these backends and for `wgpu`",
+     "clause": "On the iOS Simulator the Metal backend registers both kernels, and either reports itself unavailable with the system's own result or passes the same comparison",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-011/mobile/matching_on_native/2[a-z].patch"
     }
@@ -4806,7 +4806,7 @@
      "patches": "T-011/recon/priors_used/3[a-z].patch"
     },
     {
-     "clause": "The report gives the surface error with and without each prior",
+     "clause": "The report gives the surface error with and without each prior, once for exact priors and once for a pose prior with half of `hull_reprojection_max` of drift and a depth prior with noise of half of `support_depth_max`",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-011/recon/priors_used/4[a-z].patch"
     }
@@ -4876,7 +4876,7 @@
    ],
    "faults": [
     {
-     "clause": "a small set of rendered images without pose priors yields poses within the parity tolerances of the rendered cameras and mean reprojection errors within `hull_reprojection_max`, and reaches carving with no dense stage run",
+     "clause": "a small set of rendered images without pose priors yields poses that, after the similarity which best maps their camera centres onto the rendered ones, show the object's known surface points within `hull_reprojection_max` of where the rendered cameras show them, on average in each view, and mean reprojection errors within the same bound, and reaches carving with no dense stage run",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-011/recon/registration_only/1[a-z].patch"
     },
@@ -4893,9 +4893,21 @@
    ],
    "faults": [
     {
-     "clause": "the carved hull matches its reference and is identical on repeat runs",
+     "clause": "the carved hull lies within the mesh tolerance of the exact hull, which the test computes from the rendered shapes' own equations and cameras and not from any mask, and is identical on repeat runs",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-011/recon/carving/1[a-z].patch"
+    }
+   ]
+  },
+  "recon::primary_view": {
+   "claims": [
+    "A-066"
+   ],
+   "faults": [
+    {
+     "clause": "the primary view is the one that `A-066` defines where the largest silhouette touches the border, where the photo with the most silhouette pixels has the smaller share, where a photo with an assigned axis is larger than the only posed one, where photos have only axes, where none has either, on a tie, and where every silhouette touches the border, and a set of the last kind is not eligible for carving",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-011/recon/primary_view/1[a-z].patch"
     }
    ]
   },
@@ -4905,7 +4917,7 @@
    ],
    "faults": [
     {
-     "clause": "the SIMD outputs of both kernels on x86-64, aarch64, and `wasm32` agree with one stored scalar reference within tolerance",
+     "clause": "the scalar and the SIMD outputs of both kernels on x86-64, aarch64, and `wasm32` agree within tolerance with one stored reference, which `scripts/compute_references.py` computes without the crate",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-011/recon/cpu_cross_isa/1[a-z].patch"
     }
@@ -4917,7 +4929,7 @@
    ],
    "faults": [
     {
-     "clause": "the SIMD outputs of both kernels on x86-64, aarch64, and `wasm32` agree with one stored scalar reference within tolerance",
+     "clause": "the scalar and the SIMD outputs of both kernels on x86-64, aarch64, and `wasm32` agree within tolerance with one stored reference, which `scripts/compute_references.py` computes without the crate",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-011/web/cpu_cross_isa/1[a-z].patch"
     }
@@ -4949,8 +4961,13 @@
      "patches": "T-011/recon/weight_free_components/4[a-z].patch"
     },
     {
-     "written": "the light direction is fixed",
+     "clause": "Noisy stacks of a flat relief and of one that curves in one direction only are refused with the other text of `A-122`, under any of these lights",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-011/recon/weight_free_components/5[a-z].patch"
+    },
+    {
+     "written": "the light direction is fixed",
+     "patches": "T-011/recon/weight_free_components/6[a-z].patch"
     }
    ]
   },
@@ -4972,7 +4989,7 @@
    ],
    "faults": [
     {
-     "clause": "the Rust route reproduces the reference poses and, compared in both directions so that missing surface counts, the reference surfaces, within tolerance, and its export stage, given upstream's fused result, writes files that re-read to the same points and faces as upstream's",
+     "clause": "the Rust route reproduces the reference poses and, compared in both directions so that missing surface counts, the reference surfaces, within tolerance, and its PLY writers, given upstream's fused points and mesh, write files that re-read to the same points and faces as upstream's",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-011/recon/matches_upstream/1[a-z].patch"
     }
@@ -5030,7 +5047,7 @@
    "claims": [],
    "faults": [
     {
-     "clause": "matching, track building, registration, depth estimation, filtering, fusion, carving, and each weight-free component",
+     "clause": "matching, track building, registration, depth estimation, filtering, fusion, carving, the support test, and each weight-free component",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-011/recon/work_units/1[a-z].patch"
     }
@@ -5893,7 +5910,7 @@
    ],
    "faults": [
     {
-     "clause": "repeat and cross-backend runs agree within tolerance, and a backend that leaves it, or is made to, is barred from the model in the build, which runs it on the CPU",
+     "clause": "repeat and cross-backend runs agree within tolerance, and a backend that leaves it, or is made to, is barred from the model in the build of every target, by an entry of `manifests/deps.json` that `scripts/build_dist.sh` copies into each, which then runs it on the CPU",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/weights/pinned_seed/1[a-z].patch"
     }
@@ -6210,14 +6227,19 @@
    ],
    "faults": [
     {
-     "clause": "in a test build without the dense route, dense sets follow `A-066`",
+     "clause": "a record in `configs/withheld/` that withholds the dense route, or registration, names every target, and one that names fewer is refused",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/e2e/dense_route_withheld/1[a-z].patch"
     },
     {
-     "clause": "without registration too, only a set with accepted pose priors is carved, and any other is generated from its primary view with the others `unused`",
+     "clause": "In a test build without the dense route, dense sets follow `A-066`",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/e2e/dense_route_withheld/2[a-z].patch"
+    },
+    {
+     "clause": "without registration too, only a set with accepted pose priors is carved, and any other is generated from its primary view with the others `unused`",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-008/e2e/dense_route_withheld/3[a-z].patch"
     }
    ]
   },
