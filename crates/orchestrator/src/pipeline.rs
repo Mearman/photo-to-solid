@@ -187,6 +187,7 @@ impl Job {
             stages.ingestion.as_ref(),
             IngestionInput {
                 images: request.images.clone(),
+                clicks: request.clicks,
             },
             configuration
         );
