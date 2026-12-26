@@ -77,7 +77,9 @@ def main(arguments: list[str]) -> int:
         files = opened(rule.read_text(encoding="utf-8")) if result.returncode == 0 else set()
         return target, files, "" if result.returncode == 0 else f"{source}:\n{result.stderr}"
 
-    with ThreadPoolExecutor(max_workers=os.cpu_count()) as pool:
+    # A job of a shared machine may use only some of its processors.
+    allowed = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count()
+    with ThreadPoolExecutor(max_workers=allowed) as pool:
         compiled = list(pool.map(compile_one, listed["sources"]))
     failures = [failure for _, _, failure in compiled if failure]
     if failures:
