@@ -1,5 +1,6 @@
 //! Mock stages, an in-memory host, and the cases that every host of the stage runtime passes.
 
+pub mod components;
 pub mod fixture;
 pub mod host_cases;
 pub mod ingestion_cases;

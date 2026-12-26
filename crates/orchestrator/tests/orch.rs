@@ -15,20 +15,17 @@ use artefact_store::store::{ArtefactStore, StoredPayload};
 use core_contracts::LocalFuture;
 use core_contracts::artefact::{ArtefactRef, ContentAddress, Schema, encode};
 use core_contracts::component::{
-    BackendRank, CalibrationEvidence, CalibrationSolver, Component, ComponentFuture, ComponentInfo,
-    ComputeBackend, DeviceReport, Exporter, InferenceRuntime, KernelCall, KernelOutput,
-    LoadedModel, ParametricCompiler, PrintabilityAnalyser, PrinterThresholds, ReconstructionModel,
-    ReconstructionViews, Segmenter, SegmenterImage, SolidKernel, contract_version,
+    CalibrationEvidence, KernelCall, PrinterThresholds, ReconstructionViews, SegmenterImage,
+    contract_version,
 };
 use core_contracts::ladder::{Configuration, MemoryTier, QualityTier};
-use core_contracts::model_slot::{ModelLease, SlotEvent};
+use core_contracts::model_slot::SlotEvent;
 use core_contracts::names::{
     ComponentKind, ElementType, ExportFormat, JobState, Route, StageKind, StepKind, Verdict,
 };
 use core_contracts::schema::{
-    ArrayRef, BooleanOperation, CalibrationResult, CalibrationSignal, Click, CompileReport, Export,
-    GateVerdict, Grid, Mask, Mesh, Metric, ParametricRepresentation, PrintabilityReport,
-    ProvenanceTags, RawInput, SignedDistanceField,
+    ArrayRef, BooleanOperation, CalibrationResult, Export, GateVerdict, Grid, Mask, Mesh, Metric,
+    PrintabilityReport, ProvenanceTags, RawInput, SignedDistanceField,
 };
 use core_contracts::stage::{
     CalibrationInput, CalibrationOutput, CalibrationStage, ExportInput, ExportOutput, ExportStage,
@@ -41,8 +38,7 @@ use core_contracts::version::ContractVersion;
 use orchestrator::components::{Catalogue, ComponentError, Selection};
 use orchestrator::job::{Job, JobError, Reply};
 use orchestrator::pipeline::{JobRequest, Stages};
-
-type Log = Rc<RefCell<Vec<String>>>;
+use runtime_testkit::components::{Log, MockComponent, offer};
 
 /// How a mock stage treats the model slot.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -739,185 +735,6 @@ fn stale_token_rejected() {
         assert_eq!((starts.len(), exports.len()), (1, 1));
         assert!(starts[0].active.is_some() && starts[0].active < exports[0].active);
     });
-}
-
-/// A component of every kind that only logs its identifier and refuses to work.
-struct MockComponent {
-    id: &'static str,
-    contract: ContractVersion,
-    log: Log,
-}
-
-impl MockComponent {
-    fn called<T>(&self, kind: ComponentKind) -> Result<T, StageError> {
-        self.log.borrow_mut().push(format!("{} {kind}", self.id));
-        Err(StageError::Cancelled)
-    }
-}
-
-impl Component for MockComponent {
-    fn info(&self) -> ComponentInfo {
-        ComponentInfo {
-            id: self.id.to_owned(),
-            contract: self.contract,
-        }
-    }
-}
-
-impl Segmenter for MockComponent {
-    fn segment<'a>(
-        &'a self,
-        _: &'a dyn StageContext,
-        _: &'a SegmenterImage,
-        _: &'a [Click],
-    ) -> ComponentFuture<'a, ArtefactRef<Mask>> {
-        Box::pin(async { self.called(ComponentKind::Segmenter) })
-    }
-}
-
-impl CalibrationSolver for MockComponent {
-    fn solve<'a>(
-        &'a self,
-        _: &'a dyn StageContext,
-        _: &'a [ArtefactRef<CalibrationSignal>],
-        _: &'a CalibrationEvidence,
-    ) -> ComponentFuture<'a, ArtefactRef<CalibrationResult>> {
-        Box::pin(async { self.called(ComponentKind::CalibrationSolver) })
-    }
-}
-
-impl ReconstructionModel for MockComponent {
-    fn routes(&self) -> &[Route] {
-        &[]
-    }
-
-    fn reconstruct<'a>(
-        &'a self,
-        _: &'a dyn StageContext,
-        _: &'a ReconstructionViews,
-        _: u64,
-    ) -> ComponentFuture<'a, ReconstructionOutput> {
-        Box::pin(async { self.called(ComponentKind::ReconstructionModel) })
-    }
-}
-
-impl InferenceRuntime for MockComponent {
-    fn load<'a>(
-        &'a self,
-        _: &'a dyn StageContext,
-        _: ContentAddress,
-        _: ModelLease,
-    ) -> ComponentFuture<'a, Box<dyn LoadedModel + 'a>> {
-        Box::pin(async { self.called(ComponentKind::InferenceRuntime) })
-    }
-}
-
-impl ParametricCompiler for MockComponent {
-    fn compile<'a>(
-        &'a self,
-        _: &'a dyn StageContext,
-        _: ArtefactRef<ParametricRepresentation>,
-    ) -> ComponentFuture<'a, ArtefactRef<CompileReport>> {
-        Box::pin(async { self.called(ComponentKind::ParametricCompiler) })
-    }
-}
-
-impl SolidKernel for MockComponent {
-    fn boolean<'a>(
-        &'a self,
-        _: &'a dyn StageContext,
-        _: BooleanOperation,
-        _: ArtefactRef<Mesh>,
-        _: ArtefactRef<Mesh>,
-    ) -> ComponentFuture<'a, ArtefactRef<Mesh>> {
-        Box::pin(async { self.called(ComponentKind::SolidKernel) })
-    }
-}
-
-impl PrintabilityAnalyser for MockComponent {
-    fn analyse<'a>(
-        &'a self,
-        _: &'a dyn StageContext,
-        _: ArtefactRef<Mesh>,
-        _: ArtefactRef<CalibrationResult>,
-        _: PrinterThresholds,
-    ) -> ComponentFuture<'a, ArtefactRef<PrintabilityReport>> {
-        Box::pin(async { self.called(ComponentKind::PrintabilityAnalyser) })
-    }
-}
-
-impl Exporter for MockComponent {
-    fn formats(&self) -> &[ExportFormat] {
-        &[]
-    }
-
-    fn export<'a>(
-        &'a self,
-        _: &'a dyn StageContext,
-        _: ExportFormat,
-        _: ArtefactRef<Mesh>,
-        _: ArtefactRef<GateVerdict>,
-        _: ArtefactRef<ProvenanceTags>,
-    ) -> ComponentFuture<'a, ArtefactRef<Export>> {
-        Box::pin(async { self.called(ComponentKind::Exporter) })
-    }
-}
-
-impl ComputeBackend for MockComponent {
-    fn kernels(&self) -> Vec<String> {
-        Vec::new()
-    }
-
-    fn device(&self) -> DeviceReport {
-        DeviceReport {
-            rank: BackendRank::Cpu,
-            device: "mock".to_owned(),
-            version: None,
-            software: false,
-        }
-    }
-
-    fn largest_buffer(&self) -> Option<u64> {
-        None
-    }
-
-    fn footprint(&self, _: &KernelCall<'_>) -> u64 {
-        0
-    }
-
-    fn reacquire(&self) -> LocalFuture<'_, Result<(), core_contracts::component::BackendError>> {
-        Box::pin(async { Ok(()) })
-    }
-
-    fn dispatch<'a>(
-        &'a self,
-        call: KernelCall<'a>,
-    ) -> LocalFuture<'a, Result<KernelOutput, core_contracts::component::BackendError>> {
-        Box::pin(async move {
-            let _: Result<(), _> = self.called(ComponentKind::ComputeBackend);
-            Err(core_contracts::component::BackendError::UnknownKernel(
-                call.kernel.to_owned(),
-            ))
-        })
-    }
-}
-
-fn offer(
-    catalogue: &mut Catalogue,
-    kind: ComponentKind,
-    component: Rc<MockComponent>,
-) -> Result<(), ComponentError> {
-    match kind {
-        ComponentKind::Segmenter => catalogue.segmenter(component),
-        ComponentKind::CalibrationSolver => catalogue.calibration_solver(component),
-        ComponentKind::ReconstructionModel => catalogue.reconstruction_model(component),
-        ComponentKind::InferenceRuntime => catalogue.inference_runtime(component),
-        ComponentKind::ParametricCompiler => catalogue.parametric_compiler(component),
-        ComponentKind::SolidKernel => catalogue.solid_kernel(component),
-        ComponentKind::PrintabilityAnalyser => catalogue.printability_analyser(component),
-        ComponentKind::Exporter => catalogue.exporter(component),
-        ComponentKind::ComputeBackend => catalogue.compute_backend(component),
-    }
 }
 
 /// Reaches every chosen component from inside a stage.
