@@ -3,9 +3,9 @@ An exact export needs no scale.
 diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
 --- a/crates/orchestrator/src/supervisor.rs
 +++ b/crates/orchestrator/src/supervisor.rs
-@@ -869,7 +869,7 @@
-             owned.ended.replace(Some(failure));
-             return Ok(Next::Stop);
+@@ -956,7 +956,7 @@
+                 checked => checked?,
+             }
          }
 -        if stage == StageKind::Export && !self.scaled(&manifest).await? {
 +        if stage == StageKind::Export && !is_exact(&input) && !self.scaled(&manifest).await? {
