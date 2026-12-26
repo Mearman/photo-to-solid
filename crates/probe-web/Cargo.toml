@@ -1,0 +1,20 @@
+[package]
+name = "probe-web"
+description = "Reads what a browser tells about its host for the governor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[package.metadata.dist]
+targets = ["pwa"]
+
+[lints]
+workspace = true
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+core-contracts.workspace = true
+js-sys.workspace = true
+orchestrator.workspace = true
+wasm-bindgen.workspace = true
+web-sys = { workspace = true, features = ["Performance", "WorkerGlobalScope", "WorkerNavigator"] }
