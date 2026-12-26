@@ -1676,13 +1676,13 @@
   },
   {
    "claim": "A-140",
-   "quote": "Undercuts, side walls, and the back are not recovered, so the slab and side walls are tagged `inferred` and the user is told.",
-   "trigger": "relief-finished"
-  },
-  {
-   "claim": "A-140",
    "quote": "The Non-Photogrammetric note states that integration plus backplane closure is required.",
    "excused": "It states evidence."
+  },
+  {
+   "claim": "A-183",
+   "quote": "A relief solid is shown with a notice that its undercuts, side walls, and back were not recovered.",
+   "trigger": "relief-finished"
   },
   {
    "claim": "A-064",
