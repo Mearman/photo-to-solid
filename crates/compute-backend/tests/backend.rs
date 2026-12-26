@@ -1006,7 +1006,7 @@ fn native_falls_to_wgpu() {
     }
     #[cfg(any(target_os = "macos", target_os = "ios"))]
     let native = compute_backend::gpu::metal::backend(None, TILE_MIN, Meter::new());
-    #[cfg(any(target_os = "linux", windows))]
+    #[cfg(any(target_os = "linux", target_os = "android", windows))]
     let native = compute_backend::gpu::vulkan::backend(
         compute_backend::gpu::vulkan::driver_library(),
         compute_backend::gpu::vulkan::DeviceChoice::Any,
