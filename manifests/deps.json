@@ -9794,7 +9794,7 @@
         "pwa"
       ],
       "status": "shipped",
-      "note": "The package holds no licence text, which the bundle takes from its repository (A-044).",
+      "note": "The package holds no licence text, which the bundle takes from its repository (A-044). It was built from the Clipper2 commit 642390d0d515cfb645d2ec4d95d218e28be645f4, 15 commits after the release 2.0.1.",
       "delivery": "bundled",
       "licence": "BSL-1.0",
       "clearance": {
