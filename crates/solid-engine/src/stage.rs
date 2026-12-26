@@ -160,19 +160,19 @@ async fn write_array<const N: usize>(
     })
 }
 
-/// Reads a solid that a fourth stage has stored. Its faces all count as `inferred`, since the tags are an artefact of their own.
+/// Reads a stored mesh. Its faces all count as `inferred`, since the tags are an artefact of their own.
 ///
 /// # Errors
-/// Returns the store's refusal, or [`StageError::Artefact`] for a mesh that is not in the form that a file stores.
-pub async fn read_solid(
+/// Returns the store's refusal, or [`StageError::Artefact`] for arrays that are no mesh.
+pub async fn read_mesh(
     context: &dyn StageContext,
-    solid: ArtefactRef<schema::Mesh>,
-) -> Result<Solid, StageError> {
-    let mesh = read_artefact(context, solid).await?;
+    mesh: ArtefactRef<schema::Mesh>,
+) -> Result<Mesh, StageError> {
+    let mesh = read_artefact(context, mesh).await?;
     let triples = |array: &ArrayRef| matches!(array.shape[..], [_, 3]);
     if !triples(&mesh.positions) || !triples(&mesh.triangles) {
         return Err(StageError::Artefact(
-            "an array of the solid has another shape".to_owned(),
+            "an array of the mesh has another shape".to_owned(),
         ));
     }
     let numbers = read_array(
@@ -182,19 +182,6 @@ pub async fn read_solid(
         f64::from_le_bytes,
     )
     .await?;
-    if numbers
-        .iter()
-        .any(|number| f64::from(*number as f32).to_bits() != number.to_bits())
-    {
-        return Err(StageError::Artefact(
-            "a vertex of the solid is not in the form that a file stores".to_owned(),
-        ));
-    }
-    let (points, _) = numbers.as_chunks::<3>();
-    let positions = points
-        .iter()
-        .map(|point| point.map(|part| part as f32))
-        .collect();
     let corners = read_array(
         context,
         &mesh.triangles,
@@ -202,9 +189,50 @@ pub async fn read_solid(
         u32::from_le_bytes,
     )
     .await?;
-    let (triangles, _) = corners.as_chunks::<3>();
-    Solid::from_parts(positions, triangles.to_vec(), 0)
+    let mesh = Mesh::inferred(
+        numbers.as_chunks::<3>().0.to_vec(),
+        corners.as_chunks::<3>().0.to_vec(),
+    );
+    mesh.check()
+        .map_err(|error| StageError::Artefact(error.to_string()))?;
+    Ok(mesh)
+}
+
+/// Reads a solid that a fourth stage has stored, as [`read_mesh`] does.
+///
+/// # Errors
+/// As for [`read_mesh`], and [`StageError::Artefact`] for a mesh that is not in the form that a file stores.
+pub async fn read_solid(
+    context: &dyn StageContext,
+    solid: ArtefactRef<schema::Mesh>,
+) -> Result<Solid, StageError> {
+    let mesh = read_mesh(context, solid).await?;
+    let numbers = mesh.positions.iter().flatten();
+    if numbers
+        .clone()
+        .any(|number| f64::from(*number as f32).to_bits() != number.to_bits())
+    {
+        return Err(StageError::Artefact(
+            "a vertex of the solid is not in the form that a file stores".to_owned(),
+        ));
+    }
+    let positions = mesh
+        .positions
+        .iter()
+        .map(|point| point.map(|part| part as f32));
+    Solid::from_parts(positions.collect(), mesh.triangles, 0)
         .map_err(|error| StageError::Artefact(error.to_string()))
+}
+
+/// Stores a mesh. Its tags are an artefact of their own.
+///
+/// # Errors
+/// Returns the store's refusal.
+pub async fn write_mesh(
+    context: &dyn StageContext,
+    mesh: &Mesh,
+) -> Result<ArtefactRef<schema::Mesh>, StageError> {
+    write_parts(context, mesh.positions.iter().copied(), &mesh.triangles).await
 }
 
 /// Stores a solid.
@@ -215,28 +243,29 @@ pub async fn write_solid(
     context: &dyn StageContext,
     solid: &Solid,
 ) -> Result<ArtefactRef<schema::Mesh>, StageError> {
-    let positions = solid.positions();
-    let numbers = positions
-        .iter()
-        .flatten()
-        .map(|part| f64::from(*part).to_le_bytes());
+    let positions = solid.positions().iter().map(|point| point.map(f64::from));
+    write_parts(context, positions, solid.triangles()).await
+}
+
+async fn write_parts(
+    context: &dyn StageContext,
+    positions: impl ExactSizeIterator<Item = [f64; 3]>,
+    triangles: &[[u32; 3]],
+) -> Result<ArtefactRef<schema::Mesh>, StageError> {
     let shape = vec![positions.len() as u64, 3];
+    let numbers = positions.flatten().map(f64::to_le_bytes);
     let positions = write_array(context, ElementType::F64, shape, numbers).await?;
-    let triangles = solid.triangles();
     let corners = triangles
         .iter()
         .flatten()
         .map(|vertex| vertex.to_le_bytes());
     let shape = vec![triangles.len() as u64, 3];
     let triangles = write_array(context, ElementType::U32, shape, corners).await?;
-    write_artefact(
-        context,
-        &schema::Mesh {
-            positions,
-            triangles,
-        },
-    )
-    .await
+    let mesh = schema::Mesh {
+        positions,
+        triangles,
+    };
+    write_artefact(context, &mesh).await
 }
 
 /// The `measured` flag of each of `count` faces, samples, or pixels, or nothing if none is.

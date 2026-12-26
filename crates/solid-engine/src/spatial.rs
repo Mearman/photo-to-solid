@@ -401,27 +401,38 @@ impl Tree {
         (best.face != u32::MAX).then_some(best)
     }
 
-    /// Every face whose bounds touch the box between two corners.
-    pub fn within(&self, low: Vector, high: Vector, mut visit: impl FnMut(u32)) {
-        let sought = Bounds {
-            low: low.map(|part| (part as f32).next_down()),
-            high: high.map(|part| (part as f32).next_up()),
-        };
-        let mut open = Vec::from_iter((!self.nodes.is_empty()).then_some(0_u32));
-        while let Some(index) = open.pop() {
+    /// Whether some face lies within the square root of `within` of `point`. It stops at the first one, so it looks at far fewer faces than [`Tree::nearest`].
+    #[must_use]
+    pub fn touches(
+        &self,
+        corners: impl Fn(u32) -> [Vector; 3],
+        point: Vector,
+        within: f64,
+    ) -> bool {
+        let mut open = [0_u32; 64];
+        let mut depth = usize::from(!self.nodes.is_empty());
+        while depth > 0 {
+            depth -= 1;
+            let index = open[depth];
             let node = &self.nodes[index as usize];
-            if !node.bounds.overlap(&sought) {
+            if node.bounds.distance_squared(point) > within {
                 continue;
             }
             if node.faces > 0 {
-                let faces = self.leaf(node).iter();
-                faces
-                    .filter(|face| self.bounds[**face as usize].overlap(&sought))
-                    .for_each(|face| visit(*face));
+                let near = self.leaf(node).iter().any(|face| {
+                    let apart = sub(nearest_on_triangle(point, corners(*face)), point);
+                    dot(apart, apart) <= within
+                });
+                if near {
+                    return true;
+                }
             } else {
-                open.extend([node.first, index + 1]);
+                open[depth] = node.first;
+                open[depth + 1] = index + 1;
+                depth += 2;
             }
         }
+        false
     }
 }
 

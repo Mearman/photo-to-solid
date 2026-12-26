@@ -811,13 +811,14 @@ pub fn moved_too_far(
             let middle = centre(piece);
             let size = piece.map(|corner| distance(corner, middle));
             let size = size[0].max(size[1]).max(size[2]);
-            let near = tree.nearest(corners, middle, (reach + size) * (reach + size));
-            let near = near.map(|near| near.squared.sqrt());
-            if near.is_some_and(|near| near + size <= reach) {
+            // Most pieces lie close to the result, which the first face that is near enough shows.
+            let left = reach - size;
+            if left >= 0.0 && tree.touches(corners, middle, left * left) {
                 continue;
             }
+            let near = tree.touches(corners, middle, (reach + size) * (reach + size));
             // Where the whole piece lies beyond, only whether it can be reached is open, which needs no finer pieces than the grid.
-            let settled = if near.is_none() { 1.0 } else { FINEST };
+            let settled = if near { FINEST } else { 1.0 };
             if size <= settled * reach {
                 if outside.get().is_none() {
                     let found = Outside::of(input, reach, work)?;
