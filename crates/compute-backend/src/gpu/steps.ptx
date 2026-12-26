@@ -1,0 +1,284 @@
+//:head
+.version 7.0
+.target {target}
+.address_size 64
+
+//:entry
+.visible .entry {name}(.param .u64 a, .param .u64 b, .param .u64 c,
+    .param .u32 p0, .param .u32 p1, .param .u32 p2, .param .u32 p3,
+    .param .u32 p4, .param .u32 p5, .param .u32 p6, .param .u32 p7)
+{
+    .reg .pred %q<16>;
+    .reg .b16 %h<16>;
+    .reg .f32 %f<32>;
+    .reg .b32 %r<96>;
+    .reg .b64 %d<32>;
+    ld.param.u64 %d1, [a];
+    ld.param.u64 %d2, [b];
+    ld.param.u64 %d3, [c];
+    cvta.to.global.u64 %d1, %d1;
+    cvta.to.global.u64 %d2, %d2;
+    cvta.to.global.u64 %d3, %d3;
+    ld.param.u32 %r80, [p0];
+    ld.param.u32 %r81, [p1];
+    ld.param.u32 %r82, [p2];
+    ld.param.u32 %r83, [p3];
+    ld.param.u32 %r84, [p4];
+    ld.param.u32 %r85, [p5];
+    ld.param.u32 %r86, [p6];
+    ld.param.u32 %r87, [p7];
+    mov.u32 %r1, %ctaid.x;
+    mov.u32 %r2, %ctaid.y;
+    mov.u32 %r3, %tid.x;
+    // The number along the row, and the place in a target whose rows have p1 numbers.
+    mad.lo.u32 %r4, %r1, 64, %r3;
+    mad.lo.u32 %r5, %r2, %r81, %r4;
+//:row
+    setp.ge.u32 %q1, %r4, %r81;
+    @%q1 bra done;
+//:store-half
+    cvt.rn.f16.f32 %h1, %f1;
+    mul.wide.u32 %d9, %r5, 2;
+    add.u64 %d9, %d3, %d9;
+    st.global.b16 [%d9], %h1;
+//:end
+done:
+    ret;
+}
+
+//:unpack-fp16
+    mul.lo.u32 %r6, %r2, %r82;
+    shl.b32 %r6, %r6, 1;
+    add.u32 %r6, %r6, %r4;
+    mul.wide.u32 %d4, %r6, 2;
+    add.u64 %d4, %d1, %d4;
+    ld.global.b16 %h2, [%d4];
+    cvt.f32.f16 %f1, %h2;
+//:unpack-blocks
+    // %r6 is the first word of the block. %r10 is the unsigned code.
+    mul.lo.u32 %r6, %r2, %r82;
+    mad.lo.u32 %r6, %r1, {words}, %r6;
+    mul.wide.u32 %d4, %r6, 4;
+    add.u64 %d4, %d1, %d4;
+    ld.global.f32 %f2, [%d4];
+    ld.global.u32 %r7, [%d4+4];
+    shr.u32 %r8, %r3, {shift};
+    cvt.u64.u32 %d5, %r8;
+    add.u64 %d5, %d4, %d5;
+    ld.global.u8 %r9, [%d5+8];
+    {code}
+    sub.s32 %r11, %r10, %r7;
+    cvt.rn.f32.s32 %f3, %r11;
+    mul.f32 %f1, %f2, %f3;
+//:gather-plain
+    mul.lo.u32 %r6, %r2, %r83;
+    add.u32 %r6, %r6, %r82;
+    add.u32 %r6, %r6, %r4;
+    mul.wide.u32 %d4, %r6, 4;
+    add.u64 %d4, %d1, %d4;
+    ld.global.f32 %f1, [%d4];
+//:gather-dense
+    mov.f32 %f1, 0f00000000;
+    add.u32 %r6, %r82, %r4;
+    rem.u32 %r7, %r2, 27;
+    div.u32 %r8, %r2, 27;
+    // Each coordinate is one higher than the neighbour's, so that none is negative.
+    rem.u32 %r9, %r6, %r86;
+    div.u32 %r10, %r6, %r86;
+    rem.u32 %r11, %r10, %r85;
+    div.u32 %r12, %r10, %r85;
+    rem.u32 %r13, %r7, 3;
+    add.u32 %r9, %r9, %r13;
+    div.u32 %r14, %r7, 3;
+    rem.u32 %r15, %r14, 3;
+    add.u32 %r11, %r11, %r15;
+    div.u32 %r16, %r7, 9;
+    add.u32 %r12, %r12, %r16;
+    // One less wraps a 0 to the largest number, which no side reaches.
+    sub.u32 %r9, %r9, 1;
+    sub.u32 %r11, %r11, 1;
+    sub.u32 %r12, %r12, 1;
+    setp.ge.u32 %q2, %r9, %r86;
+    @%q2 bra write;
+    setp.ge.u32 %q3, %r11, %r85;
+    @%q3 bra write;
+    setp.ge.u32 %q4, %r12, %r84;
+    @%q4 bra write;
+    mad.lo.u32 %r12, %r12, %r85, %r11;
+    mad.lo.u32 %r12, %r12, %r86, %r9;
+    mad.lo.u32 %r12, %r8, %r83, %r12;
+    mul.wide.u32 %d4, %r12, 4;
+    add.u64 %d4, %d1, %d4;
+    ld.global.f32 %f1, [%d4];
+write:
+//:gather-sparse
+    mov.f32 %f1, 0f00000000;
+    rem.u32 %r7, %r2, 27;
+    div.u32 %r8, %r2, 27;
+    mul.lo.u32 %r6, %r7, %r83;
+    add.u32 %r6, %r6, %r82;
+    add.u32 %r6, %r6, %r4;
+    mul.wide.u32 %d4, %r6, 4;
+    add.u64 %d4, %d2, %d4;
+    ld.global.u32 %r9, [%d4];
+    setp.ge.u32 %q2, %r9, %r83;
+    @%q2 bra write;
+    mad.lo.u32 %r9, %r8, %r83, %r9;
+    mul.wide.u32 %d4, %r9, 4;
+    add.u64 %d4, %d1, %d4;
+    ld.global.f32 %f1, [%d4];
+write:
+//:halve
+    mul.lo.u32 %r6, %r2, %r83;
+    add.u32 %r6, %r6, %r82;
+    add.u32 %r6, %r6, %r4;
+    mul.wide.u32 %d4, %r6, 4;
+    add.u64 %d4, %d1, %d4;
+    ld.global.f32 %f1, [%d4];
+    mov.b32 %f2, %r84;
+    mul.f32 %f1, %f1, %f2;
+    setp.ne.u32 %q2, %r85, 0;
+    mad.lo.u32 %r7, %r4, %r80, %r2;
+    selp.b32 %r5, %r7, %r5, %q2;
+//:softmax
+    // One thread takes one row, whose number is %r4.
+    setp.ge.u32 %q1, %r4, %r80;
+    @%q1 bra done;
+    mul.lo.u32 %r6, %r4, %r81;
+    mul.wide.u32 %d4, %r6, 4;
+    add.u64 %d4, %d1, %d4;
+    mov.f32 %f1, 0fFF800000;
+    mov.u32 %r7, 0;
+    mov.u64 %d5, %d4;
+largest:
+    ld.global.f32 %f2, [%d5];
+    max.f32 %f1, %f1, %f2;
+    add.u64 %d5, %d5, 4;
+    add.u32 %r7, %r7, 1;
+    setp.lt.u32 %q2, %r7, %r81;
+    @%q2 bra largest;
+    mov.f32 %f3, 0f00000000;
+    mov.u32 %r7, 0;
+    mov.u64 %d5, %d4;
+total:
+    ld.global.f32 %f2, [%d5];
+    sub.f32 %f2, %f2, %f1;
+    mul.f32 %f2, %f2, 0f3FB8AA3B;
+    ex2.approx.f32 %f2, %f2;
+    add.f32 %f3, %f3, %f2;
+    add.u64 %d5, %d5, 4;
+    add.u32 %r7, %r7, 1;
+    setp.lt.u32 %q2, %r7, %r81;
+    @%q2 bra total;
+    mov.u32 %r7, 0;
+    mov.u64 %d5, %d4;
+    mul.wide.u32 %d6, %r4, 2;
+    add.u64 %d6, %d3, %d6;
+    mul.wide.u32 %d7, %r80, 2;
+share:
+    ld.global.f32 %f2, [%d5];
+    sub.f32 %f2, %f2, %f1;
+    mul.f32 %f2, %f2, 0f3FB8AA3B;
+    ex2.approx.f32 %f2, %f2;
+    div.rn.f32 %f2, %f2, %f3;
+    cvt.rn.f16.f32 %h1, %f2;
+    st.global.b16 [%d6], %h1;
+    add.u64 %d6, %d6, %d7;
+    add.u64 %d5, %d5, 4;
+    add.u32 %r7, %r7, 1;
+    setp.lt.u32 %q2, %r7, %r81;
+    @%q2 bra share;
+//:number
+    setp.ne.u32 %q1, %r3, 0;
+    @%q1 bra done;
+    mul.wide.u32 %d4, %r81, 4;
+    add.u64 %d4, %d3, %d4;
+    st.global.u32 [%d4], %r80;
+//:multiply-head
+    // Parameters: rows, common side, columns, columns of the target, first word of the result, and the first numbers of the sources.
+    // A group of 32 threads computes 16 rows and 8 columns. %r6 is a thread's row and %r7 twice its place among four.
+    shr.u32 %r6, %r3, 2;
+    and.b32 %r7, %r3, 3;
+    shl.b32 %r7, %r7, 1;
+    shl.b32 %r8, %r2, 4;
+    shl.b32 %r9, %r1, 3;
+    mov.f32 %f10, 0f00000000;
+    mov.f32 %f11, 0f00000000;
+    mov.f32 %f12, 0f00000000;
+    mov.f32 %f13, 0f00000000;
+    // The row of the left matrix and that eight below it, and the column of the right one.
+    add.u32 %r10, %r8, %r6;
+    add.u32 %r11, %r10, 8;
+    add.u32 %r12, %r9, %r6;
+    setp.lt.u32 %q2, %r10, %r80;
+    setp.lt.u32 %q3, %r11, %r80;
+    setp.lt.u32 %q4, %r12, %r82;
+    mul.lo.u32 %r13, %r10, %r81;
+    add.u32 %r13, %r13, %r85;
+    mul.lo.u32 %r14, %r11, %r81;
+    add.u32 %r14, %r14, %r85;
+    add.u32 %r15, %r12, %r86;
+    mov.u32 %r16, 0;
+next:
+//:multiply-load
+    // Loads two neighbouring numbers of the common side, or 0 beyond the matrix.
+    add.u32 %r20, %r16, %r7;
+    add.u32 %r20, %r20, {offset};
+    mov.b16 %h1, 0;
+    mov.b16 %h2, 0;
+    setp.lt.and.u32 %q6, %r20, %r81, {inside};
+    add.u32 %r21, %r20, 1;
+    setp.lt.and.u32 %q7, %r21, %r81, {inside};
+    {place}
+    add.u64 %d5, {source}, %d5;
+    add.u64 %d6, {source}, %d6;
+    @%q6 ld.global.b16 %h1, [%d5];
+    @%q7 ld.global.b16 %h2, [%d6];
+    mov.b32 {register}, {%h1, %h2};
+//:multiply-tail
+    mma.sync.aligned.m16n8k16.row.col.f32.f16.f16.f32
+        {%f10, %f11, %f12, %f13}, {%r30, %r31, %r32, %r33}, {%r34, %r35}, {%f10, %f11, %f12, %f13};
+    add.u32 %r16, %r16, 16;
+    setp.lt.u32 %q5, %r16, %r81;
+    @%q5 bra next;
+    add.u32 %r22, %r9, %r7;
+    add.u32 %r23, %r22, 1;
+//:multiply-store
+    setp.lt.and.u32 %q6, {column}, %r82, {inside};
+    mul.lo.u32 %r24, {row}, %r83;
+    add.u32 %r24, %r24, {column};
+    add.u32 %r24, %r24, %r84;
+    mul.wide.u32 %d5, %r24, 4;
+    add.u64 %d5, %d3, %d5;
+    @%q6 st.global.f32 [%d5], {value};
+//:multiply-plain
+    // Without matrix units, one thread computes one number.
+    setp.ge.u32 %q1, %r4, %r82;
+    @%q1 bra done;
+    mul.lo.u32 %r6, %r2, %r81;
+    add.u32 %r6, %r6, %r85;
+    mul.wide.u32 %d4, %r6, 2;
+    add.u64 %d4, %d1, %d4;
+    add.u32 %r7, %r4, %r86;
+    mul.wide.u32 %d5, %r7, 2;
+    add.u64 %d5, %d2, %d5;
+    mul.wide.u32 %d6, %r82, 2;
+    mov.f32 %f1, 0f00000000;
+    mov.u32 %r8, 0;
+next:
+    ld.global.b16 %h1, [%d4];
+    ld.global.b16 %h2, [%d5];
+    cvt.f32.f16 %f2, %h1;
+    cvt.f32.f16 %f3, %h2;
+    fma.rn.f32 %f1, %f2, %f3, %f1;
+    add.u64 %d4, %d4, 2;
+    add.u64 %d5, %d5, %d6;
+    add.u32 %r8, %r8, 1;
+    setp.lt.u32 %q2, %r8, %r81;
+    @%q2 bra next;
+    mul.lo.u32 %r9, %r2, %r83;
+    add.u32 %r9, %r9, %r4;
+    add.u32 %r9, %r9, %r84;
+    mul.wide.u32 %d7, %r9, 4;
+    add.u64 %d7, %d3, %d7;
+    st.global.f32 [%d7], %f1;
