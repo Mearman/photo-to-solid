@@ -1,0 +1,14 @@
+Two fans at one vertex are no defect.
+
+diff --git a/crates/solid-engine/src/gate.rs b/crates/solid-engine/src/gate.rs
+--- a/crates/solid-engine/src/gate.rs
++++ b/crates/solid-engine/src/gate.rs
+@@ -368,7 +368,7 @@
+             }
+         }
+         if seen != faces.len() || faces.is_empty() {
+-            pinched.note(solid.positions()[vertex]);
++            let _ = vertex;
+         }
+     }
+     Ok(())

@@ -1,0 +1,14 @@
+A face that is turned stays turned.
+
+diff --git a/crates/solid-engine/src/repair.rs b/crates/solid-engine/src/repair.rs
+--- a/crates/solid-engine/src/repair.rs
++++ b/crates/solid-engine/src/repair.rs
+@@ -249,7 +249,7 @@
+     }
+     for face in 0..count {
+         if turned[face] ^ (kept[part[face] as usize] < 0.0) {
+-            result.triangles[face].swap(1, 2);
++            let _ = &mut result.triangles[face];
+         }
+     }
+     face_outwards(&mut result, &part, parts as usize)?;

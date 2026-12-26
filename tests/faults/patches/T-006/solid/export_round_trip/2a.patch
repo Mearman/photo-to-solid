@@ -1,0 +1,14 @@
+The STL file begins like the text form.
+
+diff --git a/crates/solid-engine/src/stl.rs b/crates/solid-engine/src/stl.rs
+--- a/crates/solid-engine/src/stl.rs
++++ b/crates/solid-engine/src/stl.rs
+@@ -8,7 +8,7 @@
+ use crate::vector::{normal, unit};
+ 
+ /// The header. It must not begin with `solid`, by which readers know the text form.
+-const HEADER: &[u8] = b"Binary STL, unit millimetre where the object was calibrated";
++const HEADER: &[u8] = b"solid, unit millimetre where the object was calibrated";
+ 
+ /// Writes a solid.
+ ///

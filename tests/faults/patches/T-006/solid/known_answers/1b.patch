@@ -1,0 +1,14 @@
+A centre of mass outside the base still stands.
+
+diff --git a/crates/solid-engine/src/analysis.rs b/crates/solid-engine/src/analysis.rs
+--- a/crates/solid-engine/src/analysis.rs
++++ b/crates/solid-engine/src/analysis.rs
+@@ -257,7 +257,7 @@
+     let inside = edges.map(|(a, b)| turn(a, b, [x, y]) / (b[0] - a[0]).hypot(b[1] - a[1]));
+     let nearest = inside.fold(f64::INFINITY, f64::min);
+     if nearest <= 0.0 {
+-        return 0.0;
++        return 1.0;
+     }
+     nearest.atan2(height).to_degrees()
+ }

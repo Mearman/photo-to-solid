@@ -1,0 +1,14 @@
+A fold is no defect.
+
+diff --git a/crates/solid-engine/src/gate.rs b/crates/solid-engine/src/gate.rs
+--- a/crates/solid-engine/src/gate.rs
++++ b/crates/solid-engine/src/gate.rs
+@@ -305,7 +305,7 @@
+                     turned.note(at);
+                 }
+                 let faces = [a, b].map(|side| solid.corners(side.face as usize));
+-                if turns_beyond(faces, cosine) {
++                if turns_beyond(faces, cosine) && false {
+                     folded.note(at);
+                 }
+             }

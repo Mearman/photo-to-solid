@@ -1,0 +1,14 @@
+A zone is placed at the middle of its first face.
+
+diff --git a/crates/solid-engine/src/analysis.rs b/crates/solid-engine/src/analysis.rs
+--- a/crates/solid-engine/src/analysis.rs
++++ b/crates/solid-engine/src/analysis.rs
+@@ -170,7 +170,7 @@
+             sum = (add(sum.0, scale(centre(own), size)), sum.1 + size);
+         }
+         OverhangZone {
+-            centre: scale(sum.0, 1.0 / sum.1),
++            centre: sum.0.map(|part| part.min(1.0)),
+             share: sum.1 / whole,
+         }
+     });

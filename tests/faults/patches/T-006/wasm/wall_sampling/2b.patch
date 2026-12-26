@@ -1,0 +1,14 @@
+The spacing is not stated.
+
+diff --git a/crates/solid-engine/src/analysis.rs b/crates/solid-engine/src/analysis.rs
+--- a/crates/solid-engine/src/analysis.rs
++++ b/crates/solid-engine/src/analysis.rs
+@@ -319,7 +319,7 @@
+                     Some(hit) => thinnest = thinnest.min(hit.at),
+                 }
+                 sampling.samples += 1;
+-                sampling.spacing = sampling.spacing.max(side);
++                let _ = side;
+                 if sampling.samples.is_multiple_of(batch.max(1) as u64)
+                     && finish_unit(work).is_err()
+                 {

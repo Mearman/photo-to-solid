@@ -1,0 +1,14 @@
+A void does not lower the weight of its body.
+
+diff --git a/crates/solid-engine/src/analysis.rs b/crates/solid-engine/src/analysis.rs
+--- a/crates/solid-engine/src/analysis.rs
++++ b/crates/solid-engine/src/analysis.rs
+@@ -207,7 +207,7 @@
+         let moment = &mut moments[owner];
+         // The tetrahedron from the origin has its centre at a quarter of the sum of its corners.
+         moment.0 = add(moment.0, scale(add(add(a, b), c), volume / 4.0));
+-        moment.1 += volume;
++        moment.1 += volume.max(0.0);
+         if contact(face) {
+             bases[owner].extend(own.map(|[x, y, _]| [x, y]));
+         }

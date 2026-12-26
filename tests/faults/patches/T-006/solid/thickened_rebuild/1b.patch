@@ -1,0 +1,14 @@
+The rebuild runs without a word from the user.
+
+diff --git a/crates/solid-engine/src/stage.rs b/crates/solid-engine/src/stage.rs
+--- a/crates/solid-engine/src/stage.rs
++++ b/crates/solid-engine/src/stage.rs
+@@ -523,7 +523,7 @@
+         if matches!(input.shape, ReconstructedShape::Relief(_)) {
+             notices.push(Notice::ReliefOnly);
+         }
+-        let judged = if input.thicken {
++        let judged = if input.thicken || mesh.volume() == 0.0 {
+             notices.push(Notice::ThickenedRebuild);
+             context.step(StepKind::Stage, Some("rebuild")).await?;
+             let shell =

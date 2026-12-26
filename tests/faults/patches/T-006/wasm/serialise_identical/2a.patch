@@ -1,0 +1,15 @@
+A destination that takes small pieces gets one more byte.
+
+diff --git a/crates/solid-engine/src/export.rs b/crates/solid-engine/src/export.rs
+--- a/crates/solid-engine/src/export.rs
++++ b/crates/solid-engine/src/export.rs
+@@ -244,6 +244,9 @@
+             ));
+         }
+     }
++    if context.chunk_size() < GATHERED as u64 {
++        output.drain(&mut vec![0], true).await?;
++    }
+     let facets = stored.facets();
+     let (address, size) = output.finish().await?;
+     Ok((address, size, facets))

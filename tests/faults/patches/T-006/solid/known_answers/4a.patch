@@ -1,0 +1,14 @@
+The overhang is judged by a fixed angle.
+
+diff --git a/crates/solid-engine/src/analysis.rs b/crates/solid-engine/src/analysis.rs
+--- a/crates/solid-engine/src/analysis.rs
++++ b/crates/solid-engine/src/analysis.rs
+@@ -47,7 +47,7 @@
+     let contact = |face: usize| corners[face].iter().all(|corner| corner[2] <= plate);
+     let beside = neighbours(solid)?;
+ 
+-    let zones = overhang(&corners, &beside, thresholds.overhang_max, contact, work)?;
++    let zones = overhang(&corners, &beside, 45.0, contact, work)?;
+     let shells = Shells::of(solid)?;
+     let stability = stability(solid, &shells, &corners, contact)?;
+     finish_unit(work)?;

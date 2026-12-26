@@ -1,0 +1,14 @@
+Only every other pair is tested.
+
+diff --git a/crates/solid-engine/src/gate.rs b/crates/solid-engine/src/gate.rs
+--- a/crates/solid-engine/src/gate.rs
++++ b/crates/solid-engine/src/gate.rs
+@@ -246,7 +246,7 @@
+     );
+     let tested = &mut judgement.tested_pairs;
+     let searched = tree.overlapping_pairs(batch, |pairs| {
+-        for [a, b] in pairs {
++        for [a, b] in pairs.iter().step_by(2) {
+             let triangles = [*a, *b].map(|face| solid.triangles()[face as usize]);
+             if faces_meet(triangles, [corners(*a), corners(*b)]) {
+                 crossings.note(corners(*a)[0]);

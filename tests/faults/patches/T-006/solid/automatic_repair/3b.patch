@@ -1,0 +1,14 @@
+A face inside the solid counts as moved.
+
+diff --git a/crates/solid-engine/src/repair.rs b/crates/solid-engine/src/repair.rs
+--- a/crates/solid-engine/src/repair.rs
++++ b/crates/solid-engine/src/repair.rs
+@@ -826,7 +826,7 @@
+                 }
+                 if outside
+                     .get()
+-                    .is_some_and(|outside: &Outside| outside.sees(input, middle))
++                    .is_some()
+                 {
+                     return Ok(Some(middle));
+                 }

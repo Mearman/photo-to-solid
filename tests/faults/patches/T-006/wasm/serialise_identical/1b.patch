@@ -1,0 +1,14 @@
+Facets are written in another order.
+
+diff --git a/crates/solid-engine/src/stl.rs b/crates/solid-engine/src/stl.rs
+--- a/crates/solid-engine/src/stl.rs
++++ b/crates/solid-engine/src/stl.rs
+@@ -28,7 +28,7 @@
+     for index in 0..solid.facets() {
+         check_cancelled(context, index)?;
+         let mut corners = [[0.0; 3]; 3];
+-        for (corner, vertex) in corners.iter_mut().zip(solid.facet(index).await?) {
++        for (corner, vertex) in corners.iter_mut().zip(solid.facet(solid.facets() - 1 - index).await?) {
+             *corner = solid.vertex(u64::from(vertex)).await?;
+         }
+         let facing = unit(normal(corners.map(|corner| corner.map(f64::from))));

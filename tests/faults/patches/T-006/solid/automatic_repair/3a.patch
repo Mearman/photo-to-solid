@@ -1,0 +1,14 @@
+A surface that is gone is not noticed.
+
+diff --git a/crates/solid-engine/src/repair.rs b/crates/solid-engine/src/repair.rs
+--- a/crates/solid-engine/src/repair.rs
++++ b/crates/solid-engine/src/repair.rs
+@@ -828,7 +828,7 @@
+                     .get()
+                     .is_some_and(|outside: &Outside| outside.sees(input, middle))
+                 {
+-                    return Ok(Some(middle));
++                    continue;
+                 }
+                 continue;
+             }

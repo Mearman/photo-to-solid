@@ -1,0 +1,14 @@
+A sidecar is read beside any file.
+
+diff --git a/crates/solid-engine/src/sidecar.rs b/crates/solid-engine/src/sidecar.rs
+--- a/crates/solid-engine/src/sidecar.rs
++++ b/crates/solid-engine/src/sidecar.rs
+@@ -73,7 +73,7 @@
+     (file, size): (ContentAddress, u64),
+     facet: u64,
+ ) -> Result<ProvenanceTag, Mismatch> {
+-    if sidecar.file != file || sidecar.size != size {
++    if sidecar.size != size {
+         return Err(Mismatch("the sidecar belongs to another file".to_owned()));
+     }
+     if facet >= sidecar.facets {

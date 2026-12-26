@@ -1,0 +1,14 @@
+A base without area still stands.
+
+diff --git a/crates/solid-engine/src/analysis.rs b/crates/solid-engine/src/analysis.rs
+--- a/crates/solid-engine/src/analysis.rs
++++ b/crates/solid-engine/src/analysis.rs
+@@ -251,7 +251,7 @@
+ /// The smallest tilt over an edge of the base, or zero if the centre lies outside it or the base has no area.
+ fn toppling([x, y, height]: Vector, base: Vec<[f64; 2]>) -> f64 {
+     if base.len() < 3 {
+-        return 0.0;
++        return 90.0;
+     }
+     let edges = (0..base.len()).map(|at| (base[at], base[(at + 1) % base.len()]));
+     let inside = edges.map(|(a, b)| turn(a, b, [x, y]) / (b[0] - a[0]).hypot(b[1] - a[1]));
