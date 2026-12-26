@@ -3,6 +3,8 @@
 
 `build_dist.py TARGET [--manifest FILE] [--profile PROFILE]` reads `name`, `source`, `targets`, and `status` of each entry in the manifest's `entries`. A source is a path in the workspace: a crate or a folder of crates, which are built as libraries, or any other file or folder, which is copied. An entry that names an npm package and pins `files` is taken from the package that the lockfile of its owner in `configs/kernel_adapters.json` installs, if every file has its pinned digest. Of a folder of crates, one whose `Cargo.toml` has `[package.metadata.dist]` is built only for the `targets` listed there, and a crate for tests lists none.
 
+An entry that owns files below `vendor/` is compiled into the crate that binds it, so only its licence text and copyright notices are written, to `licences/`. An npm module of such a library gets them too.
+
 `dist/<target>/bundle.json` lists each shipped file with its digest and entry. Beside the fields that the gate reads, it holds the `commit`, the entries that are `absent` because the workspace has no source for them, and the digest of each file under `evidence/`. That folder is not shipped. It holds what Cargo resolved for the target and, for each library, the source files that the compiler opened and, where a linker made the library, the linker's map. Each component that a map shows inside a library gets its licence texts and notices in `licences/` too.
 """
 
@@ -13,6 +15,7 @@ import fnmatch
 import hashlib
 import html
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -39,8 +42,10 @@ EVIDENCE = "evidence"
 def keep_opened(depfile: Path, kept: Path) -> None:
     """Copy the source files that a Cargo dependency file names to `kept/sources/`, and write that file to `kept` with each path relative to the workspace where it lies there."""
     names = []
-    for opened in sorted(set(depfile_paths(depfile.read_text(encoding="utf-8")))):
-        path = Path(opened).resolve()
+    opened = {Path(name).resolve() for name in depfile_paths(depfile.read_text(encoding="utf-8"))}
+    # A build script that compiles vendored sources names their folder, which stands for every file in it.
+    opened |= {file for folder in opened if folder.is_dir() for file in folder.rglob("*") if file.is_file()}
+    for path in sorted(path for path in opened if not path.is_dir()):
         name = (path.relative_to(ROOT) if path.is_relative_to(ROOT) else path).as_posix()
         # The gate looks for a file outside the workspace by its path without the drive and the leading slash.
         copy = kept / "sources" / re.sub(r"^[A-Za-z]:", "", name).lstrip("/")
@@ -48,6 +53,18 @@ def keep_opened(depfile: Path, kept: Path) -> None:
         shutil.copy(path, copy)
         names.append(re.sub(r"([ #])", r"\\\1", name.replace("$", "$$")))
     (kept / depfile.name).write_text(f"{depfile.stem}: {' '.join(names)}\n", encoding="utf-8")
+
+
+def compilers(triple: str) -> dict[str, str]:
+    """The variables that name the C++ compiler of a target that this machine's own compiler cannot build for."""
+    if triple != TRIPLES["android"]:
+        return dict(os.environ)
+    kit = Path(os.environ.get("ANDROID_HOME", "")) / "ndk"
+    found = sorted(kit.glob(f"*/toolchains/llvm/prebuilt/*/bin/{triple}35-clang++"))
+    if not found:
+        raise RuntimeError(f"the kernels are C++, and there is no Android NDK in {kit}: set ANDROID_HOME")
+    name = triple.replace("-", "_")
+    return {**os.environ, f"CXX_{name}": str(found[-1]), f"AR_{name}": str(found[-1].parent / "llvm-ar")}
 
 
 def target_directory() -> Path:
@@ -91,7 +108,7 @@ def build_crate(source: Path, triple: str, bundle: Path, folder: str) -> dict[st
     if linked:
         # An argument for this crate alone, so that its dependencies are the ones of every other build.
         command += ["--", f"-Clink-arg=-Map={map_file}"]
-    result = subprocess.run(command, cwd=ROOT, stdout=subprocess.PIPE, text=True, encoding="utf-8", check=True)
+    result = subprocess.run(command, cwd=ROOT, env=compilers(triple), stdout=subprocess.PIPE, text=True, encoding="utf-8", check=True)
     built: list[Path] = []
     packages: dict[str, Path] = {}
     for line in result.stdout.splitlines():
@@ -161,6 +178,54 @@ def keep_graph(target: str, evidence: Path) -> None:
     (evidence / "cargo-metadata.json").write_text(json.dumps(graph), encoding="utf-8")
 
 
+def owning_package(entry: dict[str, object]) -> Path | None:
+    """The folder whose `package.json` asks for an entry's npm package, if the entry pins files of one."""
+    packages = entry.get("packages", [])
+    assert isinstance(packages, list)
+    if not entry.get("files") or not any(str(package).startswith("pkg:npm/") for package in packages):
+        return None
+    adapters = json.loads((ROOT / "configs/kernel_adapters.json").read_text(encoding="utf-8"))
+    owners = [ROOT / owner for owner, listed in adapters.items() if listed["browser_module"] == entry["name"]]
+    return next((owner for owner in owners if (owner / "package-lock.json").is_file()), None)
+
+
+def copy_package(entry: dict[str, object], owner: Path, folder: Path) -> None:
+    """Install an entry's npm package from its owner's lockfile and copy the pinned files to `folder`."""
+    files = entry["files"]
+    assert isinstance(files, list)
+    with tempfile.TemporaryDirectory(prefix="npm-") as name:
+        scratch = Path(name)
+        for part in ("package.json", "package-lock.json"):
+            shutil.copy(owner / part, scratch)
+        subprocess.run([shutil.which("npm") or "npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund", "--loglevel=error"], cwd=scratch, stdout=subprocess.DEVNULL, check=True)
+        for file in files:
+            source = scratch / "node_modules" / str(entry["name"]) / file["path"]
+            if hashlib.sha256(source.read_bytes()).hexdigest() != file["sha256"]:
+                raise RuntimeError(f"{entry['name']}: {file['path']} differs from its pinned digest")
+            copy = folder / file["path"]
+            copy.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(source, copy)
+
+
+def notices(folder: Path) -> str:
+    """Every comment in the C++ files beneath `folder` that states a copyright, once each. Some come with the terms of code that a library took over."""
+    found: dict[str, None] = {}
+    for path in sorted(folder.rglob("*")):
+        if path.suffix in (".h", ".cpp"):
+            for comment in re.findall(r"/\*.*?\*/|(?:^[ \t]*//[^\n]*\n)+", path.read_text(encoding="utf-8"), re.S | re.M):
+                if re.search(r"copyright", comment, re.I):
+                    found["\n".join(line.rstrip() for line in comment.strip().splitlines())] = None
+    return "\n\n".join(found) + "\n"
+
+
+def keep_licence(entry: dict[str, object], vendored: str, text: Path, output: Path) -> None:
+    """Write an entry's licence text, and the copyright notices of the vendored library that it is or was built from, to `licences/`."""
+    own = output / "licences" / str(entry["name"])
+    own.mkdir(parents=True)
+    shutil.copy(text, own / "LICENSE")
+    (own / "COPYRIGHT").write_text(notices(ROOT / "vendor" / vendored), encoding="utf-8")
+
+
 def library_notices(crate: str, version: str) -> dict[str, str]:
     """The licence texts and notices of one crate inside Rust's standard library, from the file that the toolchain holds for all of them, by the names that they get in `licences/`.
 
@@ -201,33 +266,21 @@ def keep_linked_notices(entries: list[dict[str, object]], objects: dict[str, Pat
                 (own / file).write_text(text, encoding="utf-8")
 
 
-def owning_package(entry: dict[str, object]) -> Path | None:
-    """The folder whose `package.json` asks for an entry's npm package, if the entry pins files of one."""
-    packages = entry.get("packages", [])
-    assert isinstance(packages, list)
-    if not entry.get("files") or not any(str(package).startswith("pkg:npm/") for package in packages):
-        return None
-    adapters = json.loads((ROOT / "configs/kernel_adapters.json").read_text(encoding="utf-8"))
-    owners = [ROOT / owner for owner, listed in adapters.items() if listed["browser_module"] == entry["name"]]
-    return next((owner for owner in owners if (owner / "package-lock.json").is_file()), None)
+def keep_pinned_notices(entries: list[dict[str, object]], target: str, output: Path) -> None:
+    """Copy the texts that `manifests/licences/` holds of an entry that ships for the target. They are those of what went into a prebuilt module, whose package leaves them out."""
+    for entry in entries:
+        texts = ROOT / "manifests/licences" / str(entry["name"])
+        targets = entry["targets"]
+        assert isinstance(targets, list)
+        if entry["status"] == "shipped" and target in targets and texts.is_dir():
+            shutil.copytree(texts, output / "licences" / str(entry["name"]))
 
 
-def copy_package(entry: dict[str, object], owner: Path, folder: Path) -> None:
-    """Install an entry's npm package from its owner's lockfile and copy the pinned files to `folder`."""
-    files = entry["files"]
-    assert isinstance(files, list)
-    with tempfile.TemporaryDirectory(prefix="npm-") as name:
-        scratch = Path(name)
-        for part in ("package.json", "package-lock.json"):
-            shutil.copy(owner / part, scratch)
-        subprocess.run([shutil.which("npm") or "npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund", "--loglevel=error"], cwd=scratch, stdout=subprocess.DEVNULL, check=True)
-        for file in files:
-            source = scratch / "node_modules" / str(entry["name"]) / file["path"]
-            if hashlib.sha256(source.read_bytes()).hexdigest() != file["sha256"]:
-                raise RuntimeError(f"{entry['name']}: {file['path']} differs from its pinned digest")
-            copy = folder / file["path"]
-            copy.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(source, copy)
+def vendored_library(entry: dict[str, object]) -> str | None:
+    """The folder below `vendor/` whose files an entry owns."""
+    owned = entry.get("owns", [])
+    assert isinstance(owned, list)
+    return next((str(pattern).split("/")[1] for pattern in owned if str(pattern).startswith("vendor/")), None)
 
 
 def digests(folder: Path) -> dict[str, str]:
@@ -250,6 +303,12 @@ def build(target: str, manifest: Path, profile: str) -> list[str]:
         source = ROOT / entry["source"]
         if owner := owning_package(entry):
             copy_package(entry, owner, output / entry["name"])
+            # The adapter that owns a module names the vendored library that the module is a build of.
+            library = json.loads((ROOT / "configs/kernel_adapters.json").read_text(encoding="utf-8"))[owner.relative_to(ROOT).as_posix()]["native_library"].lower()
+            text = ROOT / "vendor" / library / "LICENSE"
+            keep_licence(entry, library, text, output)
+        elif library := vendored_library(entry):
+            keep_licence(entry, library, ROOT / "vendor" / library / "LICENSE", output)
         elif not source.exists():
             absent.append(entry["name"])
         elif (source / "Cargo.toml").is_file():
@@ -263,6 +322,7 @@ def build(target: str, manifest: Path, profile: str) -> list[str]:
             (output / entry["name"]).mkdir()
             shutil.copy(source, output / entry["name"] / source.name)
     keep_linked_notices(entries, objects, output)
+    keep_pinned_notices(entries, target, output)
     files = [{"path": path, "sha256": digest, "entry": path.split("/")[1 if path.startswith("licences/") else 0]} for path, digest in digests(output).items() if not path.startswith(f"{EVIDENCE}/")]
     keep_graph(target, output / EVIDENCE)
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
