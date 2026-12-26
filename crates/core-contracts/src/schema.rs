@@ -289,6 +289,18 @@ impl CalibrationResult {
 }
 
 impl CalibrationResult {
+    /// Millimetres for one unit of the reconstruction frame, or `None` where no one scale is established: without an accepted signal, and while two disagree.
+    #[must_use]
+    pub const fn scale(&self) -> Option<f64> {
+        match self {
+            Self::Calibrated {
+                millimetres_per_unit,
+                ..
+            } => Some(*millimetres_per_unit),
+            Self::Conflicting { .. } | Self::Unsettled { .. } | Self::Uncalibrated => None,
+        }
+    }
+
     /// Whether the job may be exported in millimetres: a signal is accepted, no two disagree, and none waits for the object (`A-036`, `A-050`, `A-091`).
     #[must_use]
     pub fn is_settled(&self) -> bool {

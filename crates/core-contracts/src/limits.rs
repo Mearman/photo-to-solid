@@ -44,6 +44,14 @@ impl fmt::Display for LimitError {
 
 impl std::error::Error for LimitError {}
 
+impl LimitError {
+    /// An error with this reason, for a reader that needs more than a scalar.
+    #[must_use]
+    pub fn of(reason: &str) -> Self {
+        Self(reason.to_owned())
+    }
+}
+
 impl Limits {
     /// Parses the text of `configs/limits.json`.
     ///

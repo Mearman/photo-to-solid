@@ -27,6 +27,7 @@ libloading = "0.8.9"
 memmap2 = "0.9.12"
 # The version that `wgpu` resolves to, so that a build has one shader compiler.
 naga = "=31.0.1"
+num-rational = "0.4.2"
 objc2 = "0.6.5"
 objc2-core-ml = { version = "0.3.2", features = ["block2"] }
 objc2-foundation = "0.3.2"
@@ -37,9 +38,12 @@ png = "=0.18.1"
 pollster = "1.0.3"
 probe-native = { path = "crates/probe-native" }
 probe-web = { path = "crates/probe-web" }
+quick-xml = { version = "=0.43.0", default-features = false }
 runtime-testkit = { path = "crates/runtime-testkit" }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
+solid-engine = { path = "crates/solid-engine" }
+solid-testkit = { path = "crates/solid-testkit" }
 stage-runtime = { path = "crates/stage-runtime" }
 store-native = { path = "crates/store-native" }
 store-web = { path = "crates/store-web" }
@@ -51,6 +55,7 @@ web-sys = "=0.3.107"
 # `A-026` pins this version.
 wgpu = { version = "=31.0.1", default-features = false, features = ["std", "wgsl"] }
 windows-sys = "0.101.0"
+zip = { version = "=9.10.1", default-features = false }
 # Without its features for single processors it runs the same scalar code on every target, and so decodes to the same pixels.
 zune-jpeg = { version = "=0.5.18", default-features = false, features = ["std"] }
 
@@ -93,6 +98,10 @@ opt-level = 3
 opt-level = 3
 
 [profile.dev.package.png]
+opt-level = 3
+
+# The solid suites test millions of facet pairs, which unoptimised arithmetic makes slow.
+[profile.dev.package.solid-engine]
 opt-level = 3
 
 # The browser suites build their module for each fault, so it is built incrementally, and small enough to start in every worker.
