@@ -105,20 +105,27 @@ pub struct Exhausted {
     pub peak: PeakEstimate,
 }
 
+/// The retries that `stage` has spent.
+#[must_use]
+pub fn spent_by(manifest: &JobManifest, stage: StageKind) -> SpentRetries {
+    let spent = manifest.spent.clone();
+    spent
+        .filter(|spent| spent.stage == stage)
+        .unwrap_or(SpentRetries {
+            stage,
+            on_cpu: false,
+            without_weight: false,
+            reacquired: false,
+        })
+}
+
 /// Applies rows 9 and 10: one memory tier lower, then the retries of `A-107` and `A-167`, then the clean halt of `A-108`.
 pub fn step_down(manifest: &mut JobManifest, exhausted: Exhausted) {
     let Some(request) = &manifest.request else {
         return;
     };
     let stage = exhausted.stage;
-    let spent = manifest.spent.clone();
-    let spent = spent
-        .filter(|spent| spent.stage == stage)
-        .unwrap_or(SpentRetries {
-            stage,
-            on_cpu: false,
-            without_weight: false,
-        });
+    let spent = spent_by(manifest, stage);
     let choice = request.components.get(&stage);
     let replaceable =
         choice.is_some_and(|choice| !choice.weights.is_empty() && choice.without_weight.is_some());

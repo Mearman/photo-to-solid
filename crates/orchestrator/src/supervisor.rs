@@ -120,7 +120,7 @@ enum Ended {
     Failed(StageError),
     Storage(Vec<Fault>),
     TimedOut(TimeLimit),
-    /// Work submitted to a device did not finish in time.
+    /// Work submitted to a device did not finish in time, or failed in a way that is no context loss.
     DeviceHung,
     Cancelled,
     Died,
@@ -906,6 +906,7 @@ impl Orchestrator {
             },
         };
         let mut attempt = attempt;
+        let configuration_before = attempt.assignment.configuration.clone();
         let mut ended = self.supervise(&attempt).await?;
         if matches!(ended, Ended::DeviceHung) {
             // Row 8: the same attempt goes on without the device, under the tiers of `A-073`. The CPU makes no submission, so this happens once.
@@ -922,7 +923,13 @@ impl Orchestrator {
                 },
             };
         }
-        let ran_with = attempt.assignment.configuration.clone();
+        // After a context loss the worker may have gone on with another backend, which only the marker names.
+        let ran_with = owned.manifest().marker.map(|marker| Configuration {
+            memory_tier: marker.memory_tier,
+            quality_tier: marker.quality_tier,
+            backend: marker.backend,
+        });
+        let ran_with = ran_with.unwrap_or(configuration_before);
         let exhausted = Exhausted {
             peak: self.stages.declare(&input, &ran_with).peak,
             configuration: ran_with,
@@ -1259,7 +1266,7 @@ impl Orchestrator {
     async fn watch(&self, attempt: &Attempt<'_>, boundary: BoundaryId) -> Result<Ended, JobError> {
         let limits = self.limits.get();
         let mut watchdog = Watchdog::new(&limits, attempt.limit);
-        let on_cpu = attempt.assignment.configuration.backend == recovery::CPU;
+        let mut on_cpu = attempt.assignment.configuration.backend == recovery::CPU;
         let mut submitted = false;
         loop {
             match self.host.event().await {
@@ -1277,7 +1284,12 @@ impl Orchestrator {
                     submitted = active;
                 }
                 Event::Message(sender, message) if sender == boundary => {
-                    let ended = self.hear(attempt, boundary, &mut watchdog, message).await?;
+                    if let Message::Continue(configuration) = &message {
+                        on_cpu = configuration.backend == recovery::CPU;
+                    }
+                    let ended = self
+                        .hear(attempt, boundary, &mut watchdog, on_cpu, message)
+                        .await?;
                     if let Some(ended) = ended {
                         return Ok(ended);
                     }
@@ -1293,6 +1305,7 @@ impl Orchestrator {
         attempt: &Attempt<'_>,
         boundary: BoundaryId,
         watchdog: &mut Watchdog,
+        on_cpu: bool,
         message: Message,
     ) -> Result<Option<Ended>, JobError> {
         let marked = match message {
@@ -1305,6 +1318,13 @@ impl Orchestrator {
             Message::Continue(configuration) => {
                 attempt.job.mark_configuration(&configuration).await
             }
+            Message::Reacquire => match attempt.job.spend_reacquisition().await {
+                Ok(false) => {
+                    self.host.answer(boundary, Answer::Spent);
+                    return Ok(None);
+                }
+                spent => spent.map(|_| ()),
+            },
             Message::Decode(image) => {
                 return self.decode(attempt, boundary, image).await;
             }
@@ -1320,6 +1340,9 @@ impl Orchestrator {
                 let storage = matches!(error, StageError::Store(_)) && !faults.is_empty();
                 return Ok(Some(if storage {
                     Ended::Storage(faults)
+                } else if matches!(error, StageError::Device(_)) && !on_cpu {
+                    // Row 8: the worker ends, and the attempt goes on without the device.
+                    Ended::DeviceHung
                 } else {
                     Ended::Failed(error)
                 }));
