@@ -16,6 +16,9 @@ pub const WORKERS: u32 = 4;
 /// How often a case is timed. The fastest pass counts, since other work on the host only ever slows one.
 const PASSES: u32 = 3;
 
+/// The milliseconds over which a throughput is averaged, many times longer than a scheduler lets one thread run at a stretch, so that other work on the host counts.
+const WINDOW: f64 = 400.0;
+
 /// What a measurement needs.
 pub struct Workbench<'a> {
     /// The cases: small ones to compare outputs, and larger ones to time.
@@ -54,6 +57,34 @@ impl Workbench<'_> {
             (self.unit)();
         }
         Ok(fastest)
+    }
+
+    /// The multiply-accumulate operations per second that `backend` reaches on `case`, for the compute budget (`A-003`).
+    ///
+    /// # Errors
+    /// Returns why a dispatch failed.
+    pub async fn throughput(
+        &self,
+        backend: &dyn ComputeBackend,
+        case: &Case,
+    ) -> Result<u64, String> {
+        let layer = case.layer()?;
+        let work = layer.row_work as f64 * f64::from(case.rows);
+        let (activations, weights) = (case.activations(), case.weights()?);
+        // The first pass compiles pipelines and wakes the device, so it does not count.
+        let mut started = None;
+        let mut passes = 0.0;
+        loop {
+            case.dispatch(backend, &layer, &activations, &weights)
+                .await?;
+            (self.unit)();
+            let now = self.clock.milliseconds();
+            let started = *started.get_or_insert(now);
+            if now - started >= WINDOW {
+                return Ok((work * passes / (now - started) * 1e3) as u64);
+            }
+            passes += 1.0;
+        }
     }
 
     /// Measures `backend` against `baseline`, which is the portable backend or, where the host has none, the CPU. Without a baseline only outputs are compared.

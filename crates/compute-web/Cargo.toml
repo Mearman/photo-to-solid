@@ -1,0 +1,30 @@
+[package]
+name = "compute-web"
+description = "The compute module that a browser loads: the kernels on WebGPU and on the processor"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[package.metadata.dist]
+targets = ["pwa"]
+
+[lib]
+crate-type = ["cdylib"]
+
+# The code that `wasm-bindgen` writes for an exported function is an unsafe interface.
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+compute-backend.workspace = true
+core-contracts.workspace = true
+js-sys.workspace = true
+wasm-bindgen.workspace = true

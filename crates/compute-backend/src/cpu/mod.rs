@@ -2,6 +2,8 @@
 
 pub mod steal;
 pub mod vector;
+#[cfg(target_family = "wasm")]
+pub mod web;
 
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
@@ -78,7 +80,12 @@ impl CpuBackend {
         self.steals.load(Ordering::Relaxed)
     }
 
-    fn run(&self, call: &KernelCall<'_>) -> Result<KernelOutput, BackendError> {
+    /// Runs a call on this many threads of this process.
+    pub(crate) fn run_on(
+        &self,
+        call: &KernelCall<'_>,
+        workers: u32,
+    ) -> Result<KernelOutput, BackendError> {
         let checked = Checked::new(call)?;
         let refused = || BackendError::AllocationFailed(call.output_bytes);
         let inputs = Inputs::new(checked);
@@ -95,7 +102,6 @@ impl CpuBackend {
                 vector::task(self.path, &inputs, task, &mut part);
             }
         };
-        let workers = self.workers.load(Ordering::Relaxed);
         let stolen = steal::run(checked.rows / together, workers, self.order, &work);
         self.steals.fetch_add(stolen, Ordering::Relaxed);
         drop(parts);
@@ -160,6 +166,6 @@ impl ComputeBackend for CpuBackend {
         &'a self,
         call: KernelCall<'a>,
     ) -> LocalFuture<'a, Result<KernelOutput, BackendError>> {
-        Box::pin(std::future::ready(self.run(&call)))
+        Box::pin(std::future::ready(self.run_on(&call, self.workers())))
     }
 }

@@ -8,6 +8,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::{BTreeMap, BTreeSet};
 
 use std::rc::Rc;
+use std::sync::OnceLock;
 use std::time::Instant;
 
 use artefact_store::manifest::JobManifest;
@@ -16,34 +17,39 @@ use compute_backend::cpu::CpuBackend;
 use compute_backend::cpu::steal::StealOrder;
 use compute_backend::cpu::vector::VectorPath;
 use compute_backend::gpu::portable::{PortableBackend, Settings};
-use compute_backend::kernel::{Kernel, WeightPrecision};
-use compute_backend::meter::Meter;
 use compute_backend::gpu::{Real as Element, Step};
 use compute_backend::kernel::Operator;
+use compute_backend::kernel::{Kernel, WeightPrecision};
 use compute_backend::measure::{self, Workbench};
-use compute_backend::testing::{CpuOnly, Devices, Faulty, Rehearsal, Script, tile_bytes, uninterrupted};
+use compute_backend::meter::Meter;
+use compute_backend::testing::{
+    CpuOnly, Devices, Faulty, Rehearsal, Script, tile_bytes, uninterrupted,
+};
 use compute_backend::weights::{Header, VERSION, WeightError, accepts};
 use compute_backend::workload::{Case, Workload, deviation, weight_file};
 use core_contracts::LocalFuture;
 use core_contracts::artefact::ContentAddress;
-use core_contracts::component::{BackendError, Component, ComponentInfo, ComputeBackend, DeviceReport, KernelCall, KernelOutput, contract_version};
-use core_contracts::ladder::MemoryTier;
+use core_contracts::component::{
+    BackendError, Component, ComponentInfo, ComputeBackend, DeviceReport, KernelCall, KernelOutput,
+    contract_version,
+};
+use core_contracts::ladder::{MemoryTier, QualityTier};
 use core_contracts::limits::Limits;
 use core_contracts::names::ComponentKind;
-use core_contracts::version::ContractVersion;
 use core_contracts::names::{JobState, StageKind};
 use core_contracts::stage::{StageContext, StageError};
+use core_contracts::version::ContractVersion;
 use orchestrator::components::{Catalogue, ComponentError, Selection};
 use orchestrator::compute::{Clock, Layer, OUTPUT_TAIL, TileBounds};
 use orchestrator::dispatch::{Dispatcher, Permission};
 use orchestrator::gate::{Gate, HostKey, Journal, Measured, Measurer, Subject};
 use orchestrator::governor::{WeightForm, weight_form};
 use orchestrator::recovery::Goal;
-use runtime_testkit::fixture::{Order, own};
+use runtime_testkit::fixture::{JOB, Order, own};
 use runtime_testkit::memory_host::{Deed, MockHost, World};
 use runtime_testkit::mocks::Compute;
 
-use common::{TILE_MIN, reference, root, run, text, tolerance, workload};
+use common::{TILE_MIN, gpu, reference, root, run, text, tolerance, workload};
 
 /// Runs scripts inside the stages of the mock host.
 struct Scripted;
@@ -109,16 +115,20 @@ impl Compute for Scripted {
     }
 }
 
-/// Every device of this host on which faults are injected: the CPU posing as a GPU, and `wgpu` where the environment has an adapter.
+/// Every device of this host on which faults are injected: the CPU posing as a GPU, and `wgpu` where the environment must have an adapter or, outside the plan's environments, where the computer has one.
 fn devices() -> &'static [&'static str] {
-    if cfg!(any(
-        windows,
-        all(target_os = "linux", target_arch = "aarch64")
-    )) {
-        &["cpu"]
-    } else {
-        &["cpu", "wgpu"]
-    }
+    static DEVICES: OnceLock<&[&str]> = OnceLock::new();
+    DEVICES.get_or_init(|| {
+        let required = ["linux-ci", "mac-local", "slurm-gpu"];
+        let has = match std::env::var("PHOTO_TO_SOLID_ENVIRONMENT") {
+            Ok(environment) => required.contains(&environment.as_str()),
+            Err(_) => {
+                let opened = PortableBackend::new(Settings::new(TILE_MIN), Meter::new());
+                pollster::block_on(opened).is_ok()
+            }
+        };
+        if has { &["cpu", "wgpu"] } else { &["cpu"] }
+    })
 }
 
 /// Runs a job whose reconstruction carries out `script`, and returns the process with the job's state.
@@ -152,6 +162,7 @@ const LOWEST: &str = "computed geometry-reconstruction on cpu at minimum minimum
 
 #[test]
 fn cpu_fallback_triggers() {
+    let _gpu = gpu();
     for device in devices() {
         for trigger in [
             "unavailable",
@@ -178,6 +189,7 @@ fn cpu_fallback_triggers() {
 
 #[test]
 fn context_loss() {
+    let _gpu = gpu();
     for device in devices() {
         // One loss: one attempt, and the run goes on from its tiles at the same tiers.
         let (host, state) = scripted(&format!("{device};lose=4"));
@@ -235,8 +247,29 @@ fn context_loss() {
         }
 
         // A stage that hangs by itself is timed out.
-        let (_, state) = scripted(&format!("{device};stage-hang=4"));
+        let (_, state) = scripted(&format!("{device};stage-hang=4@gpu"));
         assert_eq!(state, JobState::TimedOut);
+    }
+
+    // The marker names the CPU and both lowest tiers before anything runs there, in the same worker and in a new one.
+    for (script, moment) in [
+        ("lose=4;lose=6", "on cpu"),
+        ("hang=4", "run geometry-reconstruction minimum minimum cpu"),
+    ] {
+        let world = world();
+        let command = format!("compute:cpu;{script}");
+        let order = Order::new().told(StageKind::Reconstruction, &command);
+        let (host, orchestrator) = pollster::block_on(world.start(Vec::new())).unwrap();
+        let owned = pollster::block_on(own(&orchestrator)).unwrap();
+        pollster::block_on(order.submit(&orchestrator, &owned)).unwrap();
+        host.when(moment, Deed::KillProcess);
+        assert!(host.drive(orchestrator.run(&owned)).is_none(), "{script}");
+        let job = JOB.parse().unwrap();
+        let stored = pollster::block_on(orchestrator.store().load_manifest(&job));
+        let marker = stored.unwrap().unwrap().manifest.marker.unwrap();
+        assert_eq!(marker.backend, "cpu", "{script}");
+        assert_eq!(marker.memory_tier, MemoryTier::Minimum, "{script}");
+        assert_eq!(marker.quality_tier, QualityTier::Minimum, "{script}");
     }
 
     // Two stages in a row each have an attempt of their own.
@@ -286,6 +319,7 @@ fn context_loss() {
 
 #[test]
 fn no_commit_after_loss() {
+    let _gpu = gpu();
     for script in [
         "hold=4;late=5",
         "hold=4;late=6",
@@ -324,6 +358,7 @@ fn no_commit_after_loss() {
 
 #[test]
 fn device_out_of_memory() {
+    let _gpu = gpu();
     for device in devices() {
         let (host, state) = scripted(&format!("{device};oom=4@balanced,compute:{device}@reduced"));
         assert_eq!(state, JobState::Completed, "{:?}", host.log());
@@ -442,6 +477,7 @@ fn workload_complete() {
 
 #[test]
 fn f16_present_and_absent() {
+    let _gpu = gpu();
     for half in [true, false] {
         let settings = Settings {
             half,
@@ -449,6 +485,7 @@ fn f16_present_and_absent() {
         };
         let backend = pollster::block_on(PortableBackend::new(settings, Meter::new())).unwrap();
         println!("{:?} half {}", backend.device(), backend.uses_half());
+        assert!(half || !backend.uses_half(), "the masked feature is used");
         for case in workload().cases {
             let output = run(&backend, &case);
             let far = deviation(&output, &reference("cpu_reference", &case.kernel));
@@ -494,6 +531,7 @@ fn number(key: &str) -> f64 {
 
 #[test]
 fn limits() {
+    let _gpu = gpu();
     if !has_adapter() {
         return;
     }
@@ -506,16 +544,24 @@ fn limits() {
         ..Settings::new(TILE_MIN)
     };
     let refused = pollster::block_on(PortableBackend::new(less, Meter::new()));
-    assert!(matches!(refused.err(), Some(BackendError::LimitTooLow { .. })));
+    assert!(matches!(
+        refused.err(),
+        Some(BackendError::LimitTooLow { .. })
+    ));
 }
 
 #[test]
 fn limits_planned() {
+    let _gpu = gpu();
     if !has_adapter() {
         return;
     }
     // The defaults of the WebGPU specification, and then lower ones down to a single tile.
-    for reduced in [(256 << 20, 128 << 20), (40 << 20, 20 << 20), (TILE_MIN, TILE_MIN)] {
+    for reduced in [
+        (256 << 20, 128 << 20),
+        (40 << 20, 20 << 20),
+        (TILE_MIN, TILE_MIN),
+    ] {
         let meter = Meter::new();
         let settings = Settings {
             reduced: Some(reduced),
@@ -523,12 +569,27 @@ fn limits_planned() {
         };
         let backend = portable(settings, &meter);
         let granted = reduced.0.min(reduced.1);
-        assert_eq!(backend.granted().buffer.min(backend.granted().binding), granted);
+        assert_eq!(
+            backend.granted().buffer.min(backend.granted().binding),
+            granted
+        );
         assert_eq!(backend.largest_buffer(), Some(granted));
         let workload = workload();
         for case in workload.cases.iter().chain(&workload.timing) {
             run(&backend, case);
         }
+        // Its gathered inputs take more than one tile, so the positions have to be divided too.
+        run(
+            &backend,
+            &Case {
+                kernel: "conv3d-fp16".to_owned(),
+                seed: 1,
+                rows: 1,
+                columns: 16,
+                positions: 32 * 32 * 32,
+                shape: [32, 32, 32],
+            },
+        );
         assert!(meter.largest() > 0 && meter.largest() <= granted);
 
         // A layer many times larger than the limits is divided into tiles within them.
@@ -543,9 +604,18 @@ fn limits_planned() {
             };
             let layer = Layer {
                 extra: Vec::new(),
-                ..Case { positions: 1, shape: [64, 1, 1], ..wide.clone() }.layer().unwrap()
+                ..Case {
+                    positions: 1,
+                    shape: [64, 1, 1],
+                    ..wide.clone()
+                }
+                .layer()
+                .unwrap()
             };
-            let layer = Layer { positions: wide.positions, ..layer };
+            let layer = Layer {
+                positions: wide.positions,
+                ..layer
+            };
             let bounds = TileBounds {
                 tile_bytes: 1 << 40,
                 largest_buffer: Some(granted),
@@ -553,7 +623,10 @@ fn limits_planned() {
             };
             let tiles = layer.tiles(bounds).unwrap();
             assert!(tiles.len() > 1);
-            assert_eq!(tiles.iter().map(|tile| tile.end - tile.start).sum::<u32>(), layer.rows);
+            assert_eq!(
+                tiles.iter().map(|tile| tile.end - tile.start).sum::<u32>(),
+                layer.rows
+            );
             for tile in tiles {
                 let rows = tile.end - tile.start;
                 let weights = u64::from(rows * layer.weight_rows) * layer.row_bytes;
@@ -568,6 +641,7 @@ fn limits_planned() {
 
 #[test]
 fn real_device_errors() {
+    let _gpu = gpu();
     if !has_adapter() {
         return;
     }
@@ -614,22 +688,42 @@ fn real_device_errors() {
 
 #[test]
 fn tiled_weights() {
+    let _gpu = gpu();
     for precision in ["int4", "int8", "fp16"] {
         for device in devices() {
             // `unavailable` leaves the CPU backend with its widest vectors.
             let absent = if *device == "cpu" { ";unavailable" } else { "" };
             let (host, state) = scripted(&format!("{device};precision={precision}{absent}"));
-            assert_eq!(state, JobState::Completed, "{device} {precision}: {:?}", host.log());
+            assert_eq!(
+                state,
+                JobState::Completed,
+                "{device} {precision}: {:?}",
+                host.log()
+            );
             let name = format!("network-{precision}");
             let workload = workload();
-            let network = workload.networks.iter().find(|network| network.name == name);
-            let layers: Vec<_> = network.unwrap().layers.iter().map(|case| case.layer().unwrap()).collect();
-            let stored: u64 = layers.iter().map(|layer| u64::from(layer.rows * layer.weight_rows) * layer.row_bytes).sum();
+            let network = workload
+                .networks
+                .iter()
+                .find(|network| network.name == name);
+            let layers: Vec<_> = network
+                .unwrap()
+                .layers
+                .iter()
+                .map(|case| case.layer().unwrap())
+                .collect();
+            let stored: u64 = layers
+                .iter()
+                .map(|layer| u64::from(layer.rows * layer.weight_rows) * layer.row_bytes)
+                .sum();
             let tiles = host.lines("tile ").len();
             assert!(tiles > layers.len(), "no layer has more than one tile");
             // Each tile's weights are read by themselves, right before what the backend needs for it.
             let log = host.log();
-            let start = log.iter().position(|line| line.starts_with("run geometry")).unwrap();
+            let start = log
+                .iter()
+                .position(|line| line.starts_with("run geometry"))
+                .unwrap();
             let taken: Vec<_> = log[start + 4..]
                 .iter()
                 .take_while(|line| !line.starts_with("computed"))
@@ -638,8 +732,16 @@ fn tiled_weights() {
                 .collect();
             assert_eq!(taken.len(), 2 * tiles, "{log:?}");
             let read: Vec<_> = taken.iter().copied().step_by(2).collect();
-            assert_eq!(read.iter().sum::<u64>(), stored, "a weight row was read twice or never");
-            let tier = if *device == "cpu" { MemoryTier::Minimum } else { MemoryTier::Balanced };
+            assert_eq!(
+                read.iter().sum::<u64>(),
+                stored,
+                "a weight row was read twice or never"
+            );
+            let tier = if *device == "cpu" {
+                MemoryTier::Minimum
+            } else {
+                MemoryTier::Balanced
+            };
             let together = |layer: &Layer| u64::from(layer.rows_together * layer.weight_rows);
             let least = layers.iter().map(|layer| together(layer) * layer.row_bytes);
             let bound = least.max().unwrap().max(tile_bytes(tier));
@@ -647,7 +749,11 @@ fn tiled_weights() {
         }
         let workload = workload();
         let name = format!("network-{precision}");
-        let network = workload.networks.iter().find(|network| network.name == name).unwrap();
+        let network = workload
+            .networks
+            .iter()
+            .find(|network| network.name == name)
+            .unwrap();
         let whole = pollster::block_on(uninterrupted(&CpuBackend::new(), &network.layers)).unwrap();
         let far = deviation(&whole, &reference("external_reference", &name));
         let precision = network.layers[0].kernel().unwrap().precision;
@@ -660,7 +766,10 @@ fn tiled_weights() {
     for kernel in Kernel::all().filter(|kernel| kernel.operator == Operator::MatrixProduct) {
         let row = kernel.precision.row_bytes(wide[1]);
         let rows = (tile / (u64::from(wide[1]) * 4)) as u32;
-        let (activations, weights) = (vec![0; wide[1] as usize * 16], vec![0; (u64::from(rows) * row) as usize]);
+        let (activations, weights) = (
+            vec![0; wide[1] as usize * 16],
+            vec![0; (u64::from(rows) * row) as usize],
+        );
         let name = kernel.name();
         let call = KernelCall {
             kernel: &name,
@@ -672,17 +781,32 @@ fn tiled_weights() {
         for device in devices() {
             let backend = pollster::block_on(Real.start(device)).unwrap();
             let footprint = backend.footprint(&call);
-            assert!(footprint > 0 && footprint < 3 * tile, "{device} {name}: {footprint}");
+            assert!(
+                footprint > 0 && footprint < 3 * tile,
+                "{device} {name}: {footprint}"
+            );
             assert!(footprint * 8 < u64::from(wide[0]) * u64::from(wide[1]) * 4);
         }
     }
 
     // The zero points of the INT8 cases are those of asymmetric weights: neither all equal nor the middle of the codes.
     let workload = workload();
-    let int8 = workload.cases.iter().find(|case| case.kernel == "matmul-int8").unwrap();
+    let int8 = workload
+        .cases
+        .iter()
+        .find(|case| case.kernel == "matmul-int8")
+        .unwrap();
     let blocks = int8.weights().unwrap();
-    let zeros: BTreeSet<u8> = blocks.as_chunks::<72>().0.iter().map(|block| block[4]).collect();
-    assert!(zeros.len() > 2 && zeros.iter().any(|zero| *zero != 128), "{zeros:?}");
+    let zeros: BTreeSet<u8> = blocks
+        .as_chunks::<72>()
+        .0
+        .iter()
+        .map(|block| block[4])
+        .collect();
+    assert!(
+        zeros.len() > 2 && zeros.iter().any(|zero| *zero != 128),
+        "{zeros:?}"
+    );
 
     // The FP16 form replaces a quantised one that is too slow, as measured or when slowed on purpose.
     let bar = number("dequant_ratio_min");
@@ -706,7 +830,9 @@ fn tiled_weights() {
         let ratio = measured.quantised[&quantised.kernel];
         println!("{device}: the throughput of INT8 is {ratio:.2} of that of FP16");
         for ratio in [ratio, bar, bar * 0.99] {
-            let form = weight_form(ratio, bar, MemoryTier::Full, |tier| tier <= MemoryTier::Reduced);
+            let form = weight_form(ratio, bar, MemoryTier::Full, |tier| {
+                tier <= MemoryTier::Reduced
+            });
             if ratio >= bar {
                 assert_eq!(form, WeightForm::Quantised);
                 continue;
@@ -724,7 +850,10 @@ fn tiled_weights() {
     }
     let slow = Script::parse("cpu;slow=400").unwrap();
     let kernels = ["matmul-fp16"];
-    let slowed = Rc::new(OnlySlow(Faulty::new(Rc::new(CpuBackend::new()), &slow, Rc::new(|_: &str| {})), kernels));
+    let slowed = Rc::new(OnlySlow(
+        Faulty::new(Rc::new(CpuBackend::new()), &slow, Rc::new(|_: &str| {})),
+        kernels,
+    ));
     let measured = pollster::block_on(bench.measure(slowed.as_ref(), None, None)).unwrap();
     let ratio = measured.quantised[&quantised.kernel];
     assert!(ratio < bar, "{ratio}");
@@ -778,14 +907,27 @@ fn external_reference() {
     let scalar = CpuBackend::new().on(VectorPath::Scalar).unwrap();
     let workload = workload();
     for case in &workload.cases {
-        let far = deviation(&run(&scalar, case), &reference("external_reference", &case.kernel));
+        let far = deviation(
+            &run(&scalar, case),
+            &reference("external_reference", &case.kernel),
+        );
         println!("{}: {far:.2e}", case.kernel);
-        assert!(far <= tolerance(case.kernel().unwrap().precision), "{}: {far}", case.kernel);
+        assert!(
+            far <= tolerance(case.kernel().unwrap().precision),
+            "{}: {far}",
+            case.kernel
+        );
     }
     if std::env::var("PHOTO_TO_SOLID_ENVIRONMENT").as_deref() == Ok("linux-ci") {
         let mut python = std::process::Command::new("python3");
-        let ended = python.arg("scripts/compute_references.py").current_dir(root()).status();
-        assert!(ended.unwrap().success(), "PyTorch gives other outputs than those stored");
+        let ended = python
+            .arg("scripts/compute_references.py")
+            .current_dir(root())
+            .status();
+        assert!(
+            ended.unwrap().success(),
+            "PyTorch gives other outputs than those stored"
+        );
     }
 }
 
@@ -836,10 +978,17 @@ fn multicore_ratio() {
         device: CpuBackend::new().device().device,
         version: CpuBackend::new().device().version,
     };
-    for (ratio, workers) in [(ratio, if ratio >= bar { 4 } else { 1 }), (bar, 4), (bar * 0.99, 1)] {
+    for (ratio, workers) in [
+        (ratio, if ratio >= bar { 4 } else { 1 }),
+        (bar, 4),
+        (bar * 0.99, 1),
+    ] {
         let notes = Notes::default();
         let gate = Gate::new(&notes, &limits).unwrap();
-        let found = Found(Measured { ratio: Some(ratio), ..measured.clone() });
+        let found = Found(Measured {
+            ratio: Some(ratio),
+            ..measured.clone()
+        });
         let verdict = pollster::block_on(gate.admit(&Subject::Multicore, &key, &found));
         assert_eq!(measure::workers(&verdict), workers, "{ratio}: {verdict:?}");
         let backend = CpuBackend::new();
@@ -851,6 +1000,7 @@ fn multicore_ratio() {
 
 #[test]
 fn native_falls_to_wgpu() {
+    let _gpu = gpu();
     if !has_adapter() {
         return;
     }
@@ -878,7 +1028,11 @@ fn native_falls_to_wgpu() {
         let _ = wgpu.take_dispatched();
         for case in workload().cases {
             let backend = dispatcher.route(&case.kernel).unwrap();
-            let expected = if taken.contains(&case.kernel) { own.as_str() } else { "wgpu" };
+            let expected = if taken.contains(&case.kernel) {
+                own.as_str()
+            } else {
+                "wgpu"
+            };
             assert_eq!(backend.info().id, expected, "{}", case.kernel);
             let output = run(backend.as_ref(), &case);
             let far = deviation(&output, &reference("cpu_reference", &case.kernel));
@@ -891,15 +1045,31 @@ fn native_falls_to_wgpu() {
 
 #[test]
 fn wgpu_pin() {
+    // Without the exact pin, the next update of the lockfile would take another version.
+    let pinned = text("Cargo.toml").contains("\nwgpu = { version = \"=31.0.1\",");
+    assert!(pinned, "the workspace does not pin the version");
     let lock = text("Cargo.lock");
-    let mut found = lock.split("[[package]]").filter(|entry| entry.contains("\nname = \"wgpu\"\n"));
+    let mut found = lock
+        .split("[[package]]")
+        .filter(|entry| entry.contains("\nname = \"wgpu\"\n"));
     assert!(found.next().unwrap().contains("\nversion = \"31.0.1\"\n"));
     assert!(found.next().is_none(), "two versions of wgpu are resolved");
 }
 
 /// Words that only types of a vendor's or platform's interface have.
 const VENDOR: [&str; 12] = [
-    "wgpu", "ash", "vk", "naga", "objc2", "MTL", "MPS", "CUdeviceptr", "CUcontext", "Ort", "openvino", "web_sys",
+    "wgpu",
+    "ash",
+    "vk",
+    "naga",
+    "objc2",
+    "MTL",
+    "MPS",
+    "CUdeviceptr",
+    "CUcontext",
+    "Ort",
+    "openvino",
+    "web_sys",
 ];
 
 /// The signatures of every public trait in a source text that name a vendor's type.
@@ -941,17 +1111,32 @@ fn neutral_signatures() {
         let mut open = vec![root().join("crates").join(folder).join("src")];
         while let Some(path) = open.pop() {
             if path.is_dir() {
-                open.extend(std::fs::read_dir(path).unwrap().map(|entry| entry.unwrap().path()));
+                open.extend(
+                    std::fs::read_dir(path)
+                        .unwrap()
+                        .map(|entry| entry.unwrap().path()),
+                );
             } else if path.extension().is_some_and(|kind| kind == "rs") {
                 // The text holds what every Cargo feature and target compiles.
                 let source = std::fs::read_to_string(&path).unwrap();
                 traits += source.matches("pub trait ").count();
-                assert_eq!(vendor_types(&source), Vec::<String>::new(), "{}", path.display());
+                assert_eq!(
+                    vendor_types(&source),
+                    Vec::<String>::new(),
+                    "{}",
+                    path.display()
+                );
             }
         }
     }
     assert!(traits > 20);
-    for named in ["wgpu::Buffer", "vk::Device", "MTLBuffer", "CUdeviceptr", "&ash::Device"] {
+    for named in [
+        "wgpu::Buffer",
+        "vk::Device",
+        "MTLBuffer",
+        "CUdeviceptr",
+        "&ash::Device",
+    ] {
         let injected = format!("pub trait ComputeBackend {{\n    fn raw(&self) -> {named};\n}}");
         assert_eq!(vendor_types(&injected).len(), 1, "{named}");
     }
@@ -959,6 +1144,7 @@ fn neutral_signatures() {
 
 #[test]
 fn weight_version() {
+    let _gpu = gpu();
     let workload = workload();
     let cases = &workload.networks[1].layers;
     let current = VERSION;
@@ -969,11 +1155,20 @@ fn weight_version() {
     ];
     for version in others {
         let file = weight_file(cases, version).unwrap();
-        assert_eq!(Header::read(&file, file.len() as u64), Err(WeightError::Version(version)));
+        assert_eq!(
+            Header::read(&file, file.len() as u64),
+            Err(WeightError::Version(version))
+        );
         for device in devices() {
-            let (host, state) = scripted(&format!("{device};version={}.{}", version.major, version.minor));
+            let (host, state) = scripted(&format!(
+                "{device};version={}.{}",
+                version.major, version.minor
+            ));
             assert_eq!(state, JobState::Failed, "{device} {version:?}");
-            assert!(!has(&host, "tile ") && !has(&host, "allocate heap 1152"), "{device}: a kernel ran");
+            assert!(
+                !has(&host, "tile ") && !has(&host, "allocate heap 1152"),
+                "{device}: a kernel ran"
+            );
         }
     }
     for device in devices() {
@@ -981,7 +1176,10 @@ fn weight_version() {
         assert_eq!(scripted(&same).1, JobState::Completed);
     }
     let later = ContractVersion::new(current.major, current.minor + 3);
-    assert!(accepts(later, current), "an earlier minor version is refused");
+    assert!(
+        accepts(later, current),
+        "an earlier minor version is refused"
+    );
     assert!(!accepts(current, later));
 }
 
@@ -1031,9 +1229,13 @@ impl ComputeBackend for Replacement {
 fn swap_compute_backend() {
     let own = contract_version(ComponentKind::ComputeBackend);
     let mut catalogue = Catalogue::default();
-    catalogue.compute_backend(Rc::new(CpuBackend::new())).unwrap();
+    catalogue
+        .compute_backend(Rc::new(CpuBackend::new()))
+        .unwrap();
     let replacement = Rc::new(Replacement(own, Cell::new(0)));
-    catalogue.compute_backend(Rc::clone(&replacement) as Rc<dyn ComputeBackend>).unwrap();
+    catalogue
+        .compute_backend(Rc::clone(&replacement) as Rc<dyn ComputeBackend>)
+        .unwrap();
     let id = |selection: &Selection| {
         let chosen = catalogue.chosen_compute_backend(selection).unwrap();
         run(chosen.as_ref(), &workload().cases[3]);
@@ -1051,6 +1253,9 @@ fn swap_compute_backend() {
 
     for neighbour in ["core-contracts", "artefact-store", "orchestrator"] {
         let manifest = text(&format!("crates/{neighbour}/Cargo.toml"));
-        assert!(!manifest.contains("compute-backend"), "{neighbour} names the default's crate");
+        assert!(
+            !manifest.contains("compute-backend"),
+            "{neighbour} names the default's crate"
+        );
     }
 }
