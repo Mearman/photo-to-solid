@@ -164,10 +164,15 @@ fn throughput(backend: &dyn ComputeBackend, case: &Case) -> u64 {
 fn live_probes() {
     let case = workload().timing[3].clone();
     let own = case.clone();
-    let probe = NativeProbe::new(Rc::new(move || {
+    let rate = Rc::new(move || {
         let measured = throughput(&CpuBackend::new(), &own);
         Box::pin(std::future::ready(Some(measured))) as LocalFuture<'static, _>
-    }));
+    });
+    #[cfg(not(target_os = "android"))]
+    let probe = NativeProbe::new(rate);
+    // A program that is no application has no `ActivityManager`, so there is no figure and the test fails.
+    #[cfg(target_os = "android")]
+    let probe = NativeProbe::with(Rc::new(probe_native::free_memory), rate);
     let free = || pollster::block_on(std::future::ready(probe.free_memory()));
     if cfg!(target_os = "android") {
         assert!(free().is_some(), "no figure came from ActivityManager");
