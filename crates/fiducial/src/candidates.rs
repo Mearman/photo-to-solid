@@ -147,28 +147,36 @@ fn outline(region: &Region) -> Vec<Point> {
     hull
 }
 
-/// The quadrilateral whose corners are the two points of the outline farthest apart and, on either side of the line between them, the farthest from it.
+/// The largest quadrilateral with its corners among the points of a convex outline.
+///
+/// For each of its diagonals, the two other corners are the points farthest from it on either side, and those only move on as the diagonal turns, so every pair of points is looked at once.
 fn quadrilateral(outline: &[Point]) -> Option<[Point; 4]> {
-    let mut farthest = (0.0, 0, 0);
-    for (index, a) in outline.iter().enumerate() {
-        for (other, b) in outline.iter().enumerate().skip(index + 1) {
-            let apart = distance(*a, *b);
-            if apart > farthest.0 {
-                farthest = (apart, index, other);
+    let count = outline.len();
+    let at = |index: usize| outline[index % count];
+    // Twice the area of a triangle.
+    let triangle = |a: Point, b: Point, c: Point| {
+        ((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])).abs()
+    };
+    let mut best = (0.0, None);
+    for first in 0..count {
+        let [mut between, mut beyond] = [first + 1, first + 3];
+        for second in first + 2..(first + count).saturating_sub(1) {
+            let [a, b] = [at(first), at(second)];
+            let away = |index: usize| triangle(a, b, at(index));
+            while between + 1 < second && away(between + 1) >= away(between) {
+                between += 1;
+            }
+            beyond = beyond.max(second + 1);
+            while beyond + 1 < first + count && away(beyond + 1) >= away(beyond) {
+                beyond += 1;
+            }
+            let area = away(between) + away(beyond);
+            if area > best.0 {
+                best = (area, Some([a, at(between), b, at(beyond)]));
             }
         }
     }
-    let (_, first, second) = farthest;
-    let [a, b] = [*outline.get(first)?, *outline.get(second)?];
-    let away = |point: &Point| {
-        ((point[0] - a[0]) * (b[1] - a[1]) - (point[1] - a[1]) * (b[0] - a[0])).abs()
-    };
-    let most = |points: &mut dyn Iterator<Item = &Point>| {
-        points.max_by(|a, b| away(a).total_cmp(&away(b))).copied()
-    };
-    let between = most(&mut outline[first + 1..second].iter())?;
-    let beyond = most(&mut outline[second + 1..].iter().chain(&outline[..first]))?;
-    Some([a, between, b, beyond])
+    best.1
 }
 
 /// Whether most of the cells along the inside of the outline are darker than those along its outside, which few chance regions pass.
