@@ -3,7 +3,7 @@ A call that the device refuses is not noticed.
 diff --git a/crates/compute-backend/src/gpu/portable.rs b/crates/compute-backend/src/gpu/portable.rs
 --- a/crates/compute-backend/src/gpu/portable.rs
 +++ b/crates/compute-backend/src/gpu/portable.rs
-@@ -226,5 +226,5 @@
+@@ -230,5 +230,5 @@
              None => Ok(done),
              Some(wgpu::Error::OutOfMemory { .. }) => Err(BackendError::AllocationFailed(bytes)),
 -            Some(wgpu::Error::Validation { description, .. }) => Err(named(description)),
