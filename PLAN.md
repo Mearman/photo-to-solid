@@ -326,7 +326,7 @@ depends: T-001 T-002 T-004
 implements: A-007 A-009 A-012 A-013 A-028 A-040 A-042 A-043 A-055 A-059 A-061 A-062 A-082 A-092 A-123 A-135 A-137 A-138 A-139 A-140 A-141 A-142 A-180 A-181 A-182 A-183
 verify: `python3 scripts/verify_task.py T-006` exits 0
 
-Implement field extraction, repair, the topological gate, the printability analyser, normal integration, and the 3MF and STL writers in `crates/solid-engine`. Bind the kernels in the adapter crates `crates/manifold-adapter` and `crates/clipper-adapter`.
+Implement field extraction by marching tetrahedra on a padded grid (`A-182`), repair, the topological gate, the printability analyser, normal integration, and the 3MF and STL writers in `crates/solid-engine`. Bind the kernels in the adapter crates `crates/manifold-adapter` and `crates/clipper-adapter`.
 
 - Run stage 4 in the `T-004` stage runtime.
 - Clean-room records in `crates/solid-engine/PROVENANCE.md` cover the writers, extraction, repair, ray casting, self-intersection test, and normal integration.
