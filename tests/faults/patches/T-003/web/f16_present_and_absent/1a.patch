@@ -1,4 +1,5 @@
 The feature is used although it is masked.
+Environments: mac-local/chromium, mac-local/webkit
 
 diff --git a/crates/compute-backend/src/gpu/portable.rs b/crates/compute-backend/src/gpu/portable.rs
 --- a/crates/compute-backend/src/gpu/portable.rs

@@ -1,0 +1,12 @@
+A hardware provider that is not installed is not named.
+
+diff --git a/crates/compute-backend/src/neural/providers.rs b/crates/compute-backend/src/neural/providers.rs
+--- a/crates/compute-backend/src/neural/providers.rs
++++ b/crates/compute-backend/src/neural/providers.rs
+@@ -61,5 +61,5 @@
+         if provider.readiness == Readiness::NotPresent {
+             let reason = "it is not installed".to_owned();
+-            registered.missing.push((provider.name, reason));
++            drop((provider.name, reason));
+             continue;
+         }

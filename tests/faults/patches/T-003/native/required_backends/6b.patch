@@ -1,4 +1,5 @@
 The report leaves out the driver's own result.
+Environments: slurm-gpu, linux-ci/native, windows-ci
 
 diff --git a/crates/compute-backend/src/gpu/vulkan.rs b/crates/compute-backend/src/gpu/vulkan.rs
 --- a/crates/compute-backend/src/gpu/vulkan.rs

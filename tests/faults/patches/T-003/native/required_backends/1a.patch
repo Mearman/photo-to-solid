@@ -1,4 +1,5 @@
 Dense convolution does without Metal Performance Shaders, and no GPU has a version.
+Environments: mac-local, macos-ci, slurm-gpu, linux-ci
 
 diff --git a/crates/compute-backend/src/gpu/metal.rs b/crates/compute-backend/src/gpu/metal.rs
 --- a/crates/compute-backend/src/gpu/metal.rs
