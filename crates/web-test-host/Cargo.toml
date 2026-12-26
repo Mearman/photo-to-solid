@@ -26,9 +26,11 @@ panic = "deny"
 
 [target.'cfg(target_family = "wasm")'.dependencies]
 artefact-store.workspace = true
+compute-backend = { workspace = true, features = ["fault-injection"] }
 core-contracts.workspace = true
 js-sys.workspace = true
 orchestrator.workspace = true
+probe-web.workspace = true
 runtime-testkit.workspace = true
 serde.workspace = true
 serde_json.workspace = true

@@ -1,5 +1,4 @@
-// The script of every worker of a test application: `role=app` runs the orchestrator, and `role=boundary` one stage.
-import init, { app_main, boundary_main } from './built/web_test_host.js';
+// The script of every worker of a test application: `role=app` runs the orchestrator, `role=boundary` one stage, and `role=kernel` the tasks of a stage's kernels.
 import { flip } from './store.js';
 
 const parameters = new URL(location.href).searchParams;
@@ -45,7 +44,10 @@ const script = {
   },
   block: () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0),
   download: (name, blob) => postMessage({ download: name, blob }),
-  boundary: new URL(`worker.js?role=boundary&app=${app}`, location.href).href,
+  boundary: new URL(`worker.js?role=boundary&app=${app}&touches=${parameters.get('touches')}`, location.href).href,
+  kernels: new URL(`worker.js?role=kernel&app=${app}`, location.href).href,
+  touches: Number(parameters.get('touches')),
+  countsAsMobile: false,
   listen: (listener) => { heard = listener; },
   bundle: async (write) => {
     const ask = (method, address, content) => {
@@ -72,12 +74,28 @@ const script = {
 self.flipStored = flip;
 
 const text = await (await fetch(`scenario/${app}`)).text();
-for (const name of JSON.parse(text).absent) {
+const { absent } = JSON.parse(text);
+for (const name of absent) {
   const [type, method] = name.split('.');
   if (method) delete self[type].prototype[method];
 }
-control.postMessage({ app, word: 'flags?' });
-await flags;
+if (absent.includes('SharedArrayBuffer')) delete self.SharedArrayBuffer;
+script.countsAsMobile = absent.includes('desktop');
+
+// A function that makes a vector, which only an engine with vectors accepts. The module exists in both forms where the suite needs both.
+const VECTORS = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]);
+const vectors = !absent.includes('WebAssembly SIMD') && WebAssembly.validate(VECTORS) && (await (await fetch('built/variants.json')).json()).includes('simd');
+const { default: init, app_main, boundary_main, kernel_main } = await import(vectors ? './built-simd/web_test_host.js' : './built/web_test_host.js');
+
+if (role === 'kernel') {
+  await init();
+  kernel_main();
+  postMessage('ready');
+}
+if (role !== 'kernel') {
+  control.postMessage({ app, word: 'flags?' });
+  await flags;
+}
 if (role === 'app') {
   onmessage = ({ data }) => heard(data.word);
   // The harness waits for this lock to know that a tab that it closed is gone.
@@ -94,7 +112,7 @@ if (role === 'app') {
   logs.postMessage({ sync: app });
   await sync;
   postMessage({ ended: true, error });
-} else {
+} else if (role === 'boundary') {
   await init();
   await boundary_main(script, text);
 }
