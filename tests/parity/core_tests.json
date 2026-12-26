@@ -56,6 +56,7 @@
   "ingest::swap_components",
   "ingest::scale_sources",
   "ingest::pre_decode_rejection",
+  "ingest::corrupt_while_decoding",
   "ingest::required_encodings",
   "ingest::conflicting_signals",
   "ingest::missing_metadata",
@@ -66,6 +67,7 @@
   "ingest::depth_qualification",
   "ingest::invalid_signals",
   "fiducial::detects_both_families",
+  "fiducial::whole_families",
   "ingest::focal_length",
   "ingest::masking_harness",
   "ingest::work_units",
@@ -198,6 +200,16 @@
    "test": "recovery::export_worker_isolated",
    "reason": "ends a process",
    "quote": "its timeout or crash"
+  },
+  {
+   "test": "ingest::digest_origin",
+   "reason": "reads the repository",
+   "quote": "as `tests/fixtures/images/manifest.json` records"
+  },
+  {
+   "test": "ingest::accepted_ranges",
+   "reason": "reads the repository",
+   "quote": "every limit in `configs/calibration_conditions.json`"
   },
   {
    "test": "ingest::support_matrix",
