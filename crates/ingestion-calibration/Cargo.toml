@@ -1,0 +1,26 @@
+[package]
+name = "ingestion-calibration"
+description = "Image ingestion, the masking harness, and scale calibration"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+core-contracts.workspace = true
+fiducial.workspace = true
+image-webp.workspace = true
+orchestrator.workspace = true
+png.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+zune-jpeg.workspace = true
+
+[dev-dependencies]
+artefact-store.workspace = true
+calibration-testkit.workspace = true
+pollster.workspace = true
+runtime-testkit.workspace = true
