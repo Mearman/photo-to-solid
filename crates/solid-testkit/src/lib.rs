@@ -2,8 +2,10 @@
 
 pub mod checks;
 pub mod context;
+pub mod counting;
 pub mod exact;
 pub mod given;
+pub mod kernels;
 pub mod shapes;
 
 use std::cell::Cell;
