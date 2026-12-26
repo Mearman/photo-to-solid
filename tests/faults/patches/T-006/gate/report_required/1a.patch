@@ -1,0 +1,17 @@
+A report that cannot be made is left out.
+
+diff --git a/crates/solid-engine/src/stage.rs b/crates/solid-engine/src/stage.rs
+--- a/crates/solid-engine/src/stage.rs
++++ b/crates/solid-engine/src/stage.rs
+@@ -552,7 +552,10 @@
+         let analysed =
+             self.analyser
+                 .analyse(context, solid, input.calibration, settings.thresholds);
+-        let mut report = analysed.await?;
++        let mut report = match analysed.await {
++            Ok(report) => report,
++            Err(_) => ArtefactRef::new(solid.address()),
++        };
+         if !notices.is_empty() {
+             let mut told = read_artefact(context, report).await?;
+             told.notices.append(&mut notices);

@@ -1,0 +1,14 @@
+The tips of tapers are not sampled.
+
+diff --git a/crates/solid-engine/src/analysis.rs b/crates/solid-engine/src/analysis.rs
+--- a/crates/solid-engine/src/analysis.rs
++++ b/crates/solid-engine/src/analysis.rs
+@@ -280,7 +280,7 @@
+         work: &dyn Work,
+     ) -> Result<(Metric, WallSampling), EngineError> {
+         /// How far from the corner of a piece towards its middle the outer samples lie.
+-        const CORNER: f64 = 0.01;
++        const CORNER: f64 = 1.0;
+         let spacing = spacing_max * self.least;
+         let mut sampling = WallSampling {
+             samples: 0,

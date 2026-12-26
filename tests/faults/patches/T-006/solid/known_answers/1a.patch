@@ -1,0 +1,14 @@
+The toppling angle is measured from the horizontal.
+
+diff --git a/crates/solid-engine/src/analysis.rs b/crates/solid-engine/src/analysis.rs
+--- a/crates/solid-engine/src/analysis.rs
++++ b/crates/solid-engine/src/analysis.rs
+@@ -259,7 +259,7 @@
+     if nearest <= 0.0 {
+         return 0.0;
+     }
+-    nearest.atan2(height).to_degrees()
++    height.atan2(nearest).to_degrees()
+ }
+ 
+ /// What the measurement of walls works on.

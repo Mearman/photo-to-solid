@@ -1,0 +1,14 @@
+The volume is compared with rounded numbers alone.
+
+diff --git a/crates/solid-engine/src/predicates.rs b/crates/solid-engine/src/predicates.rs
+--- a/crates/solid-engine/src/predicates.rs
++++ b/crates/solid-engine/src/predicates.rs
+@@ -189,7 +189,7 @@
+         let above = excess(&rounded, &bounds, limit).sign()?;
+         Some(positive.is_gt() && above.is_gt())
+     });
+-    decided.unwrap_or_else(|| {
++    decided.or(Some(true)).unwrap_or_else(|| {
+         let exact: Expansion = total(faces());
+         exact.sign().is_gt() && excess(&exact, &bounds, limit).sign().is_gt()
+     })

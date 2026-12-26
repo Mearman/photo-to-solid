@@ -1,0 +1,14 @@
+A record leaves out a source file.
+
+diff --git a/crates/solid-engine/PROVENANCE.md b/crates/solid-engine/PROVENANCE.md
+--- a/crates/solid-engine/PROVENANCE.md
++++ b/crates/solid-engine/PROVENANCE.md
+@@ -38,7 +38,7 @@
+ 
+ - Directory: `src`
+ - Entry point: `src/gate.rs::judge`
+-- Source files: `src/gate.rs`, `src/predicates.rs`, `src/number.rs`, `src/spatial.rs`
++- Source files: `src/gate.rs`, `src/number.rs`, `src/spatial.rs`
+ - Sources consulted: no source code; the exact sums and products of floating-point numbers after Shewchuk, "Adaptive Precision Floating-Point Arithmetic and Fast Robust Geometric Predicates" (1997), as theorems
+ - Confirmation: the sources above are all that was consulted, and none was copyleft code
+ 

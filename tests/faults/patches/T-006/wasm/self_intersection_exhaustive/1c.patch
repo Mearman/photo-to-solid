@@ -1,0 +1,14 @@
+The number of pairs is not recorded.
+
+diff --git a/crates/solid-engine/src/gate.rs b/crates/solid-engine/src/gate.rs
+--- a/crates/solid-engine/src/gate.rs
++++ b/crates/solid-engine/src/gate.rs
+@@ -252,7 +252,7 @@
+                 crossings.note(corners(*a)[0]);
+             }
+         }
+-        *tested += pairs.len() as u64;
++        *tested += (pairs.len() > batch) as u64;
+         finish_unit(work)
+     });
+     let crossed = crossings.cases > 0;

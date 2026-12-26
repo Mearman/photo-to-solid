@@ -1,0 +1,14 @@
+An open edge is no defect.
+
+diff --git a/crates/solid-engine/src/gate.rs b/crates/solid-engine/src/gate.rs
+--- a/crates/solid-engine/src/gate.rs
++++ b/crates/solid-engine/src/gate.rs
+@@ -299,7 +299,7 @@
+     for around in sides.chunk_by(|a, b| a.edge == b.edge) {
+         let at = positions[(around[0].edge >> 32) as usize];
+         match around {
+-            [_] => open.note(at),
++            [_] => {}
+             [a, b] => {
+                 if a.forward == b.forward {
+                     turned.note(at);

@@ -1,0 +1,14 @@
+An intersection is a union.
+
+diff --git a/crates/clipper-adapter/src/native.rs b/crates/clipper-adapter/src/native.rs
+--- a/crates/clipper-adapter/src/native.rs
++++ b/crates/clipper-adapter/src/native.rs
+@@ -109,7 +109,7 @@
+         let (subjects, clips) = (packed(subjects)?, packed(clips)?);
+         let none = [2_i64, 0];
+         let operation = match operation {
+-            Operation::Intersection => 1,
++            Operation::Intersection => 2,
+             Operation::Union => 2,
+             Operation::Difference => 3,
+         };

@@ -1,0 +1,14 @@
+Millimetres are stated without a scale.
+
+diff --git a/crates/solid-engine/src/analysis.rs b/crates/solid-engine/src/analysis.rs
+--- a/crates/solid-engine/src/analysis.rs
++++ b/crates/solid-engine/src/analysis.rs
+@@ -65,7 +65,7 @@
+     let share = zones.iter().map(|zone| zone.share).sum::<f64>();
+     let fills = (0..3).map(|axis| extent[axis] / thresholds.build_volume[axis]);
+     let fill = fills.fold(0.0, f64::max);
+-    let (wall_thickness, wall_sampling) = if calibrated {
++    let (wall_thickness, wall_sampling) = if calibrated || !corners.is_empty() {
+         let walls = Walls {
+             corners: &corners,
+             beside: &beside,

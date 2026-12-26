@@ -1,0 +1,14 @@
+The back is open.
+
+diff --git a/crates/solid-engine/src/relief.rs b/crates/solid-engine/src/relief.rs
+--- a/crates/solid-engine/src/relief.rs
++++ b/crates/solid-engine/src/relief.rs
+@@ -291,7 +291,7 @@
+             // The second axis of the solid runs up, against the rows of the image.
+             let row = size[1] - 1 - at / size[0];
+             let sample = (z * size[1] + row) * size[0] + at % size[0];
+-            samples[sample] = (level - height).max(back - level) as f32;
++            samples[sample] = (level - height) as f32;
+             if !measured.is_empty() {
+                 measured[sample] = tags[at] && (level - height).abs() <= 2.0 * pitch;
+             }

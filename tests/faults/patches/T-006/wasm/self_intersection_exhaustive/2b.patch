@@ -1,0 +1,14 @@
+The last batch is dropped.
+
+diff --git a/crates/solid-engine/src/spatial.rs b/crates/solid-engine/src/spatial.rs
+--- a/crates/solid-engine/src/spatial.rs
++++ b/crates/solid-engine/src/spatial.rs
+@@ -249,7 +249,7 @@
+                 open.extend([[a, b + 1], [a, right.first]]);
+             }
+         }
+-        if found.is_empty() {
++        if found.len() < batch {
+             return Ok(());
+         }
+         visit(&found)

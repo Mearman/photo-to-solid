@@ -1,0 +1,15 @@
+Integration goes on after it was told to stop.
+
+diff --git a/crates/solid-engine/src/relief.rs b/crates/solid-engine/src/relief.rs
+--- a/crates/solid-engine/src/relief.rs
++++ b/crates/solid-engine/src/relief.rs
+@@ -256,7 +256,8 @@
+                 finish_unit(work)?;
+             }
+         }
+-        finish_unit(work)
++        work.unit();
++        Ok(())
+     }
+ }
+ 

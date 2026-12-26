@@ -1,0 +1,13 @@
+Numbers use a decimal comma, as many locales do.
+
+diff --git a/crates/solid-engine/src/threemf.rs b/crates/solid-engine/src/threemf.rs
+--- a/crates/solid-engine/src/threemf.rs
++++ b/crates/solid-engine/src/threemf.rs
+@@ -142,6 +142,7 @@
+             text.clear();
+             // The shortest text of the `f64` value reads back to the same number in a reader of either width.
+             write!(text, "{}", f64::from(part)).map_err(failed)?;
++            *text = text.replace('.', ",");
+         }
+         let [x, y, z] = &text;
+         empty(xml, "vertex", &[("x", x), ("y", y), ("z", z)])?;

@@ -1,0 +1,14 @@
+The build volume is judged without a scale.
+
+diff --git a/crates/solid-engine/src/analysis.rs b/crates/solid-engine/src/analysis.rs
+--- a/crates/solid-engine/src/analysis.rs
++++ b/crates/solid-engine/src/analysis.rs
+@@ -87,7 +87,7 @@
+         enclosed_voids: (shells.volumes.len() - bodies) as u64,
+         stability: judged(least >= thresholds.topple_min, least),
+         body_stability: stability,
+-        build_volume: if calibrated {
++        build_volume: if calibrated || fill > 0.0 {
+             judged(fill <= 1.0, fill)
+         } else {
+             blocked()

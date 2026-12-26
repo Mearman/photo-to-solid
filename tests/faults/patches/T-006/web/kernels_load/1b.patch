@@ -1,0 +1,13 @@
+The offset kernel is not loaded.
+
+diff --git a/tests/browser/host/solid-kernels.js b/tests/browser/host/solid-kernels.js
+--- a/tests/browser/host/solid-kernels.js
++++ b/tests/browser/host/solid-kernels.js
+@@ -11,7 +11,6 @@
+   loaded.push('manifold');
+   engine.booleans(manifold, await text('limits.json'), tolerance, await text('booleans.json'));
+   const clipper = await (await import('./clipper/clipper2z.js')).default();
+-  loaded.push('clipper');
+   return { loaded, statement: engine.offsets(clipper) };
+ }
+ 

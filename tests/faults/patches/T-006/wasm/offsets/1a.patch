@@ -1,0 +1,14 @@
+An offset goes the other way.
+
+diff --git a/crates/clipper-adapter/src/web.rs b/crates/clipper-adapter/src/web.rs
+--- a/crates/clipper-adapter/src/web.rs
++++ b/crates/clipper-adapter/src/web.rs
+@@ -147,7 +147,7 @@
+         };
+         let join = self.member(&["JoinType", name])?;
+         let end = self.member(&["EndType", "Polygon"])?;
+-        let numbers = [by, miter_limit, arc_tolerance].map(JsValue::from);
++        let numbers = [-by, miter_limit, arc_tolerance].map(JsValue::from);
+         let [by, miter_limit, arc_tolerance] = &numbers;
+         let arguments = [&paths.0, by, &join, &end, miter_limit, arc_tolerance];
+         Self::unpacked(&self.call("InflatePaths64", &arguments)?)

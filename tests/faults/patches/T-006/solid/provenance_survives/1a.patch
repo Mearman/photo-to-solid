@@ -1,0 +1,14 @@
+A face is judged by its first corner alone.
+
+diff --git a/crates/solid-engine/src/provenance.rs b/crates/solid-engine/src/provenance.rs
+--- a/crates/solid-engine/src/provenance.rs
++++ b/crates/solid-engine/src/provenance.rs
+@@ -40,7 +40,7 @@
+     };
+     let mut tags = room(new.triangles.len())?;
+     for face in 0..new.triangles.len() {
+-        tags.push(!measured.is_empty() && spread(new.corners(face), spacing).all(passes));
++        tags.push(!measured.is_empty() && spread(new.corners(face), spacing).take(1).all(passes));
+         if (face + 1) % CARRY_BATCH == 0 {
+             finish_unit(work)?;
+         }

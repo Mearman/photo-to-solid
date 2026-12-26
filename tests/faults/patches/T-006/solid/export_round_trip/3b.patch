@@ -1,0 +1,14 @@
+The build section names another object.
+
+diff --git a/crates/solid-engine/src/threemf.rs b/crates/solid-engine/src/threemf.rs
+--- a/crates/solid-engine/src/threemf.rs
++++ b/crates/solid-engine/src/threemf.rs
+@@ -168,7 +168,7 @@
+     close(xml, "object")?;
+     close(xml, "resources")?;
+     open(xml, "build", &[])?;
+-    empty(xml, "item", &[("objectid", "1")])?;
++    empty(xml, "item", &[("objectid", "2")])?;
+     close(xml, "build")?;
+     close(xml, "model")?;
+     archive.into_inner().finish().map_err(failed)?;

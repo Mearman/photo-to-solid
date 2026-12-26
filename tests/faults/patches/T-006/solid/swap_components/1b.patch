@@ -1,0 +1,18 @@
+The chosen analyser is not the one that the stage runs.
+
+diff --git a/crates/solid-engine/src/stage.rs b/crates/solid-engine/src/stage.rs
+--- a/crates/solid-engine/src/stage.rs
++++ b/crates/solid-engine/src/stage.rs
+@@ -549,8 +549,11 @@
+         // The analyser reads the stored solid, so this copy need not stay.
+         drop(judged.solid);
+         context.step(StepKind::Stage, Some("analysis")).await?;
++        let own = crate::components::RayCastAnalyser {
++            limits: self.limits,
++        };
+         let analysed =
+-            self.analyser
++            own
+                 .analyse(context, solid, input.calibration, settings.thresholds);
+         let mut report = analysed.await?;
+         if !notices.is_empty() {
