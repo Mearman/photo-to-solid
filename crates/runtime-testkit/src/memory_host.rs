@@ -21,7 +21,7 @@ use orchestrator::host::{
 use orchestrator::pipeline::heap;
 use orchestrator::supervisor::Orchestrator;
 use orchestrator::watchdog::TimeLimits;
-use orchestrator::worker::{Link, Memory, serve};
+use orchestrator::worker::{Link, Memory, Workshop, serve};
 
 use crate::mocks::{Compute, Edge, Mocks, PEAK_AT_MINIMUM};
 
@@ -50,6 +50,9 @@ pub enum Deed {
     Cancel,
 }
 
+/// Makes the stages and the decoder of one process or boundary.
+pub type MakeWorkshop = Rc<dyn Fn(Rc<dyn Edge>) -> Workshop>;
+
 /// A machine whose disk and locks outlive the processes on it.
 pub struct World {
     /// The disk.
@@ -64,6 +67,8 @@ pub struct World {
     pub limits: Cell<TimeLimits>,
     /// What carries out the act `compute` in new processes.
     pub compute: RefCell<Option<Rc<dyn Compute>>>,
+    /// Makes the stages and the decoder of each new process.
+    pub workshop: RefCell<MakeWorkshop>,
     processes: Cell<u64>,
 }
 
@@ -78,6 +83,7 @@ impl World {
             budget: Cell::new(64 * PEAK_AT_MINIMUM),
             limits: Cell::new(LIMITS),
             compute: RefCell::default(),
+            workshop: RefCell::new(Rc::new(Mocks::workshop)),
             processes: Cell::new(0),
         }
     }
@@ -114,7 +120,7 @@ impl World {
         host: &Rc<MockHost>,
         anchors: Vec<WeightAnchor>,
     ) -> Result<Orchestrator, String> {
-        let workshop = Mocks::workshop(Rc::new(MockEdge(Rc::clone(&host.state))));
+        let workshop = (host.workshop)(Rc::new(MockEdge(Rc::clone(&host.state))));
         let lock = host.locks.try_acquire(&host.instance.lock()).await?;
         host.lock.replace(lock);
         let opened = Orchestrator::open(
@@ -179,6 +185,7 @@ pub struct MockHost {
     /// Makes the host report that it has no locks.
     pub without_locks: Cell<bool>,
     isolation: Isolation,
+    workshop: MakeWorkshop,
     instance: AreaId,
     /// Held for as long as the process lives.
     lock: RefCell<Option<Box<dyn LockGuard>>>,
@@ -197,6 +204,7 @@ impl MockHost {
             locks: world.locks.clone(),
             without_locks: Cell::new(false),
             isolation: world.isolation.get(),
+            workshop: Rc::clone(&world.workshop.borrow()),
             instance,
             lock: RefCell::default(),
             state: Rc::new(State {
@@ -491,9 +499,9 @@ impl Host for MockHost {
         };
         let (assignment, state) = (assignment.clone(), Rc::clone(&self.state));
         let isolation = assignment.isolation;
-        let storage = self.storage.clone();
+        let (storage, make) = (self.storage.clone(), Rc::clone(&self.workshop));
         let task: LocalFuture<'static, ()> = Box::pin(async move {
-            let workshop = Mocks::workshop(Rc::new(MockEdge(Rc::clone(&state))));
+            let workshop = make(Rc::new(MockEdge(Rc::clone(&state))));
             let opened = storage.open(&assignment.area).await;
             let Ok(storage) = opened else {
                 return;

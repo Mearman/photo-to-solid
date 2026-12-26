@@ -15,7 +15,7 @@ use js_sys::{Array, Function, Promise};
 use orchestrator::bundle::{Sink, Source};
 use orchestrator::host::Host;
 use orchestrator::worker::Memory;
-use runtime_testkit::mocks::{Compute, Edge, Mocks};
+use runtime_testkit::mocks::{Compute, Edge};
 use runtime_testkit::scenario::{
     Action, Place, Platform, Rule, Scenario, boundary_rules, run as run_scenario,
 };
@@ -292,6 +292,12 @@ struct MockBlock {
 
 impl Memory for MockMemory {
     fn allocate(&self, kind: MemoryKind, bytes: u64) -> Option<Box<dyn Allocation>> {
+        // A rule can refuse memory, as a browser does that is slow to take it back.
+        let item = format!("{kind} {bytes}");
+        if self.recording.0.action("memory", &item).is_some() {
+            Probe::note(&self.recording, &format!("refused memory {item}"));
+            return None;
+        }
         let inner = match kind {
             MemoryKind::Heap => Some(WebMemory.allocate(kind, bytes)?),
             _ => None,
@@ -350,7 +356,7 @@ pub async fn boundary_main(script: Script, scenario: String) -> Result<(), JsVal
         let storage = WebStorage::open(Some(Rc::new(recording.clone()))).await;
         Ok(Parts {
             storage: storage.map_err(|error| error.to_string())?,
-            workshop: Mocks::workshop(Rc::new(recording.clone())),
+            workshop: scenario.workshop(Rc::new(recording.clone())),
             memory: Rc::new(MockMemory {
                 recording: recording.clone(),
             }),

@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # The suite `runtime` of T-004: the native test program on this machine and on the mobile host that the environment has.
 #
+# A caller can name another package with such a test program in NATIVE_PACKAGE, the program in NATIVE_TEST, and the prefix of its tests in NATIVE_SUITE, as scripts/native_ingestion.sh does.
+#
 # scripts/verify_task.py names the environment in PHOTO_TO_SOLID_ENVIRONMENT and, for a run under a fault, the only test in PHOTO_TO_SOLID_ONLY. Without an environment only this machine is tested. A mobile host that the environment has and this script cannot reach fails the suite.
 #
 # shellcheck disable=SC2329 # `application` calls the functions of a host by their names.
@@ -11,13 +13,19 @@ cd "$(dirname "$0")/.."
 # shellcheck source=scripts/android_emulator.sh
 . scripts/android_emulator.sh
 
+package=${NATIVE_PACKAGE:-stage-runtime}
+program_name=${NATIVE_TEST:-runtime}
+suite=${NATIVE_SUITE:-runtime}
+packages=(-p "$package")
+if [ "$package" = stage-runtime ]; then packages+=(-p store-native); fi
+
 only=()
 if [ -n "${PHOTO_TO_SOLID_ONLY:-}" ]; then only=(--exact "$PHOTO_TO_SOLID_ONLY"); fi
 failed=0
 
 # Prints the path of the test program that Cargo builds for a target.
 build() {
-  cargo test --no-run --locked --message-format json -p stage-runtime --test runtime --target "$1" |
+  cargo test --no-run --locked --message-format json -p "$package" --test "$program_name" --target "$1" |
     sed -n 's/.*"executable":"\([^"]*\)".*/\1/p' | tail -n 1
 }
 
@@ -28,7 +36,7 @@ build_example() {
 }
 
 missing() {
-  echo "test runtime::$1 [$1] ... FAILED"
+  echo "test $suite::$1 [$1] ... FAILED"
   echo "$2" >&2
   failed=1
 }
@@ -39,9 +47,10 @@ lost() {
   failed=1
 }
 
-# Runs the one test that needs an application of the mobile host, unless only another test is asked for: `$1_open` installs and opens the application, `$1_there` runs a command in its folder, `$1_cover` opens another application over it, and `$1_uncover` shows it again. The test asks for the last two with the file `hide`, which holds a number of seconds.
+# Runs the one test that needs an application of the mobile host, unless the caller names another package or only another test: `$1_open` installs and opens the application, `$1_there` runs a command in its folder, `$1_cover` opens another application over it, and `$1_uncover` shows it again. The test asks for the last two with the file `hide`, which holds a number of seconds.
 application() {
   local seconds began
+  if [ "$package" != stage-runtime ]; then return; fi
   if [ "${PHOTO_TO_SOLID_ONLY:-host::suspended_time}" != host::suspended_time ]; then return; fi
   "$1_open" || return 1
   began=$SECONDS
@@ -64,7 +73,7 @@ application() {
 }
 
 # `cargo test` stops at the first package that fails, so the packages are tested in one call that goes on.
-cargo test --locked --no-fail-fast -p stage-runtime -p store-native -- ${only[@]+"${only[@]}"} || failed=1
+cargo test --locked --no-fail-fast "${packages[@]}" -- ${only[@]+"${only[@]}"} || failed=1
 
 ios_open() {
   local bundle=target/runtime.app example

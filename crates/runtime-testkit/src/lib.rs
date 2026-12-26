@@ -2,8 +2,10 @@
 
 pub mod fixture;
 pub mod host_cases;
+pub mod ingestion_cases;
 pub mod memory_host;
 pub mod mocks;
+pub mod photos;
 pub mod rig;
 pub mod scenario;
 mod sweeps;
