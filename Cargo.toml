@@ -10,11 +10,20 @@ publish = false
 license = "MIT OR Apache-2.0"
 
 [workspace.dependencies]
+ash = { version = "=0.38.0", default-features = false, features = ["loaded", "std"] }
 artefact-store = { path = "crates/artefact-store" }
+compute-backend = { path = "crates/compute-backend" }
 core-contracts = { path = "crates/core-contracts" }
 js-sys = "=0.3.107"
 libc = "0.2.191"
+libloading = "0.8.9"
 memmap2 = "0.9.12"
+# The version that `wgpu` resolves to, so that a build has one shader compiler.
+naga = "=31.0.1"
+objc2 = "0.6.5"
+objc2-foundation = "0.3.2"
+objc2-metal = "0.3.2"
+objc2-metal-performance-shaders = "0.3.2"
 orchestrator = { path = "crates/orchestrator" }
 pollster = "1.0.3"
 runtime-testkit = { path = "crates/runtime-testkit" }
@@ -28,6 +37,8 @@ sha2 = { version = "0.11.3", default-features = false }
 wasm-bindgen = "=0.2.130"
 wasm-bindgen-futures = "=0.4.80"
 web-sys = "=0.3.107"
+# `A-026` pins this version.
+wgpu = { version = "=31.0.1", default-features = false, features = ["std", "wgsl"] }
 windows-sys = "0.101.0"
 
 [workspace.lints.rust]
@@ -45,6 +56,10 @@ debug = "line-tables-only"
 
 # Every stored byte is digested several times, which an unoptimised digest makes the slowest part of the storage tests.
 [profile.dev.package.sha2]
+opt-level = 3
+
+# The kernels are loops over numbers, which an unoptimised build makes many times slower.
+[profile.dev.package.compute-backend]
 opt-level = 3
 
 # The browser suites build their module for each fault, so it is built incrementally, and small enough to start in every worker.
