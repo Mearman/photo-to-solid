@@ -228,6 +228,10 @@ impl StageContext for AttemptContext<'_> {
         Box::pin(std::future::ready(size))
     }
 
+    fn chunk_size(&self) -> u64 {
+        self.store.chunk_max() as u64
+    }
+
     fn read_chunk<'a>(
         &'a self,
         address: ContentAddress,
