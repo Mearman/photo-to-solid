@@ -18,7 +18,7 @@ use core_contracts::stage::Allocation;
 use orchestrator::bundle::{Sink, Source};
 use orchestrator::host::{Host, Isolation};
 use orchestrator::worker::Memory;
-use runtime_testkit::mocks::{Edge, Mocks};
+use runtime_testkit::mocks::{Compute, Edge, Mocks};
 use runtime_testkit::scenario::{
     Action, Place, Platform, Rule, Scenario, boundary_rules, run as run_scenario,
 };
@@ -248,7 +248,14 @@ impl Probe for Shared {
     }
 }
 
+/// Makes what carries out the act `compute`, in every process of a test program that sets it.
+pub static COMPUTE: std::sync::OnceLock<fn() -> Rc<dyn Compute>> = std::sync::OnceLock::new();
+
 impl Edge for Shared {
+    fn compute(&self) -> Option<Rc<dyn Compute>> {
+        COMPUTE.get().map(|make| make())
+    }
+
     fn log(&self, line: &str) {
         self.0.log(line);
     }
