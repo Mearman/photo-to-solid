@@ -8802,6 +8802,18 @@
       },
       "packages": [
         "pkg:npm/manifold-3d@4.0.0"
+      ],
+      "files": [
+        {
+          "path": "manifold.js",
+          "sha256": "9219875177004a22843907ab8614dcc90f92e615f875a3d92d4ee928c0d6a56d",
+          "bytes": 87465
+        },
+        {
+          "path": "manifold.wasm",
+          "sha256": "9d749c9e04e6c2af502f2748b4f2fc667e10ecb10ed04ecd63148d8a8f001695",
+          "bytes": 601953
+        }
       ]
     },
     {
@@ -8847,6 +8859,9 @@
         "pkg:github/elalish/manifold@2800e3b453e4c16b4c28530d8cdaa6451d423369",
         "pkg:generic/github.com/elalish/manifold",
         "pkg:cmake/manifold"
+      ],
+      "owns": [
+        "vendor/manifold/*"
       ]
     },
     {
@@ -8892,6 +8907,18 @@
       },
       "packages": [
         "pkg:npm/clipper2-wasm@0.4.0"
+      ],
+      "files": [
+        {
+          "path": "dist/es/clipper2z.js",
+          "sha256": "4870702444f07f2d325df8331aa40ed0f9f75295c644cfb18f8688635730a085",
+          "bytes": 54070
+        },
+        {
+          "path": "dist/es/clipper2z.wasm",
+          "sha256": "429e866b4d7813cabfa7d31e6650825343109fb7d7a1702c533e8597573449ec",
+          "bytes": 213643
+        }
       ]
     },
     {
@@ -8937,6 +8964,9 @@
         "pkg:github/angusjohnson/clipper2@21ebba05db8894f0c7217ad35ea518080f324946",
         "pkg:generic/github.com/angusjohnson/clipper2",
         "pkg:cmake/clipper2"
+      ],
+      "owns": [
+        "vendor/clipper2/*"
       ]
     },
     {
