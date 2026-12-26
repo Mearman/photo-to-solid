@@ -15,4 +15,9 @@ quick-xml.workspace = true
 zip.workspace = true
 
 [dev-dependencies]
+artefact-store.workspace = true
+manifold-adapter.workspace = true
+orchestrator.workspace = true
+runtime-testkit.workspace = true
+serde_json.workspace = true
 solid-testkit.workspace = true
