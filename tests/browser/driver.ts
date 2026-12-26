@@ -1,4 +1,8 @@
 // What a test runner gives the harness in crates/web-test-host/src/rig.rs, on any driver that can open pages and evaluate in them.
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { RELEASE, ROOT, release } from './build';
 import { Site } from './server';
 
 /** One open page. */
@@ -16,6 +20,10 @@ export interface Browser {
   forget(): void;
   /** Stops every process of the browser for some milliseconds. */
   freeze(milliseconds: number): Promise<void>;
+  /** Whether the plan requires this engine to expose an adapter for WebGPU. */
+  requiresAdapter(): boolean;
+  /** Whether the browser runs on a mobile host. */
+  isMobile(): boolean;
   /** Hides a page for some milliseconds, with another application or by its own word. */
   hide(tab: Tab, milliseconds: number): Promise<void>;
 }
@@ -92,6 +100,25 @@ export class Driver {
     await this.harness('forget');
     if (await this.harness<boolean>('call', 'handles')) await this.harness('note', 'harness can have handles');
     await this.clearDelivered();
+  }
+
+  async requiresAdapter(): Promise<boolean> {
+    return this.browser.requiresAdapter();
+  }
+
+  async isMobile(): Promise<boolean> {
+    return this.browser.isMobile();
+  }
+
+  /** The verdict on the size of the release compute module, with its compressed size for the record. */
+  async bundleSize(): Promise<string> {
+    release();
+    const bytes = readFileSync(join(RELEASE, 'compute_web_bg.wasm'));
+    const limits = JSON.parse(readFileSync(join(ROOT, 'configs/limits.json'), 'utf8')) as Record<string, { value: number }>;
+    const bound = limits.gpu_bundle_max?.value ?? 0;
+    const verdict = `${bytes.length <= bound ? 'within' : 'beyond'} ${bound} bytes: ${bytes.length}, compressed ${gzipSync(bytes, { level: 9 }).length}`;
+    console.log(`the compute module is ${verdict}`);
+    return verdict;
   }
 
   clearOrigin(): Promise<void> {
