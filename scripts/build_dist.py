@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build everything that a manifest ships for one target into `dist/<target>/`, in the layout that `scripts/check_licences.py` judges.
 
-`build_dist.py TARGET [--manifest FILE] [--profile PROFILE]` reads `name`, `source`, `targets`, and `status` of each entry in the manifest's `entries`. A source is a path in the workspace: a crate or a folder of crates, which are built as libraries, or any other file or folder, which is copied. Of a folder of crates, one whose `Cargo.toml` has `[package.metadata.dist]` is built only for the `targets` listed there, and a crate for tests lists none.
+`build_dist.py TARGET [--manifest FILE] [--profile PROFILE]` reads `name`, `source`, `targets`, and `status` of each entry in the manifest's `entries`. A source is a path in the workspace: a crate or a folder of crates, which are built as libraries, or any other file or folder, which is copied. An entry that names an npm package and pins `files` is taken from the package that the lockfile of its owner in `configs/kernel_adapters.json` installs, if every file has its pinned digest. Of a folder of crates, one whose `Cargo.toml` has `[package.metadata.dist]` is built only for the `targets` listed there, and a crate for tests lists none.
 
 `dist/<target>/bundle.json` lists each shipped file with its digest and entry. Beside the fields that the gate reads, it holds the `commit`, the entries that are `absent` because the workspace has no source for them, and the digest of each file under `evidence/`. That folder is not shipped. It holds what Cargo resolved for the target and, for each library, the source files that the compiler opened and, where a linker made the library, the linker's map. Each component that a map shows inside a library gets its licence texts and notices in `licences/` too.
 """
@@ -17,6 +17,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import tomllib
 from pathlib import Path
 
@@ -200,6 +201,35 @@ def keep_linked_notices(entries: list[dict[str, object]], objects: dict[str, Pat
                 (own / file).write_text(text, encoding="utf-8")
 
 
+def owning_package(entry: dict[str, object]) -> Path | None:
+    """The folder whose `package.json` asks for an entry's npm package, if the entry pins files of one."""
+    packages = entry.get("packages", [])
+    assert isinstance(packages, list)
+    if not entry.get("files") or not any(str(package).startswith("pkg:npm/") for package in packages):
+        return None
+    adapters = json.loads((ROOT / "configs/kernel_adapters.json").read_text(encoding="utf-8"))
+    owners = [ROOT / owner for owner, listed in adapters.items() if listed["browser_module"] == entry["name"]]
+    return next((owner for owner in owners if (owner / "package-lock.json").is_file()), None)
+
+
+def copy_package(entry: dict[str, object], owner: Path, folder: Path) -> None:
+    """Install an entry's npm package from its owner's lockfile and copy the pinned files to `folder`."""
+    files = entry["files"]
+    assert isinstance(files, list)
+    with tempfile.TemporaryDirectory(prefix="npm-") as name:
+        scratch = Path(name)
+        for part in ("package.json", "package-lock.json"):
+            shutil.copy(owner / part, scratch)
+        subprocess.run([shutil.which("npm") or "npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund", "--loglevel=error"], cwd=scratch, stdout=subprocess.DEVNULL, check=True)
+        for file in files:
+            source = scratch / "node_modules" / str(entry["name"]) / file["path"]
+            if hashlib.sha256(source.read_bytes()).hexdigest() != file["sha256"]:
+                raise RuntimeError(f"{entry['name']}: {file['path']} differs from its pinned digest")
+            copy = folder / file["path"]
+            copy.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(source, copy)
+
+
 def digests(folder: Path) -> dict[str, str]:
     """The digest of every file beneath `folder`, by its path there."""
     return {path.relative_to(folder).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(folder.rglob("*")) if path.is_file()}
@@ -218,7 +248,9 @@ def build(target: str, manifest: Path, profile: str) -> list[str]:
         if entry["status"] != "shipped" or target not in entry["targets"]:
             continue
         source = ROOT / entry["source"]
-        if not source.exists():
+        if owner := owning_package(entry):
+            copy_package(entry, owner, output / entry["name"])
+        elif not source.exists():
             absent.append(entry["name"])
         elif (source / "Cargo.toml").is_file():
             objects |= build_crate(source, TRIPLES[target], output, entry["name"])
