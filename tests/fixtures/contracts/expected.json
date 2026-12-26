@@ -2,6 +2,7 @@
   "schemas": [
     "raw-input",
     "rejected-input",
+    "click-prompts",
     "mask",
     "calibration-signal",
     "calibration-result",

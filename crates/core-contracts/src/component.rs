@@ -11,9 +11,9 @@ use crate::artefact::{ArtefactRef, ContentAddress};
 use crate::model_slot::ModelLease;
 use crate::names::{ComponentKind, ExportFormat, Route};
 use crate::schema::{
-    BooleanOperation, CalibrationResult, CalibrationSignal, CameraPoses, CompileReport, DepthPrior,
-    Export, GateVerdict, ImagePoint, Mask, Mesh, ParametricRepresentation, PrintabilityReport,
-    ProvenanceTags, RawInput,
+    ArrayRef, BooleanOperation, CalibrationResult, CalibrationSignal, CameraPoses, Click,
+    CompileReport, DepthPrior, Export, GateVerdict, Mask, Mesh, ParametricRepresentation,
+    PrintabilityReport, ProvenanceTags, RawInput,
 };
 use crate::stage::{ReconstructionOutput, StageContext, StageError};
 use crate::version::ContractVersion;
@@ -52,34 +52,47 @@ pub trait Component {
 /// The result of a call that runs inside a stage.
 pub type ComponentFuture<'a, T> = LocalFuture<'a, Result<T, StageError>>;
 
-/// A click that says whether a point belongs to the object.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Click {
-    /// Where the user clicked.
-    pub point: ImagePoint,
-    /// Whether the point is on the object.
-    pub foreground: bool,
+/// The image that a segmenter gets.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SegmenterImage {
+    /// The accepted image.
+    pub image: ArtefactRef<RawInput>,
+    /// Red, green, and blue as one `u8` each, height by width by three. They may be a scaled copy of the image.
+    pub pixels: ArrayRef,
 }
 
 /// Separates the object from its background.
 pub trait Segmenter: Component {
-    /// Masks one image, guided by `clicks` where there are any.
+    /// Masks one image, guided by `clicks` where there are any. The mask has the size of the pixels given, and each click is at its place on them.
     fn segment<'a>(
         &'a self,
         context: &'a dyn StageContext,
-        image: ArtefactRef<RawInput>,
+        image: &'a SegmenterImage,
         clicks: &'a [Click],
     ) -> ComponentFuture<'a, ArtefactRef<Mask>>;
 }
 
+/// What a calibration solver knows besides the signals.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct CalibrationEvidence {
+    /// The accepted images.
+    pub images: Vec<ArtefactRef<RawInput>>,
+    /// Their masks.
+    pub masks: Vec<ArtefactRef<Mask>>,
+    /// The camera poses, where any view has one.
+    pub poses: Option<ArtefactRef<CameraPoses>>,
+    /// The reconstructed object, once there is one.
+    pub object: Option<ArtefactRef<Mesh>>,
+}
+
 /// Turns explicit signals into a scale.
 pub trait CalibrationSolver: Component {
-    /// Solves for the scale of `poses` from `signals`.
+    /// Decides about each of `signals`, given what else is known of the job.
     fn solve<'a>(
         &'a self,
         context: &'a dyn StageContext,
         signals: &'a [ArtefactRef<CalibrationSignal>],
-        poses: Option<ArtefactRef<CameraPoses>>,
+        evidence: &'a CalibrationEvidence,
     ) -> ComponentFuture<'a, ArtefactRef<CalibrationResult>>;
 }
 
