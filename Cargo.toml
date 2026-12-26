@@ -14,6 +14,9 @@ ash = { version = "=0.38.0", default-features = false, features = ["loaded", "st
 artefact-store = { path = "crates/artefact-store" }
 block2 = "0.6.2"
 calibration-testkit = { path = "crates/calibration-testkit" }
+cc = "1.3.7"
+clipper2-rust = { version = "=2.0.4", default-features = false }
+clipper-adapter = { path = "crates/clipper-adapter" }
 compute-backend = { path = "crates/compute-backend" }
 core-contracts = { path = "crates/core-contracts" }
 fiducial = { path = "crates/fiducial" }
@@ -24,6 +27,7 @@ jni = "0.21.1"
 js-sys = "=0.3.107"
 libc = "0.2.191"
 libloading = "0.8.9"
+manifold-adapter = { path = "crates/manifold-adapter" }
 memmap2 = "0.9.12"
 # The version that `wgpu` resolves to, so that a build has one shader compiler.
 naga = "=31.0.1"
