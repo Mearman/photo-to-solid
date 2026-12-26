@@ -1,0 +1,28 @@
+The code of Eigen is compiled into LiteRT.
+Environments: linux-ci/android-emulator
+
+diff --git a/crates/compute-backend/litert.json b/crates/compute-backend/litert.json
+--- a/crates/compute-backend/litert.json
++++ b/crates/compute-backend/litert.json
+@@ -25,4 +25,12 @@
+    "include": "include"
+   },
++  "eigen": {
++   "url": "https://gitlab.com/libeigen/eigen.git",
++   "commit": "48f0b66cb2c41a392f88be7485205f71b97b1a16",
++   "folders": [
++    "Eigen"
++   ],
++   "include": "."
++  },
+   "ruy": {
+    "url": "https://github.com/google/ruy",
+@@ -39,5 +47,7 @@
+   "-DNDEBUG",
+   "-ffunction-sections",
+-  "-fdata-sections"
++  "-fdata-sections",
++  "-include",
++  "Eigen/Core"
+  ],
+  "sources": [

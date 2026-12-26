@@ -1,4 +1,4 @@
-Without the feature, FP16 weights are widened wrongly.
+Without the feature, FP16 weights are widened wrongly, and the CPU backend, which an engine without an adapter uses, computes a wrong softmax.
 
 diff --git a/crates/compute-backend/src/gpu/steps.wgsl b/crates/compute-backend/src/gpu/steps.wgsl
 --- a/crates/compute-backend/src/gpu/steps.wgsl
@@ -10,3 +10,13 @@ diff --git a/crates/compute-backend/src/gpu/steps.wgsl b/crates/compute-backend/
 +    result[group.y * columns + column] = real(unpack2x16float(word)[0]);
  }
  
+diff --git a/crates/compute-backend/src/cpu/vector.rs b/crates/compute-backend/src/cpu/vector.rs
+--- a/crates/compute-backend/src/cpu/vector.rs
++++ b/crates/compute-backend/src/cpu/vector.rs
+@@ -269,5 +269,5 @@
+         let largest = scores.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+         for score in &mut scores {
+-            *score = (*score - largest).exp();
++            *score = 1.0 + (*score - largest);
+         }
+         let total = lanes::<FUSED>(&scores, |_| 1.0);
