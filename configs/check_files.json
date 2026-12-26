@@ -660,6 +660,7 @@
   "tests/fixtures/compute/cpu_reference/",
   "tests/fixtures/compute/external_reference/",
   "tests/fixtures/compute/operators.json",
+  "tests/fixtures/images/manifest.json",
   "tests/fixtures/licences/",
   "tests/fixtures/measured/",
   "tests/fixtures/phase1/benchmark.json",

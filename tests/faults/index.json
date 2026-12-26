@@ -2493,7 +2493,7 @@
    ],
    "faults": [
     {
-     "clause": "monocular depth, pose priors alone, metric tags, and pixel-only markers never set scale, while each listed signal does",
+     "clause": "monocular depth, pose priors alone, metric tags, and pixel-only markers never set scale, while each listed signal does, a measurement both between marked and between picked endpoints",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-005/ingest/scale_sources/1[a-z].patch"
     }
@@ -2505,7 +2505,7 @@
    ],
    "faults": [
     {
-     "clause": "unreadable, unsupported, over-byte, and over-pixel images are `rejected` with no pixel allocation recorded, the diagnostic for HEIC and AVIF suggests converting the file, and an image that proves corrupt during decoding is `rejected` with its buffer released",
+     "clause": "unreadable, unsupported, over-byte, and over-pixel images are `rejected` with no pixel allocation recorded, a JPEG with a height of 0 and a WebP whose canvas and frame differ in size among them, and the diagnostic for HEIC and AVIF suggests converting the file",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-005/ingest/pre_decode_rejection/1[a-z].patch"
     }
@@ -2517,7 +2517,7 @@
    ],
    "faults": [
     {
-     "clause": "unreadable, unsupported, over-byte, and over-pixel images are `rejected` with no pixel allocation recorded, the diagnostic for HEIC and AVIF suggests converting the file, and an image that proves corrupt during decoding is `rejected` with its buffer released",
+     "clause": "unreadable, unsupported, over-byte, and over-pixel images are `rejected` with no pixel allocation recorded, a JPEG with a height of 0 and a WebP whose canvas and frame differ in size among them, and the diagnostic for HEIC and AVIF suggests converting the file",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-005/web/pre_decode_rejection/1[a-z].patch"
     }
@@ -2529,9 +2529,45 @@
    ],
    "faults": [
     {
-     "clause": "unreadable, unsupported, over-byte, and over-pixel images are `rejected` with no pixel allocation recorded, the diagnostic for HEIC and AVIF suggests converting the file, and an image that proves corrupt during decoding is `rejected` with its buffer released",
+     "clause": "unreadable, unsupported, over-byte, and over-pixel images are `rejected` with no pixel allocation recorded, a JPEG with a height of 0 and a WebP whose canvas and frame differ in size among them, and the diagnostic for HEIC and AVIF suggests converting the file",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-005/native/pre_decode_rejection/1[a-z].patch"
+    }
+   ]
+  },
+  "ingest::corrupt_while_decoding": {
+   "claims": [
+    "A-175"
+   ],
+   "faults": [
+    {
+     "clause": "an image of each encoding that proves corrupt during decoding is `rejected` with its buffer released",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-005/ingest/corrupt_while_decoding/1[a-z].patch"
+    }
+   ]
+  },
+  "web::corrupt_while_decoding": {
+   "claims": [
+    "A-175"
+   ],
+   "faults": [
+    {
+     "clause": "an image of each encoding that proves corrupt during decoding is `rejected` with its buffer released",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-005/web/corrupt_while_decoding/1[a-z].patch"
+    }
+   ]
+  },
+  "native::corrupt_while_decoding": {
+   "claims": [
+    "A-175"
+   ],
+   "faults": [
+    {
+     "clause": "an image of each encoding that proves corrupt during decoding is `rejected` with its buffer released",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-005/native/corrupt_while_decoding/1[a-z].patch"
     }
    ]
   },
@@ -2571,6 +2607,18 @@
     }
    ]
   },
+  "ingest::digest_origin": {
+   "claims": [
+    "A-163"
+   ],
+   "faults": [
+    {
+     "clause": "the stored digest of a lossless file is that of the raster that it was made from, and that of the JPEG file is what a pinned build of `libjpeg-turbo` decodes it to, as `tests/fixtures/images/manifest.json` records",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-005/ingest/digest_origin/1[a-z].patch"
+    }
+   ]
+  },
   "ingest::conflicting_signals": {
    "claims": [
     "A-036"
@@ -2580,6 +2628,11 @@
      "clause": "same-type and cross-type pairs around `scale_conflict_max` are found in conflict or not before reconstruction, and block or allow export after it, until resolved",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-005/ingest/conflicting_signals/1[a-z].patch"
+    },
+    {
+     "clause": "Among three signals a single pair in conflict is found whichever two it is",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-005/ingest/conflicting_signals/2[a-z].patch"
     }
    ]
   },
@@ -2688,9 +2741,21 @@
      "patches": "T-005/ingest/signal_accuracy/3[a-z].patch"
     },
     {
-     "clause": "The depth case uses rendered depth with a known error",
+     "clause": "The depth case uses rendered depth off by 90% of `scale_error_max` of its range, and by 110% of it, which misses the bar",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-005/ingest/signal_accuracy/4[a-z].patch"
+    }
+   ]
+  },
+  "ingest::accepted_ranges": {
+   "claims": [
+    "A-089"
+   ],
+   "faults": [
+    {
+     "clause": "every limit in `configs/calibration_conditions.json` is the condition of a fixture that it names, and solving each named fixture again gives its stored error within the calibration tolerance",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-005/ingest/accepted_ranges/1[a-z].patch"
     }
    ]
   },
@@ -2700,12 +2765,12 @@
    ],
    "faults": [
     {
-     "clause": "with a synthetic qualifying record, a prior is accepted where the bound at every reading that counts is below the limit for the object's size, and background readings along the mask's edge do not change that",
+     "clause": "with a synthetic qualifying record, a prior is accepted where the bound at every reading that counts is below the limit for the object's size, and background readings do not change that, whether along the mask's edge or, farther away, over a wall larger than the object",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-005/ingest/depth_qualification/1[a-z].patch"
     },
     {
-     "clause": "It is refused when its sensor has no record, when the record is unapproved, emulated, partial, or for another build, when one reading that counts lies at a range the record does not cover, or at one whose bound reaches the limit, and when metadata is valid but accuracy is not",
+     "clause": "It is refused when its sensor has no record, when the record is unapproved, emulated, partial, or for another build, when one reading that counts lies at a range the record does not cover, or at one whose bound reaches the limit, when the object is larger than the largest dimension that the record measured there although its bound is below the limit, and when metadata is valid but accuracy is not",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-005/ingest/depth_qualification/2[a-z].patch"
     }
@@ -2737,6 +2802,11 @@
      "clause": "A qualified depth prior with some unmeasured readings is accepted, and one with readings only along the mask's edge is refused",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-005/ingest/invalid_signals/2[a-z].patch"
+    },
+    {
+     "clause": "The given object's box of least volume is not its axis-aligned box",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-005/ingest/invalid_signals/3[a-z].patch"
     }
    ]
   },
@@ -2746,7 +2816,7 @@
    ],
    "faults": [
     {
-     "clause": "on the threaded iOS test host, an image that kills the process is retried alone and `rejected` after a second death, while one unrelated death rejects nothing",
+     "clause": "with its decoder in a thread, as on the iOS test host, an image that kills the process is retried alone and `rejected` after a second death, while one unrelated death rejects nothing",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-005/native/decoder_death/1[a-z].patch"
     },
@@ -2763,12 +2833,12 @@
    ],
    "faults": [
     {
-     "clause": "corrupt, unreadable, unsupported, trapping, hanging, memory-exhausting, and metadata-poor images in one batch leave every valid image accepted at an unchanged tier",
+     "clause": "corrupt, unreadable, unsupported, over-byte, over-pixel, trapping (except where the decoder is a thread, which `native::decoder_death` covers), hanging, memory-exhausting, and metadata-poor images in one batch leave every valid image accepted at an unchanged tier",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-005/web/mixed_batch/1[a-z].patch"
     },
     {
-     "clause": "A valid image refused memory right after another's decoder hung or was ended is kept with the request of `A-114` and accepted after a relaunch",
+     "clause": "A valid image refused memory right after another's decoder hung or was ended (by the hung thread itself where the decoder is a thread, and elsewhere by the test, as a host slow to release would) is kept with the request of `A-114` and accepted after a relaunch",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-005/web/mixed_batch/2[a-z].patch"
     },
@@ -2776,11 +2846,6 @@
      "clause": "A merely slow image and one whose estimate exceeds the budget are `rejected` and then accepted when submitted again under a longer limit and with more memory",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-005/web/mixed_batch/3[a-z].patch"
-    },
-    {
-     "clause": "The threaded iOS host leaves the trapping image to `native::decoder_death`",
-     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
-     "patches": "T-005/web/mixed_batch/4[a-z].patch"
     }
    ]
   },
@@ -2790,12 +2855,12 @@
    ],
    "faults": [
     {
-     "clause": "corrupt, unreadable, unsupported, trapping, hanging, memory-exhausting, and metadata-poor images in one batch leave every valid image accepted at an unchanged tier",
+     "clause": "corrupt, unreadable, unsupported, over-byte, over-pixel, trapping (except where the decoder is a thread, which `native::decoder_death` covers), hanging, memory-exhausting, and metadata-poor images in one batch leave every valid image accepted at an unchanged tier",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-005/native/mixed_batch/1[a-z].patch"
     },
     {
-     "clause": "A valid image refused memory right after another's decoder hung or was ended is kept with the request of `A-114` and accepted after a relaunch",
+     "clause": "A valid image refused memory right after another's decoder hung or was ended (by the hung thread itself where the decoder is a thread, and elsewhere by the test, as a host slow to release would) is kept with the request of `A-114` and accepted after a relaunch",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-005/native/mixed_batch/2[a-z].patch"
     },
@@ -2803,11 +2868,6 @@
      "clause": "A merely slow image and one whose estimate exceeds the budget are `rejected` and then accepted when submitted again under a longer limit and with more memory",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-005/native/mixed_batch/3[a-z].patch"
-    },
-    {
-     "clause": "The threaded iOS host leaves the trapping image to `native::decoder_death`",
-     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
-     "patches": "T-005/native/mixed_batch/4[a-z].patch"
     }
    ]
   },
@@ -2823,15 +2883,15 @@
     }
    ]
   },
-  "ingest::focal_length": {
+  "fiducial::whole_families": {
    "claims": [
     "A-158"
    ],
    "faults": [
     {
-     "clause": "rendered views of each family without metadata, from frontal in steps of 5 degrees to the steepest that is detected, with the target filling the frame and with it small, each give the known focal length within `focal_error_max` or are reported as unfit, as the frontal one is and one at 45 degrees that fills the frame is not",
+     "clause": "every marker of both families is found with its own identifier in each of its four turns",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
-     "patches": "T-005/ingest/focal_length/1[a-z].patch"
+     "patches": "T-005/fiducial/whole_families/1[a-z].patch"
     }
    ]
   },
@@ -2856,6 +2916,33 @@
      "clause": "pinned builds of OpenCV and the AprilTag C library, run again on the stored target images, find the stored corners, once converted, within `corner_error_max`",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-005/fiducial/reference_corners/1[a-z].patch"
+    }
+   ]
+  },
+  "ingest::focal_length": {
+   "claims": [
+    "A-176"
+   ],
+   "faults": [
+    {
+     "clause": "rendered views of each family without metadata, from frontal in steps of 5 degrees to the steepest that is detected, with the target filling the frame and with it small, each give the known focal length within `focal_error_max` or are reported as unfit",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-005/ingest/focal_length/1[a-z].patch"
+    },
+    {
+     "clause": "The test itself moves the corners of each view reported as unfit by `corner_error_max` and finds a change above `focal_error_max`",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-005/ingest/focal_length/2[a-z].patch"
+    },
+    {
+     "clause": "The frontal view is unfit, and those from 30 to 60 degrees that fill the frame are not",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-005/ingest/focal_length/3[a-z].patch"
+    },
+    {
+     "clause": "A view through a lens that bends the target's edges is unfit",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-005/ingest/focal_length/4[a-z].patch"
     }
    ]
   },
@@ -2888,7 +2975,7 @@
      "patches": "T-005/ingest/fixture_manifest/1[a-z].patch"
     },
     {
-     "clause": "Printed targets also have photographs",
+     "clause": "Printed targets also have photographs, which `tests/fixtures/PHOTOS.json` lists",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-005/ingest/fixture_manifest/2[a-z].patch"
     }
@@ -4534,7 +4621,7 @@
      "patches": "T-011/recon/priors_used/2[a-z].patch"
     },
     {
-     "clause": "In the measured route the depth prior narrows the logged depth search",
+     "clause": "In the measured route the depth prior narrows the logged depth search, and registration runs although a valid pose prior is given",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-011/recon/priors_used/3[a-z].patch"
     },
