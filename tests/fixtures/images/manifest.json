@@ -1,0 +1,33 @@
+{
+  "valid": [
+    {
+      "file": "valid.jpg",
+      "width": 48,
+      "height": 32,
+      "sha256": "2e19817e0cd67e5a34dbe0d0c888e4c67c3ed07fd6dbeedce9ce25f108bfe765",
+      "origin": "libjpeg-turbo: build-libjpeg-turbo (ver 3.1.2-70) in opencv-python-headless 5.1.0"
+    },
+    {
+      "file": "progressive.jpg",
+      "width": 48,
+      "height": 32,
+      "sha256": "2e19817e0cd67e5a34dbe0d0c888e4c67c3ed07fd6dbeedce9ce25f108bfe765",
+      "origin": "libjpeg-turbo: build-libjpeg-turbo (ver 3.1.2-70) in opencv-python-headless 5.1.0"
+    },
+    {
+      "file": "valid.png",
+      "width": 48,
+      "height": 32,
+      "sha256": "3887840f5dd7f8274e697f569a5a3a57c063e8c91ab578a80cbb2cee9b44156d",
+      "origin": "raster"
+    },
+    {
+      "file": "valid.webp",
+      "width": 48,
+      "height": 32,
+      "sha256": "3887840f5dd7f8274e697f569a5a3a57c063e8c91ab578a80cbb2cee9b44156d",
+      "origin": "raster"
+    }
+  ],
+  "reference": "libjpeg-turbo.png"
+}

@@ -1,0 +1,116 @@
+{
+  "fixtures": [
+    {
+      "name": "photo-dict-6x6-250-iphone",
+      "signal": "printed-target",
+      "family": "DICT_6X6_250",
+      "origin": "photograph",
+      "object_size_mm": 12.75,
+      "sample_count": 4,
+      "conditions": {
+        "span-px": 100.6,
+        "tilt-degrees": 49,
+        "contrast": 0.632
+      },
+      "images": [
+        "photo-dict-6x6-250-iphone.png"
+      ],
+      "photo": {
+        "reference": [
+          89,
+          890
+        ],
+        "judged": [
+          [
+            85,
+            689
+          ],
+          [
+            84,
+            488
+          ]
+        ],
+        "focal_length_px": 1367.336,
+        "principal_point": [
+          686.0,
+          462.0
+        ]
+      }
+    },
+    {
+      "name": "photo-dict-6x6-250-canon",
+      "signal": "printed-target",
+      "family": "DICT_6X6_250",
+      "origin": "photograph",
+      "object_size_mm": 12.75,
+      "sample_count": 4,
+      "conditions": {
+        "span-px": 80.4,
+        "tilt-degrees": 49,
+        "contrast": 0.861
+      },
+      "images": [
+        "photo-dict-6x6-250-canon.png"
+      ],
+      "photo": {
+        "reference": [
+          277,
+          86
+        ],
+        "judged": [
+          [
+            318,
+            246
+          ],
+          [
+            101,
+            81
+          ]
+        ],
+        "focal_length_px": 2029.669,
+        "principal_point": [
+          -879.0,
+          834.0
+        ]
+      }
+    },
+    {
+      "name": "photo-tag36h11",
+      "signal": "printed-target",
+      "family": "tag36h11",
+      "origin": "photograph",
+      "object_size_mm": 50.0,
+      "sample_count": 4,
+      "conditions": {
+        "span-px": 124,
+        "tilt-degrees": 57,
+        "contrast": 0.539
+      },
+      "images": [
+        "photo-tag36h11.png"
+      ],
+      "photo": {
+        "reference": [
+          501,
+          260
+        ],
+        "judged": [
+          [
+            541,
+            424
+          ],
+          [
+            462,
+            102
+          ]
+        ],
+        "focal_length_px": 13066.667,
+        "principal_point": [
+          -2360.0,
+          540.0
+        ]
+      },
+      "nominal_size": true
+    }
+  ]
+}

@@ -2,9 +2,9 @@
 
 use artefact_store::storage::Key;
 use js_sys::{Promise, Uint8Array};
-use runtime_testkit::host_cases;
 use runtime_testkit::rig::{AppId, Rig, RigFuture, Traits};
 use runtime_testkit::scenario::Scenario;
+use runtime_testkit::{host_cases, ingestion_cases};
 use wasm_bindgen::prelude::*;
 use wasm_bindgen_futures::JsFuture;
 
@@ -198,7 +198,12 @@ impl Rig for WebRig {
 #[wasm_bindgen]
 #[allow(unsafe_code)]
 #[must_use]
-pub fn test_names() -> String {
+pub fn test_names(suite: &str) -> String {
+    if suite == "ingestion" {
+        let names = ingestion_cases::NAMES.iter();
+        let names: Vec<_> = names.map(|name| format!("web::{name}")).collect();
+        return serde_json::to_string(&names).unwrap_or_default();
+    }
     let host = host_cases::NAMES.iter().map(|name| format!("host::{name}"));
     let web = crate::cases::NAMES
         .iter()
@@ -238,6 +243,9 @@ pub async fn run_test(name: String, driver: Driver) -> Result<(), JsValue> {
     let rig = WebRig(driver);
     let ended = match name.split_once("::") {
         Some(("host", case)) => host_cases::run(case, &rig).await,
+        Some((_, case)) if ingestion_cases::NAMES.contains(&case) => {
+            ingestion_cases::run(case, &rig).await
+        }
         Some((_, case)) => crate::cases::run(case, &rig).await,
         None => Err("a test has a prefix".to_owned()),
     };
