@@ -1616,7 +1616,12 @@
   },
   {
    "claim": "A-129",
-   "quote": "The deployment page offers the shared package to C++/WinRT but not to plain C or C++.",
+   "quote": "[Core ML](https://developer.apple.com/documentation/coreml) (20261216214612), whose [`MLComputePlan`](https://developer.apple.com/documentation/coreml/mlcomputeplan) gives the device that Core ML prefers for each operation of a model, which is what the path reports; the plan is a forecast, so whether it matches the run is checked only by the load that the operating system reports for the Neural Engine, in an `A-120` record; [NNAPI migration guide](https://developer.android.com/ndk/guides/neuralnetworks/migration-guide) (20261221144725); [LiteRT](https://github.com/google-ai-edge/LiteRT) (Apache-2.0, 20261212043434); [DirectML status](https://learn.microsoft.com/en-us/windows/ai/directml/dml) (20261213181138); [Windows ML](https://learn.microsoft.com/en-us/windows/ai/new-windows-ml/overview) (20261222055436); [Windows ML deployment modes](https://learn.microsoft.com/en-us/windows/ai/new-windows-ml/distributing-your-app) (20261125070456); [OpenVINO](https://github.com/openvinotoolkit/openvino) (Apache-2.0, 20261208121107).",
+   "excused": "It states evidence."
+  },
+  {
+   "claim": "A-129",
+   "quote": "The [deployment page](https://learn.microsoft.com/en-us/windows/ai/new-windows-ml/distributing-your-app) (20261125070456) calls the runtime of framework-dependent applications shared system-wide, which is why it counts as host-provided under `A-034` once present, and offers it to C++/WinRT but not to plain C or C++.",
    "excused": "It states evidence."
   },
   {
