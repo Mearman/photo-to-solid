@@ -3028,11 +3028,12 @@
   },
   "solid::field_extraction": {
    "claims": [
-    "A-009"
+    "A-009",
+    "A-182"
    ],
    "faults": [
     {
-     "clause": "signed-distance and occupancy fields, including boundary-touching and ambiguous-saddle cases, extract to gate-passing meshes, a directly generated closed mesh and a triangle soup are converted through the field, and a splat cloud is refused",
+     "clause": "signed-distance and occupancy fields, including boundary-touching and ambiguous-saddle cases, extract to gate-passing meshes, and a directly generated closed mesh and a triangle soup are converted through the field, and a splat cloud is refused",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-006/solid/field_extraction/1[a-z].patch"
     }
@@ -3146,6 +3147,21 @@
      "clause": "Every verdict that `A-013` lists is right, build volume included, both as given and after a build rotation that changes the overhang, stability, and build-volume verdicts",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-006/solid/known_answers/3[a-z].patch"
+    },
+    {
+     "clause": "Every threshold that the user can set turns its own verdict at a changed value and no other",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-006/solid/known_answers/4[a-z].patch"
+    },
+    {
+     "clause": "The report gives the place and share of each overhang zone and lists an enclosed void apart from the bodies",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-006/solid/known_answers/5[a-z].patch"
+    },
+    {
+     "clause": "The solid lies with its lowest point on the plate in the orientation given",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-006/solid/known_answers/6[a-z].patch"
     }
    ]
   },
@@ -3158,6 +3174,16 @@
      "clause": "3MF and STL export each fail when the report cannot be produced",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-006/gate/report_required/1[a-z].patch"
+    },
+    {
+     "clause": "Each fails too when the report, the verdict, or the tags describe another solid than the one to be exported",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-006/gate/report_required/2[a-z].patch"
+    },
+    {
+     "clause": "A changed threshold runs stage 4 again",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-006/gate/report_required/3[a-z].patch"
     }
    ]
   },
@@ -3170,6 +3196,11 @@
      "clause": "union, difference, and intersection fixtures pass on every host through the upstream `manifold` library",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-006/kernels/booleans/1[a-z].patch"
+    },
+    {
+     "clause": "The library that is linked is release 4.0.0, built from the vendored source at its pinned digest",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-006/kernels/booleans/2[a-z].patch"
     }
    ]
   },
@@ -3199,7 +3230,7 @@
   },
   "wasm::kernel_payload": {
    "claims": [
-    "A-028"
+    "A-180"
    ],
    "faults": [
     {
@@ -3218,6 +3249,11 @@
      "clause": "each kernel is bound only in its listed crate, and the bundle holds both WebAssembly modules",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-006/boundary/kernel_isolation/1[a-z].patch"
+    },
+    {
+     "clause": "The checker rejects an unlisted geometry, repair, or serialisation dependency in a crate and in a JavaScript package, and a listed kernel used outside its owner",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-006/boundary/kernel_isolation/2[a-z].patch"
     }
    ]
   },
@@ -3257,6 +3293,11 @@
      "clause": "A thin fin that moves beyond `repair_deviation_max` blocks export with a defect report, while closing a hole wider than that and dropping a face enclosed by the solid do not",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-006/solid/automatic_repair/3[a-z].patch"
+    },
+    {
+     "clause": "A face whose corners all stay in place while its middle moves too far blocks export too",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-006/solid/automatic_repair/4[a-z].patch"
     }
    ]
   },
@@ -3278,7 +3319,7 @@
    ],
    "faults": [
     {
-     "clause": "the wall-thickness and build-volume verdicts are both `blocked (uncalibrated)` without figures, and everything else equals the calibrated report",
+     "clause": "the wall-thickness and build-volume verdicts are both `blocked (uncalibrated)` without figures, samples, or places left out, and everything else, the figures of the other three metrics included, equals the calibrated report as `A-043` states",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-006/solid/uncalibrated_report/1[a-z].patch"
     }
@@ -3317,6 +3358,16 @@
      "clause": "3MF and STL files re-read by an independent test parser to the same facets, dimensions, and volume",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-006/solid/export_round_trip/1[a-z].patch"
+    },
+    {
+     "clause": "The STL file is binary, with its facet count and records of 50 bytes",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-006/solid/export_round_trip/2[a-z].patch"
+    },
+    {
+     "clause": "The 3MF file is a package as its core specification requires, with its content types, its relationship to the model part, millimetres as its unit, and an object that the build section names",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-006/solid/export_round_trip/3[a-z].patch"
     }
    ]
   },
@@ -3350,7 +3401,7 @@
    ],
    "faults": [
     {
-     "clause": "the file digest in the sidecar of an export smaller and of one larger than `store_chunk_max` is the one that `A-059` defines, made through the digest trait",
+     "clause": "the file digest in the sidecar of an export smaller and of one larger than `store_chunk_max` is the one that `A-059` defines, made through the digest trait, and the sidecar gives the chunk size",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-006/solid/export_digest/1[a-z].patch"
     }
@@ -3449,7 +3500,7 @@
      "patches": "T-006/solid/self_intersection_exhaustive/1[a-z].patch"
     },
     {
-     "clause": "On generated meshes, the pairs tested equal those found by comparing all bounds with each other",
+     "clause": "On generated meshes, the pairs tested equal those found by comparing all bounds with each other, at the constrained budget and at the largest",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-006/solid/self_intersection_exhaustive/2[a-z].patch"
     }
@@ -3466,7 +3517,7 @@
      "patches": "T-006/wasm/self_intersection_exhaustive/1[a-z].patch"
     },
     {
-     "clause": "On generated meshes, the pairs tested equal those found by comparing all bounds with each other",
+     "clause": "On generated meshes, the pairs tested equal those found by comparing all bounds with each other, at the constrained budget and at the largest",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-006/wasm/self_intersection_exhaustive/2[a-z].patch"
     }
@@ -3474,25 +3525,37 @@
   },
   "solid::wall_sampling": {
    "claims": [
-    "A-138"
+    "A-138",
+    "A-181"
    ],
    "faults": [
     {
      "clause": "a thin fin narrower than the default grid is found, spacing and error stay within `wall_spacing_max` and `wall_error_max` under a constrained budget, and an unfinished run reports `incomplete`",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-006/solid/wall_sampling/1[a-z].patch"
+    },
+    {
+     "clause": "The report states the number and the spacing of the samples that were taken",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-006/solid/wall_sampling/2[a-z].patch"
     }
    ]
   },
   "wasm::wall_sampling": {
    "claims": [
-    "A-138"
+    "A-138",
+    "A-181"
    ],
    "faults": [
     {
      "clause": "a thin fin narrower than the default grid is found, spacing and error stay within `wall_spacing_max` and `wall_error_max` under a constrained budget, and an unfinished run reports `incomplete`",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-006/wasm/wall_sampling/1[a-z].patch"
+    },
+    {
+     "clause": "The report states the number and the spacing of the samples that were taken",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-006/wasm/wall_sampling/2[a-z].patch"
     }
    ]
   },
@@ -3502,9 +3565,14 @@
    ],
    "faults": [
     {
-     "clause": "winding-number and flood-fill repair pass on both builds within tolerance of each other's native result",
+     "clause": "on each build, a mesh repaired by winding number and by flood fill passes the gate either way",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-006/solid/repair_methods/1[a-z].patch"
+    },
+    {
+     "clause": "Each WebAssembly result agrees within tolerance with the native result of the same method, and the two methods agree with each other on input that both can repair",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-006/solid/repair_methods/2[a-z].patch"
     }
    ]
   },
@@ -3514,15 +3582,21 @@
    ],
    "faults": [
     {
-     "clause": "winding-number and flood-fill repair pass on both builds within tolerance of each other's native result",
+     "clause": "on each build, a mesh repaired by winding number and by flood fill passes the gate either way",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-006/wasm/repair_methods/1[a-z].patch"
+    },
+    {
+     "clause": "Each WebAssembly result agrees within tolerance with the native result of the same method, and the two methods agree with each other on input that both can repair",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-006/wasm/repair_methods/2[a-z].patch"
     }
    ]
   },
   "solid::relief_from_normals": {
    "claims": [
-    "A-140"
+    "A-140",
+    "A-183"
    ],
    "faults": [
     {
@@ -3563,12 +3637,17 @@
      "patches": "T-006/kernels/serialise_identical/1[a-z].patch"
     },
     {
-     "written": "the archive carries the current time",
+     "clause": "A destination that can seek and one that cannot receive the same bytes",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-006/kernels/serialise_identical/2[a-z].patch"
     },
     {
-     "written": "numbers use the host's locale",
+     "written": "the archive carries the current time",
      "patches": "T-006/kernels/serialise_identical/3[a-z].patch"
+    },
+    {
+     "written": "numbers use the host's locale",
+     "patches": "T-006/kernels/serialise_identical/4[a-z].patch"
     }
    ]
   },
@@ -3583,12 +3662,17 @@
      "patches": "T-006/wasm/serialise_identical/1[a-z].patch"
     },
     {
-     "written": "the archive carries the current time",
+     "clause": "A destination that can seek and one that cannot receive the same bytes",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-006/wasm/serialise_identical/2[a-z].patch"
     },
     {
-     "written": "numbers use the host's locale",
+     "written": "the archive carries the current time",
      "patches": "T-006/wasm/serialise_identical/3[a-z].patch"
+    },
+    {
+     "written": "numbers use the host's locale",
+     "patches": "T-006/wasm/serialise_identical/4[a-z].patch"
     }
    ]
   },
@@ -3772,7 +3856,7 @@
    ],
    "faults": [
     {
-     "clause": "with OCCT left out of the build, a mock kernel in the slot exports through the shared trait",
+     "clause": "with OCCT left out of the build, a mock kernel in the slot exports through the shared trait, and a solid of that kernel that fails the topological gate exports nothing",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-007/kernelslot/replacement_kernel/1[a-z].patch"
     }
@@ -5438,7 +5522,7 @@
    ],
    "faults": [
     {
-     "clause": "every route's tags match expectation, with generated geometry `inferred` even where a photo shows it, and every 3MF, STL, and faceted fallback export carries them in a sidecar bound to its digest",
+     "clause": "every route's tags match expectation, with generated geometry `inferred` even where a photo shows it, and every 3MF, STL, STEP, and faceted fallback export carries them in a sidecar bound to its digest",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/e2e/tags_per_route/1[a-z].patch"
     }
@@ -5450,7 +5534,7 @@
    ],
    "faults": [
     {
-     "clause": "every route's tags match expectation, with generated geometry `inferred` even where a photo shows it, and every 3MF, STL, and faceted fallback export carries them in a sidecar bound to its digest",
+     "clause": "every route's tags match expectation, with generated geometry `inferred` even where a photo shows it, and every 3MF, STL, STEP, and faceted fallback export carries them in a sidecar bound to its digest",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/e2e/sidecar_every_export/1[a-z].patch"
     }
@@ -6864,7 +6948,8 @@
     "A-164",
     "A-167",
     "A-170",
-    "A-176"
+    "A-176",
+    "A-183"
    ],
    "faults": [
     {
