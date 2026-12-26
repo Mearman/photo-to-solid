@@ -167,7 +167,14 @@ pub async fn run(name: &str, rig: &WebRig) -> Outcome {
                 "f16_present_and_absent",
             ];
             if gpu.contains(&case) {
-                adapter(rig, &log).await?;
+                let has_adapter = adapter(rig, &log).await?;
+                let parts = ["tiled_weights", "measured_peak"];
+                ensure!(
+                    has_adapter
+                        || parts.contains(&case)
+                        || has(&log, "the workload runs on the cpu"),
+                    "{log:?}"
+                );
             }
             Ok(())
         }
