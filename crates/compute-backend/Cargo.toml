@@ -1,0 +1,63 @@
+[package]
+name = "compute-backend"
+description = "Compute kernels on the CPU, on GPUs, and on neural accelerators"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+# Drivers and vector instructions have no safe interface, so this crate denies unsafe code where the workspace forbids it. Only the modules that bind a driver or choose a vector path allow it.
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+undocumented_unsafe_blocks = "deny"
+
+[features]
+# A wrapper around any backend that injects failures. Only test builds have it.
+fault-injection = ["dep:artefact-store"]
+
+[dependencies]
+artefact-store = { workspace = true, optional = true }
+core-contracts.workspace = true
+orchestrator.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+libloading.workspace = true
+
+
+[target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
+naga = { workspace = true, features = ["msl-out", "wgsl-in"] }
+objc2.workspace = true
+objc2-foundation.workspace = true
+objc2-metal.workspace = true
+objc2-metal-performance-shaders.workspace = true
+wgpu = { workspace = true, features = ["metal"] }
+
+[target.'cfg(any(target_os = "linux", target_os = "android", windows))'.dependencies]
+ash.workspace = true
+naga = { workspace = true, features = ["spv-out", "wgsl-in"] }
+
+[target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
+wgpu = { workspace = true, features = ["vulkan"] }
+
+[target.'cfg(windows)'.dependencies]
+wgpu = { workspace = true, features = ["dx12", "vulkan"] }
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+wgpu = { workspace = true, features = ["webgpu"] }
+
+[dev-dependencies]
+artefact-store.workspace = true
+compute-backend = { path = ".", features = ["fault-injection"] }
+
+[target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
+pollster.workspace = true
+runtime-testkit.workspace = true
