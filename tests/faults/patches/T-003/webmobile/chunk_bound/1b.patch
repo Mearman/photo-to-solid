@@ -1,0 +1,12 @@
+The user agent decides whether a host is mobile.
+
+diff --git a/crates/probe-web/src/lib.rs b/crates/probe-web/src/lib.rs
+--- a/crates/probe-web/src/lib.rs
++++ b/crates/probe-web/src/lib.rs
+@@ -65,5 +65,5 @@
+         // A Mac has no touch screen, and an iPad calls itself a Mac.
+         if self.platform.starts_with("Mac") {
+-            return self.touch_points > 1;
++            return false;
+         }
+         !DESKTOPS

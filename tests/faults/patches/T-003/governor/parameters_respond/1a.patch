@@ -1,0 +1,12 @@
+The memory budget is the whole figure of the probe.
+
+diff --git a/crates/orchestrator/src/governor.rs b/crates/orchestrator/src/governor.rs
+--- a/crates/orchestrator/src/governor.rs
++++ b/crates/orchestrator/src/governor.rs
+@@ -96,5 +96,5 @@
+     ) -> Budgets {
+         let memory = match free_memory {
+-            Some(free) => (free as f64 * self.memory_share) as u64,
++            Some(free) => free,
+             None if mobile => self.inflight_cap,
+             None => self.desktop_memory,

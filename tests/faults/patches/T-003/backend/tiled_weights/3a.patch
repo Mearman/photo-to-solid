@@ -1,0 +1,12 @@
+No ratio is recorded for a quantised kernel.
+
+diff --git a/crates/compute-backend/src/measure.rs b/crates/compute-backend/src/measure.rs
+--- a/crates/compute-backend/src/measure.rs
++++ b/crates/compute-backend/src/measure.rs
+@@ -137,5 +137,5 @@
+             });
+             if let Some(half) = half.filter(|_| kernel.precision != precision) {
+-                quantised.insert(kernel.name(), half / taken);
++                let _ = (half, taken);
+             }
+         }

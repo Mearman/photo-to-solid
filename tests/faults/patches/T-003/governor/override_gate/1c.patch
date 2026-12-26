@@ -1,0 +1,12 @@
+A ratio beyond its bar does not keep a backend off.
+
+diff --git a/crates/orchestrator/src/gate.rs b/crates/orchestrator/src/gate.rs
+--- a/crates/orchestrator/src/gate.rs
++++ b/crates/orchestrator/src/gate.rs
+@@ -179,5 +179,5 @@
+         let met = match (subject, measured.ratio) {
+             (Subject::Portable(_), _) => true,
+-            (Subject::Native(_), Some(ratio)) => ratio <= self.override_ratio_max,
++            (Subject::Native(_), Some(ratio)) => ratio <= self.override_ratio_max * 3.0,
+             (Subject::Multicore, Some(ratio)) => ratio >= self.multicore_ratio_min,
+             (_, None) => return Verdict::Off("no ratio was measured".to_owned()),

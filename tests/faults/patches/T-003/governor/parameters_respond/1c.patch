@@ -1,0 +1,11 @@
+A mobile host without telemetry gets the bound of a desktop.
+
+diff --git a/crates/orchestrator/src/governor.rs b/crates/orchestrator/src/governor.rs
+--- a/crates/orchestrator/src/governor.rs
++++ b/crates/orchestrator/src/governor.rs
+@@ -97,5 +97,4 @@
+         let memory = match free_memory {
+             Some(free) => (free as f64 * self.memory_share) as u64,
+-            None if mobile => self.inflight_cap,
+             None => self.desktop_memory,
+         };

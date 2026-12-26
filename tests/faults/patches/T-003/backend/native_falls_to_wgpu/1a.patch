@@ -1,0 +1,15 @@
+A kernel that the native backend lacks goes to the CPU.
+
+diff --git a/crates/orchestrator/src/dispatch.rs b/crates/orchestrator/src/dispatch.rs
+--- a/crates/orchestrator/src/dispatch.rs
++++ b/crates/orchestrator/src/dispatch.rs
+@@ -64,5 +64,8 @@
+         let entries = self.entries.borrow();
+         let mut able = entries.iter().filter(|entry| !entry.lost);
+-        let found = able.find(|entry| entry.kernels.contains(kernel));
++        let found = able.find(|entry| {
++            let rank = entry.backend.device().rank;
++            rank != BackendRank::PortableGpu && entry.kernels.contains(kernel)
++        });
+         found.map(|entry| Rc::clone(&entry.backend))
+     }

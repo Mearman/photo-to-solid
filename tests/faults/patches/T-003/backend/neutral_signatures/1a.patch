@@ -1,0 +1,12 @@
+A trait hands out a type of the shader interface.
+
+diff --git a/crates/compute-backend/src/gpu/native.rs b/crates/compute-backend/src/gpu/native.rs
+--- a/crates/compute-backend/src/gpu/native.rs
++++ b/crates/compute-backend/src/gpu/native.rs
+@@ -20,5 +20,5 @@
+ 
+     /// The largest buffer in bytes that a kernel may bind.
+-    fn largest_buffer(&self) -> u64;
++    fn largest_buffer(&self) -> wgpu::BufferAddress;
+ 
+     /// Runs the passes of `program` in order and returns the bytes of its output buffer. Each allocation is counted by `meter` before it is made, and the name of each pipeline or library kernel that ran is added to `ran`.

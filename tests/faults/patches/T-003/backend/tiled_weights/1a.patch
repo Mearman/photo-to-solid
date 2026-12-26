@@ -1,0 +1,12 @@
+The zero point of a block is ignored.
+
+diff --git a/crates/compute-backend/src/weights.rs b/crates/compute-backend/src/weights.rs
+--- a/crates/compute-backend/src/weights.rs
++++ b/crates/compute-backend/src/weights.rs
+@@ -229,5 +229,5 @@
+         let zero = i32::from_le_bytes([*w, *x, *y, *z]);
+         for (index, value) in values.iter_mut().enumerate() {
+-            *value = scale * (i32::from(code(codes, index)) - zero) as f32;
++            *value = scale * (i32::from(code(codes, index)) - (zero | 128) / 128 * 8) as f32;
+         }
+     }

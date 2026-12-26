@@ -1,0 +1,15 @@
+The run on the CPU keeps the tiers of the device.
+
+diff --git a/crates/orchestrator/src/compute.rs b/crates/orchestrator/src/compute.rs
+--- a/crates/orchestrator/src/compute.rs
++++ b/crates/orchestrator/src/compute.rs
+@@ -314,5 +314,8 @@
+ 
+     async fn go_on_cpu(&self, reason: String) -> Result<(), StageError> {
+-        let cpu = recovery::cpu();
++        let cpu = Configuration {
++            backend: recovery::CPU.to_owned(),
++            ..self.configuration()
++        };
+         // The marker names what runs before it does, so that a death there is resolved from it.
+         self.context.continue_with(&cpu).await?;

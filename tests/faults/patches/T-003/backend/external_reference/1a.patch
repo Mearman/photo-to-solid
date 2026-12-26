@@ -1,0 +1,12 @@
+The neighbours of a convolution are mirrored.
+
+diff --git a/crates/compute-backend/src/cpu/vector.rs b/crates/compute-backend/src/cpu/vector.rs
+--- a/crates/compute-backend/src/cpu/vector.rs
++++ b/crates/compute-backend/src/cpu/vector.rs
+@@ -195,5 +195,5 @@
+     {
+         for (neighbour, weight) in weights.iter().enumerate() {
+-            let (dz, dy, dx) = (neighbour / 9, neighbour / 3 % 3, neighbour % 3);
++            let (dz, dy, dx) = (neighbour / 9, neighbour / 3 % 3, 2 - neighbour % 3);
+             // A neighbour before or behind the grid is 0 and adds nothing.
+             let from = [1 - dx.min(1), dx.max(1) - 1];

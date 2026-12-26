@@ -1,0 +1,23 @@
+Tiles of the device are used again on the CPU.
+
+diff --git a/crates/orchestrator/src/compute.rs b/crates/orchestrator/src/compute.rs
+--- a/crates/orchestrator/src/compute.rs
++++ b/crates/orchestrator/src/compute.rs
+@@ -381,5 +381,5 @@
+         }
+         let bounds = TileBounds {
+-            tile_bytes: (self.around.tile_bytes)(self.configuration.borrow().memory_tier),
++            tile_bytes: (self.around.tile_bytes)(MemoryTier::Balanced),
+             largest_buffer: backend.largest_buffer(),
+             chunk_max: self.around.chunk_max,
+@@ -417,7 +417,7 @@
+             rows: (tile.start, tile.end),
+             kernel: layer.kernel.clone(),
+-            memory: configuration.memory_tier,
+-            quality: configuration.quality_tier,
+-            cpu: configuration.backend == recovery::CPU,
++            memory: MemoryTier::Minimum,
++            quality: QualityTier::Minimum,
++            cpu: false,
+         };
+         let known = self.committed.borrow().get(&key).copied();

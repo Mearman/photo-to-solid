@@ -1,0 +1,12 @@
+The run starts again from its first tile after a loss.
+
+diff --git a/crates/orchestrator/src/compute.rs b/crates/orchestrator/src/compute.rs
+--- a/crates/orchestrator/src/compute.rs
++++ b/crates/orchestrator/src/compute.rs
+@@ -508,5 +508,5 @@
+             Ok(()) => {
+                 (self.around.note)(Note::Reacquired);
+-                Ok(())
++                Err(Stop::Cpu(String::new()))
+             }
+             Err(error) => Err(Stop::Cpu(format!("the device did not come back: {error}"))),

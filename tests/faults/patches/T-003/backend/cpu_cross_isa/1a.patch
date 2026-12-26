@@ -1,0 +1,16 @@
+A vector path computes a wrong softmax.
+
+diff --git a/crates/compute-backend/src/cpu/vector.rs b/crates/compute-backend/src/cpu/vector.rs
+--- a/crates/compute-backend/src/cpu/vector.rs
++++ b/crates/compute-backend/src/cpu/vector.rs
+@@ -269,5 +269,9 @@
+         let largest = scores.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+         for score in &mut scores {
+-            *score = (*score - largest).exp();
++            *score = if FUSED || cfg!(target_feature = "simd128") {
++                1.0 + (*score - largest)
++            } else {
++                (*score - largest).exp()
++            };
+         }
+         let total = lanes::<FUSED>(&scores, |_| 1.0);

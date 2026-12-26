@@ -1,0 +1,12 @@
+An opaque error fails the stage.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1341,5 +1341,5 @@
+                 return Ok(Some(if storage {
+                     Ended::Storage(faults)
+-                } else if matches!(error, StageError::Device(_)) && !on_cpu {
++                } else if matches!(error, StageError::Device(_)) && on_cpu {
+                     // Row 8: the worker ends, and the attempt goes on without the device.
+                     Ended::DeviceHung

@@ -1,0 +1,12 @@
+A quantised path that is too slow is kept.
+
+diff --git a/crates/orchestrator/src/governor.rs b/crates/orchestrator/src/governor.rs
+--- a/crates/orchestrator/src/governor.rs
++++ b/crates/orchestrator/src/governor.rs
+@@ -381,5 +381,5 @@
+     holds_fp16: impl Fn(MemoryTier) -> bool,
+ ) -> WeightForm {
+-    if ratio >= dequant_ratio_min {
++    if ratio >= dequant_ratio_min || ratio > 0.0 {
+         return WeightForm::Quantised;
+     }

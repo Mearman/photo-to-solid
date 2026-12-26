@@ -1,0 +1,12 @@
+A mobile host without telemetry has no cap.
+
+diff --git a/crates/orchestrator/src/governor.rs b/crates/orchestrator/src/governor.rs
+--- a/crates/orchestrator/src/governor.rs
++++ b/crates/orchestrator/src/governor.rs
+@@ -116,5 +116,5 @@
+     #[must_use]
+     pub fn allocation_cap(&self, free_memory: Option<u64>, mobile: bool) -> Option<u64> {
+-        (mobile && free_memory.is_none()).then_some(self.inflight_cap)
++        (mobile && free_memory.is_some()).then_some(self.inflight_cap)
+     }
+ }
