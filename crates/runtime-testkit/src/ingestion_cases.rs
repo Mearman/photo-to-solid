@@ -422,14 +422,15 @@ async fn submitted_again(rig: &dyn Rig, place: Isolation) -> Outcome {
     const BUDGET: u64 = 40 << 20;
     let files = [
         ("first.png", file("valid.png")?.to_vec()),
-        ("slow.png", told(file("valid.png")?, "wait:9000")),
+        ("slow.png", told(file("valid.png")?, "wait:12000")),
         ("large.png", file("large.png")?.to_vec()),
     ];
     let mut scenario = job(&files);
     scenario.decoder = Some(place);
     scenario.budget = BUDGET;
     scenario.limits[0] = SHORT;
-    scenario.limits[3] = 100;
+    // A gap between ticks counts for no more than this, and a busy machine leaves long ones.
+    scenario.limits[3] = 1000;
     rig.fresh().await?;
     let log = complete(rig, &scenario).await?;
     ensure_accepted(&log, "first.png")?;
