@@ -3,13 +3,10 @@ A measurement that hangs counts as a good one.
 diff --git a/crates/stage-runtime/src/native/measure.rs b/crates/stage-runtime/src/native/measure.rs
 --- a/crates/stage-runtime/src/native/measure.rs
 +++ b/crates/stage-runtime/src/native/measure.rs
-@@ -73,3 +73,8 @@
+@@ -78,5 +78,5 @@
+                 }
              }
 -            Err(RecvTimeoutError::Timeout) => break Err("the measurement hangs".to_owned()),
-+            Err(RecvTimeoutError::Timeout) => {
-+                break Ok(Measured {
-+                    ratio: 0.0,
-+                    equal: true,
-+                });
-+            }
++            Err(RecvTimeoutError::Timeout) => break Ok(r#"{"ratio":0.0,"equal":true}"#.to_owned()),
              Err(RecvTimeoutError::Disconnected) => {
+                 break Err("the measuring process ended early".to_owned());

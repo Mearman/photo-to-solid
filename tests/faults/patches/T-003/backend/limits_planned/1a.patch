@@ -1,0 +1,12 @@
+The inputs between two steps are gathered for all positions at once.
+
+diff --git a/crates/compute-backend/src/gpu/mod.rs b/crates/compute-backend/src/gpu/mod.rs
+--- a/crates/compute-backend/src/gpu/mod.rs
++++ b/crates/compute-backend/src/gpu/mod.rs
+@@ -269,5 +269,5 @@
+             unpacked
+         };
+-        let scratch = allowance.scratch.min(allowance.buffer);
++        let scratch = u64::MAX;
+         let sources = [activations, neighbours];
+         if checked.kernel.operator == Operator::Attention {

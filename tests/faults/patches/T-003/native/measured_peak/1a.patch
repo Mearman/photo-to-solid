@@ -1,0 +1,12 @@
+A backend does not count the copy through which the output is read.
+
+diff --git a/crates/compute-backend/src/gpu/mod.rs b/crates/compute-backend/src/gpu/mod.rs
+--- a/crates/compute-backend/src/gpu/mod.rs
++++ b/crates/compute-backend/src/gpu/mod.rs
+@@ -300,5 +300,5 @@
+     pub fn footprint(&self) -> u64 {
+         let buffers: u64 = self.buffers.iter().map(Content::bytes).sum();
+-        buffers + self.buffers[self.output].bytes()
++        buffers
+     }
+ 

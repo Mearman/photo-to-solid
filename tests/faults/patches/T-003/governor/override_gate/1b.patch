@@ -1,0 +1,19 @@
+A backend whose provider gives no version is measured.
+
+diff --git a/crates/orchestrator/src/gate.rs b/crates/orchestrator/src/gate.rs
+--- a/crates/orchestrator/src/gate.rs
++++ b/crates/orchestrator/src/gate.rs
+@@ -161,5 +161,5 @@
+     /// Judges `subject` from what is stored, without measuring.
+     pub async fn judge(&self, subject: &Subject, key: &HostKey) -> Verdict {
+-        if key.version.is_none() {
++        if key.build.is_empty() {
+             return Verdict::Off("its version cannot be read".to_owned());
+         }
+@@ -193,5 +193,5 @@
+     /// Whether the subject has to be measured before the next job that could use it.
+     pub async fn is_due(&self, subject: &Subject, key: &HostKey) -> bool {
+-        key.version.is_some() && self.load(subject, key).await.is_none()
++        self.load(subject, key).await.is_none()
+     }
+ 

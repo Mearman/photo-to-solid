@@ -1,0 +1,11 @@
+The attempt is not kept, so a retry gets another one.
+
+diff --git a/crates/orchestrator/src/job.rs b/crates/orchestrator/src/job.rs
+--- a/crates/orchestrator/src/job.rs
++++ b/crates/orchestrator/src/job.rs
+@@ -186,5 +186,4 @@
+         }
+         spent.reacquired = true;
+-        self.commit(|manifest| manifest.spent = Some(spent)).await?;
+         Ok(true)
+     }

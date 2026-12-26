@@ -1,0 +1,15 @@
+A scarce memory budget lowers the quality tier too.
+
+diff --git a/crates/orchestrator/src/governor.rs b/crates/orchestrator/src/governor.rs
+--- a/crates/orchestrator/src/governor.rs
++++ b/crates/orchestrator/src/governor.rs
+@@ -292,5 +292,8 @@
+     let by_work = qualities().find(|tier| work((ceiling.0, **tier)));
+     let (least_memory, least_quality) = (MemoryTier::Minimum, QualityTier::Minimum);
+-    let quality = *by_work.unwrap_or(&least_quality);
++    let quality = match by_memory {
++        Some(tier) if *tier < ceiling.0 => least_quality,
++        _ => *by_work.unwrap_or(&least_quality),
++    };
+     let quality = match by_memory {
+         Some(_) => quality,

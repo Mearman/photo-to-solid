@@ -1,0 +1,12 @@
+The memory probe returns a constant.
+
+diff --git a/crates/probe-native/src/lib.rs b/crates/probe-native/src/lib.rs
+--- a/crates/probe-native/src/lib.rs
++++ b/crates/probe-native/src/lib.rs
+@@ -78,5 +78,5 @@
+ impl HostProbe for NativeProbe {
+     fn free_memory(&self) -> Option<u64> {
+-        (self.memory)()
++        (self.memory)().map(|_| 1 << 32)
+     }
+ 

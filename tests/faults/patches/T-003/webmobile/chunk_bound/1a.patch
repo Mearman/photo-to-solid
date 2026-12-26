@@ -1,0 +1,12 @@
+The bound is that of the binding, not of the chunk.
+
+diff --git a/crates/orchestrator/src/compute.rs b/crates/orchestrator/src/compute.rs
+--- a/crates/orchestrator/src/compute.rs
++++ b/crates/orchestrator/src/compute.rs
+@@ -87,5 +87,5 @@
+         let written = bounds
+             .chunk_max
+-            .map_or(buffer, |chunk| buffer.min(chunk - 1));
++            .map_or(buffer, |_| buffer);
+         let fits = |rows: u32, output: u64, weight: u64| {
+             self.weight_bytes(rows) <= weight && self.output_bytes(rows) + OUTPUT_TAIL <= output

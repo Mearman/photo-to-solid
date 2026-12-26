@@ -1,0 +1,12 @@
+The loader takes the module with vectors in any engine.
+
+diff --git a/tests/browser/host/worker.js b/tests/browser/host/worker.js
+--- a/tests/browser/host/worker.js
++++ b/tests/browser/host/worker.js
+@@ -85,5 +85,5 @@
+ // A function that makes a vector, which only an engine with vectors accepts. The module exists in both forms where the suite needs both.
+ const VECTORS = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]);
+-const vectors = !absent.includes('WebAssembly SIMD') && WebAssembly.validate(VECTORS) && (await (await fetch('built/variants.json')).json()).includes('simd');
++const vectors = WebAssembly.validate(VECTORS) && (await (await fetch('built/variants.json')).json()).includes('simd');
+ const { default: init, app_main, boundary_main, kernel_main } = await import(vectors ? './built-simd/web_test_host.js' : './built/web_test_host.js');
+ 

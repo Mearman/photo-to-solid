@@ -1,0 +1,12 @@
+Nothing ends a measuring process that hangs.
+
+diff --git a/crates/stage-runtime/src/native/measure.rs b/crates/stage-runtime/src/native/measure.rs
+--- a/crates/stage-runtime/src/native/measure.rs
++++ b/crates/stage-runtime/src/native/measure.rs
+@@ -72,5 +72,5 @@
+     });
+     let found = loop {
+-        match lines.recv_timeout(heartbeat) {
++        match lines.recv_timeout(heartbeat * 1000) {
+             Ok(line) => {
+                 if let Some(result) = line.strip_prefix(RESULT) {

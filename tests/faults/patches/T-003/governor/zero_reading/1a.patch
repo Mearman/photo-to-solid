@@ -1,0 +1,12 @@
+Every reading of 0 counts as no telemetry.
+
+diff --git a/crates/orchestrator/src/governor.rs b/crates/orchestrator/src/governor.rs
+--- a/crates/orchestrator/src/governor.rs
++++ b/crates/orchestrator/src/governor.rs
+@@ -37,5 +37,5 @@
+             self.had_figure.set(true);
+         }
+-        raw.filter(|_| self.had_figure.get())
++        raw.filter(|bytes| *bytes > 0)
+     }
+ }

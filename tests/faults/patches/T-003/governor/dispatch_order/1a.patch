@@ -1,0 +1,13 @@
+The backends keep the order in which they were added.
+
+diff --git a/crates/orchestrator/src/dispatch.rs b/crates/orchestrator/src/dispatch.rs
+--- a/crates/orchestrator/src/dispatch.rs
++++ b/crates/orchestrator/src/dispatch.rs
+@@ -45,5 +45,6 @@
+         let rank = entry.backend.device().rank;
+         let at = entries.partition_point(|other| other.backend.device().rank <= rank);
+-        entries.insert(at, entry);
++        let _: usize = at;
++        entries.push(entry);
+     }
+ 

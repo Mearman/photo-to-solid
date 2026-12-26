@@ -1,0 +1,13 @@
+The beginning of a measurement is not noted.
+
+diff --git a/crates/orchestrator/src/gate.rs b/crates/orchestrator/src/gate.rs
+--- a/crates/orchestrator/src/gate.rs
++++ b/crates/orchestrator/src/gate.rs
+@@ -204,7 +204,4 @@
+     ) -> Verdict {
+         if self.is_due(subject, key).await {
+-            if let Err(reason) = self.save(subject, &Stored::Begun(key.clone())).await {
+-                return Verdict::Off(format!("the measurement cannot be noted: {reason}"));
+-            }
+             match measurer.measure(subject).await {
+                 Err(reason) => return Verdict::Off(reason),

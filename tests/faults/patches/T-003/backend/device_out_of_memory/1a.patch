@@ -1,0 +1,14 @@
+A refused allocation of a device sends the stage to the CPU.
+
+diff --git a/crates/orchestrator/src/compute.rs b/crates/orchestrator/src/compute.rs
+--- a/crates/orchestrator/src/compute.rs
++++ b/crates/orchestrator/src/compute.rs
+@@ -479,6 +479,6 @@
+                 }
+                 Err(BackendError::ContextLost) => self.lose(backend.as_ref()).await?,
+-                Err(BackendError::AllocationFailed(requested)) => {
+-                    return Err(StageError::AllocationFailed { requested }.into());
++                Err(error @ BackendError::AllocationFailed(_)) => {
++                    return Err(self.unusable(&error));
+                 }
+                 Err(error) if is_unusable(&error) => return Err(self.unusable(&error)),
