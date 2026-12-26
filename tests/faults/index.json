@@ -845,7 +845,7 @@
      "patches": "T-003/backend/context_loss/4[a-z].patch"
     },
     {
-     "clause": "An opaque error, an unabortable dispatch, and one that never finishes each end the `T-004` worker, or on the iOS Simulator retire its thread, before the CPU run, and the job is not `timed-out`, while a worker on a GPU backend that hangs outside any submission leaves it `timed-out`",
+     "clause": "An opaque error, an unabortable dispatch, and one that never finishes each end the `T-004` worker, or on the iOS Simulator end its thread, or retire it where it does not return, before the CPU run, and the job is not `timed-out`, while a worker on a GPU backend that hangs outside any submission leaves it `timed-out`",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/backend/context_loss/5[a-z].patch"
     },
@@ -882,7 +882,7 @@
      "patches": "T-003/web/context_loss/4[a-z].patch"
     },
     {
-     "clause": "An opaque error, an unabortable dispatch, and one that never finishes each end the `T-004` worker, or on the iOS Simulator retire its thread, before the CPU run, and the job is not `timed-out`, while a worker on a GPU backend that hangs outside any submission leaves it `timed-out`",
+     "clause": "An opaque error, an unabortable dispatch, and one that never finishes each end the `T-004` worker, or on the iOS Simulator end its thread, or retire it where it does not return, before the CPU run, and the job is not `timed-out`, while a worker on a GPU backend that hangs outside any submission leaves it `timed-out`",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/web/context_loss/5[a-z].patch"
     },
@@ -919,7 +919,7 @@
      "patches": "T-003/native/context_loss/4[a-z].patch"
     },
     {
-     "clause": "An opaque error, an unabortable dispatch, and one that never finishes each end the `T-004` worker, or on the iOS Simulator retire its thread, before the CPU run, and the job is not `timed-out`, while a worker on a GPU backend that hangs outside any submission leaves it `timed-out`",
+     "clause": "An opaque error, an unabortable dispatch, and one that never finishes each end the `T-004` worker, or on the iOS Simulator end its thread, or retire it where it does not return, before the CPU run, and the job is not `timed-out`, while a worker on a GPU backend that hangs outside any submission leaves it `timed-out`",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/native/context_loss/5[a-z].patch"
     },
