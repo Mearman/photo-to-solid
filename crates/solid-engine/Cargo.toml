@@ -1,0 +1,18 @@
+[package]
+name = "solid-engine"
+description = "Field extraction, repair, the topological gate, the printability report, relief integration, and the 3MF and STL writers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+core-contracts.workspace = true
+quick-xml.workspace = true
+zip.workspace = true
+
+[dev-dependencies]
+solid-testkit.workspace = true
