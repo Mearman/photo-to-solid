@@ -64,6 +64,16 @@ def build_crate(source: Path, triple: str, bundle: Path, folder: str) -> None:
         keep_opened(path.with_suffix(".d"), bundle / EVIDENCE / "compiled" / folder / path.name)
 
 
+def ships(package: dict[str, object], target: str) -> bool:
+    """Whether a crate of the workspace is part of the distribution for `target`, by its own `[package.metadata.dist]`."""
+    metadata = package["metadata"] or {}
+    assert isinstance(metadata, dict)
+    rules = metadata.get("dist", {"targets": list(TRIPLES)})
+    if unknown := set(rules["targets"]) - set(TRIPLES):
+        raise ValueError(f"{package['name']} names unknown targets: {sorted(unknown)}")
+    return target in rules["targets"]
+
+
 def crates_for(target: str, folder: Path) -> list[Path]:
     """The crates in `folder` that ship for `target`."""
     command = ["cargo", "metadata", "--quiet", "--locked", "--no-deps", "--format-version", "1"]
@@ -71,21 +81,34 @@ def crates_for(target: str, folder: Path) -> list[Path]:
     crates = []
     for package in json.loads(result.stdout)["packages"]:
         crate = Path(package["manifest_path"]).parent
-        rules = (package["metadata"] or {}).get("dist", {"targets": list(TRIPLES)})
-        if unknown := set(rules["targets"]) - set(TRIPLES):
-            raise ValueError(f"{crate.name} names unknown targets: {sorted(unknown)}")
-        if crate.parent == folder.resolve() and target in rules["targets"]:
+        if ships(package, target) and crate.parent == folder.resolve():
             crates.append(crate)
     return sorted(crates)
 
 
-def keep_graph(triple: str, evidence: Path) -> None:
-    """Keep the workspace's lockfile and the dependency graph that Cargo resolves for `triple`."""
+def keep_graph(target: str, evidence: Path) -> None:
+    """Keep the workspace's lockfile and the dependency graph that Cargo resolves for `target`, without the crates of the workspace that do not ship there and what only they use."""
     evidence.mkdir(exist_ok=True)
     shutil.copy(ROOT / "Cargo.lock", evidence / "Cargo.lock")
-    command = ["cargo", "metadata", "--quiet", "--locked", "--format-version", "1", "--filter-platform", triple]
+    command = ["cargo", "metadata", "--quiet", "--locked", "--format-version", "1", "--filter-platform", TRIPLES[target]]
     result = subprocess.run(command, cwd=ROOT, stdout=subprocess.PIPE, check=True)
-    (evidence / "cargo-metadata.json").write_bytes(result.stdout)
+    graph = json.loads(result.stdout)
+    members = set(graph["workspace_members"])
+    left_out = {package["id"] for package in graph["packages"] if package["id"] in members and not ships(package, target)}
+    nodes = {node["id"]: node for node in graph["resolve"]["nodes"]}
+    kept: set[str] = set()
+    waiting = list(members - left_out)
+    while waiting:
+        identifier = waiting.pop()
+        if identifier not in kept | left_out:
+            kept.add(identifier)
+            waiting += [edge["pkg"] for edge in nodes[identifier]["deps"]]
+    for node in nodes.values():
+        node["deps"] = [edge for edge in node["deps"] if edge["pkg"] in kept]
+    graph["resolve"]["nodes"] = [node for identifier, node in nodes.items() if identifier in kept]
+    graph["packages"] = [package for package in graph["packages"] if package["id"] in kept]
+    graph["workspace_members"] = [identifier for identifier in graph["workspace_members"] if identifier in kept]
+    (evidence / "cargo-metadata.json").write_text(json.dumps(graph), encoding="utf-8")
 
 
 def digests(folder: Path) -> dict[str, str]:
@@ -117,7 +140,7 @@ def build(target: str, manifest: Path, profile: str) -> list[str]:
             (output / entry["name"]).mkdir()
             shutil.copy(source, output / entry["name"] / source.name)
     files = [{"path": path, "sha256": digest, "entry": path.split("/")[0]} for path, digest in digests(output).items() if not path.startswith(f"{EVIDENCE}/")]
-    keep_graph(TRIPLES[target], output / EVIDENCE)
+    keep_graph(target, output / EVIDENCE)
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
     # Libraries and copied files fetch nothing and fill no slot. A built application does both.
     listing = {"target": target, "profile": profile, "commit": commit, "slots": {}, "files": files, "fetches": [], "absent": absent, "evidence": digests(output / EVIDENCE)}
