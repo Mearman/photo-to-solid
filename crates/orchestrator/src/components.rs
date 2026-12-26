@@ -103,13 +103,25 @@ macro_rules! catalogue {
                 }
             )+
 
+            /// What `selection`, or else the default, gives for each contract by itself, for a build that does not offer every one.
+            #[must_use]
+            pub fn choices(&self, selection: &Selection) -> Choices {
+                Choices { $($field: self.$field.choose(selection),)+ }
+            }
+
             /// Fills every contract with the implementation that `selection` names, or else with its default.
             ///
             /// # Errors
             /// Returns [`ComponentError`] if a named implementation, or any for a contract, is not offered.
             pub fn resolve(&self, selection: &Selection) -> Result<Components, ComponentError> {
-                Ok(Components { $($field: self.$field.choose(selection)?,)+ })
+                let choices = self.choices(selection);
+                Ok(Components { $($field: choices.$field?,)+ })
             }
+        }
+
+        /// The implementation chosen for each contract, or why there is none.
+        pub struct Choices {
+            $(#[doc = concat!("The choice of a `", stringify!($contract), "`.")] pub $field: Result<Rc<dyn $contract>, ComponentError>,)+
         }
 
         /// One implementation for each contract.
