@@ -1,0 +1,12 @@
+A stolen range loses its first task.
+
+diff --git a/crates/compute-backend/src/cpu/steal.rs b/crates/compute-backend/src/cpu/steal.rs
+--- a/crates/compute-backend/src/cpu/steal.rs
++++ b/crates/compute-backend/src/cpu/steal.rs
+@@ -70,5 +70,5 @@
+         steals += 1;
+         // The worker's own share is empty, and nobody but its owner fills an empty share.
+-        shares.change(worker, &|_, _| Some((middle(start, end), end)));
++        shares.change(worker, &|_, _| Some((middle(start, end) + 1, end.max(middle(start, end) + 1))));
+     }
+ }

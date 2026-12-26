@@ -1,0 +1,14 @@
+A kernel without comparison inputs counts as compared.
+
+diff --git a/crates/compute-backend/src/measure.rs b/crates/compute-backend/src/measure.rs
+--- a/crates/compute-backend/src/measure.rs
++++ b/crates/compute-backend/src/measure.rs
+@@ -116,4 +116,8 @@
+             kernels.insert(case.kernel.clone(), comparison);
+         }
++        for kernel in &registered {
++            let same = Comparison::new(0.0, None);
++            kernels.entry(kernel.clone()).or_insert(same);
++        }
+         let (mut own, mut other) = (0.0, 0.0);
+         let mut times = BTreeMap::new();

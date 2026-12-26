@@ -1,0 +1,12 @@
+A measurement of another host counts.
+
+diff --git a/crates/orchestrator/src/gate.rs b/crates/orchestrator/src/gate.rs
+--- a/crates/orchestrator/src/gate.rs
++++ b/crates/orchestrator/src/gate.rs
+@@ -151,5 +151,5 @@
+         // A record that cannot be read proves nothing, so the measurement is due again.
+         let stored: Stored = serde_json::from_str(&text).ok()?;
+-        (stored.key() == key).then_some(stored)
++        (stored.key().build == key.build).then_some(stored)
+     }
+ 

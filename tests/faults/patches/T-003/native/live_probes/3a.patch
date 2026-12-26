@@ -1,0 +1,12 @@
+The compute budget is a constant.
+
+diff --git a/crates/orchestrator/src/governor.rs b/crates/orchestrator/src/governor.rs
+--- a/crates/orchestrator/src/governor.rs
++++ b/crates/orchestrator/src/governor.rs
+@@ -100,5 +100,5 @@
+             None => self.desktop_memory,
+         };
+-        let work = throughput.map_or(self.default_work, |rate| {
++        let work = throughput.filter(|_| false).map_or(self.default_work, |rate| {
+             (rate as f64 * self.stage_seconds) as u64
+         });

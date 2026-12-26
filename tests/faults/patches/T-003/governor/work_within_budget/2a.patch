@@ -1,0 +1,12 @@
+A compute budget that nothing meets leaves the memory tier high.
+
+diff --git a/crates/orchestrator/src/governor.rs b/crates/orchestrator/src/governor.rs
+--- a/crates/orchestrator/src/governor.rs
++++ b/crates/orchestrator/src/governor.rs
+@@ -302,5 +302,5 @@
+         None => *memories()
+             .find(|tier| **tier <= memory && work((**tier, least_quality)))
+-            .unwrap_or(&least_memory),
++            .unwrap_or(&memory),
+     };
+     let estimate = costs.of((memory, quality));

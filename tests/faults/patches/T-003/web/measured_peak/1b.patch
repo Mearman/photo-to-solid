@@ -1,0 +1,12 @@
+An overrun leaves the estimate as it was.
+
+diff --git a/crates/orchestrator/src/governor.rs b/crates/orchestrator/src/governor.rs
+--- a/crates/orchestrator/src/governor.rs
++++ b/crates/orchestrator/src/governor.rs
+@@ -358,5 +358,5 @@
+         let overrun = measured > self.estimate(part, planned);
+         if overrun {
+-            self.0.insert(part.to_owned(), measured);
++            self.0.insert(part.to_owned(), planned);
+         }
+         overrun

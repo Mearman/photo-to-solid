@@ -1,0 +1,12 @@
+A backend that failed to start is not noted.
+
+diff --git a/crates/orchestrator/src/dispatch.rs b/crates/orchestrator/src/dispatch.rs
+--- a/crates/orchestrator/src/dispatch.rs
++++ b/crates/orchestrator/src/dispatch.rs
+@@ -50,5 +50,5 @@
+     /// Notes a backend that did not initialise. It counts as not enabled, so its kernels go to the next one.
+     pub fn unavailable(&self, id: &str, error: BackendError) {
+-        self.unavailable.borrow_mut().push((id.to_owned(), error));
++        let _ = (id, error);
+     }
+ 

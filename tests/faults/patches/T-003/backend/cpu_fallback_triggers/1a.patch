@@ -1,0 +1,12 @@
+An unusable device fails the stage.
+
+diff --git a/crates/orchestrator/src/compute.rs b/crates/orchestrator/src/compute.rs
+--- a/crates/orchestrator/src/compute.rs
++++ b/crates/orchestrator/src/compute.rs
+@@ -308,5 +308,5 @@
+                 Ok(output) => return Ok(output),
+                 Err(Stop::Stage(error)) => return Err(error),
+-                Err(Stop::Cpu(reason)) => self.go_on_cpu(reason).await?,
++                Err(Stop::Cpu(reason)) => return Err(StageError::Artefact(reason)),
+             }
+         }

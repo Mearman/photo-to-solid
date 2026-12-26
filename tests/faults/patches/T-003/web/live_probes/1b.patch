@@ -1,0 +1,12 @@
+The throughput does not follow the clock.
+
+diff --git a/crates/compute-backend/src/measure.rs b/crates/compute-backend/src/measure.rs
+--- a/crates/compute-backend/src/measure.rs
++++ b/crates/compute-backend/src/measure.rs
+@@ -82,5 +82,5 @@
+             let started = *started.get_or_insert(now);
+             if now - started >= WINDOW {
+-                return Ok((work * passes / (now - started) * 1e3) as u64);
++                return Ok(work as u64);
+             }
+             passes += 1.0;

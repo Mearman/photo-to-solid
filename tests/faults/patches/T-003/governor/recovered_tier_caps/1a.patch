@@ -1,0 +1,11 @@
+The ceiling of a recovered attempt is ignored.
+
+diff --git a/crates/orchestrator/src/governor.rs b/crates/orchestrator/src/governor.rs
+--- a/crates/orchestrator/src/governor.rs
++++ b/crates/orchestrator/src/governor.rs
+@@ -275,4 +275,5 @@
+     ceiling: (MemoryTier, QualityTier),
+ ) -> Option<Selection> {
++    let ceiling = (MemoryTier::Full, ceiling.1);
+     let peak = |tiers| costs.of(tiers).peak <= budgets.memory;
+     let work = |tiers| costs.of(tiers).work <= budgets.work;

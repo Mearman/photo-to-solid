@@ -1,0 +1,12 @@
+A stage that hangs by itself is taken for a hung device.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1273,5 +1273,5 @@
+                 Event::Tick(elapsed) => {
+                     if watchdog.tick(elapsed) {
+-                        if submitted && !on_cpu {
++                        if !on_cpu {
+                             return Ok(Ended::DeviceHung);
+                         }

@@ -1,0 +1,14 @@
+The path always chooses the processor.
+
+diff --git a/crates/compute-backend/src/neural/openvino.rs b/crates/compute-backend/src/neural/openvino.rs
+--- a/crates/compute-backend/src/neural/openvino.rs
++++ b/crates/compute-backend/src/neural/openvino.rs
+@@ -312,5 +312,7 @@
+             .iter()
+             .find(|(name, _)| name.starts_with(ACCELERATOR));
+-        let chosen = accelerator.or_else(|| listed.iter().find(|(name, _)| name == "CPU"));
++        let chosen = accelerator
++            .filter(|(name, _)| name.is_empty())
++            .or_else(|| listed.iter().find(|(name, _)| name == "CPU"));
+         let chosen = chosen.cloned();
+         runtime.chosen = chosen.ok_or_else(|| {

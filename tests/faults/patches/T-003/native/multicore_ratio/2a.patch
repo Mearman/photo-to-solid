@@ -1,0 +1,13 @@
+The workers take turns.
+
+diff --git a/crates/compute-backend/src/cpu/steal.rs b/crates/compute-backend/src/cpu/steal.rs
+--- a/crates/compute-backend/src/cpu/steal.rs
++++ b/crates/compute-backend/src/cpu/steal.rs
+@@ -114,5 +114,7 @@
+     let shares = Threads((0..workers).map(first).collect());
+     let steals = AtomicUsize::new(0);
++    let turn = std::sync::Mutex::new(());
+     let part = |worker: u32| {
++        let _turn = turn.lock();
+         let own = serve(&shares, worker, order, &|task| work(task));
+         steals.fetch_add(own as usize, Ordering::Relaxed);
