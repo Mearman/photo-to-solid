@@ -27,6 +27,7 @@
   "scripts/check_purity.sh",
   "scripts/check_targets.sh",
   "scripts/compute_references.py",
+  "scripts/ios_simulator.sh",
   "scripts/native_dispatch.sh",
   "scripts/native_stage_runtime.sh",
   "scripts/plan.py",
