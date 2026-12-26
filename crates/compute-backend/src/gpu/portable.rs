@@ -182,9 +182,10 @@ impl Open {
             lost,
             layout,
             pipelines: RefCell::default(),
+            // WebGPU grants its default limits to a request for less, so a reduced limit binds the plan and not the device.
             granted: Granted {
-                buffer: limits.max_buffer_size,
-                binding: limits.max_storage_buffer_binding_size,
+                buffer: limits.max_buffer_size.min(granted.buffer),
+                binding: limits.max_storage_buffer_binding_size.min(granted.binding),
             },
             half,
             device,
@@ -305,6 +306,13 @@ impl Open {
 struct Metered {
     buffer: wgpu::Buffer,
     _held: Held,
+}
+
+impl Drop for Metered {
+    fn drop(&mut self) {
+        // A browser would otherwise keep the memory until it collects its garbage.
+        self.buffer.destroy();
+    }
 }
 
 impl PortableBackend {
@@ -436,8 +444,13 @@ impl PortableBackend {
             .map_async(wgpu::MapMode::Read, move |result| {
                 settled.set(result.is_ok());
             });
-        // In a browser this does nothing, and the event loop settles the signal.
-        let polled = open.device.poll(wgpu::PollType::wait_indefinitely());
+        // A browser refuses to wait, and its event loop settles the signal by itself.
+        let how = if cfg!(target_family = "wasm") {
+            wgpu::PollType::Poll
+        } else {
+            wgpu::PollType::wait_indefinitely()
+        };
+        let polled = open.device.poll(how);
         let read = polled.is_ok() && mapped.await;
         drop(made);
         if open.is_lost() {
