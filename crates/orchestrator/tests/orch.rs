@@ -15,10 +15,10 @@ use artefact_store::store::{ArtefactStore, StoredPayload};
 use core_contracts::LocalFuture;
 use core_contracts::artefact::{ArtefactRef, ContentAddress, Schema, encode};
 use core_contracts::component::{
-    BackendRank, CalibrationSolver, Click, Component, ComponentFuture, ComponentInfo,
+    BackendRank, CalibrationEvidence, CalibrationSolver, Component, ComponentFuture, ComponentInfo,
     ComputeBackend, DeviceReport, Exporter, InferenceRuntime, KernelCall, KernelOutput,
     LoadedModel, ParametricCompiler, PrintabilityAnalyser, PrinterThresholds, ReconstructionModel,
-    ReconstructionViews, Segmenter, SolidKernel, contract_version,
+    ReconstructionViews, Segmenter, SegmenterImage, SolidKernel, contract_version,
 };
 use core_contracts::ladder::{Configuration, MemoryTier, QualityTier};
 use core_contracts::model_slot::{ModelLease, SlotEvent};
@@ -26,8 +26,8 @@ use core_contracts::names::{
     ComponentKind, ElementType, ExportFormat, JobState, Route, StageKind, StepKind, Verdict,
 };
 use core_contracts::schema::{
-    ArrayRef, BooleanOperation, CalibrationResult, CalibrationSignal, CameraPoses, CompileReport,
-    Export, GateVerdict, Grid, Mask, Mesh, Metric, ParametricRepresentation, PrintabilityReport,
+    ArrayRef, BooleanOperation, CalibrationResult, CalibrationSignal, Click, CompileReport, Export,
+    GateVerdict, Grid, Mask, Mesh, Metric, ParametricRepresentation, PrintabilityReport,
     ProvenanceTags, RawInput, SignedDistanceField,
 };
 use core_contracts::stage::{
@@ -274,6 +274,7 @@ async fn request(job: &Job) -> JobRequest {
     };
     JobRequest {
         images: vec![add(job, &raw).await],
+        clicks: None,
         signals: Vec::new(),
         priors: Vec::new(),
         route: Some(Route::SingleImage),
@@ -763,7 +764,7 @@ impl Segmenter for MockComponent {
     fn segment<'a>(
         &'a self,
         _: &'a dyn StageContext,
-        _: ArtefactRef<RawInput>,
+        _: &'a SegmenterImage,
         _: &'a [Click],
     ) -> ComponentFuture<'a, ArtefactRef<Mask>> {
         Box::pin(async { self.called(ComponentKind::Segmenter) })
@@ -775,7 +776,7 @@ impl CalibrationSolver for MockComponent {
         &'a self,
         _: &'a dyn StageContext,
         _: &'a [ArtefactRef<CalibrationSignal>],
-        _: Option<ArtefactRef<CameraPoses>>,
+        _: &'a CalibrationEvidence,
     ) -> ComponentFuture<'a, ArtefactRef<CalibrationResult>> {
         Box::pin(async { self.called(ComponentKind::CalibrationSolver) })
     }
@@ -936,6 +937,10 @@ impl IngestionStage for CallsEveryComponent {
             let chosen = &self.0;
             let address = input.images[0].address();
             let mesh = ArtefactRef::new(address);
+            let image = SegmenterImage {
+                image: input.images[0],
+                pixels: array(context).await?,
+            };
             let views = ReconstructionViews {
                 images: input.images.clone(),
                 masks: Vec::new(),
@@ -965,12 +970,12 @@ impl IngestionStage for CallsEveryComponent {
             let refused = [
                 chosen
                     .segmenter
-                    .segment(context, input.images[0], &[])
+                    .segment(context, &image, &[])
                     .await
                     .is_err(),
                 chosen
                     .calibration_solver
-                    .solve(context, &[], None)
+                    .solve(context, &[], &CalibrationEvidence::default())
                     .await
                     .is_err(),
                 chosen
