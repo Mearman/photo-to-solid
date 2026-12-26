@@ -8,6 +8,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 # shellcheck source=scripts/ios_simulator.sh
 . scripts/ios_simulator.sh
+# shellcheck source=scripts/android_emulator.sh
+. scripts/android_emulator.sh
 
 only=()
 if [ -n "${PHOTO_TO_SOLID_ONLY:-}" ]; then only=(--exact "$PHOTO_TO_SOLID_ONLY"); fi
@@ -142,31 +144,12 @@ android_uncover() { adb shell "am start -W -n $application/android.app.NativeAct
 
 # adb carries the two streams of a device apart, so a library's half-written message could cut a test's line in two: a program joins them on the device.
 android_emulator() {
-  local folder=/data/local/tmp/photo-to-solid program linker machine image
+  local folder=/data/local/tmp/photo-to-solid program machine lacks
   local application=org.phototosolid.runtime own=/data/data/org.phototosolid.runtime/files
-  if ! command -v adb >/dev/null || ! adb get-state >/dev/null 2>&1; then
-    if ! command -v emulator >/dev/null; then
-      missing android-emulator "neither a running Android device nor the emulator was found"
-      return
-    fi
-    # The name of a package is its folder with semicolons.
-    image=$(cd "${ANDROID_HOME:?}" && find system-images -mindepth 3 -maxdepth 3 -type d | sort | tail -n 1 | tr / ';')
-    echo no | avdmanager create avd --force --name photo-to-solid --package "$image" >/dev/null
-    # The memory is that of the mobile reference host in configs/benchmark.json, since the browser suite goes on with this emulator.
-    emulator -avd photo-to-solid -memory 4096 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect >/dev/null 2>&1 &
-    adb wait-for-device
-  fi
-  until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 1; done
-  adb root >/dev/null
-  # Becoming root restarts the device's end of adb some time after the command has returned.
-  until [ "$(adb shell id -u | tr -d '\r')" = 0 ]; do sleep 1; done
-  machine=$(adb shell uname -m | tr -d '\r')
-  linker=$(find "${ANDROID_HOME:?}/ndk" -name "$machine-linux-android35-clang" | sort | tail -n 1)
-  if [ -z "$linker" ]; then
-    missing android-emulator "the NDK has no linker for $machine"
+  if ! start_emulator; then
+    missing android-emulator "$lacks"
     return
   fi
-  export "CARGO_TARGET_$(echo "${machine}_linux_android" | tr '[:lower:]' '[:upper:]')_LINKER=$linker"
   program=$(build "$machine-linux-android")
   adb shell "rm -rf $folder && mkdir -p $folder/configs $folder/tests/fixtures/storage $folder/tmp"
   adb push "$program" "$folder/runtime" >/dev/null

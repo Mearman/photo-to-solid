@@ -478,6 +478,9 @@ fn workload_complete() {
 #[test]
 fn f16_present_and_absent() {
     let _gpu = gpu();
+    if !has_adapter() {
+        return;
+    }
     for half in [true, false] {
         let settings = Settings {
             half,
