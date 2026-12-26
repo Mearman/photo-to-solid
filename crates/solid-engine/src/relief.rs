@@ -1,6 +1,6 @@
 //! Turns the normals of a relief into a closed field: integration that keeps depth steps, and a flat slab behind (`A-140`).
 //!
-//! The heights minimise the sum of the absolute differences between each height step and the slope that the normals give for it. Unlike the sum of squares, it lets a few steps be wholly wrong and leaves the rest right, so the error gathers where the surface breaks. The minimum is found by least squares with weights that are renewed from the last result (iteratively reweighted least squares).
+//! The heights fit the slopes that the normals give for each height step, but a step may be wholly wrong at a bounded cost. Unlike the sum of squares, this leaves the other steps right, so the error gathers where the surface breaks. The fit is found by least squares with weights that are renewed from the last result (iteratively reweighted least squares). The first rounds minimise the sum of absolute differences, which has a single minimum. The later ones bring the cost of a break closer and closer to a constant, since a tear that opens slowly has long breaks, whose sum of differences would cost more than a slope that is wrong everywhere.
 
 use core_contracts::ladder::QualityTier;
 
@@ -37,8 +37,8 @@ const SLOPE_MAX: f64 = 20.0;
 /// The thickness of the slab behind the lowest point, as a share of the diagonal of the map, and the least number of cells that it spans.
 const SLAB: (f64, f64) = (0.05, 4.0);
 
-/// The number of times that the weights are renewed.
-const ROUNDS: usize = 24;
+/// The number of times that the weights are renewed for absolute differences, and then for breaks of constant cost.
+const ROUNDS: [usize; 2] = [12, 16];
 
 /// The difference between a height step and its slope, in units of the pitch, beyond which the surface is taken to break there.
 const BREAK: f64 = 0.02;
@@ -179,14 +179,17 @@ impl Graph {
     fn solve(&mut self, work: &dyn Work) -> Result<Vec<f64>, EngineError> {
         let mut heights = filled(self.count, 0.0)?;
         self.fit(&mut heights, work)?;
-        for round in 0..ROUNDS {
-            // The rounding of the absolute value sharpens from one pitch to far below a break.
-            let blunt = 0.5_f64.powf(round as f64 * 0.5);
-            for step in &mut self.steps {
-                let off = heights[step.to as usize] - heights[step.from as usize] - step.wanted;
-                step.weight = 1.0 / (off * off + blunt * blunt).sqrt();
+        for (phase, rounds) in ROUNDS.into_iter().enumerate() {
+            for round in 0..rounds {
+                // The rounding of the cost sharpens in each phase from about one pitch to below a break.
+                let blunt = 0.7_f64.powf(round as f64);
+                for step in &mut self.steps {
+                    let off = heights[step.to as usize] - heights[step.from as usize] - step.wanted;
+                    let share = blunt * blunt / (off * off + blunt * blunt);
+                    step.weight = if phase == 0 { share.sqrt() } else { share };
+                }
+                self.fit(&mut heights, work)?;
             }
-            self.fit(&mut heights, work)?;
         }
         // Across a break the normals say nothing, so it is cut. Everywhere else they count alike, which squares do best.
         for step in &mut self.steps {
