@@ -697,7 +697,8 @@ fn multicore_ratio() {
     let started = Rc::new(Cell::new(0));
     let own = measurer("", PATIENT, &started);
     let verdict = pollster::block_on(gate.admit(&Subject::Multicore, &key, &own));
-    let measured = pollster::block_on(gate.measured(&Subject::Multicore, &key)).unwrap();
+    let measured = pollster::block_on(gate.measured(&Subject::Multicore, &key))
+        .unwrap_or_else(|| panic!("{verdict:?}"));
     let ratio = measured.ratio.unwrap();
     println!("four workers reach {ratio:.2} times the throughput of one");
     let workers = measure::workers(&verdict);
@@ -709,9 +710,9 @@ fn multicore_ratio() {
     for case in &workload().timing {
         run(&backend, case);
     }
-    if environment("mac-local") || environment("slurm-gpu") {
-        assert!(backend.steals() > 0);
-    }
+    // How often the workload's own tiles are stolen depends on the load of the host.
+    println!("{} steals", backend.steals());
+    assert!(crate::common::steals_from_a_busy_worker(measure::WORKERS) > Some(0));
     let slow = Found(Measured {
         ratio: Some(bar * 0.99),
         ..measured
