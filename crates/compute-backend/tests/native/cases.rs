@@ -247,6 +247,12 @@ fn live_probes() {
 }
 
 fn context_loss() {
+    // A heavy stage that shares the application's process starts one memory tier lower.
+    let (first, second) = if cfg!(target_os = "ios") {
+        ("reduced", "minimum")
+    } else {
+        ("balanced", "reduced")
+    };
     let mut devices: Vec<_> = present().into_iter().map(device).collect();
     devices.push("cpu".to_owned());
     for device in devices {
@@ -261,7 +267,7 @@ fn context_loss() {
         assert!(
             has(
                 &log,
-                "computed geometry-reconstruction on gpu at balanced balanced"
+                &format!("computed geometry-reconstruction on gpu at {first} balanced")
             ),
             "{script}: {log:#?}"
         );
@@ -295,10 +301,11 @@ fn context_loss() {
                 panic!("{script}: {log:#?}");
             };
             let between = &log[*first..*second];
-            let ended = if cfg!(target_os = "ios") {
-                "retired"
-            } else {
-                "ended process"
+            // A thread that returns with the error has ended, and only one that hangs is retired.
+            let ended = match faults {
+                _ if !cfg!(target_os = "ios") => "ended process",
+                "hang=2" => "retired",
+                _ => "ended thread",
             };
             assert!(
                 between.iter().any(|line| line.contains(ended)),
@@ -311,7 +318,8 @@ fn context_loss() {
     let rig = NativeRig::new(folder.0.join("app")).unwrap();
     let order = Order::new().told(StageKind::Reconstruction, "compute:cpu;lose=1;lose=2");
     let scenario = Scenario::job(order, vec![Step::Run]);
-    let scenario = scenario.with(Rule::new("on cpu", "", Action::Pause).in_boundary());
+    let pause = Rule::new("on cpu", "", Action::Pause);
+    let scenario = scenario.with(pause.clone()).with(pause.in_boundary());
     pollster::block_on(async {
         let app = rig.start(&scenario).await.unwrap();
         rig.wait(app, "paused on cpu", 0).await.unwrap();
@@ -336,8 +344,8 @@ fn context_loss() {
     assert_eq!(outcome, "completed", "{log:#?}");
     assert_eq!(count(&log, "reacquired"), 2);
     // A retry at a lower memory tier has no attempt left.
-    let command = "compute:cpu;lose=1;oom=3@balanced,compute:cpu;lose=1@reduced";
-    let order = Order::new().told(StageKind::Reconstruction, command);
+    let command = format!("compute:cpu;lose=1;oom=3@{first},compute:cpu;lose=1@{second}");
+    let order = Order::new().told(StageKind::Reconstruction, &command);
     let (log, outcome) = job("loss", order, PATIENT);
     assert_eq!(outcome, "completed", "{log:#?}");
     assert_eq!(count(&log, "reacquired"), 1, "{log:#?}");
