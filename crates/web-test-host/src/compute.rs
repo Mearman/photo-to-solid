@@ -257,8 +257,7 @@ impl WebCompute {
     async fn wgsl_workload(&self, log: Log<'_>) -> Outcome {
         let meter = Meter::new();
         let Some(backend) = self.adapter(self.settings()?, &meter, log).await? else {
-            log("the workload runs on the cpu");
-            return compare(&CpuBackend::new(), log).await;
+            return on_the_cpu(log).await;
         };
         ensure!(
             backend.interface() == "webgpu",
@@ -431,7 +430,7 @@ impl WebCompute {
 
     async fn limits(&self, log: Log<'_>) -> Outcome {
         let Some(backend) = self.adapter(self.settings()?, &Meter::new(), log).await? else {
-            return Ok(());
+            return on_the_cpu(log).await;
         };
         let (own, granted) = (backend.adapter_limits(), backend.granted());
         log(&format!("granted {granted:?}"));
@@ -453,7 +452,7 @@ impl WebCompute {
             let mut settings = self.settings()?;
             settings.reduced = Some(reduced);
             let Some(backend) = self.adapter(settings, &meter, log).await? else {
-                return Ok(());
+                return on_the_cpu(log).await;
             };
             let granted = reduced.0.min(reduced.1);
             ensure!(
@@ -488,7 +487,7 @@ impl WebCompute {
             let mut settings = self.settings()?;
             settings.half = half;
             let Some(backend) = self.adapter(settings, &Meter::new(), log).await? else {
-                return Ok(());
+                return on_the_cpu(log).await;
             };
             log(&format!("half {half} {}", backend.uses_half()));
             ensure!(half || !backend.uses_half(), "the masked feature is used");
@@ -557,6 +556,25 @@ impl WebCompute {
                 meter.largest()
             );
         }
+        // An output of 128 MiB, which only smaller tiles bring below the bound on any backend.
+        let long = Case {
+            kernel: "matmul-int4".to_owned(),
+            seed: 3,
+            rows: 8192,
+            columns: 32,
+            positions: 4096,
+            shape: [0; 3],
+        };
+        let layer = long.layer()?;
+        let tiles = layer.tiles(TileBounds {
+            tile_bytes: u64::MAX,
+            largest_buffer: None,
+            chunk_max: Some(chunk),
+        });
+        for tile in tiles.map_err(|error| error.to_string())? {
+            let bytes = layer.output_bytes(tile.end - tile.start);
+            ensure!(bytes < chunk, "the output of a tile has {bytes} bytes");
+        }
         // On the CPU backend the bound holds for the output of every tile.
         for network in &workload()?.networks {
             self.network(context, &network.layers, None, Some(chunk), log)
@@ -602,6 +620,12 @@ async fn whole(backend: &dyn ComputeBackend, case: &Case) -> Result<Vec<u8>, Str
     let layer = case.layer()?;
     case.dispatch(backend, &layer, &case.activations(), &case.weights()?)
         .await
+}
+
+/// What an engine without an adapter does in place of a case for the GPU: it completes the workload on the CPU backend, and says so.
+async fn on_the_cpu(log: Log<'_>) -> Outcome {
+    log("the workload runs on the cpu");
+    compare(&CpuBackend::new(), log).await
 }
 
 /// Compares every small case with its stored reference.
