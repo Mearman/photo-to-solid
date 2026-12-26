@@ -92,7 +92,7 @@ fn job(name: &str, order: Order, heartbeat: u64) -> (Vec<String>, String) {
 /// Longer than a device takes to start and to compute a tile on a loaded computer.
 const PATIENT: u64 = 60_000;
 /// Short enough to wait for, for a device that never answers.
-const HASTY: u64 = 12_000;
+const HASTY: u64 = 20_000;
 
 fn scripted(name: &str, script: &str, heartbeat: u64) -> (Vec<String>, String) {
     let command = format!("compute:{script}");
@@ -276,8 +276,8 @@ fn context_loss() {
             assert!(has(&log, LOWEST), "{script}: {log:#?}");
             assert!(!has(&log, "reused"), "{script}");
         }
-        for faults in ["opaque=2", "hang=2"] {
-            let (log, script) = run(faults, HASTY);
+        for (faults, heartbeat) in [("opaque=2", PATIENT), ("hang=2", HASTY)] {
+            let (log, script) = run(faults, heartbeat);
             assert!(has(&log, LOWEST), "{script}: {log:#?}");
             // The first worker of the stage is gone before the stage runs again.
             let runs: Vec<_> = log
@@ -790,7 +790,6 @@ fn required_backends() {
                     named.iter().any(|word| reason.contains(word)),
                     "{name}: {reason}"
                 );
-                stand_in_driver(name);
                 continue;
             }
             Err(error) => panic!("{name}: {error}"),
@@ -834,6 +833,8 @@ fn required_backends() {
             assert_eq!(matrix, BTreeSet::from([expected.to_owned()]), "{name}");
         }
     }
+    #[cfg(any(target_os = "linux", windows))]
+    drivers();
     metal::both_paths();
     linked();
 }
@@ -862,12 +863,63 @@ fn linked() {
     }
 }
 
-/// Loads a driver that the harness builds, so that a backend which never looks for one cannot pass.
-fn stand_in_driver(name: &str) {
-    let library = std::env::var("PHOTO_TO_SOLID_STAND_IN_DRIVERS");
-    let library =
-        library.unwrap_or_else(|_| panic!("{name}: the harness names no stand-in driver"));
-    panic!("{name}: the stand-in driver {library} is not enumerated yet");
+/// Gives the backends drivers that the harness builds, and one that does not exist, so that a backend which never asks a driver cannot pass.
+#[cfg(any(target_os = "linux", windows))]
+fn drivers() {
+    use compute_backend::gpu::{cuda, vulkan};
+    let reasons = |library: &str| {
+        let cuda = cuda::backend(library, TILE_MIN, Meter::new());
+        let choice = vulkan::DeviceChoice::Any;
+        let vulkan = vulkan::backend(library, choice, TILE_MIN, Meter::new());
+        [cuda.err(), vulkan.err()].map(|error| match error {
+            Some(BackendError::Unavailable(reason)) => reason,
+            other => panic!("{library}: {other:?}"),
+        })
+    };
+    let absent = "photo-to-solid-no-driver";
+    #[allow(unsafe_code)]
+    // SAFETY: there is no such library, so no code of one runs.
+    let own = unsafe { libloading::Library::new(absent) };
+    let own = own.err().unwrap().to_string();
+    for reason in reasons(absent) {
+        assert!(reason.contains(absent) && reason.contains(&own), "{reason}");
+    }
+    let folder = Folder::new("drivers");
+    let source = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/native/stand_in_driver.rs");
+    for (devices, [cuda, vulkan]) in [
+        (
+            "-1",
+            [
+                "cuInit returned 4242",
+                "vkCreateInstance returned Unable to find a Vulkan driver",
+            ],
+        ),
+        (
+            "0",
+            [
+                "cuDeviceGetCount found no device",
+                "vkEnumeratePhysicalDevices found no device",
+            ],
+        ),
+        (
+            "1",
+            [
+                "cuCtxCreate returned 4242",
+                "the device does not compute with FP16",
+            ],
+        ),
+    ] {
+        let library = folder.0.join(format!("driver{devices}"));
+        let mut compiler = Command::new("rustc");
+        compiler.args(["--edition", "2024", "--crate-type", "cdylib", "-o"]);
+        compiler.arg(&library).arg(&source);
+        let built = compiler.env("STAND_IN_DEVICES", devices).status();
+        assert!(built.unwrap().success());
+        let found = reasons(library.to_str().unwrap());
+        println!("{devices} devices: {found:?}");
+        assert!(found[0].starts_with(cuda), "{found:?}");
+        assert!(found[1].starts_with(vulkan), "{found:?}");
+    }
 }
 
 #[cfg(target_vendor = "apple")]

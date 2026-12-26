@@ -1,0 +1,13 @@
+The report leaves out what the loader said.
+
+diff --git a/crates/compute-backend/src/gpu/cuda.rs b/crates/compute-backend/src/gpu/cuda.rs
+--- a/crates/compute-backend/src/gpu/cuda.rs
++++ b/crates/compute-backend/src/gpu/cuda.rs
+@@ -49,5 +49,6 @@
+             fn load(name: &str) -> Result<Self, BackendError> {
+                 let missing = |error: libloading::Error| {
+-                    BackendError::Unavailable(format!("{name}: {error}"))
++                    let _ = error;
++                    BackendError::Unavailable(format!("{name} is missing"))
+                 };
+                 // SAFETY: loading the driver runs its initialiser, as every CUDA program does.
