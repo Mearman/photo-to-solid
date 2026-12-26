@@ -26,6 +26,7 @@ macro_rules! schemas {
 schemas! {
     RawInput = "raw-input",
     RejectedInput = "rejected-input",
+    ClickPrompts = "click-prompts",
     Mask = "mask",
     CalibrationSignal = "calibration-signal",
     CalibrationResult = "calibration-result",
@@ -74,6 +75,17 @@ pub struct RawInput {
     pub subject_distance_m: Option<f64>,
 }
 
+impl RawInput {
+    /// The mark that ingestion gives the image: only one whose metadata gives both a focal length and a distance is `calibrated` (`A-046`). It decides nothing about the job (`A-049`).
+    #[must_use]
+    pub const fn mark(&self) -> CalibrationStatus {
+        match (self.focal_length_px, self.subject_distance_m) {
+            (Some(_), Some(_)) => CalibrationStatus::Calibrated,
+            _ => CalibrationStatus::Uncalibrated,
+        }
+    }
+}
+
 /// An input that ingestion refused.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RejectedInput {
@@ -103,14 +115,46 @@ pub struct ImagePoint {
     pub position: [f64; 2],
 }
 
+/// A click that says whether a point belongs to the object.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Click {
+    /// Where the user clicked.
+    pub point: ImagePoint,
+    /// Whether the point is on the object.
+    pub foreground: bool,
+}
+
+/// Every click that the user has made, on any image of the job.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct ClickPrompts {
+    /// The clicks in the order in which they were made.
+    pub clicks: Vec<Click>,
+}
+
+/// The view of the reconstructed object in which the user picked points on it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct PickView {
+    /// The rotation from the reconstruction frame to the view, row by row.
+    pub rotation: [[f64; 3]; 3],
+    /// The translation from the reconstruction frame to the view.
+    pub translation: [f64; 3],
+    /// The focal length in pixels.
+    pub focal_length_px: f64,
+}
+
 /// Where the two endpoints of a measurement were marked.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum MeasurementEndpoints {
     /// Each endpoint marked in two posed views, which triangulate it.
     PosedViews([[ImagePoint; 2]; 2]),
-    /// Each endpoint picked on the reconstructed object, in its own frame.
-    Object([[f64; 3]; 2]),
+    /// Each endpoint picked on the reconstructed object.
+    Object {
+        /// The endpoints in the reconstruction frame.
+        points: [[f64; 3]; 2],
+        /// The view in which both were picked, which decides how exact they are.
+        view: PickView,
+    },
 }
 
 /// What a calibration signal states.
@@ -132,8 +176,12 @@ pub enum SignalReading {
         identifier: u32,
         /// The declared side length in millimetres.
         side_millimetres: f64,
-        /// The four corners in the order that the family defines.
+        /// The four outer corners of the black border, clockwise from the one at the top left of the upright marker.
         corners: [ImagePoint; 4],
+        /// The difference between the mean brightness of its white and of its black cells, divided by their sum.
+        contrast: f64,
+        /// The most by which one of its edges bows in the image, in pixels, which shows a lens that distorts.
+        bow_px: f64,
     },
     /// A depth prior whose own scale is offered as the signal.
     Depth {
@@ -161,6 +209,36 @@ impl CalibrationSignal {
     }
 }
 
+/// What calibration decided about one signal.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum SignalDecision {
+    /// The signal sets scale.
+    Accepted {
+        /// Millimetres for one unit of the reconstruction frame, by this signal alone.
+        millimetres_per_unit: f64,
+    },
+    /// A signal that cannot be judged before the object is reconstructed, such as a measurement, of which nobody can tell yet how much of the object it spans (`A-091`). Printable and exact exports stay blocked until it is judged again.
+    Provisional {
+        /// Millimetres for one unit of the reconstruction frame, by this signal alone, where it already gives one.
+        millimetres_per_unit: Option<f64>,
+    },
+    /// The signal sets no scale.
+    Refused {
+        /// What is wrong with it, and what the user can do instead.
+        reason: String,
+    },
+}
+
+/// One signal with what calibration decided about it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct SignalVerdict {
+    /// The signal.
+    pub signal: ArtefactRef<CalibrationSignal>,
+    /// The decision.
+    pub decision: SignalDecision,
+}
+
 /// The scale that calibration established.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "status", rename_all = "kebab-case")]
@@ -171,20 +249,57 @@ pub enum CalibrationResult {
         millimetres_per_unit: f64,
         /// Every accepted signal.
         signals: Vec<ArtefactRef<CalibrationSignal>>,
+        /// What was decided about each signal, the refused ones among them.
+        #[serde(default)]
+        verdicts: Vec<SignalVerdict>,
     },
-    /// No signal was accepted.
+    /// Two signals disagree, and the user has to say which is right (`A-036`).
+    Conflicting {
+        /// What was decided about each signal.
+        verdicts: Vec<SignalVerdict>,
+        /// Each pair that disagrees, by the places of both in `verdicts`.
+        pairs: Vec<[u32; 2]>,
+    },
+    /// No signal was accepted, and each was refused or is provisional.
+    Unsettled {
+        /// What was decided about each signal.
+        verdicts: Vec<SignalVerdict>,
+    },
+    /// There was no signal.
     Uncalibrated,
 }
 
 impl CalibrationResult {
     /// The status that the result gives its job (`A-049`).
     #[must_use]
-    pub const fn status(&self) -> CalibrationStatus {
+    pub fn status(&self) -> CalibrationStatus {
         match self {
             Self::Calibrated { .. } => CalibrationStatus::Calibrated,
-            Self::Uncalibrated => CalibrationStatus::Uncalibrated,
+            Self::Conflicting { verdicts, .. } if any_accepted(verdicts) => {
+                CalibrationStatus::Calibrated
+            }
+            Self::Conflicting { .. } | Self::Unsettled { .. } | Self::Uncalibrated => {
+                CalibrationStatus::Uncalibrated
+            }
         }
     }
+}
+
+impl CalibrationResult {
+    /// Whether the job may be exported in millimetres: a signal is accepted, no two disagree, and none waits for the object (`A-036`, `A-050`, `A-091`).
+    #[must_use]
+    pub fn is_settled(&self) -> bool {
+        let Self::Calibrated { verdicts, .. } = self else {
+            return false;
+        };
+        let mut decisions = verdicts.iter().map(|verdict| &verdict.decision);
+        !decisions.any(|decision| matches!(decision, SignalDecision::Provisional { .. }))
+    }
+}
+
+fn any_accepted(verdicts: &[SignalVerdict]) -> bool {
+    let mut decisions = verdicts.iter().map(|verdict| &verdict.decision);
+    decisions.any(|decision| matches!(decision, SignalDecision::Accepted { .. }))
 }
 
 /// The pose and intrinsics of one view.
