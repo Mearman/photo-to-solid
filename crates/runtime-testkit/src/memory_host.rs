@@ -23,7 +23,7 @@ use orchestrator::supervisor::Orchestrator;
 use orchestrator::watchdog::TimeLimits;
 use orchestrator::worker::{Link, Memory, serve};
 
-use crate::mocks::{Edge, Mocks, PEAK_AT_MINIMUM};
+use crate::mocks::{Compute, Edge, Mocks, PEAK_AT_MINIMUM};
 
 /// The chunk size of the in-memory stores.
 pub const CHUNK: usize = 1 << 16;
@@ -62,6 +62,8 @@ pub struct World {
     pub budget: Cell<u64>,
     /// The limits of new processes.
     pub limits: Cell<TimeLimits>,
+    /// What carries out the act `compute` in new processes.
+    pub compute: RefCell<Option<Rc<dyn Compute>>>,
     processes: Cell<u64>,
 }
 
@@ -75,6 +77,7 @@ impl World {
             isolation: Cell::new(Isolation::Boundary),
             budget: Cell::new(64 * PEAK_AT_MINIMUM),
             limits: Cell::new(LIMITS),
+            compute: RefCell::default(),
             processes: Cell::new(0),
         }
     }
@@ -153,6 +156,7 @@ struct State {
     dead: Cell<bool>,
     next: Cell<u64>,
     held: Cell<u64>,
+    compute: Option<Rc<dyn Compute>>,
 }
 
 impl State {
@@ -195,7 +199,10 @@ impl MockHost {
             isolation: world.isolation.get(),
             instance,
             lock: RefCell::default(),
-            state: Rc::default(),
+            state: Rc::new(State {
+                compute: world.compute.borrow().clone(),
+                ..State::default()
+            }),
             step: Cell::new(world.limits.get().tick),
         }))
     }
@@ -390,6 +397,10 @@ impl Memory for MockMemory {
 struct MockEdge(Rc<State>);
 
 impl Edge for MockEdge {
+    fn compute(&self) -> Option<Rc<dyn Compute>> {
+        self.0.compute.clone()
+    }
+
     fn log(&self, line: &str) {
         self.0.note(line.to_owned());
     }
