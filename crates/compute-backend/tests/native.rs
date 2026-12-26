@@ -1,95 +1,93 @@
 //! The suite `native` of `T-003`, which `scripts/native_dispatch.sh` runs on every host.
+//!
+//! The program is its own application, helper process, and measuring process, as that of the suite `runtime` is, whose application it shares. It prints a line for each test in the form of `cargo test`. `PHOTO_TO_SOLID_HOST` names a mobile host in each line.
 
+#![cfg(not(target_family = "wasm"))]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+#![deny(unsafe_code)]
 
-#[path = "common/mod.rs"]
+#[allow(dead_code)]
+#[path = "../../stage-runtime/tests/runtime/app.rs"]
+mod app;
+#[path = "native/cases.rs"]
+mod cases;
 mod common;
+#[path = "native/devices.rs"]
+mod devices;
+#[allow(dead_code)]
+#[path = "../../stage-runtime/tests/runtime/rig.rs"]
+mod rig;
 
-use std::rc::Rc;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
 
-use compute_backend::meter::Meter;
-use compute_backend::workload::deviation;
-use core_contracts::component::ComputeBackend;
+#[global_allocator]
+static ALLOCATOR: app::Counted = app::Counted;
 
-use common::{TILE_MIN, reference, run, tolerance, workload};
-
-/// A native backend, with a way to read which pipelines ran.
-struct Native {
-    name: &'static str,
-    backend: Rc<dyn ComputeBackend>,
-    ran: Box<dyn Fn() -> Vec<(String, Vec<String>)>>,
-}
-
-macro_rules! native {
-    ($name:expr, $opened:expr) => {{
-        let backend = Rc::new($opened.unwrap_or_else(|error| panic!("{}: {error}", $name)));
-        let log = Rc::clone(&backend);
-        Native {
-            name: $name,
-            backend,
-            ran: Box::new(move || {
-                let ran = log.take_dispatched().into_iter();
-                ran.map(|one| (one.kernel, one.pipelines)).collect()
-            }),
+fn main() -> ExitCode {
+    app::COMPUTE.get_or_init(|| devices::scripted);
+    let arguments: Vec<String> = std::env::args().skip(1).collect();
+    let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
+    let ended = match arguments.as_slice() {
+        [app::APP, root, scenario, number] => {
+            app::app_main(app::Root(PathBuf::from(root)), Path::new(scenario), number)
         }
-    }};
-}
-
-#[cfg(target_os = "macos")]
-fn backends(meter: &Meter) -> Vec<Native> {
-    use compute_backend::gpu::metal::{MatrixPath, backend};
-    vec![
-        native!("metal", backend(None, TILE_MIN, meter.clone())),
-        native!(
-            "metal-simd",
-            backend(Some(MatrixPath::SimdGroup), TILE_MIN, meter.clone())
-        ),
-        native!(
-            "metal-tensor",
-            backend(Some(MatrixPath::Tensor), TILE_MIN, meter.clone())
-        ),
-    ]
-}
-
-#[cfg(target_os = "linux")]
-fn backends(meter: &Meter) -> Vec<Native> {
-    use compute_backend::gpu::cuda;
-    use compute_backend::gpu::vulkan::{self, DeviceChoice};
-    let vulkan = |choice| {
-        let library = vulkan::driver_library();
-        vulkan::backend(library, choice, TILE_MIN, meter.clone())
+        [app::HELPER, root, scenario, lock] => {
+            app::helper_main(app::Root(PathBuf::from(root)), Path::new(scenario), lock)
+        }
+        [app::MEASURE, subject, how] => cases::measure_main(subject, how),
+        arguments => return harness(arguments),
     };
-    // The software adapter is what the hosted Linux environment has.
-    let mut all = vec![native!("vulkan-software", vulkan(DeviceChoice::Software))];
-    if std::env::var("PHOTO_TO_SOLID_ENVIRONMENT").as_deref() != Ok("linux-ci") {
-        let library = cuda::driver_library();
-        all.push(native!(
-            "cuda",
-            cuda::backend(library, TILE_MIN, meter.clone())
-        ));
-        all.push(native!("vulkan", vulkan(DeviceChoice::Gpu)));
-    }
-    all
-}
-
-#[test]
-fn every_registered_kernel() {
-    let mut wrong = Vec::new();
-    for native in backends(&Meter::new()) {
-        println!("{:?}", native.backend.device());
-        for case in workload().cases {
-            let output = run(native.backend.as_ref(), &case);
-            let far = deviation(&output, &reference("cpu_reference", &case.kernel));
-            println!(
-                "{}: {}: {far:.2e} {:?}",
-                native.name,
-                case.kernel,
-                (native.ran)()
-            );
-            if far > tolerance(case.kernel().unwrap().precision) {
-                wrong.push((native.name, case.kernel));
-            }
+    match ended {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("{error}");
+            ExitCode::FAILURE
         }
     }
-    assert!(wrong.is_empty(), "{wrong:?}");
+}
+
+/// Runs the tests one after another, since most of them use the one GPU and some measure its speed.
+fn harness(arguments: &[&str]) -> ExitCode {
+    let exact = arguments.contains(&"--exact");
+    let filters: Vec<_> = arguments
+        .iter()
+        .filter(|argument| !argument.starts_with('-'))
+        .collect();
+    let chosen = |name: &str| {
+        let matches = |filter: &&&str| {
+            if exact {
+                name == **filter
+            } else {
+                name.contains(**filter)
+            }
+        };
+        filters.is_empty() || filters.iter().any(&matches)
+    };
+    let tests: Vec<_> = cases::TESTS
+        .iter()
+        .map(|(name, test)| (format!("native::{name}"), test))
+        .filter(|(name, _)| chosen(name))
+        .collect();
+    println!("\nrunning {} tests", tests.len());
+    let place = std::env::var("PHOTO_TO_SOLID_HOST");
+    let place = place.map_or_else(|_| String::new(), |host| format!(" [{host}]"));
+    let mut failed = 0;
+    for (name, test) in &tests {
+        // The panic hook prints the reason.
+        let ended = std::panic::catch_unwind(test);
+        failed += u32::from(ended.is_err());
+        let outcome = if ended.is_ok() { "ok" } else { "FAILED" };
+        println!("test {name}{place} ... {outcome}");
+    }
+    println!(
+        "\ntest result: {}. {} passed; {failed} failed",
+        if failed == 0 { "ok" } else { "FAILED" },
+        tests.len() as u32 - failed
+    );
+    if failed == 0 {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
 }

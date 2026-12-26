@@ -1,6 +1,6 @@
 //! A wrapper around any backend that injects failures, and a stage step that runs a network under it. Only test builds contain this.
 //!
-//! A script such as `wgpu;lose=2;reacquire=fail` names the device and the faults, separated by semicolons. The number of a fault is that of the dispatch on the device at which it happens, from 1.
+//! A script such as `wgpu;lose=2;reacquire=fail` names the device and the faults, separated by semicolons. Further devices without faults may follow the first after a plus sign. The number of a fault is that of the dispatch on the device at which it happens, from 1.
 
 use std::cell::{Cell, RefCell};
 use std::future::pending;
@@ -126,7 +126,8 @@ impl Script {
                 }
                 "version" => {
                     let parts = value.split_once('.').unwrap_or((value, "0"));
-                    let number = |text: &str| text.parse().map_err(|_| format!("no version {value}"));
+                    let number =
+                        |text: &str| text.parse().map_err(|_| format!("no version {value}"));
                     script.version = ContractVersion::new(number(parts.0)?, number(parts.1)?);
                     continue;
                 }
@@ -446,12 +447,24 @@ impl Rehearsal<'_> {
         };
         let dispatcher = Dispatcher::default();
         dispatcher.add(Rc::new(CpuBackend::new()), &Permission::All);
+        let mut others = script.device.split('+');
+        let faulty = others.next().unwrap_or_default();
         let started = match &script.absent {
             Some(error) => Err(error.clone()),
-            None => self.devices.start(&script.device).await,
+            None => self.devices.start(faulty).await,
         };
+        for plain in others.filter(|_| script.absent.is_none()) {
+            match self.devices.start(plain).await {
+                Err(error) => dispatcher.unavailable(plain, error),
+                Ok(device) => {
+                    let own = Script::parse(plain).map_err(failed)?;
+                    let device = Faulty::new(device, &own, Rc::clone(&self.log));
+                    dispatcher.add(Rc::new(device), &Permission::All);
+                }
+            }
+        }
         match started {
-            Err(error) => dispatcher.unavailable(&script.device, error),
+            Err(error) => dispatcher.unavailable(faulty, error),
             Ok(device) => {
                 let faulty = Faulty::new(device, &script, Rc::clone(&self.log));
                 dispatcher.add(Rc::new(faulty), &Permission::All);

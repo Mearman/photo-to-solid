@@ -6,6 +6,8 @@ pub mod half;
 pub mod kernel;
 pub mod measure;
 pub mod meter;
+#[cfg(not(target_family = "wasm"))]
+pub mod neural;
 #[cfg(feature = "fault-injection")]
 pub mod testing;
 pub mod weights;

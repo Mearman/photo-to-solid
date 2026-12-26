@@ -12,8 +12,10 @@ license = "MIT OR Apache-2.0"
 [workspace.dependencies]
 ash = { version = "=0.38.0", default-features = false, features = ["loaded", "std"] }
 artefact-store = { path = "crates/artefact-store" }
+block2 = "0.6.2"
 compute-backend = { path = "crates/compute-backend" }
 core-contracts = { path = "crates/core-contracts" }
+jni = "0.21.1"
 js-sys = "=0.3.107"
 libc = "0.2.191"
 libloading = "0.8.9"
@@ -21,11 +23,14 @@ memmap2 = "0.9.12"
 # The version that `wgpu` resolves to, so that a build has one shader compiler.
 naga = "=31.0.1"
 objc2 = "0.6.5"
+objc2-core-ml = { version = "0.3.2", features = ["block2"] }
 objc2-foundation = "0.3.2"
 objc2-metal = "0.3.2"
 objc2-metal-performance-shaders = "0.3.2"
 orchestrator = { path = "crates/orchestrator" }
 pollster = "1.0.3"
+probe-native = { path = "crates/probe-native" }
+probe-web = { path = "crates/probe-web" }
 runtime-testkit = { path = "crates/runtime-testkit" }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
