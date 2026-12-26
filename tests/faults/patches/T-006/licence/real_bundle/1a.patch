@@ -3,12 +3,12 @@ The manifest ships no Boolean kernel to browsers.
 diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
-@@ -134,7 +134,7 @@
+@@ -177,7 +177,7 @@
          if entry["status"] != "shipped" or target not in entry["targets"]:
              continue
          source = ROOT / entry["source"]
 -        if owner := owning_package(entry):
 +        if owner := owning_package(entry) if entry["name"] != "manifold-3d" else None:
              copy_package(entry, owner, output / entry["name"])
-         elif not source.exists():
-             absent.append(entry["name"])
+             # The adapter that owns a module names the vendored library that the module is a build of.
+             library = json.loads((ROOT / "configs/kernel_adapters.json").read_text(encoding="utf-8"))[owner.relative_to(ROOT).as_posix()]["native_library"].lower()
