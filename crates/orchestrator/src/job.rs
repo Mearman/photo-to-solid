@@ -5,11 +5,11 @@ use std::fmt;
 
 use artefact_store::manifest::{AttemptMarker, FencingToken, JobId, JobManifest, StageRecord};
 use artefact_store::store::{ArtefactStore, LoadedManifest, StoreError, StoredPayload};
-use core_contracts::artefact::ContentAddress;
+use core_contracts::artefact::{ArtefactRef, ContentAddress, Schema, decode};
 use core_contracts::ladder::Configuration;
 use core_contracts::model_slot::ModelSlot;
 use core_contracts::names::{JobState, StageKind, StepKind};
-use core_contracts::stage::{InvalidDeclaration, StageError};
+use core_contracts::stage::{ExportInput, InvalidDeclaration, StageError};
 use core_contracts::version::VersionMismatch;
 
 use crate::recovery;
@@ -34,6 +34,8 @@ pub enum JobError {
     Version(VersionMismatch),
     /// The stage ended without its output.
     Stage(StageError),
+    /// The solid may not be exported, for this reason (`A-012`, `A-013`).
+    NotExportable(String),
 }
 
 impl fmt::Display for JobError {
@@ -47,6 +49,7 @@ impl fmt::Display for JobError {
             Self::Declaration(error) => error.fmt(f),
             Self::Version(error) => error.fmt(f),
             Self::Stage(error) => error.fmt(f),
+            Self::NotExportable(reason) => f.write_str(reason),
         }
     }
 }
@@ -213,6 +216,40 @@ impl Job {
         Ok(())
     }
 
+    async fn read<T: Schema>(&self, reference: ArtefactRef<T>) -> Result<T, JobError> {
+        read_artefact(&self.store, &self.manifest(), reference).await
+    }
+
+    /// Checks that the solid passed the gate (`A-012`), and that its verdict, report, and tags describe this solid and no other (`A-013`). Every export passes here before its exporter sees anything.
+    ///
+    /// # Errors
+    /// Returns [`JobError::NotExportable`] with the reason, or the store's refusal.
+    pub(crate) async fn check_exportable(&self, input: &ExportInput) -> Result<(), JobError> {
+        let refuse = |reason: String| Err(JobError::NotExportable(reason));
+        let verdict = self.read(input.verdict).await?;
+        if !verdict.passed() {
+            let defects = verdict.defects.iter().map(|defect| defect.detail.as_str());
+            let defects: Vec<_> = defects.collect();
+            return refuse(format!(
+                "the solid did not pass its gate: {}",
+                defects.join("; ")
+            ));
+        }
+        let report = self.read(input.report).await?;
+        let provenance = self.read(input.provenance).await?;
+        let others = [
+            ("gate verdict", verdict.solid.address()),
+            ("printability report", report.solid.address()),
+            ("provenance", provenance.solid),
+        ];
+        for (name, solid) in others {
+            if solid != input.solid.address() {
+                return refuse(format!("the {name} describes another solid"));
+            }
+        }
+        Ok(())
+    }
+
     /// Stores an input of the job, such as a photograph, and returns its address.
     ///
     /// # Errors
@@ -340,4 +377,21 @@ impl Job {
         })
         .await
     }
+}
+
+/// Reads a structured artefact that `manifest` names.
+///
+/// # Errors
+/// Returns [`JobError::NotAnArtefact`] if the job holds no such `T`, or the store's refusal.
+pub(crate) async fn read_artefact<T: Schema>(
+    store: &ArtefactStore,
+    manifest: &JobManifest,
+    reference: ArtefactRef<T>,
+) -> Result<T, JobError> {
+    let address = reference.address();
+    let wrong = |reason: String| JobError::NotAnArtefact { address, reason };
+    let record = manifest.artefacts.get(&address);
+    let record = record.ok_or_else(|| wrong("not an artefact of the job".to_owned()))?;
+    let bytes = store.read(record).await?;
+    decode(&bytes).map_err(|error| wrong(error.to_string()))
 }
