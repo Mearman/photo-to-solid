@@ -667,6 +667,8 @@
   "tests/fixtures/purity/manifest/good/orchestrator/crates/orchestrator/src/job.rs",
   "tests/fixtures/setup/tools.json",
   "tests/fixtures/storage/mapping_workload.json",
+  "tests/licence/__init__.py",
+  "tests/licence/test_t005.py",
   "tests/parity/core_tests.json",
   "tests/parity/notices.json",
   "tests/test_check_licences.py"
