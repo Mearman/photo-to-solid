@@ -11,7 +11,7 @@ use crate::mesh::Solid;
 use crate::settings::SolidLimits;
 use crate::spatial::{Hit, Tree};
 use crate::vector::{
-    Vector, add, centre, cross, distance, dot, length, normal, pieces, scale, sub, unit,
+    Vector, add, centre, cross, distance, dot, length, normal, pieces, scale, sub, towards, unit,
 };
 use crate::work::{EngineError, Work, filled, finish_unit, room};
 
@@ -272,13 +272,15 @@ struct Walls<'a> {
 }
 
 impl Walls<'_> {
-    /// Casts a ray inwards from the middle of every piece of the surface.
+    /// Casts rays inwards from the middle of every piece of the surface and from close to its corners.
     fn measure(
         &self,
         spacing_max: f64,
         batch: usize,
         work: &dyn Work,
     ) -> Result<(Metric, WallSampling), EngineError> {
+        /// How far from the corner of a piece towards its middle the outer samples lie.
+        const CORNER: f64 = 0.01;
         let spacing = spacing_max * self.least;
         let mut sampling = WallSampling {
             samples: 0,
@@ -297,7 +299,10 @@ impl Walls<'_> {
             pieces(*corners, spacing, &mut |piece| {
                 let [a, b, c] = piece;
                 let side = distance(a, b).max(distance(b, c)).max(distance(c, a));
-                samples.push((centre(piece), side));
+                let middle = centre(piece);
+                samples.push((middle, side));
+                // A taper is thinnest at its tip, which the middle of a piece would miss.
+                samples.extend(piece.map(|corner| (towards(corner, middle, CORNER), side)));
             });
             for (point, side) in samples {
                 match self.thickness(face as u32, point, facing) {
