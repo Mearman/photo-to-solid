@@ -6,7 +6,7 @@ use core_contracts::LocalFuture;
 use core_contracts::artefact::ArtefactRef;
 use core_contracts::component::{Exporter, PrintabilityAnalyser};
 use core_contracts::ladder::{Configuration, MemoryTier};
-use core_contracts::names::{ElementType, MemoryKind, Notice, ProvenanceTag, StageKind, StepKind};
+use core_contracts::names::{ElementType, Notice, ProvenanceTag, StageKind, StepKind};
 use core_contracts::schema::{
     self, ArrayRef, BuildSettings, Diagnostic, GateDefect, GatePredicate, GateVerdict, Grid,
     ProvenanceTags,
@@ -476,18 +476,6 @@ impl SolidStage {
         context: &dyn StageContext,
         input: &SolidificationInput,
     ) -> Result<SolidificationOutput, StageError> {
-        let shape = match input.shape {
-            ReconstructedShape::SignedDistance(shape) => shape.address(),
-            ReconstructedShape::Occupancy(shape) => shape.address(),
-            ReconstructedShape::Relief(shape) => shape.address(),
-            ReconstructedShape::Parametric(shape) => shape.address(),
-        };
-        // The host answers now whether the stage may hold what it planned, before it reads anything.
-        let tier = context.configuration().memory_tier;
-        drop(context.allocate(
-            MemoryKind::Heap,
-            planned(tier).min(context.size(shape).await?),
-        )?);
         let mesh = self.mesh(context, input).await?;
         self.solidify_mesh(context, input, mesh).await
     }
