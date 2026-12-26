@@ -1,0 +1,13 @@
+A bundle holds another image decoder.
+
+diff --git a/crates/ingestion-calibration/Cargo.toml b/crates/ingestion-calibration/Cargo.toml
+--- a/crates/ingestion-calibration/Cargo.toml
++++ b/crates/ingestion-calibration/Cargo.toml
+@@ -18,6 +18,7 @@
+ serde.workspace = true
+ serde_json.workspace = true
+ zune-jpeg.workspace = true
++zune-core = "0.5.6"
+ 
+ [dev-dependencies]
+ artefact-store.workspace = true

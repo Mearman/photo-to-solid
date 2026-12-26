@@ -1,0 +1,13 @@
+A signal reports two units.
+
+diff --git a/crates/ingestion-calibration/src/solver.rs b/crates/ingestion-calibration/src/solver.rs
+--- a/crates/ingestion-calibration/src/solver.rs
++++ b/crates/ingestion-calibration/src/solver.rs
+@@ -297,6 +297,7 @@
+                 decision,
+             });
+             context.work_unit_done();
++            context.work_unit_done();
+         }
+         Ok(settle(verdicts, self.settings.scale_conflict_max))
+     }

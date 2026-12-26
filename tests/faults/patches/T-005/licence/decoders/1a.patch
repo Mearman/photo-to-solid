@@ -1,0 +1,14 @@
+A decoder has no entry.
+
+diff --git a/manifests/deps.json b/manifests/deps.json
+--- a/manifests/deps.json
++++ b/manifests/deps.json
+@@ -644,7 +644,7 @@
+         }
+       },
+       "packages": [
+-        "pkg:cargo/image-webp@0.2.5"
++        "pkg:cargo/image-webp@0.2.4"
+       ],
+       "elected": [
+         "MIT"

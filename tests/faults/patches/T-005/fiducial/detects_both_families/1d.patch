@@ -1,0 +1,14 @@
+Any code passes for the nearest marker.
+
+diff --git a/crates/fiducial/src/family.rs b/crates/fiducial/src/family.rs
+--- a/crates/fiducial/src/family.rs
++++ b/crates/fiducial/src/family.rs
+@@ -9,7 +9,7 @@
+ /// The number of cells in a code.
+ const BITS: u32 = 36;
+ /// The most wrong cells with which a code is still read. Any two codes of a family differ in at least 11 cells in every turn, so five would still be unambiguous. Fewer are allowed so that clutter does not pass for a marker.
+-const WRONG_MAX: u32 = 2;
++const WRONG_MAX: u32 = 14;
+ 
+ /// A marker family.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]

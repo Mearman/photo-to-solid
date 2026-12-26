@@ -1,0 +1,14 @@
+A photograph is not listed.
+
+diff --git a/tests/fixtures/PHOTOS.json b/tests/fixtures/PHOTOS.json
+--- a/tests/fixtures/PHOTOS.json
++++ b/tests/fixtures/PHOTOS.json
+@@ -43,7 +43,7 @@
+       }
+     },
+     {
+-      "file": "calibration/images/photo-tag36h11.png",
++      "file": "calibration/images/photo.png",
+       "sha256": "d05d28c365dabe36d914ae8de2e6c7546c0433ca563159848f765ddbe45d3972",
+       "publisher": "https://commons.wikimedia.org/wiki/File:KSC-20170419-PH_KLS01_0112_(34139865276).jpg",
+       "author": "NASA, Kennedy Space Center",

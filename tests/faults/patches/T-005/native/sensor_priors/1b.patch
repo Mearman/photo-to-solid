@@ -1,0 +1,14 @@
+A depth prior without a focal length is ingested.
+
+diff --git a/crates/ingestion-calibration/src/priors.rs b/crates/ingestion-calibration/src/priors.rs
+--- a/crates/ingestion-calibration/src/priors.rs
++++ b/crates/ingestion-calibration/src/priors.rs
+@@ -99,7 +99,7 @@
+     if prior.sensor_model.trim().is_empty() {
+         return Err("the depth prior names no sensor model".to_owned());
+     }
+-    if !prior.focal_length_px.is_finite() || prior.focal_length_px <= 0.0 {
++    if prior.focal_length_px.is_nan() {
+         return Err("the depth prior gives no focal length for its depth image".to_owned());
+     }
+     Ok(())

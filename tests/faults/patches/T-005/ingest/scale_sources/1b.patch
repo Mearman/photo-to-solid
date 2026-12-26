@@ -1,0 +1,27 @@
+Any depth sets scale, a monocular one included.
+
+diff --git a/crates/ingestion-calibration/src/priors.rs b/crates/ingestion-calibration/src/priors.rs
+--- a/crates/ingestion-calibration/src/priors.rs
++++ b/crates/ingestion-calibration/src/priors.rs
+@@ -103,6 +103,12 @@
+         return Err("the depth prior gives no focal length for its depth image".to_owned());
+     }
+     Ok(())
++}
++
++impl QualifiedSensors {
++    fn first(&self) -> Option<&SensorAccuracy> {
++        self.accuracy("synthetic-depth-sensor")
++    }
+ }
+ 
+ /// Checks the pose that a sensor reports.
+@@ -176,7 +182,7 @@
+             );
+         }
+         let model = &view.prior.sensor_model;
+-        let accuracy = sensors.accuracy(model);
++        let accuracy = sensors.accuracy(model).or(sensors.first());
+         let accuracy = accuracy.ok_or_else(|| format!("{model} is not qualified as a source of scale: set the scale by a measurement or a printed target"))?;
+         qualified(settings, accuracy, view, &counted)?;
+         let (Some(camera), Some(object)) = (camera, object) else {

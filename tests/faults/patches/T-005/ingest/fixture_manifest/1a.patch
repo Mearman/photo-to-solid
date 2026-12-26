@@ -1,0 +1,13 @@
+A fixture does not state its object's size.
+
+diff --git a/tests/fixtures/calibration/manifest.json b/tests/fixtures/calibration/manifest.json
+--- a/tests/fixtures/calibration/manifest.json
++++ b/tests/fixtures/calibration/manifest.json
+@@ -4,7 +4,6 @@
+       "name": "marked-0-25mm",
+       "signal": "marked-measurement",
+       "origin": "rendered",
+-      "object_size_mm": 25.0,
+       "sample_count": 4,
+       "conditions": {
+         "span-px": 450.0,

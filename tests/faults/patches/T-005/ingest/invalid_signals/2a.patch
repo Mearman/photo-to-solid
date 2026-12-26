@@ -1,0 +1,15 @@
+One unmeasured reading refuses the prior.
+
+diff --git a/crates/ingestion-calibration/src/priors.rs b/crates/ingestion-calibration/src/priors.rs
+--- a/crates/ingestion-calibration/src/priors.rs
++++ b/crates/ingestion-calibration/src/priors.rs
+@@ -175,6 +175,9 @@
+                 "the depth prior has no reading on the object away from its edge".to_owned(),
+             );
+         }
++        if view.readings.iter().any(|reading| *reading <= 0.0) {
++            return Err("a reading is unmeasured".to_owned());
++        }
+         let model = &view.prior.sensor_model;
+         let accuracy = sensors.accuracy(model);
+         let accuracy = accuracy.ok_or_else(|| format!("{model} is not qualified as a source of scale: set the scale by a measurement or a printed target"))?;

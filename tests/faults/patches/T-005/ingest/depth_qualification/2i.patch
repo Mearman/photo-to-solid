@@ -1,0 +1,14 @@
+A sensor without a record is qualified.
+
+diff --git a/crates/ingestion-calibration/src/support.rs b/crates/ingestion-calibration/src/support.rs
+--- a/crates/ingestion-calibration/src/support.rs
++++ b/crates/ingestion-calibration/src/support.rs
+@@ -163,7 +163,7 @@
+     pub fn accuracy(&self, model: &str) -> Option<&SensorAccuracy> {
+         self.sensors
+             .iter()
+-            .find(|sensor| sensor.sensor_model == model)
++            .find(|sensor| sensor.sensor_model == model || !model.is_empty())
+     }
+ 
+     /// Whether no sensor is qualified.

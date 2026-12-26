@@ -1,0 +1,16 @@
+A fault of a decoder ends the stage.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1500,6 +1500,10 @@
+                 decoded.map_err(|fault| fault.to_string())
+             }
+         };
++        let ended = match (&decoded, ended) {
++            (Err(reason), None) if reason.contains("in time") => Some(Ended::Died),
++            (_, ended) => ended,
++        };
+         if ended.is_none() {
+             self.host.answer(stage, Answer::Decoded(decoded));
+         }

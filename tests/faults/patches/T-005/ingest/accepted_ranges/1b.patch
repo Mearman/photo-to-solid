@@ -1,0 +1,14 @@
+A limit is the condition of no fixture.
+
+diff --git a/configs/calibration_conditions.json b/configs/calibration_conditions.json
+--- a/configs/calibration_conditions.json
++++ b/configs/calibration_conditions.json
+@@ -4,7 +4,7 @@
+       "signal": "marked-measurement",
+       "condition": "span-px",
+       "least": {
+-        "value": 450.0,
++        "value": 440.0,
+         "measured": [
+           {
+             "fixture": "marked-0-25mm",

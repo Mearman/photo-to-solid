@@ -1,0 +1,14 @@
+A target at a slant of 40 degrees is refused.
+
+diff --git a/configs/calibration_conditions.json b/configs/calibration_conditions.json
+--- a/configs/calibration_conditions.json
++++ b/configs/calibration_conditions.json
+@@ -179,7 +179,7 @@
+       "condition": "tilt-degrees",
+       "least": null,
+       "greatest": {
+-        "value": 60.0,
++        "value": 40.0,
+         "measured": [
+           {
+             "fixture": "target-dict-6x6-250-0-25mm",

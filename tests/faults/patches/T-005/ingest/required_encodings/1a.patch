@@ -1,0 +1,14 @@
+JPEG is decoded to another order of colours.
+
+diff --git a/crates/ingestion-calibration/src/decode.rs b/crates/ingestion-calibration/src/decode.rs
+--- a/crates/ingestion-calibration/src/decode.rs
++++ b/crates/ingestion-calibration/src/decode.rs
+@@ -88,7 +88,7 @@
+         .set_max_height(header.height as usize)
+         // Without this, the missing part of a file that is cut off comes out grey and nobody is told.
+         .set_strict_mode(true)
+-        .jpeg_set_out_colorspace(ColorSpace::RGB);
++        .jpeg_set_out_colorspace(ColorSpace::BGR);
+     let mut decoder = JpegDecoder::new_with_options(ZCursor::new(bytes), options);
+     decoder.decode_headers().map_err(|error| corrupt(&error))?;
+     if decoder.output_buffer_size() != Some(out.len()) {

@@ -1,0 +1,14 @@
+A measurement between marked endpoints sets no scale.
+
+diff --git a/crates/ingestion-calibration/src/signals.rs b/crates/ingestion-calibration/src/signals.rs
+--- a/crates/ingestion-calibration/src/signals.rs
++++ b/crates/ingestion-calibration/src/signals.rs
+@@ -101,7 +101,7 @@
+                 .to_owned()
+         })
+     };
+-    if marks[0].image == marks[1].image {
++    if marks[0].image != marks[1].image {
+         return Err("an endpoint is marked twice in one photo: mark it in two".to_owned());
+     }
+     let cameras = [camera(&marks[0])?, camera(&marks[1])?];

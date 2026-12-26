@@ -1,0 +1,17 @@
+A measurement is judged against the box along the axes of the frame.
+
+diff --git a/crates/ingestion-calibration/src/geometry.rs b/crates/ingestion-calibration/src/geometry.rs
+--- a/crates/ingestion-calibration/src/geometry.rs
++++ b/crates/ingestion-calibration/src/geometry.rs
+@@ -307,7 +307,10 @@
+     #[must_use]
+     pub fn extent(&self, direction: Vector) -> Option<f64> {
+         let direction = unit(direction)?;
+-        let reaches = self.vertices.iter().map(|vertex| dot(*vertex, direction));
++        let axis = (0..3)
++            .max_by(|a, b| direction[*a].abs().total_cmp(&direction[*b].abs()))
++            .unwrap_or(0);
++        let reaches = self.vertices.iter().map(|vertex| vertex[axis]);
+         let [least, most] = reaches.fold(
+             [f64::INFINITY, f64::NEG_INFINITY],
+             |[least, most], reach| [least.min(reach), most.max(reach)],
