@@ -1,0 +1,22 @@
+A GPU backend shows the identity of the CPU's.
+
+diff --git a/crates/compute-backend/src/gpu/native.rs b/crates/compute-backend/src/gpu/native.rs
+--- a/crates/compute-backend/src/gpu/native.rs
++++ b/crates/compute-backend/src/gpu/native.rs
+@@ -132,5 +132,5 @@
+     fn info(&self) -> ComponentInfo {
+         ComponentInfo {
+-            id: self.id.to_owned(),
++            id: "cpu".to_owned(),
+             contract: contract_version(ComponentKind::ComputeBackend),
+         }
+diff --git a/crates/orchestrator/src/dispatch.rs b/crates/orchestrator/src/dispatch.rs
+--- a/crates/orchestrator/src/dispatch.rs
++++ b/crates/orchestrator/src/dispatch.rs
+@@ -63,5 +63,5 @@
+     pub fn route(&self, kernel: &str) -> Option<Rc<dyn ComputeBackend>> {
+         let entries = self.entries.borrow();
+-        let mut able = entries.iter().filter(|entry| !entry.lost);
++        let mut able = entries.iter().rev().filter(|entry| !entry.lost);
+         let found = able.find(|entry| entry.kernels.contains(kernel));
+         found.map(|entry| Rc::clone(&entry.backend))

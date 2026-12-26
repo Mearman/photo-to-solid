@@ -1,0 +1,19 @@
+The probe has a figure of its own instead of the one of the system's call.
+
+diff --git a/crates/probe-native/src/memory.rs b/crates/probe-native/src/memory.rs
+--- a/crates/probe-native/src/memory.rs
++++ b/crates/probe-native/src/memory.rs
+@@ -10,5 +10,5 @@
+     }
+     // SAFETY: the call takes nothing and returns a number. It exists from iOS 13 on, before any version that this project supports.
+-    Some(unsafe { os_proc_available_memory() } as u64)
++    Some(unsafe { os_proc_available_memory() } as u64 + 1)
+ }
+ 
+@@ -98,5 +98,5 @@
+         };
+         match read(&mut java) {
+-            Ok(bytes) => u64::try_from(bytes).ok(),
++            Ok(_) => None,
+             Err(_) => {
+                 // A Java exception that stays pending would end the next call.

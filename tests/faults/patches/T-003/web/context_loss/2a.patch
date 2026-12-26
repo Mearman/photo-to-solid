@@ -1,0 +1,27 @@
+The attempt of one stage uses up that of the next.
+
+diff --git a/crates/orchestrator/src/recovery.rs b/crates/orchestrator/src/recovery.rs
+--- a/crates/orchestrator/src/recovery.rs
++++ b/crates/orchestrator/src/recovery.rs
+@@ -110,4 +110,5 @@
+ pub fn spent_by(manifest: &JobManifest, stage: StageKind) -> SpentRetries {
+     let spent = manifest.spent.clone();
++    let reacquired = spent.as_ref().is_some_and(|spent| spent.reacquired);
+     spent
+         .filter(|spent| spent.stage == stage)
+@@ -116,5 +117,5 @@
+             on_cpu: false,
+             without_weight: false,
+-            reacquired: false,
++            reacquired,
+         })
+ }
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1077,5 +1077,4 @@
+                         .is_some_and(|spent| spent.stage == stage)
+                     {
+-                        manifest.spent = None;
+                     }
+                     manifest.diagnostic = None;

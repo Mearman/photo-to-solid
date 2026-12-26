@@ -1,0 +1,11 @@
+The backend does not log what it dispatched.
+
+diff --git a/crates/compute-backend/src/gpu/portable.rs b/crates/compute-backend/src/gpu/portable.rs
+--- a/crates/compute-backend/src/gpu/portable.rs
++++ b/crates/compute-backend/src/gpu/portable.rs
+@@ -465,5 +465,4 @@
+         drop(view);
+         staging.buffer.unmap();
+-        self.dispatched.borrow_mut().push(call.kernel.to_owned());
+         Ok(KernelOutput {
+             bytes,

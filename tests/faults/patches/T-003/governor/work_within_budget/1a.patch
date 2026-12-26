@@ -1,0 +1,12 @@
+The compute budget is not looked at.
+
+diff --git a/crates/orchestrator/src/governor.rs b/crates/orchestrator/src/governor.rs
+--- a/crates/orchestrator/src/governor.rs
++++ b/crates/orchestrator/src/governor.rs
+@@ -276,5 +276,5 @@
+ ) -> Option<Selection> {
+     let peak = |tiers| costs.of(tiers).peak <= budgets.memory;
+-    let work = |tiers| costs.of(tiers).work <= budgets.work;
++    let work = |tiers| costs.of(tiers).work <= budgets.work.max(u64::MAX);
+     let memories = || {
+         MemoryTier::ALL

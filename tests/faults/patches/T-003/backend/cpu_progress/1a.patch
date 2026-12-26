@@ -1,0 +1,12 @@
+The completed share is that of the tile alone.
+
+diff --git a/crates/orchestrator/src/compute.rs b/crates/orchestrator/src/compute.rs
+--- a/crates/orchestrator/src/compute.rs
++++ b/crates/orchestrator/src/compute.rs
+@@ -361,5 +361,5 @@
+                 let bytes = self.tile(network, index, tile, &activations).await?;
+                 output.extend_from_slice(&bytes);
+-                done += layer.row_work as f64 * f64::from(rows);
++                done = layer.row_work as f64 * f64::from(rows);
+                 if on_cpu {
+                     report(done);

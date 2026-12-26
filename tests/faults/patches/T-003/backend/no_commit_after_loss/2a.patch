@@ -1,0 +1,16 @@
+An output without its last step is accepted.
+
+diff --git a/crates/orchestrator/src/compute.rs b/crates/orchestrator/src/compute.rs
+--- a/crates/orchestrator/src/compute.rs
++++ b/crates/orchestrator/src/compute.rs
+@@ -216,8 +216,8 @@
+         let current = self.current.borrow_mut().remove(&number);
+         let own = match output.completion {
+-            Completion::Number(written) => written == number,
++            Completion::Number(written) => written + 1 >= number,
+             Completion::Status => true,
+         };
+-        current && own
++        current || own
+     }
+ }

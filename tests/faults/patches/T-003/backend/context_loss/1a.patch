@@ -1,0 +1,13 @@
+A lost device is never asked for again.
+
+diff --git a/crates/orchestrator/src/compute.rs b/crates/orchestrator/src/compute.rs
+--- a/crates/orchestrator/src/compute.rs
++++ b/crates/orchestrator/src/compute.rs
+@@ -498,5 +498,6 @@
+         self.submissions.retire();
+         (self.around.note)(Note::Lost);
+-        if !self.context.may_reacquire().await? {
++        let _: bool = self.context.may_reacquire().await?;
++        if true {
+             return Err(Stop::Cpu("the device was lost again".to_owned()));
+         }

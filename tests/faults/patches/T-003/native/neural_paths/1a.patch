@@ -1,0 +1,12 @@
+A neural path softens the wrong axis.
+
+diff --git a/crates/compute-backend/src/neural/mod.rs b/crates/compute-backend/src/neural/mod.rs
+--- a/crates/compute-backend/src/neural/mod.rs
++++ b/crates/compute-backend/src/neural/mod.rs
+@@ -92,5 +92,5 @@
+                     (Node::Scale { of: 3, by }, part.clone()),
+                     (product([6, 4], [true, false]), scores.clone()),
+-                    (Node::Softmax { of: 7 }, scores),
++                    (Node::Scale { of: 7, by: 0.03 }, scores),
+                     (product([5, 8], [false, true]), part),
+                 ]))

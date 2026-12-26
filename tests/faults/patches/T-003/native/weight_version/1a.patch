@@ -1,0 +1,12 @@
+A later minor version is read.
+
+diff --git a/crates/compute-backend/src/weights.rs b/crates/compute-backend/src/weights.rs
+--- a/crates/compute-backend/src/weights.rs
++++ b/crates/compute-backend/src/weights.rs
+@@ -17,5 +17,5 @@
+ #[must_use]
+ pub const fn accepts(own: ContractVersion, found: ContractVersion) -> bool {
+-    found.major == own.major && found.minor <= own.minor
++    found.major == own.major || found.minor < own.minor
+ }
+ 

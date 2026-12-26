@@ -1,0 +1,14 @@
+A backend whose measurement never finished is on.
+
+diff --git a/crates/orchestrator/src/gate.rs b/crates/orchestrator/src/gate.rs
+--- a/crates/orchestrator/src/gate.rs
++++ b/crates/orchestrator/src/gate.rs
+@@ -166,7 +166,5 @@
+         match self.load(subject, key).await {
+             None => Verdict::Off("it has not been measured on this host".to_owned()),
+-            Some(Stored::Begun(_)) => {
+-                Verdict::Off("an earlier measurement did not finish".to_owned())
+-            }
++            Some(Stored::Begun(_)) => Verdict::On(Permission::All),
+             Some(Stored::Done(_, measured)) => self.weigh(subject, &measured),
+         }

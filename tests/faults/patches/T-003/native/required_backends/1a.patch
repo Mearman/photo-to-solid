@@ -1,0 +1,32 @@
+Dense convolution does without Metal Performance Shaders, and no GPU has a version.
+
+diff --git a/crates/compute-backend/src/gpu/metal.rs b/crates/compute-backend/src/gpu/metal.rs
+--- a/crates/compute-backend/src/gpu/metal.rs
++++ b/crates/compute-backend/src/gpu/metal.rs
+@@ -325,5 +325,5 @@
+             let mut open: Option<Encoder> = None;
+             for pass in &program.passes {
+-                if pass.step == Step::Multiply && operator == Operator::DenseConvolution {
++                if pass.step == Step::Multiply && operator == Operator::SparseConvolution {
+                     if let Some(encoder) = open.take() {
+                         encoder.endEncoding();
+diff --git a/crates/compute-backend/src/gpu/cuda.rs b/crates/compute-backend/src/gpu/cuda.rs
+--- a/crates/compute-backend/src/gpu/cuda.rs
++++ b/crates/compute-backend/src/gpu/cuda.rs
+@@ -299,5 +299,5 @@
+                 rank: BackendRank::VendorGpu,
+                 device: format!("{} (sm_{capability})", device_name.to_string_lossy()),
+-                version: Some(format!("CUDA driver {version}")),
++                version: None,
+                 software: false,
+             },
+diff --git a/crates/compute-backend/src/gpu/vulkan.rs b/crates/compute-backend/src/gpu/vulkan.rs
+--- a/crates/compute-backend/src/gpu/vulkan.rs
++++ b/crates/compute-backend/src/gpu/vulkan.rs
+@@ -289,5 +289,5 @@
+                 rank: BackendRank::NativeGpu,
+                 device: format!("{} through Vulkan", name.to_string_lossy()),
+-                version: Some(format!("{:#x} {version:#x}", properties.vendor_id)),
++                version: None,
+                 software: properties.device_type == vk::PhysicalDeviceType::CPU,
+             },

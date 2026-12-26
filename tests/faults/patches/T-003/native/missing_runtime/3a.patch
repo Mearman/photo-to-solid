@@ -1,0 +1,21 @@
+The path reports the accelerator that it looked for.
+
+diff --git a/crates/compute-backend/src/neural/openvino.rs b/crates/compute-backend/src/neural/openvino.rs
+--- a/crates/compute-backend/src/neural/openvino.rs
++++ b/crates/compute-backend/src/neural/openvino.rs
+@@ -403,4 +403,5 @@
+         };
+         let (listed, own) = &self.chosen;
++        let device = format!("{ACCELERATOR} {device}");
+         Ok(if device == *own {
+             listed.clone()
+diff --git a/crates/compute-backend/src/neural/core_ml.rs b/crates/compute-backend/src/neural/core_ml.rs
+--- a/crates/compute-backend/src/neural/core_ml.rs
++++ b/crates/compute-backend/src/neural/core_ml.rs
+@@ -504,5 +504,5 @@
+             let output =
+                 output.ok_or_else(|| BackendError::Opaque("there is no output".to_owned()))?;
+-            Ok((read(&output, graph.output())?, compiled.device.clone()))
++            Ok((read(&output, graph.output())?, NEURAL_ENGINE.to_owned()))
+         })
+     }

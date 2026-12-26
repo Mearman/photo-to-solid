@@ -1,0 +1,12 @@
+The feature is used although it is masked.
+
+diff --git a/crates/compute-backend/src/gpu/portable.rs b/crates/compute-backend/src/gpu/portable.rs
+--- a/crates/compute-backend/src/gpu/portable.rs
++++ b/crates/compute-backend/src/gpu/portable.rs
+@@ -136,5 +136,5 @@
+             });
+         }
+-        let half = settings.half && adapter.features().contains(wgpu::Features::SHADER_F16);
++        let half = adapter.features().contains(wgpu::Features::SHADER_F16);
+         let mut required_features = wgpu::Features::empty();
+         required_features.set(wgpu::Features::SHADER_F16, half);

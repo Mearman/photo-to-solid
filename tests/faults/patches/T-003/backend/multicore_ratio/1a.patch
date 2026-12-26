@@ -1,0 +1,12 @@
+Four workers run where their bar is missed.
+
+diff --git a/crates/compute-backend/src/measure.rs b/crates/compute-backend/src/measure.rs
+--- a/crates/compute-backend/src/measure.rs
++++ b/crates/compute-backend/src/measure.rs
+@@ -177,5 +177,5 @@
+     match verdict {
+         Verdict::On(_) => WORKERS,
+-        Verdict::Off(_) => 1,
++        Verdict::Off(_) => WORKERS,
+     }
+ }

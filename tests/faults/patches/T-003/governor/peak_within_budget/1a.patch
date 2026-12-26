@@ -1,0 +1,12 @@
+The memory tier is one level too high.
+
+diff --git a/crates/orchestrator/src/governor.rs b/crates/orchestrator/src/governor.rs
+--- a/crates/orchestrator/src/governor.rs
++++ b/crates/orchestrator/src/governor.rs
+@@ -275,5 +275,5 @@
+     ceiling: (MemoryTier, QualityTier),
+ ) -> Option<Selection> {
+-    let peak = |tiers| costs.of(tiers).peak <= budgets.memory;
++    let peak = |tiers| costs.of(tiers).peak / 2 <= budgets.memory;
+     let work = |tiers| costs.of(tiers).work <= budgets.work;
+     let memories = || {

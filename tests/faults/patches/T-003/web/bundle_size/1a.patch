@@ -1,0 +1,12 @@
+The bound is below the size of the module.
+
+diff --git a/configs/limits.json b/configs/limits.json
+--- a/configs/limits.json
++++ b/configs/limits.json
+@@ -320,5 +320,5 @@
+   },
+   "gpu_bundle_max": {
+-    "value": 10000000,
++    "value": 10000,
+     "unit": "bytes",
+     "basis": "default"
