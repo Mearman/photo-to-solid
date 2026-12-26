@@ -2,6 +2,10 @@
 //!
 //! A component reads and writes artefacts through the [`StageContext`] of the stage that calls it, so a replacement needs no knowledge of its neighbours.
 
+use std::fmt;
+
+use serde::{Deserialize, Serialize};
+
 use crate::LocalFuture;
 use crate::artefact::{ArtefactRef, ContentAddress};
 use crate::model_slot::ModelLease;
@@ -215,6 +219,55 @@ pub struct KernelCall<'a> {
     pub parameters: &'a [u32],
     /// The size of the output buffer in bytes.
     pub output_bytes: u64,
+    /// The number that the device writes as the last step of this submission. No other submission of the attempt has it (`A-110`).
+    pub submission: u32,
+}
+
+/// What shows that a submission ran to its end (`A-110`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Completion {
+    /// The number that the device wrote after the output.
+    Number(u32),
+    /// The runtime cannot write a number and returned the output itself with a success status.
+    Status,
+}
+
+/// The result of one dispatch.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct KernelOutput {
+    /// The output buffer.
+    pub bytes: Vec<u8>,
+    /// The proof that it is this submission's own output.
+    pub completion: Completion,
+}
+
+/// Where a backend stands in the order of `A-056`, from the first to the last.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum BackendRank {
+    /// The path to a neural accelerator.
+    Neural,
+    /// A GPU through its vendor's own compute interface.
+    VendorGpu,
+    /// A GPU through the platform's native graphics interface.
+    NativeGpu,
+    /// A GPU through the portable interface.
+    PortableGpu,
+    /// The processor.
+    Cpu,
+}
+
+/// What a backend runs on. The texts are for logs, evidence records, and the key of a stored measurement.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DeviceReport {
+    /// The place of the backend in the dispatch order.
+    pub rank: BackendRank,
+    /// The device as its driver names it.
+    pub device: String,
+    /// The version of the driver, or of the runtime or execution provider that comes from outside the build. `None` where it cannot be read, which keeps the backend off (`A-080`).
+    pub version: Option<String>,
+    /// Whether the device is a software stand-in for a GPU.
+    pub software: bool,
 }
 
 /// Why a backend did not return an output.
@@ -222,6 +275,19 @@ pub struct KernelCall<'a> {
 pub enum BackendError {
     /// The backend does not register the kernel.
     UnknownKernel(String),
+    /// The driver, the runtime, or a device is missing or did not initialise. The text gives the driver's own result.
+    Unavailable(String),
+    /// The device grants fewer bytes for a buffer or binding than the kernels need.
+    LimitTooLow {
+        /// The bytes that a tile needs.
+        needed: u64,
+        /// The bytes that the device grants.
+        granted: u64,
+    },
+    /// A shader or pipeline could not be created.
+    Pipeline(String),
+    /// The device refused a call as invalid.
+    Validation(String),
     /// The device refused an allocation of this many bytes.
     AllocationFailed(u64),
     /// The device context was lost.
@@ -230,14 +296,50 @@ pub enum BackendError {
     Opaque(String),
 }
 
+impl fmt::Display for BackendError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::UnknownKernel(kernel) => write!(f, "no kernel is called {kernel}"),
+            Self::Unavailable(reason) => write!(f, "the device is unavailable: {reason}"),
+            Self::LimitTooLow { needed, granted } => {
+                write!(
+                    f,
+                    "a tile needs {needed} bytes and the device grants {granted}"
+                )
+            }
+            Self::Pipeline(reason) => write!(f, "a pipeline could not be created: {reason}"),
+            Self::Validation(reason) => write!(f, "the device refused a call: {reason}"),
+            Self::AllocationFailed(bytes) => {
+                write!(f, "the device refused an allocation of {bytes} bytes")
+            }
+            Self::ContextLost => f.write_str("the device context was lost"),
+            Self::Opaque(reason) => write!(f, "the device failed: {reason}"),
+        }
+    }
+}
+
+impl std::error::Error for BackendError {}
+
 /// Dispatches compute kernels.
 pub trait ComputeBackend: Component {
     /// The names of the kernels that it registers.
     fn kernels(&self) -> Vec<String>;
 
+    /// The device that it runs on.
+    fn device(&self) -> DeviceReport;
+
+    /// The largest buffer in bytes that one dispatch may bind, or `None` where only memory limits it (`A-173`).
+    fn largest_buffer(&self) -> Option<u64>;
+
+    /// The bytes that a dispatch of `call` allocates beside the caller's own buffers. The caller reserves them first, so that a budget can refuse them (`A-079`, `A-121`).
+    fn footprint(&self, call: &KernelCall<'_>) -> u64;
+
+    /// Gets a new device after the context was lost. The caller allows one such attempt for each stage (`A-020`).
+    fn reacquire(&self) -> LocalFuture<'_, Result<(), BackendError>>;
+
     /// Runs one kernel and returns its output buffer.
     fn dispatch<'a>(
         &'a self,
         call: KernelCall<'a>,
-    ) -> LocalFuture<'a, Result<Vec<u8>, BackendError>>;
+    ) -> LocalFuture<'a, Result<KernelOutput, BackendError>>;
 }
