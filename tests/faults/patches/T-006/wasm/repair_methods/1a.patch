@@ -1,0 +1,14 @@
+A flood fill leaks through the surface.
+
+diff --git a/crates/solid-engine/src/repair.rs b/crates/solid-engine/src/repair.rs
+--- a/crates/solid-engine/src/repair.rs
++++ b/crates/solid-engine/src/repair.rs
+@@ -537,7 +537,7 @@
+ 
+ impl Barrier for Walls {
+     fn blocks(&self, grid: &Grid, at: [usize; 3], axis: usize) -> bool {
+-        self.0[axis].get(grid.index(at))
++        axis != 2 && self.0[axis].get(grid.index(at))
+     }
+ }
+ 

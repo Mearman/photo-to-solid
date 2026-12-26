@@ -1,0 +1,14 @@
+The offer has no warning.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -592,7 +592,7 @@
+         }
+         if self.can_thicken(&manifest).await? {
+             offers.push(Offer::ThickenedRebuild {
+-                warning: THICKEN_WARNING,
++                warning: "",
+             });
+         }
+         Ok(offers)

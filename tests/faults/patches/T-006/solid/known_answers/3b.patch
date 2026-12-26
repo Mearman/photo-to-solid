@@ -1,0 +1,14 @@
+Faces on the plate hang.
+
+diff --git a/crates/solid-engine/src/analysis.rs b/crates/solid-engine/src/analysis.rs
+--- a/crates/solid-engine/src/analysis.rs
++++ b/crates/solid-engine/src/analysis.rs
+@@ -156,7 +156,7 @@
+         let size = length(facing);
+         whole += size;
+         let lean = (-facing[2] / size).clamp(-1.0, 1.0).asin().to_degrees();
+-        hangs[face] = lean > steepest && !contact(face);
++        hangs[face] = lean > steepest;
+         if (face + 1) % FACE_BATCH == 0 {
+             finish_unit(work)?;
+         }

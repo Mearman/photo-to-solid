@@ -1,0 +1,14 @@
+The report does not name the port.
+
+diff --git a/crates/solid-testkit/src/kernels.rs b/crates/solid-testkit/src/kernels.rs
+--- a/crates/solid-testkit/src/kernels.rs
++++ b/crates/solid-testkit/src/kernels.rs
+@@ -301,7 +301,7 @@
+ pub fn port_statement() -> Statement {
+     let ended = offsets(&Port);
+     Statement {
+-        package: "clipper2-rust 2.0.4".to_owned(),
++        package: String::new(),
+         passes: ended.is_ok(),
+         reason: ended.err(),
+     }

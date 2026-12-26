@@ -1,0 +1,16 @@
+Only the corners of a face are looked at.
+
+diff --git a/crates/solid-engine/src/repair.rs b/crates/solid-engine/src/repair.rs
+--- a/crates/solid-engine/src/repair.rs
++++ b/crates/solid-engine/src/repair.rs
+@@ -808,8 +808,8 @@
+             if tested.is_multiple_of(REPAIR_BATCH) {
+                 finish_unit(work)?;
+             }
+-            let middle = centre(piece);
+-            let size = piece.map(|corner| distance(corner, middle));
++            let middle = piece[0];
++            let size = [middle; 3].map(|corner| distance(corner, middle));
+             let size = size[0].max(size[1]).max(size[2]);
+             // Most pieces lie close to the result, which the first face that is near enough shows.
+             let left = reach - size;

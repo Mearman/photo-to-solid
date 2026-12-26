@@ -1,0 +1,14 @@
+Neighbours that look different ways are no defect.
+
+diff --git a/crates/solid-engine/src/gate.rs b/crates/solid-engine/src/gate.rs
+--- a/crates/solid-engine/src/gate.rs
++++ b/crates/solid-engine/src/gate.rs
+@@ -301,7 +301,7 @@
+         match around {
+             [_] => open.note(at),
+             [a, b] => {
+-                if a.forward == b.forward {
++                if false {
+                     turned.note(at);
+                 }
+                 let faces = [a, b].map(|side| solid.corners(side.face as usize));

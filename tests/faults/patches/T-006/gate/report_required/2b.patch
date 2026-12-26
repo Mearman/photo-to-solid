@@ -1,0 +1,14 @@
+The report of another solid is accepted.
+
+diff --git a/crates/orchestrator/src/job.rs b/crates/orchestrator/src/job.rs
+--- a/crates/orchestrator/src/job.rs
++++ b/crates/orchestrator/src/job.rs
+@@ -210,7 +210,7 @@
+         let provenance = self.read(input.provenance).await?;
+         let others = [
+             ("gate verdict", verdict.solid.address()),
+-            ("printability report", report.solid.address()),
++            ("printability report", input.solid.address()),
+             ("provenance", provenance.solid),
+         ];
+         for (name, solid) in others {

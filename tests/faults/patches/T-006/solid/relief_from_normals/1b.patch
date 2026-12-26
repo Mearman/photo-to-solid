@@ -1,0 +1,14 @@
+The slab is measured.
+
+diff --git a/crates/solid-engine/src/relief.rs b/crates/solid-engine/src/relief.rs
+--- a/crates/solid-engine/src/relief.rs
++++ b/crates/solid-engine/src/relief.rs
+@@ -293,7 +293,7 @@
+             let sample = (z * size[1] + row) * size[0] + at % size[0];
+             samples[sample] = (level - height).max(back - level) as f32;
+             if !measured.is_empty() {
+-                measured[sample] = tags[at] && (level - height).abs() <= 2.0 * pitch;
++                measured[sample] = tags[at] && level <= height + 2.0 * pitch;
+             }
+         }
+     }

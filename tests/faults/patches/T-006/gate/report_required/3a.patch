@@ -1,0 +1,14 @@
+New settings do not reach the job.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -503,7 +503,7 @@
+             .job
+             .commit(|manifest| {
+                 if let Some(request) = &mut manifest.request {
+-                    request.settings = stored;
++                    request.settings = stored.filter(|_| false);
+                 }
+             })
+             .await;

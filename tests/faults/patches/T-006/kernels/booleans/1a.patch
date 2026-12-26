@@ -1,0 +1,14 @@
+A difference is a union.
+
+diff --git a/crates/manifold-adapter/src/native.rs b/crates/manifold-adapter/src/native.rs
+--- a/crates/manifold-adapter/src/native.rs
++++ b/crates/manifold-adapter/src/native.rs
+@@ -158,7 +158,7 @@
+         let (left, right) = (OwnedSolid::of(left)?, OwnedSolid::of(right)?);
+         let operation = match operation {
+             BooleanOperation::Union => 0,
+-            BooleanOperation::Difference => 1,
++            BooleanOperation::Difference => 0,
+             BooleanOperation::Intersection => 2,
+         };
+         // SAFETY: both solids are alive, and the operation is one of the library's.

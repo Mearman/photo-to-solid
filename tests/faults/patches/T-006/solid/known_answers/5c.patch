@@ -1,0 +1,14 @@
+All zones are joined into one.
+
+diff --git a/crates/solid-engine/src/analysis.rs b/crates/solid-engine/src/analysis.rs
+--- a/crates/solid-engine/src/analysis.rs
++++ b/crates/solid-engine/src/analysis.rs
+@@ -129,7 +129,7 @@
+         let mut next = 0;
+         while let Some(face) = part.get(next).copied() {
+             next += 1;
+-            for other in beside[face as usize] {
++            for other in (0..chosen.len() as u32).filter(|_| next == 1) {
+                 if other != NONE && chosen[other as usize] && !seen[other as usize] {
+                     seen[other as usize] = true;
+                     part.push(other);

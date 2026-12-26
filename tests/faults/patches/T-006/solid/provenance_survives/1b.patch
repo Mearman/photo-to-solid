@@ -1,0 +1,14 @@
+No tag survives.
+
+diff --git a/crates/solid-engine/src/provenance.rs b/crates/solid-engine/src/provenance.rs
+--- a/crates/solid-engine/src/provenance.rs
++++ b/crates/solid-engine/src/provenance.rs
+@@ -46,7 +46,7 @@
+         }
+     }
+     finish_unit(work)?;
+-    new.measured = tags;
++    new.measured = vec![false; tags.len()];
+     Ok(())
+ }
+ 

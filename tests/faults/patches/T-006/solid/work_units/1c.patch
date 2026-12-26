@@ -1,0 +1,13 @@
+Rounding reports nothing.
+
+diff --git a/crates/solid-engine/src/mesh.rs b/crates/solid-engine/src/mesh.rs
+--- a/crates/solid-engine/src/mesh.rs
++++ b/crates/solid-engine/src/mesh.rs
+@@ -217,7 +217,6 @@
+             }
+             *vertex = places[old];
+         }
+-        finish_unit(work)?;
+         Ok(Self {
+             positions,
+             triangles,

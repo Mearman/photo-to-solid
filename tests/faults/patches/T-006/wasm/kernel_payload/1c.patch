@@ -1,0 +1,14 @@
+Less is allowed than the kernels need.
+
+diff --git a/configs/limits.json b/configs/limits.json
+--- a/configs/limits.json
++++ b/configs/limits.json
+@@ -319,7 +319,7 @@
+     "basis": "default"
+   },
+   "kernel_payload_max": {
+-    "value": 1000000,
++    "value": 800000,
+     "unit": "bytes",
+     "basis": "sourced, sizes in the browser kernel audit"
+   },

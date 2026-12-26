@@ -1,0 +1,14 @@
+An intersection is a union.
+
+diff --git a/crates/manifold-adapter/src/web.rs b/crates/manifold-adapter/src/web.rs
+--- a/crates/manifold-adapter/src/web.rs
++++ b/crates/manifold-adapter/src/web.rs
+@@ -117,7 +117,7 @@
+         let name = match operation {
+             BooleanOperation::Union => "union",
+             BooleanOperation::Difference => "difference",
+-            BooleanOperation::Intersection => "intersection",
++            BooleanOperation::Intersection => "union",
+         };
+         let class = self.class("Manifold")?;
+         let combine = Reflect::get(&class, &name.into()).map_err(thrown)?;
