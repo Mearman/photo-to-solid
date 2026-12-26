@@ -162,6 +162,8 @@
   "tests/faults/patches/T-001/targets/bundles/1d.patch",
   "tests/faults/patches/T-001/targets/bundles/1e.patch",
   "tests/faults/patches/T-001/targets/bundles/1f.patch",
+  "tests/faults/patches/T-001/targets/bundles/1g.patch",
+  "tests/faults/patches/T-001/targets/bundles/1h.patch",
   "tests/faults/patches/T-001/targets/core_crates/1a.patch",
   "tests/faults/patches/T-001/targets/core_crates/1b.patch",
   "tests/faults/patches/T-001/targets/core_crates/1c.patch",

@@ -318,7 +318,7 @@
    "claims": [],
    "faults": [
     {
-     "clause": "each target's bundle holds the core crates and a file list whose digests match, an entry without a source is listed as absent, a file left in `dist/<target>/` by an earlier build is gone, and an entry for another target or of a status other than `shipped` is not built",
+     "clause": "each target's bundle holds the core crates and a list that gives the entry and the matching digest of each file and the matching digest of each piece of evidence, an entry without a source is listed as absent, a file left in `dist/<target>/` by an earlier build is gone, and an entry for another target or of a status other than `shipped` is not built",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-001/targets/bundles/1[a-z].patch"
     }
@@ -615,6 +615,23 @@
    "faults": [
     {
      "clause": "rejects a bundle file, a registry entry, and a fetch that belongs to a `recorded`, `build-only`, or `host-provided` entry",
+     "fault": "Each rejected case is an accepted one with one violation."
+    }
+   ]
+  },
+  "test_check_licences::test_built_bundle": {
+   "claims": [],
+   "faults": [
+    {
+     "clause": "has `scripts/build_dist.sh` build the `linux` target from `manifests/deps.json` in a copy of the current commit",
+     "fault": "Each rejected case is an accepted one with one violation."
+    },
+    {
+     "clause": "It accepts that bundle but for Cargo packages without an entry",
+     "fault": "Each rejected case is an accepted one with one violation."
+    },
+    {
+     "clause": "It rejects a copy that lacks the compiler's file list of a library, a source file that such a list names, or the dependency graph, one with a library that differs from its digest, and one with a file that `bundle.json` does not list",
      "fault": "Each rejected case is an accepted one with one violation."
     }
    ]

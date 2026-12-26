@@ -21,7 +21,7 @@ import sys
 import tarfile
 import tempfile
 import unittest
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from typing import TypeAlias
 
@@ -412,6 +412,38 @@ class CheckLicences(unittest.TestCase):
         versions |= {(package.rpartition("/")[2].rpartition("@")[0].lower(), package.rpartition("@")[2]) for entry in listed for package in strings(entry.get("packages", []))}
         stated = set(re.findall(r"`([@\w./-]+)`(?:\]\([^)]*\))? \(?`?v?(\d+\.\d+(?:\.\d+)?(?:\+[\w.]+)?)", architecture)) - {tuple(str(item).split(" ")) for item in obj(required["versions"])}
         self.assertEqual({(name, version) for name, version in stated if (name.lower().rpartition("/")[2], version) not in {(known.rpartition("/")[2], at) for known, at in versions}}, set())
+
+    def test_built_bundle(self) -> None:
+        # A package of the workspace gets its entry from the first task whose licence suite meets it (PLAN.md, T-002). Every other violation is a fault of the bundle.
+        without_entry = re.compile(r"undeclared: (evidence/Cargo\.lock: pkg:cargo/\S+ has no entry|pkg:cargo/\S+: is (linked|used by the build) without an entry.*)")
+        with tempfile.TemporaryDirectory(prefix="licence-built-") as directory:
+            tree = pathlib.Path(directory, "tree")
+            subprocess.run(["git", "clone", "--quiet", "--shared", str(ROOT), str(tree)], check=True)
+            subprocess.run(["bash", "scripts/build_dist.sh", "linux"], cwd=tree, stdout=subprocess.DEVNULL, check=True)
+            built = tree / "dist" / "linux"
+            library = next(str(obj(file)["path"]) for file in as_list(read(built / "bundle.json")["files"]) if str(obj(file)["path"]).endswith(".rlib"))
+            compiled = built / "evidence" / "compiled" / library
+            source = next(path for path in sorted((compiled / "sources").rglob("*.rs"))).relative_to(built).as_posix()
+
+            def judge(bundle: pathlib.Path) -> set[str]:
+                code, out, err = run(["--manifest", str(ROOT / "manifests" / "deps.json"), "--bundle", str(bundle)])
+                self.assertEqual(code, 1 if out else 0, out + err)
+                return {line for line in out.splitlines() if not without_entry.fullmatch(line)}
+
+            self.assertEqual(judge(built), set())
+            faults: dict[str, tuple[Callable[[pathlib.Path], object], str]] = {
+                "no file list of a compiler": (lambda bundle: shutil.rmtree(bundle / compiled.relative_to(built)), "undeclared"),
+                "a source file is not kept": (lambda bundle: (bundle / source).unlink(), "evidence"),
+                "no dependency graph": (lambda bundle: (bundle / "evidence" / "cargo-metadata.json").unlink(), "evidence"),
+                "a changed library": (lambda bundle: (bundle / library).write_bytes((bundle / library).read_bytes() + b"\n"), "integrity"),
+                "an unlisted file": (lambda bundle: (bundle / "unlisted.txt").write_text("x", encoding="utf-8"), "undeclared"),
+            }
+            for number, (name, (change, rule)) in enumerate(faults.items()):
+                with self.subTest(name):
+                    copied = pathlib.Path(directory, str(number))
+                    shutil.copytree(built, copied)
+                    change(copied)
+                    self.assertEqual({line.partition(": ")[0] for line in judge(copied)}, {rule})
 
     def test_effective_manifest(self) -> None:
         with tempfile.TemporaryDirectory(prefix="licence-effective-") as directory:
