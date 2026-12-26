@@ -1,6 +1,6 @@
 """The self-test of `scripts/verify_task.py`, in a throwaway repository with throwaway keys.
 
-A small task with one suite on a hosted and a private environment, one suite on the hosted one alone, and a prefix that both share stands in for a task of PLAN.md. Each case changes that repository, runs both environments, collects the reports, and states what the collector must say. A case that expects nothing must pass.
+A small task with one suite on a hosted and a private environment, one suite on the hosted one alone, a prefix that both share, and a suite in two browsers, each with a fault of its own, stands in for a task of PLAN.md. Each case changes that repository, runs both environments, collects the reports, and states what the collector must say. A case that expects nothing must pass.
 """
 
 from __future__ import annotations
@@ -32,11 +32,14 @@ verify: `python3 scripts/verify_task.py T-001` exits 0
 | --- | --- | --- |
 | `sum` | `python3 scripts/toy_suite.py sum` | `linux-ci`, `mac-local` |
 | `text` | `python3 scripts/toy_suite.py text` | `linux-ci` |
+| `page` | `python3 scripts/toy_suite.py page` | Chromium and Firefox on `linux-ci` |
 
 `host::` tests run in the `sum`, and `text` suites.
 
 - A-001 `sum::adds`: two numbers add up; a word is refused. Fault: the numbers are joined as text.
 - A-002 `host::known`: a file in `tests/fixtures/toy.json` is read.
+- A-002 `sum::hosted`, on `linux-ci` only: a second file is read.
+- A-002 `page::draws`: each browser draws with what it has.
 """
 SUITE = '''"""Run the tests of one toy suite and print their outcomes."""
 import sys
@@ -68,9 +71,14 @@ def add(left, right):
     if not isinstance(left, int):
         raise ValueError("not a number")
     return left + right
+
+
+HOSTED = True
+DRAWS = {"chromium": "gpu", "firefox": "cpu"}
 '''
 TESTS = '''"""The tests of the toy suites."""
 import json
+import os
 
 import toy
 
@@ -88,10 +96,25 @@ def known():
     assert json.load(open("tests/fixtures/toy.json"))["known"]
 
 
+def hosted():
+    assert toy.HOSTED
+
+
+def chromium():
+    assert toy.DRAWS["chromium"] == "gpu"
+
+
+def firefox():
+    assert toy.DRAWS["firefox"] == "cpu"
+
+
 SUITES = {
     "sum": {"sum::adds": adds, "host::known": known},
     "text": {"host::known": known},
+    "page": {"page::draws [chromium]": chromium, "page::draws [firefox]": firefox},
 }
+if os.environ["PHOTO_TO_SOLID_ENVIRONMENT"] == "linux-ci":
+    SUITES["sum"]["sum::hosted"] = hosted
 '''
 SUM = "    return left + right\n"
 GUARD = '    if not isinstance(left, int):\n        raise ValueError("not a number")\n'
@@ -100,6 +123,13 @@ PATCHES = {
     "T-001/sum/adds/2a.patch": ("src/toy.py", GUARD, ""),
     "T-001/sum/adds/3a.patch": ("src/toy.py", SUM, '    return f"{left}{right}"\n'),
     "T-001/host/known/1a.patch": ("tests/fixtures/toy.json", "true", "false"),
+    "T-001/sum/hosted/1a.patch": ("src/toy.py", "HOSTED = True", "HOSTED = False"),
+    "T-001/page/draws/1a.patch": ("src/toy.py", '"gpu"', '"none"'),
+    "T-001/page/draws/1b.patch": ("src/toy.py", '"cpu"', '"none"'),
+}
+SCOPES = {
+    "T-001/page/draws/1a.patch": "Environments: linux-ci/chromium\n",
+    "T-001/page/draws/1b.patch": "Environments: linux-ci/firefox\n",
 }
 MATRIX: dict[str, list[str]] = {"records": []}
 MANIFEST = {"entries": [{"name": "sample", "status": "recorded"}]}
@@ -301,6 +331,74 @@ def patch_does_not_apply(world: World) -> None:
 @case("under T-001/sum/adds/1a.patch: did not run")
 def patch_does_not_build(world: World) -> None:
     world.replace(f"{verify.PATCHES}/T-001/sum/adds/1a.patch", "+    return left\n", "+    return left +\n")
+    world.commit()
+
+
+def scope(world: World, patch: str, line: str) -> None:
+    """Give a patch another line of environments, or none."""
+    path = f"{verify.PATCHES}/T-001/{patch}.patch"
+    text = (world.root / path).read_text(encoding="utf-8")
+    world.write(path, line + text[text.index("diff --git ") :])
+
+
+@case("sum::adds: no fault applies in mac-local [native]")
+def no_fault_for_an_environment(world: World) -> None:
+    for number in ("1a", "2a", "3a"):
+        scope(world, f"sum/adds/{number}", "Environments: linux-ci\n")
+    world.commit()
+
+
+@case("page::draws: no fault applies in linux-ci [firefox]")
+def no_fault_for_a_host(world: World) -> None:
+    scope(world, "page/draws/1b", "Environments: linux-ci/chromium\n")
+    world.commit()
+
+
+@case("page::draws [firefox] under T-001/page/draws/1a.patch: passes")
+def passes_under_fault_on_a_host_in_scope(world: World) -> None:
+    scope(world, "page/draws/1a", "Environments: linux-ci\n")
+    world.commit()
+
+
+@case("page::draws [firefox] under T-001/page/draws/1a.patch: passes")
+def fault_without_environments_applies_everywhere(world: World) -> None:
+    scope(world, "page/draws/1a", "")
+    world.commit()
+
+
+@case("T-001/sum/adds/1a.patch: its test is not required in 'linux-cl'")
+def fault_for_an_unknown_environment(world: World) -> None:
+    scope(world, "sum/adds/1a", "Environments: linux-ci, linux-cl\n")
+    world.commit()
+
+
+@case("T-001/page/draws/1a.patch: its test is not required in 'linux-ci/webkit'")
+def fault_for_a_host_without_the_test(world: World) -> None:
+    scope(world, "page/draws/1a", "Environments: linux-ci/chromium, linux-ci/webkit\n")
+    world.commit()
+
+
+@case("T-001/sum/hosted/1a.patch: its test is not required in 'mac-local'")
+def fault_where_its_test_is_not_required(world: World) -> None:
+    scope(world, "sum/hosted/1a", "Environments: linux-ci, mac-local\n")
+    world.commit()
+
+
+@case("T-001/sum/adds/1a.patch: its test is not required in ''")
+def fault_that_names_no_environment(world: World) -> None:
+    scope(world, "sum/adds/1a", "Environments:\n")
+    world.commit()
+
+
+@case("T-001/sum/adds/1a.patch: it names its environments more than once")
+def fault_that_names_environments_twice(world: World) -> None:
+    scope(world, "sum/adds/1a", "Environments: linux-ci\nEnvironments: mac-local\n")
+    world.commit()
+
+
+@case("linux-ci: sum::hosted [native] is absent from the suite sum")
+def limited_test_absent_where_required(world: World) -> None:
+    world.replace("src/toy_tests.py", '    SUITES["sum"]["sum::hosted"] = hosted', "    pass")
     world.commit()
 
 
@@ -616,7 +714,7 @@ def make_template(root: Path, keys: Path) -> None:
         (root / path).write_text(original.replace(old, new))
         patch = root / verify.PATCHES / name
         patch.parent.mkdir(parents=True, exist_ok=True)
-        patch.write_text(run(root, "git", "diff", "--", path))
+        patch.write_text(SCOPES.get(name, "") + run(root, "git", "diff", "--", path))
         (root / path).write_text(original)
     run(root, "git", "add", "--all")
     run(root, "git", "commit", "--quiet", "-m", "land the task")

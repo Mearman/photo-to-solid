@@ -87,6 +87,8 @@ class Test:
     claims: list[str]
     clauses: list[str]
     faults: list[str]
+    # Where the text beside the name limits the test to, or None where it is required wherever its suites run.
+    only: Environments | None = None
 
     @property
     def prefix(self) -> str:
@@ -114,6 +116,13 @@ class Task:
         if not found:
             raise ValueError(f"{self.id}: {test.name} belongs to no suite")
         return found
+
+    def places_of(self, test: Test, suite: Suite) -> set[tuple[str, str]]:
+        """The environments and hosts of `suite` in which `test` is required."""
+        every = {(environment, host) for environment, hosts in suite.environments.items() for host in hosts}
+        if test.only is None:
+            return every
+        return every & {(environment, host) for environment, hosts in test.only.items() for host in hosts}
 
 
 def pieces(text: str, end: str) -> list[str]:
@@ -154,11 +163,12 @@ def item_tests(text: str) -> list[Test]:
     claims: list[str] = []
     named: list[tuple[str, list[str]]] = []
     body: list[str] = []
+    only: Environments | None = None
 
     def finish() -> None:
         clauses, faults = clauses_and_faults(body)
         for name, own in named:
-            tests.append(Test(name, own, clauses or [STATED[name.split("::")[0]]], faults))
+            tests.append(Test(name, own, clauses or [STATED[name.split("::")[0]]], faults, only))
 
     for sentence in pieces(text, "."):
         match = DEFINITION.match(sentence)
@@ -176,7 +186,9 @@ def item_tests(text: str) -> list[Test]:
             else:
                 own = [token]
         rest = sentence[match.end() :]
-        # Words between the names and the colon, such as where the test applies, are no part of a clause.
+        limited = re.match(r"^, on ([^:]+) only: ", rest)
+        only = resolve(limited[1], "") if limited else None
+        # Words between the names and the colon are no part of a clause.
         rest = re.sub(r"^(?:, (?:on|also for) [^:]+)?: ?", "", rest).strip()
         body = [rest] if rest.strip(".") else []
     finish()
@@ -191,8 +203,8 @@ def resolve(cell: str, suite: str) -> Environments:
     for part in cell.split(";"):
         programs, on, places = part.strip().rpartition(" on ")
         hosts = [PROGRAMS[name.lower()] for name in re.split(AND, programs)] if on else []
-        for place in re.split(AND, places.removeprefix("the ")):
-            for environment, own in PLACES[place.strip(" `").lower()].items():
+        for place in re.split(AND, places):
+            for environment, own in PLACES[place.strip().removeprefix("the ").strip("`").lower()].items():
                 known = result.setdefault(environment, [])
                 known.extend(host for host in hosts or own if host not in known)
     return result

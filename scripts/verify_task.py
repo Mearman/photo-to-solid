@@ -25,6 +25,7 @@ import sys
 import tempfile
 import zipfile
 from collections.abc import Iterator
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -189,15 +190,58 @@ def load(root: Path, task_id: str) -> tuple[plan.Task, Json, Json]:
     return tasks[task_id], suites[task_id], index[task_id]
 
 
-def patches_of(root: Path, entries: Json) -> dict[str, str]:
-    """Each fault patch of a task with the test that it is seeded for. Every clause and written fault needs one."""
-    found: dict[str, str] = {}
-    for test, entry in entries.items():
-        for fault in entry["faults"]:
+@dataclass(frozen=True)
+class Fault:
+    """What a fault patch is seeded for."""
+
+    test: plan.Test
+    # The environments with their hosts in which the test must fail under the patch.
+    places: frozenset[tuple[str, str]]
+
+    def hosts(self, environment: str, hosts: list[str]) -> list[str]:
+        """Those of `hosts` in this environment on which the patch applies."""
+        return [host for host in hosts if (environment, host) in self.places]
+
+
+SCOPE = "Environments:"
+
+
+def scope_of(patch: str, text: str, required: set[tuple[str, str]]) -> frozenset[tuple[str, str]]:
+    """The places that a patch names above its first difference, on a line that begins with `Environments:`, or all in which its test is required. A name is an environment, or one host of it after a slash."""
+    lines = [line for line in text.split("diff --git ")[0].splitlines() if line.startswith(SCOPE)]
+    if not lines:
+        return frozenset(required)
+    if len(lines) > 1:
+        raise Refused(f"{patch}: it names its environments more than once")
+    found: set[tuple[str, str]] = set()
+    for name in lines[0].removeprefix(SCOPE).split(","):
+        environment, slash, host = name.strip().partition("/")
+        places = {place for place in required if place[0] == environment and (not slash or place[1] == host)}
+        if not places:
+            raise Refused(f"{patch}: its test is not required in '{name.strip()}'")
+        found |= places
+    return frozenset(found)
+
+
+def faults_of(root: Path, task: plan.Task, entries: Json) -> dict[str, Fault]:
+    """Each fault patch of a task. Every clause and written fault needs one, and every test needs one that applies in each place where the test is required."""
+    found: dict[str, Fault] = {}
+    for test in task.tests:
+        required = [task.places_of(test, suite) for suite in task.suites_of(test)]
+        everywhere = {place for places in required for place in places}
+        own: dict[str, Fault] = {}
+        for fault in entries[test.name]["faults"]:
             matching = sorted((root / PATCHES).glob(fault["patches"]))
             if not matching:
-                raise Refused(f"{test}: no patch {fault['patches']}")
-            found |= {path.relative_to(root / PATCHES).as_posix(): test for path in matching}
+                raise Refused(f"{test.name}: no patch {fault['patches']}")
+            for path in matching:
+                patch = path.relative_to(root / PATCHES).as_posix()
+                own[patch] = Fault(test, scope_of(patch, path.read_text(encoding="utf-8"), everywhere))
+        uncovered = everywhere.difference(*(fault.places for fault in own.values()))
+        if uncovered:
+            named = ", ".join(f"{environment} [{host}]" for environment, host in sorted(uncovered))
+            raise Refused(f"{test.name}: no fault applies in {named}")
+        found |= own
     return found
 
 
@@ -281,7 +325,7 @@ def run_environment(root: Path, task_id: str, environment: str) -> Report:
     prefixes = {test.prefix for test in task.tests}
     if task_id == "T-002":
         return run_own_command(root, task, environment, commit)
-    patches = patches_of(root, entries)
+    faults = faults_of(root, task, entries)
     here = [suite for suite in task.suites if environment in suite.environments]
     if not here:
         raise Refused(f"{task_id} has no suite in {environment}")
@@ -303,17 +347,18 @@ def run_environment(root: Path, task_id: str, environment: str) -> Report:
             if FILTERED.search(printed):
                 report["tests"][suite.name]["(filtered out)"] = {"native": "ignored"}
             keep_bundles(scratch, root, report)
-            for patch, test in patches.items():
-                if suite not in task.suites_of(next(item for item in task.tests if item.name == test)):
+            for patch, fault in faults.items():
+                applicable = fault.hosts(environment, hosts)
+                if suite not in task.suites_of(fault.test) or not applicable:
                     continue
                 applied = subprocess.run(["git", "apply", str(root / PATCHES / patch)], cwd=scratch, capture_output=True, text=True)
                 if applied.returncode:
                     report["faults"].setdefault(suite.name, {})[patch] = {"(all)": "does not apply"}
                     report["notes"].append(f"{patch}: {applied.stderr[-2000:]}")
                     continue
-                printed = run_steps(scratch, steps, environment, hosts, variables, only=test)
-                seen = outcomes(printed, suite.name, prefixes).get(test, {})
-                result = {host: seen.get(host, "did not run") for host in hosts}
+                printed = run_steps(scratch, steps, environment, hosts, variables, only=fault.test.name)
+                seen = outcomes(printed, suite.name, prefixes).get(fault.test.name, {})
+                result = {host: seen.get(host, "did not run") for host in applicable}
                 report["faults"].setdefault(suite.name, {})[patch] = result
                 logging.info("%s: %s", patch, ", ".join(f"{host} {outcome}" for host, outcome in result.items()))
                 if any(outcome in ("ok", "did not run") for outcome in result.values()):
@@ -349,7 +394,7 @@ def report_problems(root: Path, report: Report, task_id: str, environment: str) 
     if (report.get("task"), report.get("environment"), report.get("commit")) != (task_id, environment, commit):
         return [f"{environment}: the report is for {report.get('task')} in {report.get('environment')} at {str(report.get('commit'))[:12]}"]
     task, _, entries = load(root, task_id)
-    patches = {} if task_id == "T-002" else patches_of(root, entries)
+    faults = {} if task_id == "T-002" else faults_of(root, task, entries)
     problems = []
     for suite in task.suites:
         if environment not in suite.environments:
@@ -367,13 +412,13 @@ def report_problems(root: Path, report: Report, task_id: str, environment: str) 
             if suite not in task.suites_of(test):
                 continue
             for host in hosts_in(suite, environment):
-                if host not in ran.get(test.name, {}):
+                if (environment, host) in task.places_of(test, suite) and host not in ran.get(test.name, {}):
                     problems.append(f"{environment}: {test.name} [{host}] is absent from the suite {suite.name}")
-        for patch, name in patches.items():
-            if suite not in task.suites_of(next(test for test in task.tests if test.name == name)):
+        for patch, fault in faults.items():
+            if suite not in task.suites_of(fault.test):
                 continue
-            result = report["faults"].get(suite.name, {}).get(patch, {})
-            for host in hosts_in(suite, environment):
+            name, result = fault.test.name, report["faults"].get(suite.name, {}).get(patch, {})
+            for host in fault.hosts(environment, hosts_in(suite, environment)):
                 outcome = result.get(host, result.get("(all)", "was not run"))
                 if outcome not in ("FAILED", "FAIL", "ERROR"):
                     problems.append(f"{environment}: {name} [{host}] under {patch}: {'passes' if outcome == 'ok' else outcome}")
