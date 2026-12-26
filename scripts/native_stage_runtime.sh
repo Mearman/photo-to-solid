@@ -4,6 +4,8 @@
 # scripts/verify_task.py names the environment in PHOTO_TO_SOLID_ENVIRONMENT and, for a run under a fault, the only test in PHOTO_TO_SOLID_ONLY. Without an environment only this machine is tested. A mobile host that the environment has and this script cannot reach fails the suite.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/ios_simulator.sh
+. scripts/ios_simulator.sh
 
 only=()
 if [ -n "${PHOTO_TO_SOLID_ONLY:-}" ]; then only=(--exact "$PHOTO_TO_SOLID_ONLY"); fi
@@ -25,21 +27,15 @@ missing() {
 cargo test --locked --no-fail-fast -p stage-runtime -p store-native -- ${only[@]+"${only[@]}"} || failed=1
 
 ios_simulator() {
-  local name=photo-to-solid-t004 program
-  local runtime
-  runtime=$(xcrun simctl list runtimes available | sed -n 's/^iOS .* - \(com\.apple\.[^ ]*\).*/\1/p' | tail -n 1)
-  if [ -z "$runtime" ]; then
-    missing ios-simulator "no iOS simulator runtime is installed"
+  local program
+  program=$(build aarch64-apple-ios-sim)
+  if ! start_simulator; then
+    missing ios-simulator "no iOS simulator is installed, or it did not start"
     return
   fi
-  program=$(build aarch64-apple-ios-sim)
-  xcrun simctl delete "$name" >/dev/null 2>&1 || true
-  xcrun simctl create "$name" com.apple.CoreSimulator.SimDeviceType.iPhone-17 "$runtime" >/dev/null
-  xcrun simctl bootstatus "$name" -b >/dev/null
   # A program that simctl starts sees the variables whose names begin with SIMCTL_CHILD_.
   SIMCTL_CHILD_PHOTO_TO_SOLID_HOST=ios-simulator SIMCTL_CHILD_PHOTO_TO_SOLID_FILES="$PWD" \
-    xcrun simctl spawn "$name" "$program" ${only[@]+"${only[@]}"} || failed=1
-  xcrun simctl delete "$name" >/dev/null
+    xcrun simctl spawn "$simulator" "$program" ${only[@]+"${only[@]}"} || failed=1
 }
 
 # adb carries the two streams of a device apart, so a library's half-written message could cut a test's line in two: a program joins them on the device.
