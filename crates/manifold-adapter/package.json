@@ -1,0 +1,7 @@
+{
+  "name": "photo-to-solid-manifold-module",
+  "private": true,
+  "dependencies": {
+    "manifold-3d": "4.0.0"
+  }
+}
