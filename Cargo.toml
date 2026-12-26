@@ -18,7 +18,7 @@ compute-backend = { path = "crates/compute-backend" }
 core-contracts = { path = "crates/core-contracts" }
 fiducial = { path = "crates/fiducial" }
 flatbuffers = "25.12.19"
-image-webp = "0.2.5"
+image-webp = "=0.2.5"
 ingestion-calibration = { path = "crates/ingestion-calibration" }
 jni = "0.21.1"
 js-sys = "=0.3.107"
@@ -33,7 +33,7 @@ objc2-foundation = "0.3.2"
 objc2-metal = "0.3.2"
 objc2-metal-performance-shaders = "0.3.2"
 orchestrator = { path = "crates/orchestrator" }
-png = "0.18.1"
+png = "=0.18.1"
 pollster = "1.0.3"
 probe-native = { path = "crates/probe-native" }
 probe-web = { path = "crates/probe-web" }
@@ -52,7 +52,7 @@ web-sys = "=0.3.107"
 wgpu = { version = "=31.0.1", default-features = false, features = ["std", "wgsl"] }
 windows-sys = "0.101.0"
 # Without its features for single processors it runs the same scalar code on every target, and so decodes to the same pixels.
-zune-jpeg = { version = "0.5.18", default-features = false, features = ["std"] }
+zune-jpeg = { version = "=0.5.18", default-features = false, features = ["std"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
@@ -75,11 +75,14 @@ opt-level = 3
 [profile.dev.package.compute-backend]
 opt-level = 3
 
-# The detector and the renderer of its test images visit every pixel of many large images.
+# The detector, the solvers, and the renderer of their test images visit every pixel of many large images.
 [profile.dev.package.fiducial]
 opt-level = 3
 
 [profile.dev.package.calibration-testkit]
+opt-level = 3
+
+[profile.dev.package.ingestion-calibration]
 opt-level = 3
 
 # So do the image decoders.
