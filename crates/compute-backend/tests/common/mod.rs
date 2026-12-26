@@ -1,6 +1,7 @@
 //! What the suites share.
 
 use std::path::PathBuf;
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use compute_backend::kernel::WeightPrecision;
 use compute_backend::workload::{Case, Workload};
@@ -10,8 +11,18 @@ use serde_json::Value;
 /// The threshold `tile_min`, which `limits_match` compares with the project's list.
 pub const TILE_MIN: u64 = 16 << 20;
 
+/// Lets one test at a time use the GPU. A worker of the application has one device and one thread, and a driver that many threads open devices of can block for good.
+#[allow(dead_code)]
+pub fn gpu() -> MutexGuard<'static, ()> {
+    static GPU: Mutex<()> = Mutex::new(());
+    // A test that failed leaves nothing behind that the next one could trip over.
+    GPU.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// The repository, or on a mobile host the folder that holds the files of it that the suite reads.
 pub fn root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
+    let files = std::env::var_os("PHOTO_TO_SOLID_FILES").map(PathBuf::from);
+    files.unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."))
 }
 
 pub fn text(path: &str) -> String {
@@ -20,7 +31,11 @@ pub fn text(path: &str) -> String {
 }
 
 pub fn workload() -> Workload {
-    serde_json::from_str(&text("tests/fixtures/compute/dispatch_workload.json")).unwrap()
+    let named = std::env::var("PHOTO_TO_SOLID_WORKLOAD");
+    let path = named
+        .as_deref()
+        .unwrap_or("tests/fixtures/compute/dispatch_workload.json");
+    serde_json::from_str(&text(path)).unwrap()
 }
 
 pub fn tolerance(precision: WeightPrecision) -> f64 {

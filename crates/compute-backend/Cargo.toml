@@ -34,8 +34,10 @@ libloading.workspace = true
 
 
 [target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
+block2.workspace = true
 naga = { workspace = true, features = ["msl-out", "wgsl-in"] }
 objc2.workspace = true
+objc2-core-ml.workspace = true
 objc2-foundation.workspace = true
 objc2-metal.workspace = true
 objc2-metal-performance-shaders.workspace = true
@@ -52,6 +54,10 @@ wgpu = { workspace = true, features = ["vulkan"] }
 wgpu = { workspace = true, features = ["dx12", "vulkan"] }
 
 [target.'cfg(target_family = "wasm")'.dependencies]
+js-sys.workspace = true
+wasm-bindgen.workspace = true
+wasm-bindgen-futures.workspace = true
+web-sys = { workspace = true, features = ["DedicatedWorkerGlobalScope", "MessageEvent", "Worker", "WorkerOptions", "WorkerType"] }
 wgpu = { workspace = true, features = ["webgpu"] }
 
 [dev-dependencies]
@@ -60,4 +66,14 @@ compute-backend = { path = ".", features = ["fault-injection"] }
 
 [target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
 pollster.workspace = true
+probe-native.workspace = true
 runtime-testkit.workspace = true
+stage-runtime.workspace = true
+store-native.workspace = true
+
+[target.'cfg(windows)'.dev-dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_Diagnostics_Debug"] }
+
+[[test]]
+name = "native"
+harness = false
