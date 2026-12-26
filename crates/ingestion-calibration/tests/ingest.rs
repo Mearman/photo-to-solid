@@ -1671,7 +1671,8 @@ fn signal_accuracy() {
                 "both ends of the record and one range between them"
             );
             for fixture in rendered {
-                assert_eq!(fixture.depth_error, Some(0.9 * bar), "{}", fixture.name);
+                let error = fixture.depth_error.unwrap();
+                assert!((error / bar - 0.9).abs() < 1e-9, "{}", fixture.name);
             }
             continue;
         }
@@ -1761,7 +1762,7 @@ fn signal_accuracy() {
     let wrong: Vec<_> = manifest
         .fixtures
         .iter()
-        .filter(|fixture| fixture.depth_error == Some(1.1 * bar))
+        .filter(|fixture| fixture.depth_error.is_some_and(|error| error > bar))
         .collect();
     assert!(!wrong.is_empty());
     for fixture in wrong {
