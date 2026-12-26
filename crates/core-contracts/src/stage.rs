@@ -114,6 +114,8 @@ pub enum StageError {
         /// The size of the refused request in bytes.
         requested: u64,
     },
+    /// The device failed in a way that its backend cannot classify as a lost context, so the worker ends and the stage goes on without the device (`A-020`).
+    Device(String),
     /// The store refused a read or a write.
     Store(String),
     /// A model was requested before the previous one was released.
@@ -130,7 +132,9 @@ impl fmt::Display for StageError {
             Self::AllocationFailed { requested } => {
                 write!(f, "the host refused an allocation of {requested} bytes")
             }
-            Self::Store(reason) | Self::Artefact(reason) => f.write_str(reason),
+            Self::Device(reason) | Self::Store(reason) | Self::Artefact(reason) => {
+                f.write_str(reason)
+            }
             Self::ModelSlot(occupied) => occupied.fmt(f),
         }
     }
@@ -220,6 +224,9 @@ pub trait StageContext {
         &'a self,
         configuration: &'a Configuration,
     ) -> LocalFuture<'a, Result<(), StageError>>;
+
+    /// Asks for the stage's single attempt to get a lost device back. The answer is durable: once it was `true`, no later call for the stage gives `true` again, in whatever attempt, worker, or launch (`A-020`).
+    fn may_reacquire(&self) -> LocalFuture<'_, Result<bool, StageError>>;
 
     /// Announces that the attempt is about to submit work to a device, or that the submission is over, so that a hung device can be told from a hung stage (`A-020`).
     fn submitting(&self, active: bool);

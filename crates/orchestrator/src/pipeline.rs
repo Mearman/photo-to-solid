@@ -81,6 +81,10 @@ impl Link for Job {
             let marked = match message {
                 Message::Step { kind, name } => self.mark(kind, name.as_deref()).await,
                 Message::Continue(configuration) => self.mark_configuration(&configuration).await,
+                Message::Reacquire => match self.spend_reacquisition().await {
+                    Ok(false) => return Answer::Spent,
+                    spent => spent.map(|_| ()),
+                },
                 Message::Decode(_) => {
                     let reason = "this caller has no decoder boundary".to_owned();
                     return Answer::Decoded(Err(reason));

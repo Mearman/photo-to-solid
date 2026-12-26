@@ -76,6 +76,8 @@ pub enum Message {
     Submission(bool),
     /// The attempt goes on with another backend or tier after a context loss (row 8). It waits for an [`Answer`].
     Continue(Configuration),
+    /// The attempt lost its device and wants to get it back. It waits for an [`Answer`], which is [`Answer::Spent`] if the stage has had its single attempt (`A-020`).
+    Reacquire,
     /// An image must be decoded in a boundary of its own. It waits for an [`Answer`].
     Decode(ContentAddress),
     /// A stage has published its whole output.
@@ -106,6 +108,8 @@ pub enum Message {
 pub enum Answer {
     /// The marker is stored.
     Proceed,
+    /// The stage has spent its single attempt to get a lost device back.
+    Spent,
     /// The attempt is over.
     Stop,
     /// The decoded image with the payloads that hold it, or the reason for which it is rejected.

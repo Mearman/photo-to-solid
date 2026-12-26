@@ -60,6 +60,8 @@ struct Disk {
     /// The most bytes that the disk holds, or `None` for no bound.
     capacity: Option<u64>,
     reserved: u64,
+    /// The key of every item that was ever staged, also of those that are gone.
+    history: BTreeSet<Key>,
 }
 
 /// What a write step may do before the planned death.
@@ -181,6 +183,7 @@ impl Storage for MemoryStorage {
                 key: key.clone(),
                 bytes: Vec::new(),
             };
+            disk.history.insert(item.key.clone());
             disk.staged.insert(staged, item);
             Ok(staged)
         })
@@ -426,6 +429,12 @@ impl MemoryHost {
     #[must_use]
     pub fn used(&self) -> u64 {
         self.disk.borrow().used()
+    }
+
+    /// Whether an item was ever staged under `key`, also if it is gone.
+    #[must_use]
+    pub fn ever_held(&self, key: &Key) -> bool {
+        self.disk.borrow().history.contains(key)
     }
 
     /// Removes a published item behind the store's back, and returns whether there was one.

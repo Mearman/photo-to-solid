@@ -144,7 +144,7 @@ impl fmt::Display for Item {
     }
 }
 
-/// The retries that a stage has spent since it first exhausted memory at the minimum tier.
+/// The retries that a stage has spent since it last finished.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SpentRetries {
     /// The stage.
@@ -153,6 +153,9 @@ pub struct SpentRetries {
     pub on_cpu: bool,
     /// Whether it runs without its weight (`A-167`).
     pub without_weight: bool,
+    /// Whether its single attempt to get a lost device back is spent (`A-020`).
+    #[serde(default)]
+    pub reacquired: bool,
 }
 
 /// What a clean halt reports (`A-108`).

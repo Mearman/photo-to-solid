@@ -12,6 +12,8 @@ use core_contracts::names::{JobState, StageKind, StepKind};
 use core_contracts::stage::{InvalidDeclaration, StageError};
 use core_contracts::version::VersionMismatch;
 
+use crate::recovery;
+
 /// Why a job could not go on.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum JobError {
@@ -182,6 +184,21 @@ impl Job {
             }
         })
         .await
+    }
+
+    /// Notes that the active stage makes its single attempt to get a lost device back, and returns whether it still had one (`A-020`).
+    pub(crate) async fn spend_reacquisition(&self) -> Result<bool, JobError> {
+        let stage = match &self.committed.borrow().manifest.marker {
+            Some(marker) => marker.stage,
+            None => return Ok(false),
+        };
+        let mut spent = recovery::spent_by(&self.committed.borrow().manifest, stage);
+        if spent.reacquired {
+            return Ok(false);
+        }
+        spent.reacquired = true;
+        self.commit(|manifest| manifest.spent = Some(spent)).await?;
+        Ok(true)
     }
 
     pub(crate) async fn commit(
