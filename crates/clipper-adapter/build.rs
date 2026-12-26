@@ -14,7 +14,13 @@ fn main() -> io::Result<()> {
     println!("cargo::rerun-if-changed={}", vendor.display());
     println!("cargo::rerun-if-changed=shim");
     let sources = ["engine", "offset", "rectclip", "triangulation"];
-    cc::Build::new()
+    let mut build = cc::Build::new();
+    let android = env::var("CARGO_CFG_TARGET_OS").is_ok_and(|system| system == "android");
+    if android {
+        // No Android device has a C++ library for applications, so it goes into the program.
+        build.cpp_link_stdlib("c++_static");
+    }
+    build
         .cpp(true)
         .std("c++17")
         .warnings(false)
@@ -25,5 +31,10 @@ fn main() -> io::Result<()> {
         .flag_if_supported("/fp:precise")
         .opt_level(2)
         .try_compile("clipper2")
-        .map_err(io::Error::other)
+        .map_err(io::Error::other)?;
+    if android {
+        // The other half of that library, which the first half calls.
+        println!("cargo::rustc-link-lib=c++abi");
+    }
+    Ok(())
 }

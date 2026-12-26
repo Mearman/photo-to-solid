@@ -42,14 +42,16 @@ ios_simulator() {
 }
 
 android_emulator() {
-  local folder=/data/local/tmp/photo-to-solid-kernels program compiler machine triple file
+  local folder=/data/local/tmp/photo-to-solid-kernels program compiler machine triple image file
   if ! command -v adb >/dev/null || ! adb get-state >/dev/null 2>&1; then
     if ! command -v emulator >/dev/null; then
       missing android-emulator "neither a running Android device nor the emulator was found"
       return
     fi
-    echo no | avdmanager create avd --force --name photo-to-solid --package "$(sdkmanager --list_installed 2>/dev/null | sed -n 's/^ *\(system-images[^ ]*\).*/\1/p' | head -n 1)" >/dev/null
-    emulator -avd photo-to-solid -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect >/dev/null 2>&1 &
+    # The folders of an installed image spell its name.
+    image=$(cd "${ANDROID_HOME:?}" && printf '%s\n' system-images/*/*/* | head -n 1 | tr / ';')
+    echo no | avdmanager create avd --force --name photo-to-solid-kernels --package "$image" >/dev/null
+    emulator -avd photo-to-solid-kernels -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect >/dev/null 2>&1 &
     adb wait-for-device
   fi
   until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 1; done
@@ -60,10 +62,9 @@ android_emulator() {
     return
   fi
   triple="${machine}_linux_android"
-  # The kernels are C++, so the NDK's compiler builds them, links them, and puts its own C++ library into the program.
-  export "CXX_$triple=$compiler" "AR_$triple=$(dirname "$compiler")/llvm-ar" CXXSTDLIB=c++_static
+  # The kernels are C++, so the NDK's compiler builds and links them.
+  export "CXX_$triple=$compiler" "AR_$triple=$(dirname "$compiler")/llvm-ar"
   export "CARGO_TARGET_$(echo "$triple" | tr '[:lower:]' '[:upper:]')_LINKER=$compiler"
-  export "CARGO_TARGET_$(echo "$triple" | tr '[:lower:]' '[:upper:]')_RUSTFLAGS=-Clink-arg=-static-libstdc++"
   program=$(build "$machine-linux-android")
   adb shell "rm -rf $folder && mkdir -p $folder/configs $folder/tests/fixtures/solid"
   adb push "$program" "$folder/kernels" >/dev/null
