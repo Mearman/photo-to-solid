@@ -8,8 +8,8 @@ const APPIUM = 4723;
 const LINES = join(ROOT, 'target/wdio');
 // A cold emulator on a shared runner boots in a few minutes.
 const BOOT = 900_000;
-// As in playwright.config.ts, a test under a fault may wait for a line that never comes. Every step here is a command to a device.
-const TEST = 600_000;
+// As in playwright.config.ts, the harness bounds each step itself, so this only ends a test that never stops taking steps.
+const TEST = 1_800_000;
 
 const HOSTS = {
   'linux-ci': {
