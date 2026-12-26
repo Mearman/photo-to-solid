@@ -16,7 +16,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 TARGETS = {"linux-ci": ("pwa", "linux", "android"), "windows-ci": ("windows",), "macos-ci": ("macos", "ios")}
-LISTING = "files.json"
+LISTING = "bundle.json"
+EVIDENCE = "evidence/"
 
 
 def problems(target: str, manifest: Path) -> list[str]:
@@ -30,11 +31,14 @@ def problems(target: str, manifest: Path) -> list[str]:
     listing = json.loads((output / LISTING).read_text(encoding="utf-8"))
     found = {path.relative_to(output).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest() for path in output.rglob("*") if path.is_file()}
     found.pop(LISTING)
+    evidence = {name.removeprefix(EVIDENCE): found.pop(name) for name in list(found) if name.startswith(EVIDENCE)}
     wrong = []
     if "stale.txt" in found:
         wrong.append(f"{target}: a file of an earlier build is still there")
-    if found != listing["files"]:
+    if found != {file["path"]: file["sha256"] for file in listing["files"]} or any(file["entry"] != file["path"].split("/")[0] for file in listing["files"]):
         wrong.append(f"{target}: the listing does not match the files")
+    if evidence != listing["evidence"]:
+        wrong.append(f"{target}: the listing does not match the evidence")
     entries = json.loads(manifest.read_text(encoding="utf-8"))["entries"]
     due = [entry for entry in entries if entry["status"] == "shipped" and target in entry["targets"]]
     present = {entry["name"] for entry in due if (ROOT / entry["source"]).exists()}
