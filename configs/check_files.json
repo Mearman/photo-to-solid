@@ -474,6 +474,7 @@
   "tests/fixtures/compute/cpu_reference/",
   "tests/fixtures/compute/dispatch_workload.json",
   "tests/fixtures/compute/external_reference/",
+  "tests/fixtures/compute/operators.json",
   "tests/fixtures/licences/",
   "tests/fixtures/measured/",
   "tests/fixtures/phase1/benchmark.json",

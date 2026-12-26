@@ -683,7 +683,7 @@
    ],
    "faults": [
     {
-     "clause": "each condition that `A-002` calls unusable, context loss aside, completes the workload on the CPU",
+     "clause": "each condition that `A-002` calls unusable, context loss aside, completes the workload on the CPU at the `minimum` level of both ladders",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/backend/cpu_fallback_triggers/1[a-z].patch"
     }
@@ -695,7 +695,7 @@
    ],
    "faults": [
     {
-     "clause": "each condition that `A-002` calls unusable, context loss aside, completes the workload on the CPU",
+     "clause": "each condition that `A-002` calls unusable, context loss aside, completes the workload on the CPU at the `minimum` level of both ladders",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/web/cpu_fallback_triggers/1[a-z].patch"
     }
@@ -707,9 +707,21 @@
    ],
    "faults": [
     {
-     "clause": "each condition that `A-002` calls unusable, context loss aside, completes the workload on the CPU",
+     "clause": "each condition that `A-002` calls unusable, context loss aside, completes the workload on the CPU at the `minimum` level of both ladders",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/native/cpu_fallback_triggers/1[a-z].patch"
+    }
+   ]
+  },
+  "backend::real_device_errors": {
+   "claims": [
+    "A-002"
+   ],
+   "faults": [
+    {
+     "clause": "on `linux-ci`, `mac-local`, and `slurm-gpu`, a shader that does not compile, a pipeline that does not match its bindings, and a dispatch beyond the granted limits, each given to the real `wgpu` adapter, come back as errors of their own kind without ending the process, and the workload completes on the CPU",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-003/backend/real_device_errors/1[a-z].patch"
     }
    ]
   },
@@ -731,9 +743,33 @@
    ],
    "faults": [
     {
-     "clause": "driving the memory and compute probes separately changes all five parameters through more than two graduated steps while the capability set stays equal, a budget that its own ladder can meet lowers that ladder alone while the other budget is ample, and missing memory, compute, or both kinds of telemetry uses the bounds of `A-003`",
+     "clause": "driving the memory and compute probes separately changes all five parameters through more than two graduated steps while the capability set stays equal, the memory budget is `memory_share_max` of the probe's figure, and missing memory, compute, or both kinds of telemetry uses the bounds of `A-003`",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/governor/parameters_respond/1[a-z].patch"
+    }
+   ]
+  },
+  "governor::ladders_independent": {
+   "claims": [
+    "A-172"
+   ],
+   "faults": [
+    {
+     "clause": "a budget that its own ladder can meet lowers that ladder alone while the other budget is ample",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-003/governor/ladders_independent/1[a-z].patch"
+    }
+   ]
+  },
+  "governor::zero_reading": {
+   "claims": [
+    "A-003"
+   ],
+   "faults": [
+    {
+     "clause": "a memory reading of 0 before any larger one counts as no telemetry, and one after a larger reading is a budget of 0, on which no configuration is selected",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-003/governor/zero_reading/1[a-z].patch"
     }
    ]
   },
@@ -743,14 +779,19 @@
    ],
    "faults": [
     {
-     "clause": "on `linux-ci`, `windows-ci`, and Real GPUs, the memory probe falls after a known allocation and the compute probe falls under a known load",
+     "clause": "on `linux-ci`, `windows-ci`, Real GPUs, and the Android Emulator, the memory probe falls after a known allocation and the compute probe falls under a known load",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/native/live_probes/1[a-z].patch"
     },
     {
-     "clause": "In every environment the governor's budgets follow the figures of both probes, or the memory bound where the iOS Simulator gives no figure, the compute budget as the throughput times `stage_time_target`, also when the harness substitutes others",
+     "clause": "On the Android Emulator the memory figure is the one that `ActivityManager.getMemoryInfo` gives, and on the iOS Simulator the probe passes on what `os_proc_available_memory` returns, as the harness reads it beside the probe",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/native/live_probes/2[a-z].patch"
+    },
+    {
+     "clause": "In every environment the governor's budgets follow the figures of both probes, or the memory bound where the iOS Simulator gives no figure, the compute budget as the throughput times `stage_time_target`, also when the harness substitutes others",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-003/native/live_probes/3[a-z].patch"
     }
    ]
   },
@@ -789,24 +830,29 @@
      "patches": "T-003/backend/context_loss/1[a-z].patch"
     },
     {
-     "clause": "two successive stages each get one attempt",
+     "clause": "two successive stages each get one attempt, and a stage that is retried at a lower memory tier or after a relaunch gets no second one",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/backend/context_loss/2[a-z].patch"
     },
     {
-     "clause": "The attempt marker names the backend and tiers in use before each run on another backend starts",
+     "clause": "A re-acquisition that does not settle within `heartbeat_timeout` counts as failed",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/backend/context_loss/3[a-z].patch"
     },
     {
-     "clause": "An opaque error, an unabortable dispatch, and one that never finishes each end the `T-004` worker, or on the iOS Simulator retire its thread, before the CPU run, and the job is not `timed-out`",
+     "clause": "The attempt marker names the backend and tiers in use before each run on another backend starts",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/backend/context_loss/4[a-z].patch"
     },
     {
-     "clause": "Uncommitted tiles, and those committed at another tier or precision, are never reused, and the CPU result is within tolerance of an uninterrupted CPU run",
+     "clause": "An opaque error, an unabortable dispatch, and one that never finishes each end the `T-004` worker, or on the iOS Simulator retire its thread, before the CPU run, and the job is not `timed-out`, while a worker on a GPU backend that hangs outside any submission leaves it `timed-out`",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/backend/context_loss/5[a-z].patch"
+    },
+    {
+     "clause": "Uncommitted tiles, and those committed at another memory tier, quality tier, or precision, are never reused, and the CPU result is within tolerance of an uninterrupted CPU run",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-003/backend/context_loss/6[a-z].patch"
     }
    ]
   },
@@ -821,24 +867,29 @@
      "patches": "T-003/web/context_loss/1[a-z].patch"
     },
     {
-     "clause": "two successive stages each get one attempt",
+     "clause": "two successive stages each get one attempt, and a stage that is retried at a lower memory tier or after a relaunch gets no second one",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/web/context_loss/2[a-z].patch"
     },
     {
-     "clause": "The attempt marker names the backend and tiers in use before each run on another backend starts",
+     "clause": "A re-acquisition that does not settle within `heartbeat_timeout` counts as failed",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/web/context_loss/3[a-z].patch"
     },
     {
-     "clause": "An opaque error, an unabortable dispatch, and one that never finishes each end the `T-004` worker, or on the iOS Simulator retire its thread, before the CPU run, and the job is not `timed-out`",
+     "clause": "The attempt marker names the backend and tiers in use before each run on another backend starts",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/web/context_loss/4[a-z].patch"
     },
     {
-     "clause": "Uncommitted tiles, and those committed at another tier or precision, are never reused, and the CPU result is within tolerance of an uninterrupted CPU run",
+     "clause": "An opaque error, an unabortable dispatch, and one that never finishes each end the `T-004` worker, or on the iOS Simulator retire its thread, before the CPU run, and the job is not `timed-out`, while a worker on a GPU backend that hangs outside any submission leaves it `timed-out`",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/web/context_loss/5[a-z].patch"
+    },
+    {
+     "clause": "Uncommitted tiles, and those committed at another memory tier, quality tier, or precision, are never reused, and the CPU result is within tolerance of an uninterrupted CPU run",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-003/web/context_loss/6[a-z].patch"
     }
    ]
   },
@@ -853,24 +904,29 @@
      "patches": "T-003/native/context_loss/1[a-z].patch"
     },
     {
-     "clause": "two successive stages each get one attempt",
+     "clause": "two successive stages each get one attempt, and a stage that is retried at a lower memory tier or after a relaunch gets no second one",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/native/context_loss/2[a-z].patch"
     },
     {
-     "clause": "The attempt marker names the backend and tiers in use before each run on another backend starts",
+     "clause": "A re-acquisition that does not settle within `heartbeat_timeout` counts as failed",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/native/context_loss/3[a-z].patch"
     },
     {
-     "clause": "An opaque error, an unabortable dispatch, and one that never finishes each end the `T-004` worker, or on the iOS Simulator retire its thread, before the CPU run, and the job is not `timed-out`",
+     "clause": "The attempt marker names the backend and tiers in use before each run on another backend starts",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/native/context_loss/4[a-z].patch"
     },
     {
-     "clause": "Uncommitted tiles, and those committed at another tier or precision, are never reused, and the CPU result is within tolerance of an uninterrupted CPU run",
+     "clause": "An opaque error, an unabortable dispatch, and one that never finishes each end the `T-004` worker, or on the iOS Simulator retire its thread, before the CPU run, and the job is not `timed-out`, while a worker on a GPU backend that hangs outside any submission leaves it `timed-out`",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/native/context_loss/5[a-z].patch"
+    },
+    {
+     "clause": "Uncommitted tiles, and those committed at another memory tier, quality tier, or precision, are never reused, and the CPU result is within tolerance of an uninterrupted CPU run",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-003/native/context_loss/6[a-z].patch"
     }
    ]
   },
@@ -880,7 +936,7 @@
    ],
    "faults": [
     {
-     "clause": "wherever the conventions require an adapter, the whole workload runs through `wgpu` with the WebGPU backend reported and no WebGL or CPU substitution, as the recorder beneath `wgpu` logs, and any other engine reports its CPU run",
+     "clause": "wherever the conventions require an adapter, the whole workload runs through `wgpu` with the WebGPU backend reported and no WebGL or CPU substitution, as the recorder beneath `wgpu` logs, any other engine that exposes an adapter does the same, and one that exposes none reports its CPU run",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/web/wgsl_workload/1[a-z].patch"
     }
@@ -895,6 +951,18 @@
      "clause": "with native backends disabled, and again with one kernel unregistered from them, every kernel they do not take runs on the GPU through `wgpu`",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/backend/native_falls_to_wgpu/1[a-z].patch"
+    }
+   ]
+  },
+  "backend::workload_complete": {
+   "claims": [
+    "A-026"
+   ],
+   "faults": [
+    {
+     "clause": "the workload file holds exactly each operator of the task's text with each of its three precisions, and every kernel test runs all of its cases",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-003/backend/workload_complete/1[a-z].patch"
     }
    ]
   },
@@ -928,9 +996,14 @@
    ],
    "faults": [
     {
-     "clause": "each native backend's workload output is within tolerance of the portable and CPU outputs, and the override gate disables an override made to breach tolerance, and any `wgpu` kernel made to",
+     "clause": "each native backend's workload output is within tolerance of the portable and CPU outputs, and the override gate disables an override made to breach tolerance against either of the two, and any `wgpu` kernel made to",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/native/override_parity/1[a-z].patch"
+    },
+    {
+     "clause": "A `wgpu` or native kernel without comparison inputs is left unused",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-003/native/override_parity/2[a-z].patch"
     }
    ]
   },
@@ -976,7 +1049,7 @@
    ],
    "faults": [
     {
-     "clause": "a kernel goes to the first enabled backend that registers it, in the order of `A-056`",
+     "clause": "a kernel goes to the first enabled backend that registers it, in the order of `A-056`, and a native backend that fails to initialise counts as not enabled, so that its kernels go to the next one",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/governor/dispatch_order/1[a-z].patch"
     }
@@ -988,7 +1061,7 @@
    ],
    "faults": [
     {
-     "clause": "multi-layer INT4, INT8, and FP16 runs match the reference on the `wgpu` and CPU SIMD backends with scratch bounded by one tile and no whole-model widening",
+     "clause": "multi-layer INT4, INT8, and FP16 runs match the reference on the `wgpu` and CPU SIMD backends with scratch bounded by one tile and no whole-model widening, asymmetric `uint8` weights with their own zero points included",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/backend/tiled_weights/1[a-z].patch"
     },
@@ -1010,7 +1083,7 @@
    ],
    "faults": [
     {
-     "clause": "multi-layer INT4, INT8, and FP16 runs match the reference on the `wgpu` and CPU SIMD backends with scratch bounded by one tile and no whole-model widening",
+     "clause": "multi-layer INT4, INT8, and FP16 runs match the reference on the `wgpu` and CPU SIMD backends with scratch bounded by one tile and no whole-model widening, asymmetric `uint8` weights with their own zero points included",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/web/tiled_weights/1[a-z].patch"
     },
@@ -1056,7 +1129,7 @@
    ],
    "faults": [
     {
-     "clause": "x86-64, aarch64, and `wasm32` SIMD outputs, and the scalar outputs regenerated on each, agree with the stored reference within tolerance",
+     "clause": "x86-64, aarch64, and `wasm32` SIMD outputs, and the scalar outputs regenerated on each, agree with the stored reference within tolerance, and on each host every vector path that its processor supports is forced in turn",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/backend/cpu_cross_isa/1[a-z].patch"
     }
@@ -1068,7 +1141,7 @@
    ],
    "faults": [
     {
-     "clause": "x86-64, aarch64, and `wasm32` SIMD outputs, and the scalar outputs regenerated on each, agree with the stored reference within tolerance",
+     "clause": "x86-64, aarch64, and `wasm32` SIMD outputs, and the scalar outputs regenerated on each, agree with the stored reference within tolerance, and on each host every vector path that its processor supports is forced in turn",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/web/cpu_cross_isa/1[a-z].patch"
     }
@@ -1092,7 +1165,7 @@
    ],
    "faults": [
     {
-     "clause": "an injected GPU failure sets both ladders to `minimum`, whatever levels they held",
+     "clause": "each condition that `A-002` calls unusable, a host without a GPU, and a context loss that `A-020` does not recover each set both ladders to `minimum`, whatever levels they held",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/governor/fallback_lowest_tier/1[a-z].patch"
     }
@@ -1104,9 +1177,21 @@
    ],
    "faults": [
     {
-     "clause": "progress never decreases and every duration estimate is finite, including the first",
+     "clause": "progress never decreases",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/backend/cpu_progress/1[a-z].patch"
+    }
+   ]
+  },
+  "backend::cpu_duration": {
+   "claims": [
+    "A-171"
+   ],
+   "faults": [
+    {
+     "clause": "every duration estimate is finite, including the first",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-003/backend/cpu_duration/1[a-z].patch"
     }
    ]
   },
@@ -1167,7 +1252,7 @@
    ],
    "faults": [
     {
-     "clause": "allocator peaks for every tier of the workload stay within their estimates, a native backend's as `A-079` counts them, and an injected overrun raises the recorded estimate",
+     "clause": "allocator peaks for every tier of the workload stay within their estimates, a native backend's as `A-079` counts them, and an injected overrun raises the recorded estimate of the part that caused it, a kernel or another step, to the measured peak before the next selection",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/native/measured_peak/1[a-z].patch"
     }
@@ -1179,7 +1264,7 @@
    ],
    "faults": [
     {
-     "clause": "allocator peaks for every tier of the workload stay within their estimates, a native backend's as `A-079` counts them, and an injected overrun raises the recorded estimate",
+     "clause": "allocator peaks for every tier of the workload stay within their estimates, a native backend's as `A-079` counts them, and an injected overrun raises the recorded estimate of the part that caused it, a kernel or another step, to the measured peak before the next selection",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/web/measured_peak/1[a-z].patch"
     }
@@ -1194,6 +1279,11 @@
      "clause": "for every kind of override, one with no stored ratio or comparison, one whose measurement began and never finished, one from another build, operating system, device, driver, runtime, or provider version, one whose provider gives no version, and one on the wrong side of its bar stay off, and one that meets its bar is on",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/governor/override_gate/1[a-z].patch"
+    },
+    {
+     "clause": "Each of these changes makes a new measurement due, which is made before the next job that could use the override",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-003/governor/override_gate/2[a-z].patch"
     }
    ]
   },
@@ -1211,6 +1301,11 @@
      "clause": "A wrapped backend that hangs, or kills its process, while it is measured stays off after relaunch without a second measurement, and the workload completes",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/native/override_ratio/2[a-z].patch"
+    },
+    {
+     "clause": "the watchdog of `heartbeat_timeout` ends the hanging one, whose boundary is not the application's own process where the host has another",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-003/native/override_ratio/3[a-z].patch"
     }
    ]
   },
@@ -1254,9 +1349,21 @@
    ],
    "faults": [
     {
-     "clause": "for an attempt resumed at a lower memory tier, the selection never exceeds that tier although the budget allows more",
+     "clause": "for an attempt resumed at a lower memory tier, the selection never exceeds that tier although the budget allows more, and is lower still where the budget has fallen too",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/governor/recovered_tier_caps/1[a-z].patch"
+    }
+   ]
+  },
+  "backend::device_out_of_memory": {
+   "claims": [
+    "A-106"
+   ],
+   "faults": [
+    {
+     "clause": "an allocation that a GPU backend is refused above the minimum tier resumes the stage one memory tier lower on that backend, not on the CPU",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-003/backend/device_out_of_memory/1[a-z].patch"
     }
    ]
   },
@@ -1266,7 +1373,7 @@
    ],
    "faults": [
     {
-     "clause": "a submission held back at the loss, and completed under the same fencing token before re-acquisition, after it, or after the fall to the CPU, leaves nothing in the store",
+     "clause": "a submission held back at the loss, and completed under the same fencing token before re-acquisition, after it, after a failed one, or after the fall to the CPU, leaves nothing in the store",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/backend/no_commit_after_loss/1[a-z].patch"
     },
@@ -1319,7 +1426,7 @@
    ],
    "faults": [
     {
-     "clause": "the limits granted equal the adapter's own, and with the granted limits reduced by the harness to the defaults and to lower values, every allocation stays within them",
+     "clause": "the limits granted equal the adapter's own",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/web/limits/1[a-z].patch"
     }
@@ -1331,9 +1438,33 @@
    ],
    "faults": [
     {
-     "clause": "the limits granted equal the adapter's own, and with the granted limits reduced by the harness to the defaults and to lower values, every allocation stays within them",
+     "clause": "the limits granted equal the adapter's own",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/backend/limits/1[a-z].patch"
+    }
+   ]
+  },
+  "web::limits_planned": {
+   "claims": [
+    "A-173"
+   ],
+   "faults": [
+    {
+     "clause": "with the granted limits reduced by the harness to the defaults and to lower values, every allocation stays within them",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-003/web/limits_planned/1[a-z].patch"
+    }
+   ]
+  },
+  "backend::limits_planned": {
+   "claims": [
+    "A-173"
+   ],
+   "faults": [
+    {
+     "clause": "with the granted limits reduced by the harness to the defaults and to lower values, every allocation stays within them",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-003/backend/limits_planned/1[a-z].patch"
     }
    ]
   },
@@ -1343,7 +1474,7 @@
    ],
    "faults": [
     {
-     "clause": "FP16 kernels are dispatched where the feature is present, and widening is per tile when it is masked",
+     "clause": "FP16 kernels are dispatched where the feature is present, and widening is per tile when it is masked, with outputs that match the reference in both cases",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/web/f16_present_and_absent/1[a-z].patch"
     }
@@ -1355,7 +1486,7 @@
    ],
    "faults": [
     {
-     "clause": "FP16 kernels are dispatched where the feature is present, and widening is per tile when it is masked",
+     "clause": "FP16 kernels are dispatched where the feature is present, and widening is per tile when it is masked, with outputs that match the reference in both cases",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/backend/f16_present_and_absent/1[a-z].patch"
     }
@@ -1403,7 +1534,7 @@
    ],
    "faults": [
     {
-     "clause": "each GPU backend runs in the environments stated above and reports its identity, Metal with MPS",
+     "clause": "each GPU backend runs in the environments stated above and reports its identity, Metal with MPS, which the log names for each dense 3D convolution",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/native/required_backends/1[a-z].patch"
     },
@@ -1426,6 +1557,16 @@
      "clause": "On `windows-ci` and the iOS Simulator, with no assured adapter, each GPU backend of the platform is compiled in and either reports itself unavailable or passes the same tests, and the workload completes",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/native/required_backends/5[a-z].patch"
+    },
+    {
+     "clause": "A report of unavailability names the driver library that could not be loaded, or the device enumeration that found none, with the driver's own result, and the harness repeats that call beside it with the same result",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-003/native/required_backends/6[a-z].patch"
+    },
+    {
+     "clause": "With a stand-in driver library that the harness builds and names, the CUDA and Vulkan backends on `windows-ci` load it and enumerate its device",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-003/native/required_backends/7[a-z].patch"
     }
    ]
   },
@@ -1435,33 +1576,52 @@
    ],
    "faults": [
     {
-     "clause": "each neural path passes the same contract tests as the GPU backends in the environment stated above and reports which device ran",
+     "clause": "each neural path passes the same contract tests as the GPU backends in the environment stated above and reports which device ran, for Core ML the one that its compute plan names for each operation",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/native/neural_paths/1[a-z].patch"
-    },
+    }
+   ]
+  },
+  "native::neural_path_used": {
+   "claims": [
+    "A-174"
+   ],
+   "faults": [
     {
-     "clause": "On `mac-local`, Core ML's compute plan places a registered kernel on the Neural Engine",
+     "clause": "on `mac-local`, Core ML's compute plan places a registered kernel on the Neural Engine",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
-     "patches": "T-003/native/neural_paths/2[a-z].patch"
+     "patches": "T-003/native/neural_path_used/1[a-z].patch"
     },
     {
      "clause": "elsewhere a path chooses a stand-in accelerator that the harness adds to its device list",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
-     "patches": "T-003/native/neural_paths/3[a-z].patch"
+     "patches": "T-003/native/neural_path_used/2[a-z].patch"
     },
     {
-     "clause": "With the Windows ML package or its hardware provider hidden, the application names it, downloads nothing, and the workload completes on another backend",
+     "clause": "The Windows ML path registers each hardware provider that the catalogue reports as installed, and none that it does not, as a stand-in catalogue shows",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
-     "patches": "T-003/native/neural_paths/4[a-z].patch"
+     "patches": "T-003/native/neural_path_used/3[a-z].patch"
+    }
+   ]
+  },
+  "native::missing_runtime": {
+   "claims": [
+    "A-129"
+   ],
+   "faults": [
+    {
+     "clause": "with the Windows ML package or its hardware provider hidden, the application names it, downloads nothing, and the workload completes on another backend",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-003/native/missing_runtime/1[a-z].patch"
     },
     {
      "clause": "The compiler's file list for LiteRT names no Eigen file",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
-     "patches": "T-003/native/neural_paths/5[a-z].patch"
+     "patches": "T-003/native/missing_runtime/2[a-z].patch"
     },
     {
      "written": "a path reports an accelerator it did not use",
-     "patches": "T-003/native/neural_paths/6[a-z].patch"
+     "patches": "T-003/native/missing_runtime/3[a-z].patch"
     }
    ]
   },
@@ -1471,7 +1631,7 @@
    ],
    "faults": [
     {
-     "clause": "every backend rejects an incompatible format version before any dispatch",
+     "clause": "every backend rejects another major version, older and newer, and a later minor version than its own before any dispatch, and accepts an earlier minor version",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/backend/weight_version/1[a-z].patch"
     }
@@ -1483,7 +1643,7 @@
    ],
    "faults": [
     {
-     "clause": "every backend rejects an incompatible format version before any dispatch",
+     "clause": "every backend rejects another major version, older and newer, and a later minor version than its own before any dispatch, and accepts an earlier minor version",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/native/weight_version/1[a-z].patch"
     }
@@ -1495,7 +1655,7 @@
    ],
    "faults": [
     {
-     "clause": "every backend rejects an incompatible format version before any dispatch",
+     "clause": "every backend rejects another major version, older and newer, and a later minor version than its own before any dispatch, and accepts an earlier minor version",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-003/web/weight_version/1[a-z].patch"
     }
@@ -4300,6 +4460,18 @@
     }
    ]
   },
+  "recon::matching_within_limits": {
+   "claims": [
+    "A-173"
+   ],
+   "faults": [
+    {
+     "clause": "on `linux-ci`, `mac-local`, and `slurm-gpu`, with the granted limits reduced to the defaults and to `tile_min`, both kernels keep every allocation within them",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-011/recon/matching_within_limits/1[a-z].patch"
+    }
+   ]
+  },
   "recon::matching_on_native": {
    "claims": [
     "A-056"
@@ -5318,6 +5490,42 @@
     }
    ]
   },
+  "operators::every_added_kernel": {
+   "claims": [
+    "A-056"
+   ],
+   "faults": [
+    {
+     "clause": "every kernel that this task registers on a backend is dispatched there through `ComputeBackend` in each environment where `T-003` dispatches that backend, OpenVINO, Windows ML, LiteRT, and Android Vulkan included, with that backend reported and the output within tolerance of the CPU",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-008/operators/every_added_kernel/1[a-z].patch"
+    }
+   ]
+  },
+  "e2e::tiled_operators": {
+   "claims": [
+    "A-057"
+   ],
+   "faults": [
+    {
+     "clause": "on the `wgpu` and CPU backends, every added operator runs its INT4, INT8, and FP16 weights tile by tile, with scratch bounded by one tile and no whole-model widening",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-008/e2e/tiled_operators/1[a-z].patch"
+    }
+   ]
+  },
+  "e2e::operators_within_limits": {
+   "claims": [
+    "A-173"
+   ],
+   "faults": [
+    {
+     "clause": "with the granted limits reduced to the defaults and to `tile_min`, every allocation of these runs stays within them",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-008/e2e/operators_within_limits/1[a-z].patch"
+    }
+   ]
+  },
   "e2e::single_view_parametric": {
    "claims": [
     "A-065"
@@ -5465,7 +5673,7 @@
    ],
    "faults": [
     {
-     "clause": "measured peaks stay within estimates and, on the mobile profile without telemetry, within `inflight_cap`",
+     "clause": "measured peaks stay within estimates at every memory tier that the weight's configuration has and, on the mobile profile without telemetry, within `inflight_cap`",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/weights/measured_peak/1[a-z].patch"
     },
@@ -5487,7 +5695,7 @@
    ],
    "faults": [
     {
-     "clause": "measured peaks stay within estimates and, on the mobile profile without telemetry, within `inflight_cap`",
+     "clause": "measured peaks stay within estimates at every memory tier that the weight's configuration has and, on the mobile profile without telemetry, within `inflight_cap`",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/e2e/measured_peak/1[a-z].patch"
     },
@@ -5509,7 +5717,7 @@
    ],
    "faults": [
     {
-     "clause": "measured peaks stay within estimates and, on the mobile profile without telemetry, within `inflight_cap`",
+     "clause": "measured peaks stay within estimates at every memory tier that the weight's configuration has and, on the mobile profile without telemetry, within `inflight_cap`",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/weights/inflight_cap/1[a-z].patch"
     },
@@ -5531,7 +5739,7 @@
    ],
    "faults": [
     {
-     "clause": "measured peaks stay within estimates and, on the mobile profile without telemetry, within `inflight_cap`",
+     "clause": "measured peaks stay within estimates at every memory tier that the weight's configuration has and, on the mobile profile without telemetry, within `inflight_cap`",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/e2e/inflight_cap/1[a-z].patch"
     },
@@ -5815,6 +6023,18 @@
      "clause": "`configs/candidates.json` has the required number of candidates for every role and every one named in the architecture, each has a complete `T-002` record, and a rejection in the report equals that record",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-009/evaltest/candidates_submitted/1[a-z].patch"
+    }
+   ]
+  },
+  "runtime::kernels_on_gpu": {
+   "claims": [
+    "A-026"
+   ],
+   "faults": [
+    {
+     "clause": "in every environment where the conventions or `T-003` require an adapter, each kernel of each custom checkpoint, or of a mock one, is dispatched through `wgpu` with native backends disabled, as logged",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-009/runtime/kernels_on_gpu/1[a-z].patch"
     }
    ]
   },
@@ -6247,7 +6467,8 @@
   "parity::cpu_only": {
    "claims": [
     "A-002",
-    "A-074"
+    "A-074",
+    "A-171"
    ],
    "faults": [
     {
@@ -6260,11 +6481,12 @@
   "parity::fallback_triggers": {
    "claims": [
     "A-002",
-    "A-074"
+    "A-074",
+    "A-171"
    ],
    "faults": [
     {
-     "clause": "each condition that `A-002` calls unusable, injected during a full run, ends in a completed job",
+     "clause": "each condition that `A-002` calls unusable, injected during a full run, ends in a completed job whose log shows the rest of the stage on the CPU backend",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-010/parity/fallback_triggers/1[a-z].patch"
     }
@@ -6273,7 +6495,8 @@
   "parity::baseline_jobs": {
    "claims": [
     "A-002",
-    "A-074"
+    "A-074",
+    "A-171"
    ],
    "faults": [
     {
@@ -6441,13 +6664,13 @@
    "claims": [
     "A-026",
     "A-072",
-    "A-124",
     "A-125",
-    "A-126"
+    "A-126",
+    "A-173"
    ],
    "faults": [
     {
-     "clause": "in the served web application, wherever the conventions require an adapter, the dense route and every neural slot dispatch each compute kernel on WebGPU, as logged",
+     "clause": "in the served web application, wherever the conventions require an adapter, the dense route and every neural slot dispatch each compute kernel on WebGPU, as logged, but for the CPU runs that `A-026` allows, each of which the log gives with its reason",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-010/parity/gpu_routes/1[a-z].patch"
     },
@@ -6467,7 +6690,7 @@
      "patches": "T-010/parity/gpu_routes/4[a-z].patch"
     },
     {
-     "clause": "Repeated with `shader-f16` masked and with the granted limits reduced to the defaults, they still dispatch every kernel on WebGPU, widen per tile, and keep every allocation within those limits",
+     "clause": "Repeated with `shader-f16` masked and with the granted limits reduced to the defaults, they still dispatch every kernel on WebGPU, widen per tile, keep every chunk below `mobile_chunk_max`, and keep every allocation within those limits",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-010/parity/gpu_routes/5[a-z].patch"
     }
@@ -6600,7 +6823,7 @@
    ],
    "faults": [
     {
-     "clause": "on each native target, masks, poses, fields, and meshes with overrides enabled match the same host's portable and CPU runs within tolerance",
+     "clause": "on each native target, masks, normal maps, poses, parametric representations, fields, and meshes with overrides enabled match the same host's portable and CPU runs within tolerance, with route, seed, and all five parameters of `A-003` forced equal in the three runs",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-010/parity/stage_artefacts/1[a-z].patch"
     }
@@ -6982,6 +7205,18 @@
      "clause": "The Windows bundle holds no Microsoft runtime file",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-010/parity/neural_path_present/2[a-z].patch"
+    }
+   ]
+  },
+  "parity::neural_path_used": {
+   "claims": [
+    "A-174"
+   ],
+   "faults": [
+    {
+     "clause": "a neural path whose measurement meets its bar and tolerances runs every kernel that it registers, as logged",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-010/parity/neural_path_used/1[a-z].patch"
     }
    ]
   },

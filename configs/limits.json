@@ -231,11 +231,16 @@
   "mobile_chunk_max": {
     "value": 67108864,
     "unit": "bytes",
-    "basis": "sourced, half the 128 MiB WebGPU default binding"
+    "basis": "default"
   },
   "inflight_cap": {
     "value": 536870912,
     "unit": "bytes",
+    "basis": "default"
+  },
+  "memory_share_max": {
+    "value": 0.75,
+    "unit": "ratio",
     "basis": "default"
   },
   "desktop_memory_bound": {
