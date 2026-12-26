@@ -1,14 +1,13 @@
 The path always chooses the processor.
+Environments: linux-ci, windows-ci
 
-diff --git a/crates/compute-backend/src/neural/openvino.rs b/crates/compute-backend/src/neural/openvino.rs
---- a/crates/compute-backend/src/neural/openvino.rs
-+++ b/crates/compute-backend/src/neural/openvino.rs
-@@ -313,5 +313,7 @@
-             .iter()
-             .find(|(name, _)| name.starts_with(ACCELERATOR));
--        let chosen = accelerator.or_else(|| listed.iter().find(|(name, _)| name == "CPU"));
-+        let chosen = accelerator
-+            .filter(|(name, _)| name.is_empty())
-+            .or_else(|| listed.iter().find(|(name, _)| name == "CPU"));
-         let chosen = chosen.cloned();
-         runtime.chosen = chosen.ok_or_else(|| {
+diff --git a/crates/compute-backend/src/neural/mod.rs b/crates/compute-backend/src/neural/mod.rs
+--- a/crates/compute-backend/src/neural/mod.rs
++++ b/crates/compute-backend/src/neural/mod.rs
+@@ -66,5 +66,5 @@
+ fn choose<T>(mut listed: Vec<(String, T)>) -> Option<(String, T)> {
+     let first = |kind: &str| listed.iter().position(|(name, _)| name.starts_with(kind));
+-    let chosen = first(ACCELERATOR).or_else(|| first("CPU"))?;
++    let chosen = first("CPU").or_else(|| first(ACCELERATOR))?;
+     Some(listed.swap_remove(chosen))
+ }

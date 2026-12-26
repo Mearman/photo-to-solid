@@ -1,9 +1,9 @@
-No adapter is ever found.
+No adapter is ever found, and the CPU backend, which runs the workload then, computes a wrong softmax.
 
 diff --git a/crates/compute-backend/src/gpu/portable.rs b/crates/compute-backend/src/gpu/portable.rs
 --- a/crates/compute-backend/src/gpu/portable.rs
 +++ b/crates/compute-backend/src/gpu/portable.rs
-@@ -123,5 +123,6 @@
+@@ -127,5 +127,6 @@
      };
      let found = instance.request_adapter(&options).await;
 -    found.map_err(|error| BackendError::Unavailable(error.to_string()))
@@ -11,3 +11,13 @@ diff --git a/crates/compute-backend/src/gpu/portable.rs b/crates/compute-backend
 +    Err(BackendError::Unavailable("none".to_owned()))
  }
  
+diff --git a/crates/compute-backend/src/cpu/vector.rs b/crates/compute-backend/src/cpu/vector.rs
+--- a/crates/compute-backend/src/cpu/vector.rs
++++ b/crates/compute-backend/src/cpu/vector.rs
+@@ -269,5 +269,5 @@
+         let largest = scores.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+         for score in &mut scores {
+-            *score = (*score - largest).exp();
++            *score = 1.0 + (*score - largest);
+         }
+         let total = lanes::<FUSED>(&scores, |_| 1.0);

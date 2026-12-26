@@ -1,4 +1,5 @@
 The devices of the driver are not looked at.
+Environments: slurm-gpu, linux-ci/native, windows-ci
 
 diff --git a/crates/compute-backend/src/gpu/cuda.rs b/crates/compute-backend/src/gpu/cuda.rs
 --- a/crates/compute-backend/src/gpu/cuda.rs

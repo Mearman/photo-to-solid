@@ -1,0 +1,15 @@
+A provider that is not installed is registered like the others.
+
+diff --git a/crates/compute-backend/src/neural/providers.rs b/crates/compute-backend/src/neural/providers.rs
+--- a/crates/compute-backend/src/neural/providers.rs
++++ b/crates/compute-backend/src/neural/providers.rs
+@@ -59,9 +59,4 @@
+     let mut registered = Registered::default();
+     for provider in catalogue.providers()? {
+-        if provider.readiness == Readiness::NotPresent {
+-            let reason = "it is not installed".to_owned();
+-            registered.missing.push((provider.name, reason));
+-            continue;
+-        }
+         let library = catalogue.library(&provider);
+         match library.and_then(|path| add(&provider.name, &path)) {
