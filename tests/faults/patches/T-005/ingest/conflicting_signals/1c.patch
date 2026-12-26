@@ -1,0 +1,17 @@
+A measurement that waits for the object is not compared.
+
+diff --git a/crates/ingestion-calibration/src/solver.rs b/crates/ingestion-calibration/src/solver.rs
+--- a/crates/ingestion-calibration/src/solver.rs
++++ b/crates/ingestion-calibration/src/solver.rs
+@@ -170,7 +170,10 @@
+         } => Some(*millimetres_per_unit),
+         SignalDecision::Provisional {
+             millimetres_per_unit,
+-        } => *millimetres_per_unit,
++        } => {
++            let _ = millimetres_per_unit;
++            None
++        }
+         SignalDecision::Refused { .. } => None,
+     }
+ }

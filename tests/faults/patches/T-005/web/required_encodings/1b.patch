@@ -1,0 +1,14 @@
+The rows of a PNG file come out in reverse.
+
+diff --git a/crates/ingestion-calibration/src/decode.rs b/crates/ingestion-calibration/src/decode.rs
+--- a/crates/ingestion-calibration/src/decode.rs
++++ b/crates/ingestion-calibration/src/decode.rs
+@@ -121,7 +121,7 @@
+             .map_err(|error| corrupt(&error))?;
+         convert(&whole, channels, out);
+     } else {
+-        for row in out.chunks_exact_mut(CHANNELS * header.width as usize) {
++        for row in out.chunks_exact_mut(CHANNELS * header.width as usize).rev() {
+             let decoded = reader.next_row().map_err(|error| corrupt(&error))?;
+             let decoded = decoded.ok_or_else(|| Corrupt("it ends too early".to_owned()))?;
+             convert(decoded.data(), channels, row);

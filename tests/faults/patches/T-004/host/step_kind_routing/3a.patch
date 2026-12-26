@@ -3,14 +3,22 @@ The marker keeps naming the step that is over.
 diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
 --- a/crates/orchestrator/src/supervisor.rs
 +++ b/crates/orchestrator/src/supervisor.rs
-@@ -1303,3 +1303,4 @@
+@@ -1387,6 +1387,7 @@
+                 watchdog.progress(units);
+                 return Ok(None);
              }
 +            Message::Step { kind, .. } if kind == StepKind::Stage => Ok(()),
              Message::Step { kind, name } => attempt.job.mark(kind, name.as_deref()).await,
              Message::Continue(configuration) => {
-@@ -1388,5 +1389,2 @@
-             (decoded, _) => {
--                if let Err(error) = attempt.job.mark(StepKind::Stage, None).await {
--                    return storage_end(error);
--                }
-                 decoded
+                 attempt.job.mark_configuration(&configuration).await
+@@ -1488,10 +1489,6 @@
+                 let change = |manifest: &mut JobManifest| {
+                     if decoded.is_ok() && manifest.images.get(&image) == Some(&ImageFault::Kept) {
+                         manifest.images.remove(&image);
+-                    }
+-                    if let Some(marker) = &mut manifest.marker {
+-                        marker.step_kind = StepKind::Stage;
+-                        marker.last_step = None;
+                     }
+                 };
+                 if let Err(error) = attempt.job.commit(change).await {

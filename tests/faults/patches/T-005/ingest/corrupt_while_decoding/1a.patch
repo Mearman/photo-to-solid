@@ -1,0 +1,23 @@
+A JPEG file that is cut off is accepted.
+
+diff --git a/crates/ingestion-calibration/src/decode.rs b/crates/ingestion-calibration/src/decode.rs
+--- a/crates/ingestion-calibration/src/decode.rs
++++ b/crates/ingestion-calibration/src/decode.rs
+@@ -87,7 +87,7 @@
+         .set_max_width(header.width as usize)
+         .set_max_height(header.height as usize)
+         // Without this, the missing part of a file that is cut off comes out grey and nobody is told.
+-        .set_strict_mode(true)
++        .set_strict_mode(false)
+         .jpeg_set_out_colorspace(ColorSpace::RGB);
+     let mut decoder = JpegDecoder::new_with_options(ZCursor::new(bytes), options);
+     decoder.decode_headers().map_err(|error| corrupt(&error))?;
+@@ -96,7 +96,7 @@
+             "its size is not the one that its header states".to_owned(),
+         ));
+     }
+-    decoder.decode_into(out).map_err(|error| corrupt(&error))
++    decoder.decode_into(out).or(Ok(()))
+ }
+ 
+ fn png(bytes: &[u8], header: &Header, out: &mut [u8]) -> Result<(), Corrupt> {

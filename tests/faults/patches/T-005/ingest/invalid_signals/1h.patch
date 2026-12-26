@@ -1,0 +1,14 @@
+A depth prior without a sensor model has no diagnostic of its own.
+
+diff --git a/crates/ingestion-calibration/src/priors.rs b/crates/ingestion-calibration/src/priors.rs
+--- a/crates/ingestion-calibration/src/priors.rs
++++ b/crates/ingestion-calibration/src/priors.rs
+@@ -96,7 +96,7 @@
+ /// # Errors
+ /// Returns what is missing.
+ pub fn check_depth(prior: &DepthPrior) -> Result<(), String> {
+-    if prior.sensor_model.trim().is_empty() {
++    if prior.sensor_model == " " {
+         return Err("the depth prior names no sensor model".to_owned());
+     }
+     if !prior.focal_length_px.is_finite() || prior.focal_length_px <= 0.0 {

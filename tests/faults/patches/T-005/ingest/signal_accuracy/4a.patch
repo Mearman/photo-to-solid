@@ -1,0 +1,14 @@
+The rendered depth has no error.
+
+diff --git a/crates/calibration-testkit/src/fixtures.rs b/crates/calibration-testkit/src/fixtures.rs
+--- a/crates/calibration-testkit/src/fixtures.rs
++++ b/crates/calibration-testkit/src/fixtures.rs
+@@ -436,7 +436,7 @@
+         let focal = 0.5 * width as f64 * range / self.units();
+         let away = range + PROPORTIONS[2] * self.units() / 2.0;
+         let camera = looking(0.0, away, focal, [width as f64 / 2.0, height as f64 / 2.0]);
+-        let share = 1.0 + self.depth_error.unwrap_or(0.0);
++        let share = 1.0;
+         let met: Vec<_> = (0..height * width)
+             .map(|index| {
+                 object.meet(

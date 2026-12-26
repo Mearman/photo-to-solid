@@ -1,0 +1,14 @@
+The number of bytes has no bound.
+
+diff --git a/crates/ingestion-calibration/src/ingestion.rs b/crates/ingestion-calibration/src/ingestion.rs
+--- a/crates/ingestion-calibration/src/ingestion.rs
++++ b/crates/ingestion-calibration/src/ingestion.rs
+@@ -45,7 +45,7 @@
+         raw: &RawInput,
+     ) -> Result<Screened, StageError> {
+         let size = context.size(raw.image).await?;
+-        if size > self.settings.image_bytes_max {
++        if size == u64::MAX {
+             return Ok(Screened::Refused(format!(
+                 "the file has {size} bytes, and at most {} are accepted",
+                 self.settings.image_bytes_max

@@ -1,0 +1,15 @@
+A second death lowers the tier of the stage.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1236,6 +1236,9 @@
+                                 ),
+                             };
+                             manifest.images.insert(image, fault);
++                            let mut lower = recovery::cpu();
++                            lower.memory_tier = MemoryTier::Reduced;
++                            manifest.configuration = Some(lower);
+                         }
+                     }
+                     Row::Exhausted => {

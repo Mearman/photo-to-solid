@@ -1,0 +1,14 @@
+No job can export.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -569,7 +569,7 @@
+         match self.read(manifest, output.calibration).await {
+             // A lost result proves nothing until the stage has run again.
+             Err(JobError::Store(StoreError::Missing(_) | StoreError::Corrupt(_))) => Ok(false),
+-            result => Ok(CalibrationResult::is_settled(&result?)),
++            result => Ok(CalibrationResult::is_settled(&result?) && manifest.stages.is_empty()),
+         }
+     }
+ 

@@ -1,0 +1,17 @@
+A PNG file whose pixels are damaged is accepted.
+
+diff --git a/crates/ingestion-calibration/src/decode.rs b/crates/ingestion-calibration/src/decode.rs
+--- a/crates/ingestion-calibration/src/decode.rs
++++ b/crates/ingestion-calibration/src/decode.rs
+@@ -122,8 +122,9 @@
+         convert(&whole, channels, out);
+     } else {
+         for row in out.chunks_exact_mut(CHANNELS * header.width as usize) {
+-            let decoded = reader.next_row().map_err(|error| corrupt(&error))?;
+-            let decoded = decoded.ok_or_else(|| Corrupt("it ends too early".to_owned()))?;
++            let Ok(Some(decoded)) = reader.next_row() else {
++                return Ok(());
++            };
+             convert(decoded.data(), channels, row);
+         }
+     }

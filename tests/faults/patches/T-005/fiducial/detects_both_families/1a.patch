@@ -1,0 +1,14 @@
+Corners are given from another one on.
+
+diff --git a/crates/fiducial/src/marker.rs b/crates/fiducial/src/marker.rs
+--- a/crates/fiducial/src/marker.rs
++++ b/crates/fiducial/src/marker.rs
+@@ -214,7 +214,7 @@
+     };
+     let [bright, dim] = [mean(true), mean(false)];
+     let mut upright = corners;
+-    upright.rotate_left(read.turns);
++    upright.rotate_left(read.turns + 1);
+     debug_assert_eq!(code.len(), CODED * CODED);
+     Some(Detection {
+         family: read.family,

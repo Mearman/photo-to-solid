@@ -1,0 +1,14 @@
+An image that finds no memory after a fault is rejected.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1462,7 +1462,7 @@
+             (Err(fault), None) => {
+                 let held =
+                     matches!(fault, DecodeFault::Memory(requested) if requested <= self.budget);
+-                let kept = held && self.decoder_faulted.get();
++                let kept = held && !self.decoder_faulted.get();
+                 if !matches!(fault, DecodeFault::Diagnosed(_)) {
+                     self.decoder_faulted.set(true);
+                 }

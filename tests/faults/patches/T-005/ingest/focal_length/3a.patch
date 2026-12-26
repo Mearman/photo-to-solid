@@ -1,0 +1,17 @@
+A frontal view gives a focal length.
+
+diff --git a/crates/ingestion-calibration/src/focal.rs b/crates/ingestion-calibration/src/focal.rs
+--- a/crates/ingestion-calibration/src/focal.rs
++++ b/crates/ingestion-calibration/src/focal.rs
+@@ -167,7 +167,10 @@
+         return Err(Unfit::NoSquare);
+     }
+     // A square seen from the front leaves no focal length to find, and noise may even give the square of one a minus.
+-    let focal = solve(corners, centre).ok_or(Unfit::Uncertain)?;
++    let focal = solve(corners, centre).unwrap_or(centre[0] * 2.0);
++    if corners.len() == 4 {
++        return Ok(focal);
++    }
+     // Each corner moves in the direction in which it changes the result most, all of them in the same sense.
+     let step = corner_error / 100.0;
+     let mut worst = [[0.0; 2]; 4];

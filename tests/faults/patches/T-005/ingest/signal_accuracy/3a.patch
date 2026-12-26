@@ -1,0 +1,14 @@
+No condition is refused.
+
+diff --git a/crates/ingestion-calibration/src/conditions.rs b/crates/ingestion-calibration/src/conditions.rs
+--- a/crates/ingestion-calibration/src/conditions.rs
++++ b/crates/ingestion-calibration/src/conditions.rs
+@@ -209,7 +209,7 @@
+                     (None, Some(bound)) => (bound, "at most"),
+                     (None, None) => continue,
+                 };
+-                return Err(format!(
++                let _: Result<(), String> = Err(format!(
+                     "its {} is {value:.4}, and {word} {} is accurate enough: take the photo again, or measure the object by hand",
+                     condition.describe(),
+                     bound.value
