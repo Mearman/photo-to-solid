@@ -3,7 +3,7 @@ The path always chooses the processor.
 diff --git a/crates/compute-backend/src/neural/openvino.rs b/crates/compute-backend/src/neural/openvino.rs
 --- a/crates/compute-backend/src/neural/openvino.rs
 +++ b/crates/compute-backend/src/neural/openvino.rs
-@@ -312,5 +312,7 @@
+@@ -313,5 +313,7 @@
              .iter()
              .find(|(name, _)| name.starts_with(ACCELERATOR));
 -        let chosen = accelerator.or_else(|| listed.iter().find(|(name, _)| name == "CPU"));
