@@ -512,6 +512,927 @@
       ]
     },
     {
+      "name": "autocfg",
+      "kind": "rust-crate",
+      "version": "1.5.2",
+      "source": "https://crates.io/crates/autocfg/1.5.2",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "build-only",
+      "licence": "Apache-2.0 OR MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/autocfg/autocfg-1.5.2.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/autocfg@1.5.2"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "cc",
+      "kind": "rust-crate",
+      "version": "1.16.0",
+      "source": "https://crates.io/crates/cc/1.16.0",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "build-only",
+      "note": "Runs the C++ compiler for the vendored kernels.",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/cc/cc-1.16.0.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "7739e4728d64ba8d226aaa7b43327ae0f9c96845bd55e846e2611132900b3be4"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/cc@1.16.0"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "cfg_aliases",
+      "kind": "rust-crate",
+      "version": "0.2.2",
+      "source": "https://crates.io/crates/cfg_aliases/0.2.2",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "build-only",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/cfg_aliases/cfg_aliases-0.2.2.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/cfg_aliases@0.2.2"
+      ]
+    },
+    {
+      "name": "constant_time_eq",
+      "kind": "rust-crate",
+      "version": "0.6.2",
+      "source": "https://crates.io/crates/constant_time_eq/0.6.2",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "CC0-1.0 OR MIT-0 OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/constant_time_eq/constant_time_eq-0.6.2.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "144e7f1de087984240b7816d47f698b414979faa6f40839c5b86d6bd47db57b7"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/constant_time_eq@0.6.2"
+      ],
+      "elected": [
+        "CC0-1.0"
+      ]
+    },
+    {
+      "name": "equivalent",
+      "kind": "rust-crate",
+      "version": "1.0.3",
+      "source": "https://crates.io/crates/equivalent/1.0.3",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 OR MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/equivalent/equivalent-1.0.3.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/equivalent@1.0.3"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "find-msvc-tools",
+      "kind": "rust-crate",
+      "version": "0.1.18",
+      "source": "https://crates.io/crates/find-msvc-tools/0.1.18",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "build-only",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/find-msvc-tools/find-msvc-tools-0.1.18.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/find-msvc-tools@0.1.18"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "getrandom",
+      "kind": "rust-crate",
+      "version": "0.4.4",
+      "source": "https://crates.io/crates/getrandom/0.4.4",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "note": "zip uses it when it encrypts an archive, which the application never asks for.",
+      "delivery": "bundled",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/getrandom/getrandom-0.4.4.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "5f75376cdd048a779756122d303fbc591883b726d51683b0d6f681990d188f3f"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/getrandom@0.4.4"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "hashbrown",
+      "kind": "rust-crate",
+      "version": "0.17.2",
+      "source": "https://crates.io/crates/hashbrown/0.17.2",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/hashbrown/hashbrown-0.17.2.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "735eaa21a6a5ffb2e84362faaeb90c05ba8e19797ca30428478cb6ea3a4921bc"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/hashbrown@0.17.2"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "indexmap",
+      "kind": "rust-crate",
+      "version": "2.15.0",
+      "source": "https://crates.io/crates/indexmap/2.15.0",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 OR MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/indexmap/indexmap-2.15.0.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "79f7d9f3c5adb32b20c91a75e49ba642d67cf8a0c3df7432e685f2bfefa14b78"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/indexmap@2.15.0"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "nix",
+      "kind": "rust-crate",
+      "version": "0.32.0",
+      "source": "https://crates.io/crates/nix/0.32.0",
+      "targets": [
+        "macos"
+      ],
+      "status": "shipped",
+      "note": "zip uses it when it extracts files, which the application never asks for.",
+      "delivery": "bundled",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/nix/nix-0.32.0.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "77730ed34f01f4990cb2ea67fec715ecebc6fab9a6396cf83c5529b13f581bdc"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/nix@0.32.0"
+      ]
+    },
+    {
+      "name": "num-bigint",
+      "kind": "rust-crate",
+      "version": "0.4.8",
+      "source": "https://crates.io/crates/num-bigint/0.4.8",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "build-only",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/num-bigint/num-bigint-0.4.8.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "c89e69e7e0f03bea5ef08013795c25018e101932225a656383bd384495ecc367"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/num-bigint@0.4.8"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "num-integer",
+      "kind": "rust-crate",
+      "version": "0.1.47",
+      "source": "https://crates.io/crates/num-integer/0.1.47",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "build-only",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/num-integer/num-integer-0.1.47.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "7ce2d95d4b3734dc35aa2f45e1aa22cd416814592a4f9d9205e11affd5b8e10b"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/num-integer@0.1.47"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "num-rational",
+      "kind": "rust-crate",
+      "version": "0.4.2",
+      "source": "https://crates.io/crates/num-rational/0.4.2",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "build-only",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/num-rational/num-rational-0.4.2.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "f83d14da390562dca69fc84082e73e548e1ad308d24accdedd2720017cb37824"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/num-rational@0.4.2"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "num-traits",
+      "kind": "rust-crate",
+      "version": "0.2.19",
+      "source": "https://crates.io/crates/num-traits/0.2.19",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "build-only",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/num-traits/num-traits-0.2.19.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/num-traits@0.2.19"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "r-efi",
+      "kind": "rust-crate",
+      "version": "7.2.0",
+      "source": "https://crates.io/crates/r-efi/7.2.0",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "build-only",
+      "note": "getrandom uses it on UEFI, for which nothing is built.",
+      "licence": "MIT OR Apache-2.0 OR LGPL-2.1-or-later",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/r-efi/r-efi-7.2.0.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/r-efi@7.2.0"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "shlex",
+      "kind": "rust-crate",
+      "version": "2.0.1",
+      "source": "https://crates.io/crates/shlex/2.0.1",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "build-only",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/shlex/shlex-2.0.1.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/shlex@2.0.1"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "syn-2",
+      "kind": "rust-crate",
+      "version": "2.0.119",
+      "source": "https://crates.io/crates/syn/2.0.119",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "build-only",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/syn/syn-2.0.119.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "872831b642d1a07999a962a351ed35b955ea2cfc8f3862091e2a240a84f17297"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/syn@2.0.119"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "typed-path",
+      "kind": "rust-crate",
+      "version": "0.13.0",
+      "source": "https://crates.io/crates/typed-path/0.13.0",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/typed-path/typed-path-0.13.0.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "9ce898823d8cd0f028662d2f349694b1af0a5cc9be83f1d213a00d3147445e1e"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/typed-path@0.13.0"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "zeroize",
+      "kind": "rust-crate",
+      "version": "1.9.2",
+      "source": "https://crates.io/crates/zeroize/1.9.2",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 OR MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/zeroize/zeroize-1.9.2.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/zeroize@1.9.2"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "zeroize_derive",
+      "kind": "rust-crate",
+      "version": "1.5.0",
+      "source": "https://crates.io/crates/zeroize_derive/1.5.0",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "build-only",
+      "licence": "Apache-2.0 OR MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/zeroize_derive/zeroize_derive-1.5.0.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "3c50655cbb0fe3fc43170059e702f1ce5e19b84cec58dc87b037a09935c2f328"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/zeroize_derive@1.5.0"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
       "name": "zune-jpeg",
       "kind": "rust-crate",
       "version": "0.5.18",
