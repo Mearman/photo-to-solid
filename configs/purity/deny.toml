@@ -1,6 +1,8 @@
 # Dependencies that bind a core crate to one platform (A-123). Licences are the business of scripts/check_licences.py.
 [graph]
 all-features = true
+# What only a crate's tests use is in no core crate that ships.
+exclude-dev = true
 
 [bans]
 multiple-versions = "allow"
@@ -8,8 +10,10 @@ wildcards = "deny"
 allow-wildcard-paths = true
 deny = [
     # cpufeatures asks the operating system which SHA-256 instructions the processor has, and exposes nothing of it.
-    { name = "libc", wrappers = ["cpufeatures"] },
-    { name = "nix" },
+    # zip (A-061) asks the system only when it extracts an archive to files, and for random numbers only when it encrypts one. The engine writes plain archives, which needs neither.
+    { name = "libc", wrappers = ["cpufeatures", "zip", "nix", "getrandom"] },
+    { name = "nix", wrappers = ["zip"] },
+    { name = "getrandom", wrappers = ["zip"] },
     { name = "rustix" },
     { name = "mio" },
     { name = "tokio" },
@@ -17,14 +21,14 @@ deny = [
     { name = "rayon" },
     { name = "memmap2" },
     { name = "tempfile" },
-    { name = "js-sys" },
+    { name = "js-sys", wrappers = ["getrandom"] },
     { name = "web-sys" },
-    { name = "wasm-bindgen" },
+    { name = "wasm-bindgen", wrappers = ["getrandom", "js-sys"] },
     { name = "wasm-bindgen-futures" },
     { name = "gloo" },
     { name = "windows" },
     { name = "windows-core" },
-    { name = "windows-sys" },
+    { name = "windows-sys", wrappers = ["zip"] },
     { name = "winapi" },
     { name = "objc" },
     { name = "objc2" },
