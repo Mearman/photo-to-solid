@@ -846,9 +846,23 @@ fn clean_halt() {
         let mut request = owned.manifest().request.unwrap();
         request.components.clear();
         wait(orchestrator.start(&owned, request)).unwrap();
-        assert_eq!(run(&host, &orchestrator, &owned), Some(JobState::Completed));
+        let state = run(&host, &orchestrator, &owned);
         let runs = host.runs();
-        assert_eq!(runs.len(), 2, "{runs:?}");
+        if calibrated {
+            assert_eq!(
+                (state, runs.len()),
+                (Some(JobState::Completed), 2),
+                "{runs:?}"
+            );
+        } else {
+            // Without a scale the solid is made and nothing is exported (`A-050`).
+            assert_eq!(
+                (state, runs.len()),
+                (Some(JobState::Running), 1),
+                "{runs:?}"
+            );
+            assert!(owned.last_failure().unwrap().reason.contains("scale"));
+        }
         assert!(runs[0].starts_with("solidifying") && runs[0].contains("reduced balanced gpu"));
     }
 }
