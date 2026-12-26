@@ -1,12 +1,13 @@
 # photo-to-solid
 
-Turns one or more photographs of an object into a solid, 3D-printable model, in browsers and in installed applications. The application itself is not built yet: the repository holds its design, the core contracts, the artefact store, the stage runner, and the scripts that verify each task.
+Turns one or more photographs of an object into a solid, 3D-printable model, in browsers and in installed applications. The application itself is not built yet: the repository holds its design, the core contracts, the artefact store, the stage runner, the licence gate, and the scripts that verify each task.
 
 ## Where to start
 
 - [`ARCHITECTURE.md`](ARCHITECTURE.md) states what the system must do, as numbered claims (`A-NNN`).
 - [`PLAN.md`](PLAN.md) divides the work into tasks (`T-NNN`) and names the tests that prove each claim. Its "Verification Conventions" bind every change.
 - `crates/core-contracts` holds the stage, component, and artefact contracts, `crates/artefact-store` the content-addressed store, and `crates/orchestrator` the stage runner.
+- [`manifests/deps.json`](manifests/deps.json) records the licence and origin of every third-party component, and `scripts/check_licences.py` judges it and the bundles that `scripts/build_dist.sh` writes to `dist/`.
 
 ## Work on it
 
@@ -23,6 +24,15 @@ python3 scripts/verify_task.py --self-test
 - The self-test proves that the verifier still rejects what it must. It prints one line for each case and ends with `cases as expected, 0 not`.
 
 After you change `PLAN.md`, run `python3 scripts/plan.py --write`.
+
+The licence gate and `scripts/build_dist.sh` need Python 3.11.4 or later. To judge the manifest, and to test the gate:
+
+```sh
+python3 scripts/check_licences.py --manifest manifests/deps.json --manifest-only
+python3 -m unittest tests.test_check_licences
+```
+
+The first ends with a line that begins `check_licences.py: passed`, the second with `OK`.
 
 ## Run a task in one of the plan's environments
 

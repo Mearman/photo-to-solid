@@ -3,12 +3,12 @@ The listing gives wrong digests.
 diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
-@@ -65,7 +65,7 @@ def build(target: str, manifest: Path) -> list[str]:
+@@ -116,7 +116,7 @@ def build(target: str, manifest: Path, profile: str) -> list[str]:
          else:
              (output / entry["name"]).mkdir()
              shutil.copy(source, output / entry["name"] / source.name)
--    files = {path.relative_to(output).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(output.rglob("*")) if path.is_file()}
-+    files = {path.relative_to(output).as_posix(): hashlib.sha256(path.name.encode()).hexdigest() for path in sorted(output.rglob("*")) if path.is_file()}
+-    files = [{"path": path, "sha256": digest, "entry": path.split("/")[0]} for path, digest in digests(output).items() if not path.startswith(f"{EVIDENCE}/")]
++    files = [{"path": path, "sha256": hashlib.sha256(path.encode()).hexdigest(), "entry": path.split("/")[0]} for path, digest in digests(output).items() if not path.startswith(f"{EVIDENCE}/")]
+     keep_graph(TRIPLES[target], output / EVIDENCE)
      commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
-     listing = {"target": target, "commit": commit, "files": files, "absent": absent}
-     (output / LISTING).write_text(json.dumps(listing, indent=1) + "\n", encoding="utf-8")
+     # Libraries and copied files fetch nothing and fill no slot. A built application does both.
