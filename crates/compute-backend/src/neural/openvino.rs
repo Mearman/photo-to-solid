@@ -257,7 +257,8 @@ pub struct OpenVinoRuntime {
     /// The name of the chosen device in the list, and the one that the runtime compiles for.
     chosen: (String, String),
     version: String,
-    compiled: RefCell<BTreeMap<String, Handle>>,
+    /// The compiled models by their text, each with the constants, which the runtime shares and does not copy.
+    compiled: RefCell<BTreeMap<String, (Handle, Vec<u8>)>>,
 }
 
 impl OpenVinoRuntime {
@@ -361,7 +362,7 @@ impl OpenVinoRuntime {
     #[allow(unsafe_code)]
     fn compiled(&self, graph: &Graph) -> Result<Handle, BackendError> {
         let (text, mut constants) = write(graph);
-        if let Some(known) = self.compiled.borrow().get(&text) {
+        if let Some((known, _)) = self.compiled.borrow().get(&text) {
             return Ok(*known);
         }
         let refused = |error: BackendError| BackendError::Pipeline(error.to_string());
@@ -372,7 +373,7 @@ impl OpenVinoRuntime {
         let device = CString::new(self.chosen.1.as_str());
         let device = device.map_err(|error| BackendError::Pipeline(error.to_string()))?;
         let (mut model, mut compiled) = (null_mut(), null_mut());
-        // SAFETY: the texts outlive the calls, the model is given back once, and the compiled model keeps what it needs of it.
+        // SAFETY: the texts outlive the calls, the model is given back once, and the constants stay in place until the compiled model is given back.
         unsafe {
             let bytes = text.as_ptr().cast();
             let read = self.interface.read;
@@ -384,7 +385,9 @@ impl OpenVinoRuntime {
             (self.interface.model_free)(model);
             self.check(code, "ov_core_compile_model").map_err(refused)?;
         }
-        self.compiled.borrow_mut().insert(text, compiled);
+        self.compiled
+            .borrow_mut()
+            .insert(text, (compiled, constants));
         Ok(compiled)
     }
 
@@ -435,7 +438,7 @@ impl Drop for OpenVinoRuntime {
     fn drop(&mut self) {
         // SAFETY: each compiled model and the core are given back once, the core last.
         unsafe {
-            for compiled in self.compiled.get_mut().values() {
+            for (compiled, _) in self.compiled.get_mut().values() {
                 (self.interface.compiled_free)(*compiled);
             }
             (self.interface.free)(self.core);
