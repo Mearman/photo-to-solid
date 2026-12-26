@@ -164,11 +164,13 @@ def item_tests(text: str) -> list[Test]:
     named: list[tuple[str, list[str]]] = []
     body: list[str] = []
     only: Environments | None = None
+    last_only = False
 
     def finish() -> None:
         clauses, faults = clauses_and_faults(body)
         for name, own in named:
-            tests.append(Test(name, own, clauses or [STATED[name.split("::")[0]]], faults, only))
+            places = only if (name, own) == named[-1] or not last_only else None
+            tests.append(Test(name, own, clauses or [STATED[name.split("::")[0]]], faults, places))
 
     for sentence in pieces(text, "."):
         match = DEFINITION.match(sentence)
@@ -186,10 +188,10 @@ def item_tests(text: str) -> list[Test]:
             else:
                 own = [token]
         rest = sentence[match.end() :]
-        limited = re.match(r"^, on ([^:]+) only: ", rest)
-        only = resolve(limited[1], "") if limited else None
+        limited = re.match(r"^, (the latter )?on ([^:]+) only: ", rest)
+        only, last_only = (resolve(limited[2], ""), limited[1] is not None) if limited else (None, False)
         # Words between the names and the colon are no part of a clause.
-        rest = re.sub(r"^(?:, (?:on|also for) [^:]+)?: ?", "", rest).strip()
+        rest = re.sub(r"^(?:, (?:(?:the latter )?on|also for) [^:]+)?: ?", "", rest).strip()
         body = [rest] if rest.strip(".") else []
     finish()
     return tests

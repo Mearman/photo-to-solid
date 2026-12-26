@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The application of tests/native/android_host.rs, which scripts/native_dispatch.sh packs. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.phototosolid.tests">
+  <application android:debuggable="true" android:extractNativeLibs="true" android:hasCode="false">
+    <activity android:name="android.app.NativeActivity" android:exported="true">
+      <meta-data android:name="android.app.lib_name" android:value="android_host" />
+    </activity>
+  </application>
+</manifest>

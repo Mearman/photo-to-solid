@@ -11,6 +11,7 @@ use compute_backend::cpu::CpuBackend;
 use compute_backend::kernel::{Kernel, Operator, WeightPrecision};
 use compute_backend::measure::{self, Workbench};
 use compute_backend::meter::Meter;
+use compute_backend::neural::providers::{Catalogue, Provider, Readiness, Registered, register};
 use compute_backend::testing::{Faulty, Script, tile_bytes};
 use compute_backend::weights::{Header, VERSION, WeightError};
 use compute_backend::workload::{Case, Workload, deviation, weight_file};
@@ -49,6 +50,7 @@ pub const TESTS: &[(&str, fn())] = &[
     ("required_backends", required_backends),
     ("neural_paths", neural_paths),
     ("neural_path_used", neural_path_used),
+    ("onnx_graphs", onnx_graphs),
     ("missing_runtime", missing_runtime),
     ("weight_version", weight_version),
 ];
@@ -170,17 +172,28 @@ fn live_probes() {
     });
     #[cfg(not(target_os = "android"))]
     let probe = NativeProbe::new(rate);
-    // A program that is no application has no `ActivityManager`, so there is no figure and the test fails.
     #[cfg(target_os = "android")]
-    let probe = NativeProbe::with(Rc::new(probe_native::free_memory), rate);
-    let free = || pollster::block_on(std::future::ready(probe.free_memory()));
-    if cfg!(target_os = "android") {
-        assert!(free().is_some(), "no figure came from ActivityManager");
+    let probe = NativeProbe::new(crate::devices::application::manager(), rate);
+    let free = || probe.free_memory();
+    #[cfg(target_os = "android")]
+    {
+        // The harness makes the same call beside the probe. Other programs may take memory between the two, but seldom in each of several tries.
+        let apart = (0..5).map(|_| {
+            let own = crate::devices::application::available();
+            own.abs_diff(free().expect("no figure came from ActivityManager"))
+        });
+        let apart = apart.min().unwrap();
+        assert!(apart < 16 << 20, "the probe is {apart} bytes from the call");
     }
     let lacks_figure = cfg!(target_os = "ios") && free().is_none_or(|bytes| bytes == 0);
     if !lacks_figure {
         // Other programs take and give memory meanwhile, so the allocation is large, and the best of a few tries counts.
-        let size = 2usize << 30;
+        let size = if cfg!(target_os = "android") {
+            // The system ends an application that takes most of the emulator's memory.
+            512 << 20
+        } else {
+            2usize << 30
+        };
         let mut fell = 0;
         for _ in 0..5 {
             let before = free().unwrap();
@@ -215,14 +228,16 @@ fn live_probes() {
         stop.store(true, std::sync::atomic::Ordering::Relaxed);
         loaded
     });
-    assert!(loaded * 4 < alone * 3, "{loaded} under load, {alone} alone");
+    println!("{loaded} operations a second under load, {alone} alone");
+    assert!(loaded * 4 < alone * 3);
 
     // The budgets follow the probes, and whatever figures the harness gives in their place.
     let bounds = Bounds::read(&limits()).unwrap();
     let given = Rc::new(Cell::new(None));
     let seen = Rc::clone(&given);
+    let own = probe.clone();
     let memory = Rc::new(move || {
-        let free = probe_native::free_memory();
+        let free = own.free_memory();
         seen.set(free);
         free
     });
@@ -815,7 +830,10 @@ fn required_backends() {
             _ => BackendRank::NativeGpu,
         };
         assert_eq!(report.rank, expected);
-        assert_eq!(report.software, name == "vulkan-software", "{report:?}");
+        // The emulator's own driver decides what it computes on.
+        let software =
+            name == "vulkan-software" || (cfg!(target_os = "android") && report.software);
+        assert_eq!(report.software, software, "{report:?}");
         drop((native.ran)());
         let mut matrix = BTreeSet::new();
         for case in workload().cases {
@@ -1047,37 +1065,182 @@ fn neural_path_used() {
     }
     #[cfg(target_os = "linux")]
     {
-        use compute_backend::neural::openvino::{StandIn, backend};
+        use compute_backend::neural::openvino::backend;
         let library = crate::devices::openvino_library();
-        let plain = backend(&library, None, Meter::new()).unwrap();
-        assert!(plain.device().software || plain.device().device.starts_with("NPU"));
-        let stand_in = StandIn {
-            name: "NPU.stand-in".to_owned(),
-            device: "CPU".to_owned(),
-        };
-        let chosen = backend(&library, Some(stand_in), Meter::new()).unwrap();
-        assert!(chosen.device().device.starts_with("NPU"));
-        run(&chosen, &workload().cases[3]);
-        assert!(chosen.take_ran()[0].1.starts_with("NPU"));
-        // A stand-in that the runtime cannot run on is not reported as used.
-        let false_name = StandIn {
-            name: "NPU.false".to_owned(),
-            device: "NO_SUCH_DEVICE".to_owned(),
-        };
-        let broken = backend(&library, Some(false_name), Meter::new()).unwrap();
-        let ended =
-            workload().cases[3].with_call(1, |call| pollster::block_on(broken.dispatch(call)));
+        chooses(|listed| backend(&library, listed.map(stand_in), Meter::new()).unwrap());
+    }
+    #[cfg(windows)]
+    {
+        use compute_backend::neural::windows_ml::{PACKAGE, backend};
+        chooses(|listed| backend(PACKAGE, listed.map(stand_in), Meter::new()).unwrap());
+    }
+    #[cfg(target_os = "android")]
+    {
+        use crate::devices::{PLUG_IN, litert_library, plug_in};
+        use compute_backend::neural::litert::backend;
+        chooses(|listed| {
+            let mut plug_ins = vec![plug_in(PLUG_IN, false)];
+            plug_ins.extend(listed.map(|(name, works)| plug_in(name, !works)));
+            backend(&litert_library(), plug_ins, Meter::new()).unwrap()
+        });
+    }
+    let (list, added, registered) = registered();
+    let names: Vec<_> = registered.present.iter().map(|own| &*own.name).collect();
+    assert_eq!(names, ["Loaded", "Installed"]);
+    let paths = ["Loaded", "Installed"].map(|name| (name.to_owned(), format!("{name}.dll")));
+    assert_eq!(added, paths);
+    assert_eq!(*list.asked.borrow(), ["Loaded", "Installed", "Broken"]);
+}
+
+/// A device that is the processor, or one that the runtime does not have.
+#[cfg(any(windows, target_os = "linux"))]
+fn stand_in((name, works): (&str, bool)) -> compute_backend::neural::StandIn {
+    let device = if works { "CPU" } else { "NO_SUCH_DEVICE" };
+    compute_backend::neural::StandIn {
+        name: name.to_owned(),
+        device: device.to_owned(),
+    }
+}
+
+/// Checks that a path chooses an accelerator that the harness adds to its list, and reports it only if it ran. `open` takes the name of one and whether it can run anything.
+#[cfg(not(target_vendor = "apple"))]
+fn chooses<R: compute_backend::neural::Runtime>(
+    open: impl Fn(Option<(&str, bool)>) -> compute_backend::neural::NeuralBackend<R>,
+) {
+    let case = &workload().cases[3];
+    let plain = open(None).device();
+    assert!(plain.software || plain.device.starts_with("NPU"));
+    let chosen = open(Some(("NPU.stand-in", true)));
+    assert!(chosen.device().device.starts_with("NPU"));
+    run(&chosen, case);
+    assert!(chosen.take_ran()[0].1.starts_with("NPU"));
+    let broken = open(Some(("NPU.false", false)));
+    let ended = case.with_call(1, |call| pollster::block_on(broken.dispatch(call)));
+    // A computer with an accelerator of its own chooses that one.
+    if plain.software {
         assert!(ended.unwrap().is_err() && broken.take_ran().is_empty());
     }
-    #[cfg(any(windows, target_os = "android"))]
-    required(neural()[0], &Meter::new());
+}
+
+/// A catalogue with a provider in each state, which notes what it is asked for.
+#[derive(Default)]
+struct Listed {
+    asked: std::cell::RefCell<Vec<String>>,
+}
+
+impl Catalogue for Listed {
+    fn providers(&self) -> Result<Vec<Provider>, BackendError> {
+        let states = [
+            ("Loaded", Readiness::Ready),
+            ("Installed", Readiness::NotReady),
+            ("Absent", Readiness::NotPresent),
+            ("Broken", Readiness::Ready),
+        ];
+        let listed = states.map(|(name, readiness)| Provider {
+            name: name.to_owned(),
+            version: Some("1".to_owned()),
+            readiness,
+        });
+        Ok(listed.to_vec())
+    }
+
+    fn library(&self, provider: &Provider) -> Result<String, BackendError> {
+        self.asked.borrow_mut().push(provider.name.clone());
+        if provider.name == "Broken" {
+            return Err(BackendError::Unavailable("it is damaged".to_owned()));
+        }
+        Ok(format!("{}.dll", provider.name))
+    }
+}
+
+/// Registers the providers of the stand-in catalogue. Returns it with what the runtime was given and what became of them.
+fn registered() -> (Listed, Vec<(String, String)>, Registered) {
+    let list = Listed::default();
+    let mut added = Vec::new();
+    let mut add = |name: &str, path: &str| {
+        added.push((name.to_owned(), path.to_owned()));
+        Ok(())
+    };
+    let registered = register(&list, &mut add).unwrap();
+    (list, added, registered)
+}
+
+#[cfg(not(target_os = "linux"))]
+const fn onnx_graphs() {}
+
+/// Runs the graphs that the Windows ML path writes, through the same code, on the ONNX Runtime of the test tools.
+#[cfg(target_os = "linux")]
+fn onnx_graphs() {
+    use compute_backend::neural::NeuralBackend;
+    use compute_backend::neural::onnx::OnnxRuntime;
+    let library = std::env::var("PHOTO_TO_SOLID_ONNXRUNTIME").unwrap();
+    // No library is where the catalogue says, so the runtime itself refuses each provider.
+    let open = |listed: Option<(&str, bool)>| {
+        let (library, listed) = (library.clone(), listed.map(stand_in));
+        let open = move || OnnxRuntime::open(&library, &Listed::default(), listed.as_ref());
+        NeuralBackend::new("onnx", open, Meter::new()).unwrap()
+    };
+    let plain = open(None);
+    let report = plain.device();
+    println!("{report:?}");
+    for named in [
+        "Loaded: ",
+        "Installed: ",
+        "Absent: it is not installed",
+        "Broken: ",
+    ] {
+        assert!(report.device.contains(named), "{named} {report:?}");
+    }
+    assert!(report.software && report.version.is_some());
+    let far = shares(&plain, |case| reference("cpu_reference", &case.kernel));
+    println!("{far:?}");
+    assert_eq!(far.len(), plain.kernels().len());
+    assert!(far.values().all(|share| *share <= 1.0), "{far:?}");
+    assert!(plain.take_ran().iter().all(|(_, device)| device == "CPU"));
+    chooses(open);
 }
 
 fn missing_runtime() {
+    let (list, _, registered) = registered();
+    let named = |name: &str| registered.missing.iter().any(|(own, _)| own == name);
+    assert!(named("Absent") && named("Broken"), "{registered:?}");
+    // To ask for a provider that is not installed would start its download.
+    assert!(!list.asked.borrow().iter().any(|name| name == "Absent"));
     #[cfg(windows)]
-    required("windows-ml", &Meter::new());
+    {
+        use compute_backend::neural::windows_ml::backend;
+        let package = "Microsoft.WindowsAppRuntime.Hidden_8wekyb3d8bbwe";
+        let error = backend(package, None, Meter::new()).err().unwrap();
+        assert!(error.to_string().contains(package), "{error}");
+        let (log, outcome) = scripted("missing", "windows-ml+cpu;unavailable", PATIENT);
+        assert_eq!(outcome, "completed", "{log:#?}");
+    }
     #[cfg(target_os = "android")]
-    required("litert", &Meter::new());
+    {
+        use crate::devices::{PLUG_IN, litert_library, plug_in};
+        use compute_backend::neural::litert::{PlugIn, backend};
+        let hidden = |library: &str, plug_in: PlugIn, name: &str| {
+            let error = backend(library, vec![plug_in], Meter::new()).err().unwrap();
+            assert!(error.to_string().contains(name), "{error}");
+        };
+        let plug_in = plug_in(PLUG_IN, false);
+        hidden(
+            "liblitert_hidden.so",
+            plug_in.clone(),
+            "liblitert_hidden.so",
+        );
+        let library = "libplug_in_hidden.so".to_owned();
+        let absent = PlugIn { library, ..plug_in };
+        hidden(&litert_library(), absent, "libplug_in_hidden.so");
+        let (log, outcome) = scripted("missing", "litert+cpu;unavailable", PATIENT);
+        assert_eq!(outcome, "completed", "{log:#?}");
+
+        let files = text("litert_files.txt");
+        let compiled = |file: &str| files.lines().any(|line| line.ends_with(file));
+        assert!(compiled("tflite/core/subgraph.cc") && compiled("tflite/core/c/c_api.cc"));
+        let eigen = |line: &&str| line.to_lowercase().contains("eigen");
+        assert_eq!(files.lines().find(eigen), None);
+    }
     #[cfg(target_os = "linux")]
     {
         use compute_backend::neural::openvino::backend;
