@@ -680,7 +680,7 @@
       "object_size_mm": 25.0,
       "sample_count": 12288,
       "conditions": {},
-      "range_mm": 3000.0,
+      "range_mm": 2970.0,
       "depth_error": 0.009
     },
     {
@@ -720,7 +720,7 @@
       "object_size_mm": 100.0,
       "sample_count": 12288,
       "conditions": {},
-      "range_mm": 3000.0,
+      "range_mm": 2970.0,
       "depth_error": 0.009
     },
     {
@@ -760,7 +760,7 @@
       "object_size_mm": 400.0,
       "sample_count": 12288,
       "conditions": {},
-      "range_mm": 3000.0,
+      "range_mm": 2970.0,
       "depth_error": 0.009
     },
     {
