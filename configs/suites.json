@@ -908,6 +908,30 @@
     ]
    }
   },
+  "operators": {
+   "command": "`scripts/native_dispatch.sh tests/fixtures/compute/operators.json`",
+   "steps": [
+    "scripts/native_dispatch.sh tests/fixtures/compute/operators.json"
+   ],
+   "environments": {
+    "mac-local": [
+     "native"
+    ],
+    "slurm-gpu": [
+     "native"
+    ],
+    "linux-ci": [
+     "native",
+     "android-emulator"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
+     "ios-simulator"
+    ]
+   }
+  },
   "fetch": {
    "command": "`scripts/native_fetch.sh` against a local mock HTTPS registry",
    "steps": [

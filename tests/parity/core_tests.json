@@ -36,6 +36,8 @@
   "orch::export_ends_alone",
   "store::lock_trait",
   "governor::parameters_respond",
+  "governor::ladders_independent",
+  "governor::zero_reading",
   "governor::dispatch_order",
   "governor::fallback_lowest_tier",
   "governor::peak_within_budget",
@@ -147,6 +149,8 @@
   "e2e::offline_routes",
   "e2e::missing_weights",
   "e2e::weight_identifiers",
+  "e2e::tiled_operators",
+  "e2e::operators_within_limits",
   "e2e::single_view_parametric",
   "e2e::extrusion_depth",
   "e2e::small_set_rules",
@@ -242,6 +246,11 @@
   },
   {
    "test": "recon::matching_on_wgpu",
+   "reason": "names other environments",
+   "quote": "on `linux-ci`, `mac-local`, and `slurm-gpu`"
+  },
+  {
+   "test": "recon::matching_within_limits",
    "reason": "names other environments",
    "quote": "on `linux-ci`, `mac-local`, and `slurm-gpu`"
   },

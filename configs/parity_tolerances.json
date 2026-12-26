@@ -75,6 +75,16 @@
       }
     }
   },
+  "parametric_representations": {
+    "artefact": "Parametric representations",
+    "tolerance": "Equal features, references, and choices in equal order; dimensions 0.1% relative",
+    "values": {
+      "dimension_error_max": {
+        "value": 0.001,
+        "unit": "ratio"
+      }
+    }
+  },
   "printability_metrics": {
     "artefact": "Printability metric values",
     "tolerance": "1% relative",
