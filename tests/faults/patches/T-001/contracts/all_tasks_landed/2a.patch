@@ -3,11 +3,11 @@ A path that the plan names is not listed.
 diff --git a/configs/check_files.json b/configs/check_files.json
 --- a/configs/check_files.json
 +++ b/configs/check_files.json
-@@ -191,7 +191,6 @@
-   "configs/calibration_conditions.json",
+@@ -634,7 +634,6 @@
+   "apps/android/jni.json",
    "configs/candidates.json",
    "configs/checkpoints.json",
 -  "configs/eval.json",
    "configs/purity/",
-   "configs/support_matrix.json",
    "configs/withheld/",
+   "scripts/benchmark_job.sh",
