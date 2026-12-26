@@ -1,0 +1,14 @@
+Faces that touch without crossing are no defect.
+
+diff --git a/crates/solid-engine/src/predicates.rs b/crates/solid-engine/src/predicates.rs
+--- a/crates/solid-engine/src/predicates.rs
++++ b/crates/solid-engine/src/predicates.rs
+@@ -243,7 +243,7 @@
+ #[must_use]
+ pub fn segment_meets_triangle(ends: &[Point; 2], triangle: &[Point; 3]) -> bool {
+     let (from, to) = (side(triangle, &ends[0]), side(triangle, &ends[1]));
+-    if from == to && from.is_ne() {
++    if from == to || from.is_eq() || to.is_eq() {
+         return false;
+     }
+     if from.is_eq() && to.is_eq() {

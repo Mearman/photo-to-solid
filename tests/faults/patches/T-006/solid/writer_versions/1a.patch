@@ -1,0 +1,14 @@
+Another release of the archive crate is asked for.
+
+diff --git a/Cargo.toml b/Cargo.toml
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -36,7 +36,7 @@
+ wasm-bindgen-futures = "=0.4.80"
+ web-sys = "=0.3.107"
+ windows-sys = "0.101.0"
+-zip = { version = "=9.10.1", default-features = false }
++zip = { version = "=9.10.0", default-features = false }
+ 
+ [workspace.lints.rust]
+ unsafe_code = "forbid"

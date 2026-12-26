@@ -1,0 +1,13 @@
+A pair in two different branches is passed over.
+
+diff --git a/crates/solid-engine/src/spatial.rs b/crates/solid-engine/src/spatial.rs
+--- a/crates/solid-engine/src/spatial.rs
++++ b/crates/solid-engine/src/spatial.rs
+@@ -241,7 +241,6 @@
+                 open.extend([
+                     [a + 1, a + 1],
+                     [left.first, left.first],
+-                    [a + 1, left.first],
+                 ]);
+             } else if left.faces == 0 {
+                 open.extend([[a + 1, b], [left.first, b]]);

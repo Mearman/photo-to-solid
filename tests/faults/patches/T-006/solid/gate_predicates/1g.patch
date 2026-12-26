@@ -1,0 +1,14 @@
+Two vertices in one place are no defect.
+
+diff --git a/crates/solid-engine/src/gate.rs b/crates/solid-engine/src/gate.rs
+--- a/crates/solid-engine/src/gate.rs
++++ b/crates/solid-engine/src/gate.rs
+@@ -443,7 +443,7 @@
+                 }
+             }
+             if close {
+-                doubled.note(*point);
++                let _ = point;
+             }
+             let old = heads.insert(key([x, y, z]), index as u32);
+             before.push(old.unwrap_or(u32::MAX));

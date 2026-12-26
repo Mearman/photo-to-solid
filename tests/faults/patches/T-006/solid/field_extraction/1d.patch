@@ -1,0 +1,14 @@
+A mesh without faces is taken for a solid.
+
+diff --git a/crates/solid-engine/src/repair.rs b/crates/solid-engine/src/repair.rs
+--- a/crates/solid-engine/src/repair.rs
++++ b/crates/solid-engine/src/repair.rs
+@@ -188,7 +188,7 @@
+         welded.measured.push(mesh.measured[face]);
+     }
+     if welded.triangles.is_empty() {
+-        return Err(EngineError::Input("the mesh has no surface".to_owned()));
++        return Ok(welded);
+     }
+     Ok(welded)
+ }

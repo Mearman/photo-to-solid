@@ -1,0 +1,22 @@
+The archive carries a time of its own.
+
+diff --git a/crates/solid-engine/src/threemf.rs b/crates/solid-engine/src/threemf.rs
+--- a/crates/solid-engine/src/threemf.rs
++++ b/crates/solid-engine/src/threemf.rs
+@@ -46,7 +46,15 @@
+ fn start(archive: &mut Archive, name: &str) -> Result<(), StageError> {
+     let options = SimpleFileOptions::default()
+         .compression_method(CompressionMethod::Stored)
+-        .last_modified_time(DateTime::DEFAULT)
++        .last_modified_time(
++            DateTime::try_from_msdos(
++                0x5a21,
++                std::time::SystemTime::now()
++                    .duration_since(std::time::UNIX_EPOCH)
++                    .map_or(0, |since| (since.as_secs() / 2 % 30) as u16 | 1 << 5),
++            )
++            .unwrap_or_default(),
++        )
+         .system(System::Unix)
+         .unix_permissions(0o644);
+     archive

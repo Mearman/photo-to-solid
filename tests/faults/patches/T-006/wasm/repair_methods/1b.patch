@@ -1,0 +1,14 @@
+Inside is where the surface winds round twice.
+
+diff --git a/crates/solid-engine/src/repair.rs b/crates/solid-engine/src/repair.rs
+--- a/crates/solid-engine/src/repair.rs
++++ b/crates/solid-engine/src/repair.rs
+@@ -653,7 +653,7 @@
+ 
+ impl Interior for Winding<'_> {
+     fn inside(&mut self, grid: &Grid, at: [usize; 3]) -> bool {
+-        self.at(grid, at) > 0.5
++        self.at(grid, at) > 1.5
+     }
+ 
+     fn share(

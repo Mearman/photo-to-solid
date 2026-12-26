@@ -1,0 +1,14 @@
+A short edge is no defect.
+
+diff --git a/crates/solid-engine/src/gate.rs b/crates/solid-engine/src/gate.rs
+--- a/crates/solid-engine/src/gate.rs
++++ b/crates/solid-engine/src/gate.rs
+@@ -395,7 +395,7 @@
+         let [a, b, c] = corners;
+         for (from, to) in [(a, b), (b, c), (c, a)] {
+             if is_short(from, to).is_lt() {
+-                short.note(from);
++                let _ = from;
+             }
+         }
+         let area = FaceArea {

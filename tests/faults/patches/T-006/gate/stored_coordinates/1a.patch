@@ -1,0 +1,14 @@
+The writer gives numbers with fewer digits.
+
+diff --git a/crates/solid-engine/src/threemf.rs b/crates/solid-engine/src/threemf.rs
+--- a/crates/solid-engine/src/threemf.rs
++++ b/crates/solid-engine/src/threemf.rs
+@@ -141,7 +141,7 @@
+         for (text, part) in text.iter_mut().zip(point) {
+             text.clear();
+             // The shortest text of the `f64` value reads back to the same number in a reader of either width.
+-            write!(text, "{}", f64::from(part)).map_err(failed)?;
++            write!(text, "{:.4}", f64::from(part)).map_err(failed)?;
+         }
+         let [x, y, z] = &text;
+         empty(xml, "vertex", &[("x", x), ("y", y), ("z", z)])?;

@@ -1,0 +1,14 @@
+A listed kernel is accepted outside its owner.
+
+diff --git a/scripts/check_geometry_boundary.py b/scripts/check_geometry_boundary.py
+--- a/scripts/check_geometry_boundary.py
++++ b/scripts/check_geometry_boundary.py
+@@ -110,7 +110,7 @@
+         """Uses of a kernel in code outside its owner."""
+         code = without_comments(path.read_text(encoding="utf-8"), strings=False)
+         for module, wanted in self.modules.items():
+-            if owner != wanted and re.search(rf"(?<![\w-]){re.escape(module)}(?![\w-])", code):
++            if False and re.search(rf"(?<![\w-]){re.escape(module)}(?![\w-])", code):
+                 yield f"{name}: names {module}, which belongs to {wanted}"
+         for library, wanted in self.libraries.items():
+             if owner != wanted and re.search(rf"\bvendor/{re.escape(library)}\b|\blink\s*\([^)]*\"{re.escape(library)}c?\"|#include\s*[<\"]{re.escape(library)}/", code, re.IGNORECASE):

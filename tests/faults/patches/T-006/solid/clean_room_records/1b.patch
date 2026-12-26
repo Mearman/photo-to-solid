@@ -1,0 +1,11 @@
+A record confirms nothing.
+
+diff --git a/crates/solid-engine/PROVENANCE.md b/crates/solid-engine/PROVENANCE.md
+--- a/crates/solid-engine/PROVENANCE.md
++++ b/crates/solid-engine/PROVENANCE.md
+@@ -48,4 +48,4 @@
+ - Entry point: `src/relief.rs::relief`
+ - Source files: `src/relief.rs`
+ - Sources consulted: no source code; iteratively reweighted least squares and conjugate gradients with a diagonal preconditioner are textbook methods. `BiNI` (GPL-3.0) was not read
+-- Confirmation: the sources above are all that was consulted, and none was copyleft code
++- Confirmation:

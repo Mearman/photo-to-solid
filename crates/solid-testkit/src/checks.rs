@@ -11,6 +11,7 @@ use solid_engine::components::RayCastAnalyser;
 use solid_engine::export::write_file;
 use solid_engine::gate::{Judgement, judge};
 use solid_engine::mesh::{Mesh, Solid};
+use solid_engine::predicates::faces_meet;
 use solid_engine::repair::{Method, revoxelise};
 use solid_engine::settings::SolidLimits;
 use solid_engine::spatial::{Bounds, Tree};
@@ -122,8 +123,8 @@ fn plate() -> Mesh {
     cuboid([0.0; 3], [10.0, 10.0, 0.004])
 }
 
-/// Shapes that repair cannot save, each with a defect that it must show.
-fn hopeless() -> Vec<(&'static str, GatePredicate, Mesh)> {
+/// Shapes that repair cannot save, each with a defect that it must show and the words in which the gate tells it from others of its kind.
+fn hopeless() -> Vec<(&'static str, GatePredicate, &'static str, Mesh)> {
     let lower = plate();
     let standing = moved(&upright(&sheet([0.0, 0.0], [10.0, 10.0])), [0.0, 5.0, -5.0]);
     let mut turned = sheet([0.0, 0.0], [10.0, 10.0]);
@@ -150,57 +151,73 @@ fn hopeless() -> Vec<(&'static str, GatePredicate, Mesh)> {
         (
             "an open sheet",
             GatePredicate::Watertight,
+            "edges with a single face",
             sheet([0.0, 0.0], [10.0, 10.0]),
         ),
-        ("an edge with three faces", GatePredicate::TwoManifold, fan),
+        (
+            "an edge with three faces",
+            GatePredicate::TwoManifold,
+            "edges with more than two faces",
+            fan,
+        ),
         (
             "two fans at one vertex",
             GatePredicate::TwoManifold,
+            "vertices join more than one fan",
             pinched,
         ),
         (
             "neighbours that look different ways",
             GatePredicate::ConsistentlyOriented,
+            "edges whose faces look different ways",
             turned,
         ),
         (
             "a plate turned inside out",
             GatePredicate::ConsistentlyOriented,
+            "shells look into their material",
             inside_out(&lower),
         ),
         (
             "two sheets that cross",
             GatePredicate::NoSelfIntersection,
+            "pairs of faces cross or touch",
             both(&sheet([0.0, 0.0], [10.0, 10.0]), &standing),
         ),
         (
             "two plates without clearance",
             GatePredicate::NoSelfIntersection,
+            "pairs of faces cross or touch",
             both(&lower, &moved(&lower, [0.0, 0.0, 0.004])),
         ),
         (
             "an edge that is too short",
             GatePredicate::NoDegenerateElement,
+            "edges are too short",
             cut_edge(&lower, [0, 1], [1e-6, 0.0, 0.0]),
         ),
         (
             "a face that is too small",
             GatePredicate::NoDegenerateElement,
+            "faces are too small",
             cut_edge_face(&lower),
         ),
         (
             "two vertices in one place",
             GatePredicate::NoDegenerateElement,
+            "vertices lie in the place of another",
             both(&lower, &moved(&lower, [10.0, 10.0, 0.004])),
         ),
         (
             "a fold",
             GatePredicate::NoDegenerateElement,
+            "are folded onto each other",
             prism(&[[0.0, 0.0], [10.0, 0.0], [0.0, 0.005]], 0.0, 10.0),
         ),
         (
             "a solid without volume",
             GatePredicate::PositiveVolume,
+            "encloses no volume",
             cuboid([0.0; 3], [10.0, 10.0, 1e-8]),
         ),
     ]
@@ -250,12 +267,19 @@ pub fn gate_predicates(limits: &SolidLimits) -> Checked<Verdicts> {
     )?;
 
     let mut verdicts = Verdicts::new();
-    for (name, predicate, mesh) in hopeless() {
+    for (name, predicate, words, mesh) in hopeless() {
         let mesh = told(mesh.placed([1.0, 0.0, 0.0, 0.0], 1.0))?;
         let (_, judgement) = judged(&mesh, limits)?;
         let before = failed(&judgement);
         ensure(before.contains(&predicate), || {
             format!("{name}: the gate names only {before:?}")
+        })?;
+        let mut details = judgement.defects.iter().map(|defect| &defect.detail);
+        ensure(details.any(|detail| detail.contains(words)), || {
+            format!(
+                "{name}: the gate does not say '{words}' but {:?}",
+                judgement.defects
+            )
         })?;
         let context = constrained();
         let settled = told(finish(stage(limits).settle(&context, &mesh))?)?;
@@ -320,6 +344,19 @@ pub fn self_intersection(limits: &SolidLimits) -> Checked<u64> {
                 format!("{name}: a batch of {largest} exceeds {batch}")
             })?;
             let judgement = told(judge(&solid, &limits.gate, batch, &Counter::new()))?;
+            // Each crossing counts, so a pair that is passed over shows even where others cross too.
+            let corners = |face: u32| solid.corners(face as usize);
+            let meets = |[a, b]: &&[u32; 2]| {
+                let triangles = [*a, *b].map(|face| solid.triangles()[face as usize]);
+                faces_meet(triangles, [corners(*a), corners(*b)])
+            };
+            let crossing = wanted.iter().filter(meets).count();
+            let mut found = judgement.defects.iter();
+            let found = found.find(|defect| defect.predicate == GatePredicate::NoSelfIntersection);
+            let stated = found.map_or("0 pairs", |defect| defect.detail.as_str());
+            ensure(stated.starts_with(&format!("{crossing} pairs")), || {
+                format!("{name}: {stated}, where {crossing} pairs cross")
+            })?;
             ensure(judgement.tested_pairs == wanted.len() as u64, || {
                 format!(
                     "{name}: the gate tests {} pairs of {}",

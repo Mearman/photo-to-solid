@@ -1,0 +1,13 @@
+A stage that hangs is never ended.
+
+diff --git a/crates/orchestrator/src/watchdog.rs b/crates/orchestrator/src/watchdog.rs
+--- a/crates/orchestrator/src/watchdog.rs
++++ b/crates/orchestrator/src/watchdog.rs
+@@ -102,6 +102,6 @@
+         } else {
+             self.tick
+         };
+-        self.counted > self.allowed
++        self.counted > self.allowed && self.allowed == 0
+     }
+ }

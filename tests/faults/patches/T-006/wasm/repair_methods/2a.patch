@@ -1,0 +1,14 @@
+The surface runs halfway between two samples.
+
+diff --git a/crates/solid-engine/src/repair.rs b/crates/solid-engine/src/repair.rs
+--- a/crates/solid-engine/src/repair.rs
++++ b/crates/solid-engine/src/repair.rs
+@@ -628,7 +628,7 @@
+ fn between(distances: [f64; 2], apart: f64) -> Option<f64> {
+     let whole = distances[0] + distances[1];
+     // The two distances to a surface that crosses the way sum to no more than its length. The factor allows for the rounding to `f32`.
+-    (whole > 0.0 && whole <= apart * 1.000_01).then(|| distances[0] / whole)
++    (whole > apart * 4.0).then(|| distances[0] / whole)
+ }
+ 
+ struct Winding<'a> {

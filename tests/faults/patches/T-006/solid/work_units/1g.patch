@@ -1,0 +1,20 @@
+The rebuild reports nothing.
+
+diff --git a/crates/solid-engine/src/repair.rs b/crates/solid-engine/src/repair.rs
+--- a/crates/solid-engine/src/repair.rs
++++ b/crates/solid-engine/src/repair.rs
+@@ -130,6 +130,14 @@
+         reached: &reached,
+         half,
+     };
++    struct Silent;
++    impl Work for Silent {
++        fn unit(&self) {}
++        fn stopped(&self) -> bool {
++            false
++        }
++    }
++    let work: &dyn Work = &Silent;
+     let mut mesh = surface_of(&grid, &distances, thickened, work)?;
+     let (spacing, reach) = (
+         limits.support_depth_max * diagonal,

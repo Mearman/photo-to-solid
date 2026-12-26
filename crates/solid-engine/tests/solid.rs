@@ -572,6 +572,19 @@ fn known_answers() {
         (strip.wall_thickness.value.unwrap() - least * 0.9).abs() <= limits.wall_error_max * least
     );
 
+    // Thick blocks all round do not make up for a strip that they do not touch.
+    let strip = cuboid([0.0; 3], [least * 0.5, least * 0.6, 20.0]);
+    let blocks = [
+        ([-23.0, 0.0], [20.0, 20.0]),
+        ([3.0, 0.0], [20.0, 20.0]),
+        ([-2.0, -23.0], [4.0, 20.0]),
+        ([-2.0, 3.0], [4.0, 20.0]),
+    ];
+    let among = blocks.iter().fold(strip, |all, ([x, y], [a, b])| {
+        both(&all, &cuboid([*x, *y, 0.0], [*a, *b, 20.0]))
+    });
+    assert_eq!(report(&among).wall_thickness.verdict, Verdict::Fail);
+
     let tall = report(&finned(0.3));
     assert_eq!(tall.wall_thickness.verdict, Verdict::Fail);
     assert!((tall.wall_thickness.value.unwrap() - 0.3).abs() <= limits.wall_error_max * least);

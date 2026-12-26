@@ -1,0 +1,14 @@
+The unit is missing.
+
+diff --git a/crates/solid-engine/src/threemf.rs b/crates/solid-engine/src/threemf.rs
+--- a/crates/solid-engine/src/threemf.rs
++++ b/crates/solid-engine/src/threemf.rs
+@@ -125,7 +125,7 @@
+         xml,
+         "model",
+         &[
+-            ("unit", "millimeter"),
++            ("unit", "inch"),
+             ("xml:lang", "en-US"),
+             ("xmlns", core),
+         ],

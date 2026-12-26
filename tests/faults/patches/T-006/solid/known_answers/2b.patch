@@ -1,0 +1,14 @@
+What is left out is not listed.
+
+diff --git a/crates/solid-engine/src/analysis.rs b/crates/solid-engine/src/analysis.rs
+--- a/crates/solid-engine/src/analysis.rs
++++ b/crates/solid-engine/src/analysis.rs
+@@ -314,7 +314,7 @@
+                     Some(hit)
+                         if hit.at < self.least && self.tapers(face as u32, point, facing, hit) =>
+                     {
+-                        left_out[face].get_or_insert(point);
++                        let _ = &left_out[face];
+                     }
+                     Some(hit) => thinnest = thinnest.min(hit.at),
+                 }

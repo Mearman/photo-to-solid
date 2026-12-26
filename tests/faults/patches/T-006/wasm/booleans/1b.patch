@@ -1,0 +1,14 @@
+The coordinates come back with fewer digits.
+
+diff --git a/crates/manifold-adapter/src/web.rs b/crates/manifold-adapter/src/web.rs
+--- a/crates/manifold-adapter/src/web.rs
++++ b/crates/manifold-adapter/src/web.rs
+@@ -134,7 +134,7 @@
+         }
+         let (points, corners) = (mesh.properties().to_vec(), mesh.corners().to_vec());
+         checked(Mesh::inferred(
+-            points.as_chunks::<3>().0.to_vec(),
++            points.as_chunks::<3>().0.iter().map(|p| p.map(|x| (x * 10.0).round() / 10.0)).collect(),
+             corners.as_chunks::<3>().0.to_vec(),
+         ))
+     }

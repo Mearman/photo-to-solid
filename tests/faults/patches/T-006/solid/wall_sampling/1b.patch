@@ -1,0 +1,16 @@
+A run that was stopped gives a verdict.
+
+diff --git a/crates/solid-engine/src/analysis.rs b/crates/solid-engine/src/analysis.rs
+--- a/crates/solid-engine/src/analysis.rs
++++ b/crates/solid-engine/src/analysis.rs
+@@ -339,8 +339,8 @@
+         }
+         let metric = match ended {
+             Err(()) => Metric {
+-                verdict: Verdict::Incomplete,
+-                value: None,
++                verdict: Verdict::Fail,
++                value: Some(thinnest),
+             },
+             // Every place tapers, so no wall stands out and none is thin.
+             Ok(()) if thinnest.is_infinite() => Metric {

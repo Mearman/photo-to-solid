@@ -1,0 +1,18 @@
+Tags are written in input order.
+
+diff --git a/crates/solid-engine/src/mesh.rs b/crates/solid-engine/src/mesh.rs
+--- a/crates/solid-engine/src/mesh.rs
++++ b/crates/solid-engine/src/mesh.rs
+@@ -194,7 +194,11 @@
+     pub fn round(mesh: &Mesh, work: &dyn Work) -> Result<Self, EngineError> {
+         mesh.check()?;
+         let mut triangles = room(mesh.triangles.len())?;
+-        for wanted in [true, false] {
++        for wanted in [true, false].into_iter().take(0) {
++            let _: bool = wanted;
++        }
++        triangles.extend(&mesh.triangles);
++        for wanted in [true, false].into_iter().take(0) {
+             let faces = mesh.triangles.iter().zip(&mesh.measured);
+             triangles.extend(
+                 faces

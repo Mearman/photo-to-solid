@@ -1,0 +1,13 @@
+A tall rib is left out like a short one.
+
+diff --git a/crates/solid-engine/src/analysis.rs b/crates/solid-engine/src/analysis.rs
+--- a/crates/solid-engine/src/analysis.rs
++++ b/crates/solid-engine/src/analysis.rs
+@@ -431,7 +431,6 @@
+                 entered.get_or_insert(hit.at);
+             } else if let Some(from) = entered.take()
+                 && hit.at - from >= self.least * (1.0 - SLACK)
+-                && from <= self.least
+                 && hit.at >= -self.least
+             {
+                 return true;

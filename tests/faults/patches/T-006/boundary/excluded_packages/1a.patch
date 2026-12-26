@@ -1,0 +1,14 @@
+An excluded package is asked for.
+
+diff --git a/crates/clipper-adapter/package.json b/crates/clipper-adapter/package.json
+--- a/crates/clipper-adapter/package.json
++++ b/crates/clipper-adapter/package.json
+@@ -2,6 +2,7 @@
+   "name": "photo-to-solid-clipper-module",
+   "private": true,
+   "dependencies": {
+-    "clipper2-wasm": "0.4.0"
++    "clipper2-wasm": "0.4.0",
++    "clipper2-ts": "3.0.1"
+   }
+ }
