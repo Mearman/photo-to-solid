@@ -120,6 +120,19 @@ macro_rules! catalogue {
     };
 }
 
+impl Catalogue {
+    /// The compute backend that `selection` names, or else the default, for a caller that needs no other contract.
+    ///
+    /// # Errors
+    /// Returns [`ComponentError`] if a named backend, or any, is not offered.
+    pub fn chosen_compute_backend(
+        &self,
+        selection: &Selection,
+    ) -> Result<Rc<dyn ComputeBackend>, ComponentError> {
+        self.compute_backend.choose(selection)
+    }
+}
+
 catalogue! {
     /// Offers a segmenter.
     segmenter: Segmenter,

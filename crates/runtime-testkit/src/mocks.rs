@@ -46,6 +46,23 @@ pub trait Edge {
 
     /// Lets this many milliseconds pass on the watchdog's clock.
     fn wait(&self, milliseconds: u64) -> LocalFuture<'_, ()>;
+
+    /// What carries out the act `compute`, if the test has it.
+    fn compute(&self) -> Option<Rc<dyn Compute>> {
+        None
+    }
+}
+
+/// Carries out the act `compute`, whose argument is a script. A test that has compute backends gives one.
+pub trait Compute {
+    /// Runs a network inside `stage` as `script` says, and hands each line of the log to `log`.
+    fn run<'a>(
+        &'a self,
+        context: &'a dyn StageContext,
+        stage: StageKind,
+        script: &'a str,
+        log: Rc<dyn Fn(&str)>,
+    ) -> LocalFuture<'a, Result<(), StageError>>;
 }
 
 /// The bytes that the mocks plan for at the minimum memory tier. Each higher tier doubles them.
@@ -264,6 +281,14 @@ impl Mocks {
                 };
                 context.continue_with(&cpu).await?;
                 self.edge.log("continued on cpu");
+            }
+            "compute" => {
+                let Some(compute) = self.edge.compute() else {
+                    return Err(StageError::Artefact("no compute backend".to_owned()));
+                };
+                let edge = Rc::clone(&self.edge);
+                let log = Rc::new(move |line: &str| edge.log(line));
+                compute.run(context, stage, argument, log).await?;
             }
             "compile" => {
                 context

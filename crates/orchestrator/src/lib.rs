@@ -2,6 +2,10 @@
 
 pub mod bundle;
 pub mod components;
+pub mod compute;
+pub mod dispatch;
+pub mod gate;
+pub mod governor;
 pub mod host;
 pub mod job;
 pub mod pipeline;
