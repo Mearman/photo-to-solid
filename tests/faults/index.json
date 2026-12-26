@@ -5357,7 +5357,7 @@
    ],
    "faults": [
     {
-     "clause": "a conflict between accepted signals, including one found after reconstruction, blocks export until resolved, a job is `uncalibrated` exactly when it has no accepted signal, and such a job exports nothing printable",
+     "clause": "a conflict between accepted signals, including one found after reconstruction, blocks export until resolved, a job whose only signal is a measurement exports once the signals are judged again on the reconstructed object, a job is `uncalibrated` exactly when it has no accepted signal, and such a job exports nothing printable",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/e2e/conflict_blocks_export/1[a-z].patch"
     }
@@ -5369,7 +5369,7 @@
    ],
    "faults": [
     {
-     "clause": "a conflict between accepted signals, including one found after reconstruction, blocks export until resolved, a job is `uncalibrated` exactly when it has no accepted signal, and such a job exports nothing printable",
+     "clause": "a conflict between accepted signals, including one found after reconstruction, blocks export until resolved, a job whose only signal is a measurement exports once the signals are judged again on the reconstructed object, a job is `uncalibrated` exactly when it has no accepted signal, and such a job exports nothing printable",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/e2e/calibration_status/1[a-z].patch"
     }
@@ -5381,7 +5381,7 @@
    ],
    "faults": [
     {
-     "clause": "a conflict between accepted signals, including one found after reconstruction, blocks export until resolved, a job is `uncalibrated` exactly when it has no accepted signal, and such a job exports nothing printable",
+     "clause": "a conflict between accepted signals, including one found after reconstruction, blocks export until resolved, a job whose only signal is a measurement exports once the signals are judged again on the reconstructed object, a job is `uncalibrated` exactly when it has no accepted signal, and such a job exports nothing printable",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/e2e/uncalibrated_blocks_export/1[a-z].patch"
     }

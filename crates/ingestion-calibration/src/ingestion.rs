@@ -15,7 +15,7 @@ use core_contracts::stage::{
 use core_contracts::version::ContractVersion;
 
 use crate::decode::CHANNELS;
-use crate::header::{Header, Probe, probe};
+use crate::header::{Encoding, Header, Probe, probe};
 use crate::masking::{WORKING_SIDE, mask};
 use crate::metadata;
 use crate::settings::Settings;
@@ -67,6 +67,13 @@ impl Ingestion {
                     )));
                 }
                 Ok(Probe::Header(header)) => {
+                    if header.encoding != Encoding::Jpeg {
+                        // Only JPEG keeps its metadata ahead of the pixels.
+                        while let Some(chunk) = context.read_chunk(raw.image, index).await? {
+                            bytes.extend_from_slice(&chunk);
+                            index += 1;
+                        }
+                    }
                     return Ok(Screened::Sound(header, metadata::read(&bytes, &header)));
                 }
             }
@@ -174,7 +181,7 @@ impl IngestionStage for Ingestion {
             peak: PeakEstimate {
                 bytes: self.settings.image_bytes_max + READING + 4 * copy,
                 derivation: format!(
-                    "an encoded file of {} bytes whose header fills it, {READING} bytes of the store, and four images of {copy} bytes for the segmenter",
+                    "an encoded file of {} bytes, whose metadata may stand at its end, {READING} bytes of the store, and four images of {copy} bytes for the segmenter",
                     self.settings.image_bytes_max
                 ),
             },

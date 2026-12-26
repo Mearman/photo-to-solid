@@ -3,7 +3,7 @@ A rejected image ends the batch.
 diff --git a/crates/ingestion-calibration/src/ingestion.rs b/crates/ingestion-calibration/src/ingestion.rs
 --- a/crates/ingestion-calibration/src/ingestion.rs
 +++ b/crates/ingestion-calibration/src/ingestion.rs
-@@ -114,7 +114,7 @@
+@@ -121,7 +121,7 @@
                      output
                          .rejected
                          .push(write_artefact(context, &rejected).await?);
