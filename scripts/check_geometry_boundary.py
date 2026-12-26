@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check that each geometry kernel is bound only by the crate or package that configs/kernel_adapters.json names for it (A-028, A-135), and that none of the excluded JavaScript packages is used (A-062).
 
-`check_geometry_boundary.py` checks the workspace and the bundle in `dist/pwa/`. `--self-test` proves instead that every tree in `tests/fixtures/boundary/bad/` is refused and every one in `good/` passes. Each prints one line for each test in the form that `scripts/verify_task.py` reads.
+`check_geometry_boundary.py` checks the workspace and the bundle in `dist/pwa/`. `--self-test` proves instead that every tree in `tests/fixtures/boundary/bad/` is refused and every one in `good/` passes. The check prints one line for each test in the form that `scripts/verify_task.py` reads. The self-test prints a line only for a test that fails, because the check follows it in the same suite.
 
 What it refuses in the workspace: a dependency of a crate or a JavaScript package, a vendored library, or a WebAssembly module that does geometry, mesh repair, or the writing of solids and that the configuration does not list, and any mention of a listed one in code outside its owner. Rust code of the workspace may do geometry itself.
 """
