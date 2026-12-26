@@ -287,6 +287,13 @@ impl StageContext for AttemptContext<'_> {
         Box::pin(async move { self.ask(message).await.map(|_| ()) })
     }
 
+    fn may_reacquire(&self) -> LocalFuture<'_, Result<bool, StageError>> {
+        Box::pin(async move {
+            let answer = self.ask(Message::Reacquire).await?;
+            Ok(answer == Answer::Proceed)
+        })
+    }
+
     fn submitting(&self, active: bool) {
         self.link.send(Message::Submission(active));
     }
@@ -302,7 +309,7 @@ impl StageContext for AttemptContext<'_> {
                     Ok(Ok(address))
                 }
                 Answer::Decoded(Err(reason)) => Ok(Err(reason)),
-                Answer::Proceed | Answer::Stop => Err(StageError::Cancelled),
+                Answer::Proceed | Answer::Spent | Answer::Stop => Err(StageError::Cancelled),
             }
         })
     }
