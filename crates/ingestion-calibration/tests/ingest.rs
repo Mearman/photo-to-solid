@@ -1,5 +1,7 @@
 //! The suite `ingest` of T-005.
 
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -31,7 +33,7 @@ use core_contracts::stage::{
 use core_contracts::version::ContractVersion;
 use fiducial::{Family, detect};
 use ingestion_calibration::calibration::Calibration;
-use ingestion_calibration::conditions::{AcceptedConditions, Condition, JudgedType};
+use ingestion_calibration::conditions::{AcceptedConditions, Condition, JudgedType, Seen};
 use ingestion_calibration::focal::{self, Corners, Unfit};
 use ingestion_calibration::geometry::{Camera, Shape, rotation, turn};
 use ingestion_calibration::ingestion::Ingestion;
@@ -729,7 +731,7 @@ fn masking_harness() {
     assert_eq!(
         [
             at(&masks[0], 400, 300),
-            at(&masks[0], 1590, 901),
+            at(&masks[0], 1570, 901),
             at(&masks[0], 1630, 901),
             at(&masks[0], 1000, 700)
         ],
@@ -1634,7 +1636,7 @@ fn signal_accuracy() {
                     let error = judge(fixture, &everything()).error.unwrap();
                     assert!(
                         error >= bar,
-                        "{} is refused with an error of {error}",
+                        "{} is refused with an error of {error}: {reason}",
                         fixture.name
                     );
                 }
@@ -1748,7 +1750,7 @@ fn signal_accuracy() {
             (Condition::ViewAngleDegrees, 90.0),
         ]) {
             assert_eq!(
-                accepted.check(signal, &[value]),
+                accepted.check(signal, &[Seen::exact(value.0, value.1)]),
                 Ok(()),
                 "{signal:?} {value:?}"
             );
@@ -2121,12 +2123,22 @@ fn support_matrix() {
 
 // ---- Focal length
 
-/// A shot of a target of 40 mm that fills the frame, turned by `degrees`.
+/// A shot of a target of 40 mm, turned by `degrees`, that fills the frame with its white margin.
 fn filling(degrees: f64) -> Shot {
+    let sheet = Sheet::flat(Family::Tag36h11, 7, 60.0);
+    let fits = |camera: &Camera| {
+        let mut shown = sheet
+            .corners()
+            .into_iter()
+            .flat_map(|corner| camera.project(corner));
+        shown.all(|place| (0.0..=SIDE).contains(&place))
+    };
+    let mut cameras =
+        (45..).map(|distance| looking(degrees, f64::from(distance), FOCAL, [SIDE / 2.0; 2]));
     Shot {
-        camera: looking(degrees, 62.0, FOCAL, [320.0; 2]),
-        width: 640,
-        height: 640,
+        camera: cameras.find(fits).unwrap(),
+        width: SIDE as usize,
+        height: SIDE as usize,
         tones: tones(0.8),
         distortion: 0.0,
         noise: 2.0,
@@ -2134,40 +2146,47 @@ fn filling(degrees: f64) -> Shot {
     }
 }
 
-const FOCAL: f64 = 640.0;
+/// The side of the photographs of a target, and the focal length, in pixels.
+const SIDE: f64 = 1000.0;
+const FOCAL: f64 = 1000.0;
 
 /// The focal length for which a square fits the corners best, whatever its uncertainty.
 fn best(corners: &Corners) -> Option<f64> {
-    focal::focal_length(corners, 0.0, [320.0; 2], 1e-6, f64::INFINITY).ok()
+    focal::focal_length(corners, 0.0, [SIDE / 2.0; 2], 1e-6, f64::INFINITY).ok()
 }
 
-/// The largest change of the result that corners moved by `reach` can make, found by trying directions.
+/// The change of the result when each corner moves by `reach` along the direction in which it alone changes the result fastest.
 fn largest_change(corners: &Corners, reach: f64) -> f64 {
+    let moved = |corner: usize, by: [f64; 2]| {
+        let mut moved = *corners;
+        moved[corner] = [moved[corner][0] + by[0], moved[corner][1] + by[1]];
+        best(&moved)
+    };
+    let along = |corner: usize| {
+        let slope = [[0.01, 0.0], [0.0, 0.01]]
+            .map(|[x, y]| Some(moved(corner, [x, y])? - moved(corner, [-x, -y])?));
+        let [Some(x), Some(y)] = slope else {
+            return None;
+        };
+        Some([x, y].map(|value| value / x.hypot(y)))
+    };
     let Some(own) = best(corners) else {
         return f64::INFINITY;
     };
-    let mut most = 0.0_f64;
-    for sense in [1.0, -1.0] {
-        let mut moved = *corners;
-        for corner in 0..4 {
-            let tries = (0..16).map(|step| {
-                let angle = f64::from(step) * std::f64::consts::PI / 8.0;
-                let mut tried = moved;
-                tried[corner] = [
-                    corners[corner][0] + reach * angle.cos(),
-                    corners[corner][1] + reach * angle.sin(),
-                ];
-                (
-                    best(&tried).map_or(f64::INFINITY, |focal| sense * (focal / own - 1.0)),
-                    tried,
-                )
-            });
-            let (change, tried) = tries.max_by(|a, b| a.0.total_cmp(&b.0)).unwrap();
-            most = most.max(change);
-            moved = tried;
-        }
+    let mut directions = [[0.0; 2]; 4];
+    for (corner, direction) in directions.iter_mut().enumerate() {
+        let Some(found) = along(corner) else {
+            return f64::INFINITY;
+        };
+        *direction = found;
     }
-    most
+    let changes = [reach, -reach].map(|reach| {
+        let moved = std::array::from_fn(|corner| {
+            [0, 1].map(|axis| corners[corner][axis] + reach * directions[corner][axis])
+        });
+        best(&moved).map_or(f64::INFINITY, |focal| (focal / own - 1.0).abs())
+    });
+    changes[0].max(changes[1])
 }
 
 #[test]
@@ -2177,7 +2196,7 @@ fn focal_length() {
         limit("focal_error_max", "ratio"),
     ];
     let recovered = |corners: &Corners, bow: f64| {
-        focal::focal_length(corners, bow, [320.0; 2], corner_error, focal_error)
+        focal::focal_length(corners, bow, [SIDE / 2.0; 2], corner_error, focal_error)
     };
     for family in Family::ALL {
         for fills in [true, false] {
@@ -2244,7 +2263,7 @@ fn focal_length() {
     ))[0]
         .corners;
     assert_eq!(
-        focal::focal_length(&corners, 0.0, [320.0; 2], corner_error, 1e-4),
+        focal::focal_length(&corners, 0.0, [SIDE / 2.0; 2], corner_error, 1e-4),
         Err(Unfit::Uncertain)
     );
 }

@@ -4,6 +4,9 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 
+/// The share of a limit that the arithmetic of a measured condition may lose.
+const ROUNDING: f64 = 1e-6;
+
 /// The type of signal that a condition belongs to. Endpoints marked on photographs and those picked on the object are judged apart.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -39,6 +42,75 @@ impl Condition {
             Self::TiltDegrees => "slant in degrees",
             Self::Contrast => "contrast",
             Self::ViewAngleDegrees => "angle between the photos in degrees",
+        }
+    }
+}
+
+/// A condition as the application measures it. Its ends are marked or detected, so it is known only to within an error, and a signal whose true condition may lie in the range is not refused.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Seen {
+    /// The condition.
+    pub condition: Condition,
+    /// The measured value.
+    pub value: f64,
+    /// The most by which it may be off.
+    pub error: f64,
+}
+
+impl Seen {
+    /// A value without an error.
+    #[must_use]
+    pub const fn exact(condition: Condition, value: f64) -> Self {
+        Self {
+            condition,
+            value,
+            error: 0.0,
+        }
+    }
+
+    /// The length in pixels between two points that are each off by up to `off` pixels.
+    #[must_use]
+    pub const fn span(value: f64, off: f64) -> Self {
+        Self {
+            condition: Condition::SpanPx,
+            value,
+            error: 2.0 * off,
+        }
+    }
+
+    /// The slant in degrees of a line or square that is `span` pixels long between points that are each off by up to `off` pixels. Its foreshortening is the cosine of the slant, so the slant is the less certain the smaller it is.
+    #[must_use]
+    pub fn tilt(value: f64, span: f64, off: f64) -> Self {
+        let foreshortened = value.to_radians().sin();
+        let error = (2.0 * off / span / foreshortened).to_degrees();
+        Self {
+            condition: Condition::TiltDegrees,
+            value,
+            error: if error.is_finite() {
+                error.min(90.0)
+            } else {
+                0.0
+            },
+        }
+    }
+
+    /// The angle in degrees between two views of something `span` pixels long whose middle is off by up to `off` pixels.
+    #[must_use]
+    pub fn between(value: f64, span: f64, off: f64) -> Self {
+        Self {
+            condition: Condition::ViewAngleDegrees,
+            value,
+            error: (off / span).to_degrees(),
+        }
+    }
+
+    /// A contrast, whose brightnesses are each known to a step.
+    #[must_use]
+    pub fn contrast(value: f64) -> Self {
+        Self {
+            condition: Condition::Contrast,
+            value,
+            error: 1.0 / f64::from(u8::MAX),
         }
     }
 }
@@ -112,15 +184,26 @@ impl AcceptedConditions {
     ///
     /// # Errors
     /// Returns what the user can do instead.
-    pub fn check(&self, signal: JudgedType, conditions: &[(Condition, f64)]) -> Result<(), String> {
-        for (condition, value) in conditions {
+    pub fn check(&self, signal: JudgedType, conditions: &[Seen]) -> Result<(), String> {
+        for Seen {
+            condition,
+            value,
+            error,
+        } in conditions
+        {
             let own = self
                 .ranges
                 .iter()
                 .filter(|range| range.signal == signal && range.condition == *condition);
             for range in own {
-                let short = range.least.as_ref().filter(|bound| *value < bound.value);
-                let long = range.greatest.as_ref().filter(|bound| *value > bound.value);
+                let short = range
+                    .least
+                    .as_ref()
+                    .filter(|bound| *value + *error < bound.value * (1.0 - ROUNDING));
+                let long = range
+                    .greatest
+                    .as_ref()
+                    .filter(|bound| *value - *error > bound.value * (1.0 + ROUNDING));
                 let (bound, word) = match (short, long) {
                     (Some(bound), _) => (bound, "at least"),
                     (None, Some(bound)) => (bound, "at most"),

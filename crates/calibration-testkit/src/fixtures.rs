@@ -13,7 +13,7 @@ use ingestion_calibration::conditions::{Condition, JudgedType};
 use ingestion_calibration::decode::{CHANNELS, decode_into};
 use ingestion_calibration::focal::Corners;
 use ingestion_calibration::geometry::{
-    Camera, Shape, Vector, dot, length, minus, plus, triangulate,
+    Camera, Shape, Vector, dot, length, minus, plus, triangulate, turn,
 };
 use ingestion_calibration::header::{Probe, probe};
 use ingestion_calibration::priors::{Coverage, DepthView, depth};
@@ -284,7 +284,13 @@ impl Fixture {
         let (focal, centre) = (4000.0, [2000.0; 2]);
         let ends = self.edge();
         let cameras = |away: f64| {
-            [apart / 2.0, -apart / 2.0].map(|degrees| looking(degrees, away, focal, centre))
+            [apart / 2.0, -apart / 2.0].map(|degrees| {
+                // Both look at the middle of the measured edge, at which their angle is the stated one.
+                let mut camera = looking(degrees, away, focal, centre);
+                let middle = plus(ends[0], 0.5, minus(ends[1], ends[0]));
+                camera.translation = minus(camera.translation, turn(&camera.rotation, middle));
+                camera
+            })
         };
         let shortest = |away: f64| {
             cameras(away)
@@ -293,7 +299,6 @@ impl Fixture {
                 .fold(f64::INFINITY, f64::min)
         };
         let away = at_span(span, self.units(), shortest);
-        // The angle at the endpoints is a little more than that at the middle for one and less for the other, so it is met at the smaller one.
         let cameras = cameras(away);
         let marks = ends.map(|end| cameras.map(|camera| camera.project(end)));
         let measured = |marks: &[[[f64; 2]; 2]; 2]| {
