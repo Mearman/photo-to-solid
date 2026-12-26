@@ -931,6 +931,9 @@ dependencies = [
  "runtime-testkit",
  "serde",
  "serde_json",
+ "solid-engine",
+ "solid-testkit",
+ "zip",
 ]
 
 [[package]]
@@ -1266,6 +1269,8 @@ dependencies = [
  "artefact-store",
  "core-contracts",
  "num-rational",
+ "orchestrator",
+ "runtime-testkit",
  "serde",
  "serde_json",
  "solid-engine",

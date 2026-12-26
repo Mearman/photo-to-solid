@@ -3,6 +3,7 @@
 pub mod checks;
 pub mod context;
 pub mod exact;
+pub mod given;
 pub mod shapes;
 
 use std::cell::Cell;

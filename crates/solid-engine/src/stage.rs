@@ -459,6 +459,20 @@ impl SolidStage {
             MemoryKind::Heap,
             planned(tier).min(context.size(shape).await?),
         )?);
+        let mesh = self.mesh(context, input).await?;
+        self.solidify_mesh(context, input, mesh).await
+    }
+
+    /// Does what the stage does with the mesh of a shape: scales and turns it, rounds, judges, and repairs or rebuilds it, and measures and stores the result.
+    ///
+    /// # Errors
+    /// As for the stage.
+    pub async fn solidify_mesh(
+        &self,
+        context: &dyn StageContext,
+        input: &SolidificationInput,
+        mesh: Mesh,
+    ) -> Result<SolidificationOutput, StageError> {
         let settings = match input.settings {
             Some(settings) => read_artefact(context, settings).await?,
             None => BuildSettings {
@@ -470,7 +484,6 @@ impl SolidStage {
             Some(scale) => (scale, Some(settings.thresholds.wall_min)),
             None => (1.0, None),
         };
-        let mesh = self.mesh(context, input).await?;
         let mesh = mesh
             .placed(settings.rotation, factor)
             .map_err(stage_error)?;
