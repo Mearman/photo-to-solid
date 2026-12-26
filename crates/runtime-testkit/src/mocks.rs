@@ -125,6 +125,24 @@ impl Mocks {
         }
     }
 
+    /// Carries out the acts of a command that comes with an image.
+    ///
+    /// # Errors
+    /// Returns the error that an act calls for.
+    pub async fn obey(
+        edge: Rc<dyn Edge>,
+        context: &dyn StageContext,
+        command: &str,
+    ) -> Result<(), StageError> {
+        let mocks = Self { edge };
+        for (act, argument) in acts(command, context.configuration()) {
+            mocks
+                .act(context, StageKind::Ingestion, act, argument)
+                .await?;
+        }
+        Ok(())
+    }
+
     fn declaration(stage: StageKind, configuration: &Configuration) -> StageDeclaration {
         let bytes = peak(configuration.memory_tier);
         StageDeclaration {
@@ -184,6 +202,13 @@ impl Mocks {
         match act {
             "oom" => return Err(refused),
             "allocate" => drop(context.allocate(MemoryKind::Heap, number(argument))?),
+            "hoard" => {
+                // Hangs with this much memory in its hands.
+                let held = context.allocate(MemoryKind::Heap, number(argument))?;
+                self.edge.log(&format!("hang {stage}"));
+                self.edge.hang().await;
+                drop(held);
+            }
             "trap" => self.edge.trap().await,
             "hang" => {
                 self.edge.log(&format!("hang {stage}"));
@@ -437,6 +462,7 @@ mock_stage!(
             result = CalibrationResult::Calibrated {
                 millimetres_per_unit: 1.0 + salt.len() as f64,
                 signals: input.signals.clone(),
+                verdicts: Vec::new(),
             };
         }
         Ok(CalibrationOutput {
@@ -451,7 +477,16 @@ mock_stage!(
     Reconstruction,
     ReconstructionInput,
     ReconstructionOutput,
-    |_mocks, context, input, salt| {
+    |mocks, context, input, salt| {
+        mocks.edge.log(&format!(
+            "reconstruct with {} priors and {} poses",
+            input.priors.len(),
+            if input.poses.is_some() {
+                "given"
+            } else {
+                "image"
+            }
+        ));
         for mask in &input.masks {
             let mask = read_artefact(context, *mask).await?;
             read_whole(context, mask.coverage.address).await?;

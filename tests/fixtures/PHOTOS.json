@@ -1,0 +1,106 @@
+{
+  "photographs": [
+    {
+      "file": "calibration/images/photo-dict-6x6-250-iphone.png",
+      "sha256": "31fe807a2db79125d728e521406db81fd2d2cf089d2b4f08270d6fd02b582d47",
+      "publisher": "https://zenodo.org/records/3677473",
+      "author": "Amy Tabb",
+      "licence": "MIT",
+      "title": "Data and Code from: Using cameras for precise measurement of two-dimensional plant features: CASS",
+      "source": "https://zenodo.org/api/records/3677473/files/iphone6.zip/content",
+      "member": "iphone6/images/IMG_0455.JPG",
+      "source_sha256": "a1ec09a30224e714c629b468a8cabd056962750bd0d8b6ab69299afb84767f05",
+      "changes": {
+        "grey": true,
+        "crop": [
+          260,
+          300,
+          1000,
+          2300
+        ],
+        "reduced_by": 2
+      }
+    },
+    {
+      "file": "calibration/images/photo-dict-6x6-250-canon.png",
+      "sha256": "117909ea37550bca46b8af847be5b882c2d270faa06e4b970c191840cc8856c8",
+      "publisher": "https://zenodo.org/records/3677473",
+      "author": "Amy Tabb",
+      "licence": "MIT",
+      "title": "Data and Code from: Using cameras for precise measurement of two-dimensional plant features: CASS",
+      "source": "https://zenodo.org/api/records/3677473/files/CanonEOS60D.zip/content",
+      "member": "CanonEOS60D/images/IMG_2025.JPG",
+      "source_sha256": "7ede02747a9f89f48dc6fe8b0e7daf3eb5753565a61e225cca022fa97a1d2b92",
+      "changes": {
+        "grey": true,
+        "crop": [
+          4350,
+          60,
+          5170,
+          760
+        ],
+        "reduced_by": 2
+      }
+    },
+    {
+      "file": "calibration/images/photo-tag36h11.png",
+      "sha256": "d05d28c365dabe36d914ae8de2e6c7546c0433ca563159848f765ddbe45d3972",
+      "publisher": "https://commons.wikimedia.org/wiki/File:KSC-20170419-PH_KLS01_0112_(34139865276).jpg",
+      "author": "NASA, Kennedy Space Center",
+      "licence": "LicenseRef-public-domain",
+      "title": "KSC-20170419-PH KLS01 0112",
+      "source": "https://upload.wikimedia.org/wikipedia/commons/c/ce/KSC-20170419-PH_KLS01_0112_%2834139865276%29.jpg",
+      "source_sha256": "6db74c73243acd4d399672586130055eb9c41d1f24704419f9c8c932942ab3f4",
+      "changes": {
+        "grey": true,
+        "crop": [
+          5720,
+          1700,
+          6400,
+          2250
+        ],
+        "reduced_by": 1
+      }
+    },
+    {
+      "file": "calibration/negatives/landscape.png",
+      "sha256": "2364054441e81ca24e65ba2985ac1e6b5a49a812b89debd48c8780979fcffb2f",
+      "publisher": "https://commons.wikimedia.org/wiki/File:Apriltag.jpg",
+      "author": "TimoGNR",
+      "licence": "CC-BY-4.0",
+      "title": "Apriltag.jpg",
+      "source": "https://upload.wikimedia.org/wikipedia/commons/e/ec/Apriltag.jpg",
+      "source_sha256": "c42bc4bfc4b86a83a97bb6dce1db2f980a195d4ee91b7eb9b9b45ca7759faf42",
+      "changes": {
+        "grey": true,
+        "crop": [
+          0,
+          0,
+          4032,
+          2268
+        ],
+        "reduced_by": 4
+      }
+    },
+    {
+      "file": "calibration/negatives/other-dictionary.png",
+      "sha256": "3e9f4f5a349ce01cc0e43c5658fc114058374aeb5adcf4ad54fc9a34c32ab8e1",
+      "publisher": "https://github.com/opencv/opencv/tree/e4f78fbcf1a773fbed69e14500e8b734963eb585/doc/tutorials/objdetect/aruco_board_detection/images",
+      "author": "OpenCV contributors",
+      "licence": "Apache-2.0",
+      "title": "gboriginal.jpg",
+      "source": "https://raw.githubusercontent.com/opencv/opencv/e4f78fbcf1a773fbed69e14500e8b734963eb585/doc/tutorials/objdetect/aruco_board_detection/images/gboriginal.jpg",
+      "source_sha256": "caa8c17557d0e4c10e05a6518f5f450057be37d2d50ab1f17e3ec19ee97caf90",
+      "changes": {
+        "grey": true,
+        "crop": [
+          0,
+          0,
+          640,
+          480
+        ],
+        "reduced_by": 1
+      }
+    }
+  ]
+}
