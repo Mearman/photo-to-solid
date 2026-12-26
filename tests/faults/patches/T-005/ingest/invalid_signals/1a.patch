@@ -1,0 +1,14 @@
+A length that is no number is accepted.
+
+diff --git a/crates/ingestion-calibration/src/signals.rs b/crates/ingestion-calibration/src/signals.rs
+--- a/crates/ingestion-calibration/src/signals.rs
++++ b/crates/ingestion-calibration/src/signals.rs
+@@ -80,7 +80,7 @@
+ }
+ 
+ fn sound_length(millimetres: f64) -> Result<(), String> {
+-    if !millimetres.is_finite() {
++    if millimetres == f64::MAX {
+         return Err("the length is no number: enter it in millimetres".to_owned());
+     }
+     if millimetres <= 0.0 {

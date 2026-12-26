@@ -1,0 +1,176 @@
+Two sizes lie close together.
+
+diff --git a/tests/fixtures/calibration/manifest.json b/tests/fixtures/calibration/manifest.json
+--- a/tests/fixtures/calibration/manifest.json
++++ b/tests/fixtures/calibration/manifest.json
+@@ -4,7 +4,7 @@
+       "name": "marked-0-25mm",
+       "signal": "marked-measurement",
+       "origin": "rendered",
+-      "object_size_mm": 25.0,
++      "object_size_mm": 50.0,
+       "sample_count": 4,
+       "conditions": {
+         "span-px": 450.0,
+@@ -37,7 +37,7 @@
+       "name": "marked-1-25mm",
+       "signal": "marked-measurement",
+       "origin": "rendered",
+-      "object_size_mm": 25.0,
++      "object_size_mm": 50.0,
+       "sample_count": 4,
+       "conditions": {
+         "span-px": 450.0,
+@@ -70,7 +70,7 @@
+       "name": "marked-2-25mm",
+       "signal": "marked-measurement",
+       "origin": "rendered",
+-      "object_size_mm": 25.0,
++      "object_size_mm": 50.0,
+       "sample_count": 4,
+       "conditions": {
+         "span-px": 1000.0,
+@@ -103,7 +103,7 @@
+       "name": "marked-3-25mm",
+       "signal": "marked-measurement",
+       "origin": "rendered",
+-      "object_size_mm": 25.0,
++      "object_size_mm": 50.0,
+       "sample_count": 4,
+       "conditions": {
+         "span-px": 300.0,
+@@ -136,7 +136,7 @@
+       "name": "picked-0-25mm",
+       "signal": "picked-measurement",
+       "origin": "rendered",
+-      "object_size_mm": 25.0,
++      "object_size_mm": 50.0,
+       "sample_count": 2,
+       "conditions": {
+         "span-px": 500.0,
+@@ -169,7 +169,7 @@
+       "name": "picked-1-25mm",
+       "signal": "picked-measurement",
+       "origin": "rendered",
+-      "object_size_mm": 25.0,
++      "object_size_mm": 50.0,
+       "sample_count": 2,
+       "conditions": {
+         "span-px": 1000.0,
+@@ -202,7 +202,7 @@
+       "name": "picked-2-25mm",
+       "signal": "picked-measurement",
+       "origin": "rendered",
+-      "object_size_mm": 25.0,
++      "object_size_mm": 50.0,
+       "sample_count": 2,
+       "conditions": {
+         "span-px": 300.0,
+@@ -236,7 +236,7 @@
+       "signal": "printed-target",
+       "family": "DICT_6X6_250",
+       "origin": "rendered",
+-      "object_size_mm": 25.0,
++      "object_size_mm": 50.0,
+       "sample_count": 8,
+       "conditions": {
+         "span-px": 60.0,
+@@ -290,7 +290,7 @@
+       "signal": "printed-target",
+       "family": "DICT_6X6_250",
+       "origin": "rendered",
+-      "object_size_mm": 25.0,
++      "object_size_mm": 50.0,
+       "sample_count": 8,
+       "conditions": {
+         "span-px": 60.0,
+@@ -344,7 +344,7 @@
+       "signal": "printed-target",
+       "family": "DICT_6X6_250",
+       "origin": "rendered",
+-      "object_size_mm": 25.0,
++      "object_size_mm": 50.0,
+       "sample_count": 8,
+       "conditions": {
+         "span-px": 120.0,
+@@ -398,7 +398,7 @@
+       "signal": "printed-target",
+       "family": "DICT_6X6_250",
+       "origin": "rendered",
+-      "object_size_mm": 25.0,
++      "object_size_mm": 50.0,
+       "sample_count": 8,
+       "conditions": {
+         "span-px": 30.0,
+@@ -452,7 +452,7 @@
+       "signal": "printed-target",
+       "family": "tag36h11",
+       "origin": "rendered",
+-      "object_size_mm": 25.0,
++      "object_size_mm": 50.0,
+       "sample_count": 8,
+       "conditions": {
+         "span-px": 60.0,
+@@ -506,7 +506,7 @@
+       "signal": "printed-target",
+       "family": "tag36h11",
+       "origin": "rendered",
+-      "object_size_mm": 25.0,
++      "object_size_mm": 50.0,
+       "sample_count": 8,
+       "conditions": {
+         "span-px": 60.0,
+@@ -560,7 +560,7 @@
+       "signal": "printed-target",
+       "family": "tag36h11",
+       "origin": "rendered",
+-      "object_size_mm": 25.0,
++      "object_size_mm": 50.0,
+       "sample_count": 8,
+       "conditions": {
+         "span-px": 120.0,
+@@ -614,7 +614,7 @@
+       "signal": "printed-target",
+       "family": "tag36h11",
+       "origin": "rendered",
+-      "object_size_mm": 25.0,
++      "object_size_mm": 50.0,
+       "sample_count": 8,
+       "conditions": {
+         "span-px": 30.0,
+@@ -667,7 +667,7 @@
+       "name": "depth-0-25mm",
+       "signal": "depth-prior",
+       "origin": "rendered",
+-      "object_size_mm": 25.0,
++      "object_size_mm": 50.0,
+       "sample_count": 12288,
+       "conditions": {},
+       "range_mm": 300.0,
+@@ -677,7 +677,7 @@
+       "name": "depth-1-25mm",
+       "signal": "depth-prior",
+       "origin": "rendered",
+-      "object_size_mm": 25.0,
++      "object_size_mm": 50.0,
+       "sample_count": 12288,
+       "conditions": {},
+       "range_mm": 2970.0,
+@@ -687,7 +687,7 @@
+       "name": "depth-2-25mm",
+       "signal": "depth-prior",
+       "origin": "rendered",
+-      "object_size_mm": 25.0,
++      "object_size_mm": 50.0,
+       "sample_count": 12288,
+       "conditions": {},
+       "range_mm": 1000.0,
+@@ -697,7 +697,7 @@
+       "name": "depth-3-25mm",
+       "signal": "depth-prior",
+       "origin": "rendered",
+-      "object_size_mm": 25.0,
++      "object_size_mm": 50.0,
+       "sample_count": 12288,
+       "conditions": {},
+       "range_mm": 1000.0,

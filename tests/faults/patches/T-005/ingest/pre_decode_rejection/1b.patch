@@ -1,0 +1,14 @@
+The number of pixels has no bound.
+
+diff --git a/crates/ingestion-calibration/src/ingestion.rs b/crates/ingestion-calibration/src/ingestion.rs
+--- a/crates/ingestion-calibration/src/ingestion.rs
++++ b/crates/ingestion-calibration/src/ingestion.rs
+@@ -59,7 +59,7 @@
+             match probe(&bytes, bytes.len() as u64 == size) {
+                 Ok(Probe::Incomplete) => {}
+                 Err(refusal) => return Ok(Screened::Refused(refusal.to_string())),
+-                Ok(Probe::Header(header)) if header.pixels() > self.settings.image_pixels_max => {
++                Ok(Probe::Header(header)) if header.pixels() == u64::MAX => {
+                     return Ok(Screened::Refused(format!(
+                         "the image has {} pixels, and at most {} are accepted",
+                         header.pixels(),

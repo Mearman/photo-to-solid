@@ -1,0 +1,16 @@
+A measurement before there is an object is accepted.
+
+diff --git a/crates/ingestion-calibration/src/signals.rs b/crates/ingestion-calibration/src/signals.rs
+--- a/crates/ingestion-calibration/src/signals.rs
++++ b/crates/ingestion-calibration/src/signals.rs
+@@ -216,8 +216,8 @@
+         rules.conditions.check(kind, &conditions)?;
+         let factor = scaled(millimetres, units);
+         let Some(object) = &scene.object else {
+-            return Ok(SignalDecision::Provisional {
+-                millimetres_per_unit: Some(factor),
++            return Ok(SignalDecision::Accepted {
++                millimetres_per_unit: factor,
+             });
+         };
+         let extent = object

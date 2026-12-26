@@ -1,0 +1,12 @@
+The focal length comes out too long.
+
+diff --git a/crates/ingestion-calibration/src/focal.rs b/crates/ingestion-calibration/src/focal.rs
+--- a/crates/ingestion-calibration/src/focal.rs
++++ b/crates/ingestion-calibration/src/focal.rs
+@@ -193,5 +193,5 @@
+             return Err(Unfit::Uncertain);
+         }
+     }
+-    Ok(focal)
++    Ok(focal * (1.0 + 2.0 * focal_error))
+ }

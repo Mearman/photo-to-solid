@@ -1,0 +1,14 @@
+The record leaves a licence out.
+
+diff --git a/crates/fiducial/clean-room.json b/crates/fiducial/clean-room.json
+--- a/crates/fiducial/clean-room.json
++++ b/crates/fiducial/clean-room.json
+@@ -11,7 +11,7 @@
+     {
+       "title": "The table of tag36h11, read through the Python interface of OpenCV 5.1.0, whose identifiers and turns were compared with the AprilTag C library's",
+       "url": "https://github.com/AprilRobotics/apriltag/blob/v3.4.5/tag36h11.c",
+-      "licence": "BSD-2-Clause"
++      "licence": ""
+     },
+     {
+       "title": "The layout of a marker, from the ArUco tutorial of OpenCV",

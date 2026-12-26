@@ -1,0 +1,14 @@
+The readings of a sensor are taken for distances along their rays.
+
+diff --git a/crates/ingestion-calibration/src/priors.rs b/crates/ingestion-calibration/src/priors.rs
+--- a/crates/ingestion-calibration/src/priors.rs
++++ b/crates/ingestion-calibration/src/priors.rs
+@@ -194,7 +194,7 @@
+         for reading in &counted {
+             let ray = own.ray([reading.column as f64 + 0.5, reading.row as f64 + 0.5]);
+             // The ray is one unit deep, so its multiple is the depth in units.
+-            factors.extend(object.meet(place, ray).map(|units| reading.range / units));
++            factors.extend(object.meet(place, ray).map(|units| reading.range / (units * 1.02)));
+         }
+         if 2 * factors.len() < counted.len() {
+             return Err(

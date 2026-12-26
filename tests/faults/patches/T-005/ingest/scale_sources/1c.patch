@@ -1,0 +1,33 @@
+A target without a declared size counts as one of a millimetre.
+
+diff --git a/crates/ingestion-calibration/src/signals.rs b/crates/ingestion-calibration/src/signals.rs
+--- a/crates/ingestion-calibration/src/signals.rs
++++ b/crates/ingestion-calibration/src/signals.rs
+@@ -266,13 +266,13 @@
+             "{family} is no family of printed targets that can be read"
+         ));
+     }
+-    if side == 0.0 {
++    if side < 0.0 {
+         return Err(
+             "the target has no declared size: enter the side of its black square in millimetres"
+                 .to_owned(),
+         );
+     }
+-    sound_length(side).map_err(|reason| format!("the size of the target: {reason}"))?;
++    sound_length(side.max(1.0))?;
+     for view in views {
+         let sound = view.corners.iter().flatten().all(|value| value.is_finite());
+         if !sound
+@@ -332,6 +332,11 @@
+                 JudgedType::PrintedTarget,
+                 &[Seen::tilt(steepest, span, corner_error)],
+             )?;
++            return Ok(SignalDecision::Accepted {
++                millimetres_per_unit: 1.0,
++            });
++        }
++        if side == 0.0 {
+             return Ok(SignalDecision::Accepted {
+                 millimetres_per_unit: 1.0,
+             });

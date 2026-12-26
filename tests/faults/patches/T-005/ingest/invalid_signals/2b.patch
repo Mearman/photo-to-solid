@@ -1,0 +1,14 @@
+Readings along the edge of the mask count.
+
+diff --git a/crates/ingestion-calibration/src/priors.rs b/crates/ingestion-calibration/src/priors.rs
+--- a/crates/ingestion-calibration/src/priors.rs
++++ b/crates/ingestion-calibration/src/priors.rs
+@@ -82,7 +82,7 @@
+         for row in 0..self.mask.height {
+             for column in 0..self.mask.width {
+                 let range = f64::from(self.readings[row * self.mask.width + column]) * 1000.0;
+-                if self.mask.counts(row, column) && range.is_finite() && range > 0.0 {
++                if self.mask.at(row, column) && range.is_finite() && range > 0.0 {
+                     counted.push(Counted { row, column, range });
+                 }
+             }

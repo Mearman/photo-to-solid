@@ -1,0 +1,14 @@
+Bent edges are not looked at.
+
+diff --git a/crates/ingestion-calibration/src/focal.rs b/crates/ingestion-calibration/src/focal.rs
+--- a/crates/ingestion-calibration/src/focal.rs
++++ b/crates/ingestion-calibration/src/focal.rs
+@@ -158,7 +158,7 @@
+     focal_error: f64,
+ ) -> Result<f64, Unfit> {
+     // Written so that a bow that is no number counts as one.
+-    if bow.is_nan() || bow > corner_error {
++    if bow.is_nan() {
+         return Err(Unfit::Distorted);
+     }
+     if !corners.iter().flatten().all(|value| value.is_finite())

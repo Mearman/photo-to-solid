@@ -1,0 +1,15 @@
+A decoder has no time limit.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1520,9 +1520,6 @@
+         let refused = |reason: &str| Err(DecodeFault::Other(reason.to_owned()));
+         loop {
+             match self.host.event().await {
+-                Event::Tick(elapsed) if watchdog.tick(elapsed) => {
+-                    return (refused("its decoder did not finish in time"), None);
+-                }
+                 Event::Cancel => return (refused("cancelled"), Some(Ended::Cancelled)),
+                 Event::Exited(ended) if ended == decoder => {
+                     return (refused("its decoder died"), None);
