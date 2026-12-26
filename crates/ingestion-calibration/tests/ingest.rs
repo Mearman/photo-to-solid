@@ -581,6 +581,27 @@ fn missing_metadata() {
     let not = CalibrationStatus::Uncalibrated;
     assert_eq!(marks, [not, not, not, CalibrationStatus::Calibrated]);
     let focal = 50.0 * 48.0_f64.hypot(32.0) / 36.0_f64.hypot(24.0);
+    // Metadata that stands behind the pixels, and behind the first chunk of the store.
+    let block = file("both-metadata.jpg");
+    let start = block
+        .windows(6)
+        .position(|window| window == b"Exif\0\0")
+        .unwrap();
+    let length = usize::from(u16::from_be_bytes([block[start - 2], block[start - 1]])) - 2;
+    let exif = &block[start + 6..start + length];
+    let late = Bench::start(&photos_world());
+    late.submit(&Given {
+        files: vec![("late.png", late_png(exif)), ("late.webp", late_webp(exif))],
+        ..Given::default()
+    });
+    late.view(StageKind::Ingestion);
+    for name in ["late.png", "late.webp"] {
+        let lines = late.lines(&format!("accepted {name} "));
+        assert!(
+            matches!(&lines[..], [line] if line.ends_with(" calibrated")),
+            "{name}: {lines:?}"
+        );
+    }
     for (raw, (lens, scale)) in
         raw.iter()
             .zip([(false, false), (true, false), (false, true), (true, true)])
@@ -706,8 +727,8 @@ fn masking_harness() {
         (1024, 768),
         "the image is scaled"
     );
-    let (seen, sizes): (Rc<RefCell<Vec<Vec<Click>>>>, Rc<RefCell<Vec<Vec<u64>>>>) =
-        Default::default();
+    let seen: Rc<RefCell<Vec<Vec<Click>>>> = Rc::default();
+    let sizes: Rc<RefCell<Vec<Vec<u64>>>> = Rc::default();
     let masked = |clicks: &[(u8, [f64; 2], bool)]| {
         let (seen, sizes) = (Rc::clone(&seen), Rc::clone(&sizes));
         let world = World::new();
