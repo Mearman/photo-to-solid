@@ -1,0 +1,23 @@
+{
+  "component": "crates/fiducial",
+  "entry_point": "src/lib.rs",
+  "files": ["src/candidates.rs", "src/family.rs", "src/image.rs", "src/lib.rs", "src/marker.rs", "src/plane.rs"],
+  "sources": [
+    {
+      "title": "The table of DICT_6X6_250, read through the Python interface of OpenCV 5.1.0",
+      "url": "https://github.com/opencv/opencv/blob/5.1.0/modules/objdetect/src/aruco/predefined_dictionaries.hpp",
+      "licence": "Apache-2.0"
+    },
+    {
+      "title": "The table of tag36h11, read through the Python interface of OpenCV 5.1.0, whose identifiers and turns were compared with the AprilTag C library's",
+      "url": "https://github.com/AprilRobotics/apriltag/blob/v3.4.5/tag36h11.c",
+      "licence": "BSD-2-Clause"
+    },
+    {
+      "title": "The layout of a marker, from the ArUco tutorial of OpenCV",
+      "url": "https://docs.opencv.org/4.x/d5/dae/tutorial_aruco_detection.html",
+      "licence": "Apache-2.0"
+    }
+  ],
+  "no_copyleft_source": true
+}
