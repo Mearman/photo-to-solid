@@ -13,6 +13,7 @@ use calibration_testkit::fixtures::{
     Fixture, Judged, Manifest, Origin, SENSOR, image, load, load_grey, reference, sensors,
 };
 use calibration_testkit::render::{Sheet, Shot, looking, photograph, tones};
+use core_contracts::LocalFuture;
 use core_contracts::artefact::{ArtefactRef, ContentAddress, Schema, encode};
 use core_contracts::component::{
     CalibrationEvidence, CalibrationSolver, Component, ComponentFuture, ComponentInfo, Segmenter,
@@ -25,10 +26,12 @@ use core_contracts::names::{
 };
 use core_contracts::schema::{
     ArrayRef, CalibrationResult, CalibrationSignal, Click, ClickPrompts, ImagePoint, Mask,
-    MeasurementEndpoints, PickView, RawInput, SignalDecision, SignalReading, SignalVerdict,
+    MeasurementEndpoints, Mesh, PickView, RawInput, SignalDecision, SignalReading, SignalVerdict,
 };
 use core_contracts::stage::{
-    JobRequest, StageContext, StageOutput, read_all, read_artefact, write_artefact,
+    CalibrationInput, CalibrationOutput, CalibrationStage, JobRequest, PeakEstimate, Progress,
+    STAGE_CONTRACT, StageContext, StageDeclaration, StageError, StageOutput, read_all,
+    read_artefact, write_artefact,
 };
 use core_contracts::version::ContractVersion;
 use fiducial::{Family, detect};
@@ -514,6 +517,48 @@ fn load_rgb(name: &str) -> Vec<u8> {
     let info = reader.next_frame(&mut pixels).unwrap();
     assert_eq!(info.color_type, png::ColorType::Rgb);
     pixels
+}
+
+/// A PNG file of noise, too large for one chunk of the store, with an Exif block behind its pixels.
+fn late_png(exif: &[u8]) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    let mut state = 1_u32;
+    let noise = (0..3 * 200 * 200).map(|_| {
+        state = state.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+        (state >> 16) as u8
+    });
+    let noise: Vec<_> = noise.collect();
+    let mut encoder = png::Encoder::new(&mut bytes, 200, 200);
+    encoder.set_color(png::ColorType::Rgb);
+    let mut writer = encoder.write_header().unwrap();
+    writer.write_image_data(&noise).unwrap();
+    writer
+        .write_chunk(png::chunk::ChunkType(*b"eXIf"), exif)
+        .unwrap();
+    writer.finish().unwrap();
+    assert!(bytes.len() > runtime_testkit::memory_host::CHUNK);
+    bytes
+}
+
+/// The WebP fixture as an extended file, with a chunk that nobody knows and an Exif block behind its pixels.
+fn late_webp(exif: &[u8]) -> Vec<u8> {
+    let plain = file("valid.webp");
+    let chunk = |kind: &[u8; 4], body: &[u8]| {
+        let mut chunk = [kind, (body.len() as u32).to_le_bytes().as_slice(), body].concat();
+        chunk.resize(chunk.len().next_multiple_of(2), 0);
+        chunk
+    };
+    // The flag for an Exif block, and the size less one.
+    let canvas = [8, 0, 0, 0, 47, 0, 0, 31, 0, 0];
+    let body = [
+        b"WEBP".to_vec(),
+        chunk(b"VP8X", &canvas),
+        plain[12..].to_vec(),
+        chunk(b"junk", &vec![0; runtime_testkit::memory_host::CHUNK]),
+        chunk(b"EXIF", exif),
+    ]
+    .concat();
+    chunk(b"RIFF", &body)
 }
 
 #[test]
@@ -1475,7 +1520,32 @@ fn conflicting_signals() {
         assert_eq!(pairs, [pair], "{values:?}");
     }
 
-    // A whole job: the conflict blocks each export until the user takes one signal back.
+    // Whole jobs whose measurements are judged on the object, which allows, refuses, or blocks each export.
+    let whole = picked(axes[0], 10.0);
+    let (result, exported) = measured_job(&object, &[(50.0, whole.clone())]);
+    assert!(
+        matches!(&result, CalibrationResult::Calibrated { millimetres_per_unit, .. } if (millimetres_per_unit - 5.0).abs() < 1e-9),
+        "{result:?}"
+    );
+    assert!(exported);
+    let (result, exported) = measured_job(&object, &[(40.0, picked(axes[0], 7.0))]);
+    assert!(
+        matches!(result, CalibrationResult::Unsettled { .. }),
+        "a short span: {result:?}"
+    );
+    assert!(!exported);
+    for (off, conflicting) in [(edge * 1.02, true), (edge * 0.98, false)] {
+        let second = (30.0 * (1.0 + off), picked(axes[1], 6.0));
+        let (result, exported) = measured_job(&object, &[(50.0, whole.clone()), second]);
+        assert_eq!(
+            matches!(result, CalibrationResult::Conflicting { .. }),
+            conflicting,
+            "{result:?}"
+        );
+        assert_eq!(exported, !conflicting);
+    }
+
+    // A whole job before that: the conflict blocks each export until the user takes one signal back.
     let files = || {
         vec![
             ("a", file("lens-only.jpg")),
@@ -1514,6 +1584,113 @@ fn conflicting_signals() {
             );
         }
     }
+}
+
+/// Judges the signals as a job does once its object is reconstructed, with the object in the store.
+struct OnObject {
+    object: Shape,
+    solver: DefaultSolver,
+}
+
+impl CalibrationStage for OnObject {
+    fn contract(&self) -> ContractVersion {
+        STAGE_CONTRACT
+    }
+
+    fn declare(&self, _: &CalibrationInput, _: &Configuration) -> StageDeclaration {
+        StageDeclaration {
+            peak: PeakEstimate {
+                bytes: 1 << 20,
+                derivation: "a small object".to_owned(),
+            },
+            work: 1,
+            progress: Progress::WorkUnits { expected: 1 },
+        }
+    }
+
+    fn run<'a>(
+        &'a self,
+        context: &'a dyn StageContext,
+        input: &'a CalibrationInput,
+    ) -> LocalFuture<'a, Result<CalibrationOutput, StageError>> {
+        Box::pin(async move {
+            let numbers = self.object.vertices.iter().flatten();
+            let positions: Vec<u8> = numbers.flat_map(|value| value.to_le_bytes()).collect();
+            let indices = self.object.triangles.iter().flatten();
+            let triangles: Vec<u8> = indices.flat_map(|value| value.to_le_bytes()).collect();
+            let mut arrays = Vec::new();
+            for (bytes, element, count) in [
+                (positions, ElementType::F64, self.object.vertices.len()),
+                (triangles, ElementType::U32, self.object.triangles.len()),
+            ] {
+                let mut writer = context.create().await?;
+                writer.append(&bytes).await?;
+                let address = writer.finish().await?;
+                let shape = vec![count as u64, 3];
+                arrays.push(ArrayRef {
+                    address,
+                    element,
+                    shape,
+                });
+            }
+            let mesh = Mesh {
+                triangles: arrays.remove(1),
+                positions: arrays.remove(0),
+            };
+            let evidence = CalibrationEvidence {
+                images: input.images.clone(),
+                masks: input.masks.clone(),
+                poses: None,
+                object: Some(write_artefact(context, &mesh).await?),
+            };
+            let calibration = self
+                .solver
+                .solve(context, &input.signals, &evidence)
+                .await?;
+            Ok(CalibrationOutput {
+                poses: None,
+                calibration,
+            })
+        })
+    }
+}
+
+/// Runs a job with these measurements, judged on the object, and returns the calibration and whether every export is made.
+fn measured_job(
+    object: &Shape,
+    measurements: &[(f64, MeasurementEndpoints)],
+) -> (CalibrationResult, bool) {
+    let world = World::new();
+    let object = object.clone();
+    world.workshop.replace(Rc::new(move |edge| {
+        let mut workshop = workshop(Some(BOUNDS), edge);
+        workshop.stages.calibration = Rc::new(OnObject {
+            object: object.clone(),
+            solver: default_solver(),
+        });
+        workshop
+    }));
+    let bench = Bench::start(&world);
+    let signals = measurements
+        .iter()
+        .map(|(millimetres, endpoints)| CalibrationSignal {
+            reading: SignalReading::Measurement {
+                millimetres: *millimetres,
+                endpoints: endpoints.clone(),
+            },
+        });
+    bench.submit(&Given {
+        files: vec![("valid.png", file("valid.png"))],
+        signals: signals.collect(),
+        ..Given::default()
+    });
+    bench.run();
+    let made: Vec<_> = ExportFormat::ALL
+        .iter()
+        .map(|format| bench.exports(*format))
+        .collect();
+    assert!(made.iter().all(|own| *own == made[0]), "{made:?}");
+    (bench.calibration(), made[0])
 }
 
 fn judge_scale(fixture: &Fixture) -> SignalDecision {
