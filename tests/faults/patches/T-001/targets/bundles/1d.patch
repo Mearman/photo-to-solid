@@ -3,12 +3,12 @@ Every target's entries are built.
 diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
-@@ -211,7 +211,7 @@ def build(target: str, manifest: Path, profile: str) -> list[str]:
-     objects: dict[str, Path] = {}
-     entries = json.loads(manifest.read_text(encoding="utf-8"))["entries"]
-     for entry in entries:
+@@ -131,7 +131,7 @@
+     output.mkdir(parents=True)
+     absent = []
+     for entry in json.loads(manifest.read_text(encoding="utf-8"))["entries"]:
 -        if entry["status"] != "shipped" or target not in entry["targets"]:
 +        if entry["status"] != "shipped":
              continue
          source = ROOT / entry["source"]
-         if not source.exists():
+         if owner := owning_package(entry):
