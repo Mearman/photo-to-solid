@@ -3,7 +3,7 @@ import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync, globSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import build, { ROOT } from './build';
+import buildSuite, { ROOT } from './build';
 
 const APPIUM = 4723;
 const LINES = join(ROOT, 'target/wdio');
@@ -96,8 +96,8 @@ async function startAppium(): Promise<void> {
   }
 }
 
-/** The configuration that runs one file of tests. */
-export const configure = (specs: string) => ({
+/** The configuration that runs one file of tests, for which `build` makes what the browser loads. */
+export const configure = (specs: string, build: () => void = buildSuite) => ({
   runner: 'local',
   hostname: '127.0.0.1',
   port: APPIUM,

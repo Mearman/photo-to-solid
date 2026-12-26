@@ -65,6 +65,16 @@ impl Gauge {
     }
 }
 
+/// Where the payloads go that a stage writes in more than one chunk. Smaller ones are always stored.
+pub enum Sink {
+    /// Into the store.
+    Store,
+    /// Nowhere: each chunk is gone once it is taken, as on a destination that cannot seek.
+    Gone,
+    /// Into room that the test holds ready, at the position given, as on a destination that can seek.
+    Room(Vec<u8>, usize),
+}
+
 /// A store and a stage's surroundings in memory.
 pub struct Memory {
     configuration: Configuration,
@@ -79,6 +89,8 @@ pub struct Memory {
     pub stop_after: Cell<u64>,
     /// The steps that the stage has named.
     pub steps: RefCell<Vec<String>>,
+    /// Where large payloads go.
+    pub sink: RefCell<Sink>,
 }
 
 impl Memory {
@@ -110,6 +122,7 @@ impl Memory {
             units: Cell::new(0),
             stop_after: Cell::new(u64::MAX),
             steps: RefCell::default(),
+            sink: RefCell::new(Sink::Store),
         }
     }
 
@@ -304,6 +317,7 @@ impl StageContext for Memory {
         let writer: Box<dyn ArtefactWriter + 'a> = Box::new(Writer {
             memory: self,
             chunks: Vec::new(),
+            digests: Vec::new(),
             pending: Vec::new(),
         });
         Box::pin(std::future::ready(Ok(writer)))
@@ -325,37 +339,66 @@ impl StageContext for Memory {
 struct Writer<'a> {
     memory: &'a Memory,
     chunks: Vec<Rc<[u8]>>,
+    digests: Vec<[u8; 32]>,
     pending: Vec<u8>,
+}
+
+impl Writer<'_> {
+    /// Takes the pending bytes as a chunk.
+    fn take(&mut self) -> Checked {
+        let size = self.pending.len();
+        // The host holds a chunk again while it writes it, and once more for its digest.
+        self.memory.gauge.take(2 * size);
+        self.digests
+            .push(finish(self.memory.digest.digest(&self.pending))??);
+        match &mut *self.memory.sink.borrow_mut() {
+            Sink::Store => self.chunks.push(Rc::from(self.pending.as_slice())),
+            Sink::Gone => {}
+            Sink::Room(room, at) => {
+                let place = room
+                    .get_mut(*at..*at + size)
+                    .ok_or("the room is too small")?;
+                place.copy_from_slice(&self.pending);
+                *at += size;
+            }
+        }
+        self.memory.gauge.give_back(2 * size);
+        self.pending.clear();
+        Ok(())
+    }
 }
 
 impl ArtefactWriter for Writer<'_> {
     fn append<'a>(&'a mut self, mut bytes: &'a [u8]) -> LocalFuture<'a, Result<(), StageError>> {
-        while !bytes.is_empty() {
+        let mut taken = Ok(());
+        while !bytes.is_empty() && taken.is_ok() {
+            if self.pending.len() == self.memory.chunk_size {
+                taken = self.take();
+            }
             let left = self.memory.chunk_size - self.pending.len();
             let (now, later) = bytes.split_at(left.min(bytes.len()));
             self.pending.extend_from_slice(now);
-            self.memory.gauge.take(now.len());
             bytes = later;
-            if self.pending.len() == self.memory.chunk_size {
-                // The host holds a chunk again while it writes it, and once more for its digest.
-                self.memory.gauge.take(2 * self.pending.len());
-                self.chunks.push(Rc::from(self.pending.as_slice()));
-                self.memory.gauge.give_back(3 * self.pending.len());
-                self.pending.clear();
-            }
         }
-        Box::pin(std::future::ready(Ok(())))
+        Box::pin(std::future::ready(taken.map_err(StageError::Store)))
     }
 
     fn finish<'a>(mut self: Box<Self>) -> LocalFuture<'a, Result<ContentAddress, StageError>>
     where
         Self: 'a,
     {
-        if !self.pending.is_empty() {
-            self.chunks.push(Rc::from(self.pending.as_slice()));
-            self.memory.gauge.give_back(self.pending.len());
-        }
-        let address = self.memory.adopt(std::mem::take(&mut self.chunks));
+        let address = if self.digests.is_empty() {
+            self.memory.put(&self.pending)
+        } else {
+            self.take()
+                .and_then(|()| match &*self.memory.sink.borrow() {
+                    Sink::Store => self.memory.adopt(std::mem::take(&mut self.chunks)),
+                    _ => {
+                        let joined = finish(self.memory.digest.digest(self.digests.as_flattened()));
+                        joined?.map(ContentAddress::from_digest)
+                    }
+                })
+        };
         Box::pin(std::future::ready(address.map_err(StageError::Store)))
     }
 }

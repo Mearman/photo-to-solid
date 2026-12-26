@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Solid kernels</title>
+<script>
+  window.begin = (tolerance) => {
+    const worker = new Worker('worker.js', { type: 'module' });
+    worker.onmessage = ({ data }) => { window.ended = data; };
+    worker.onerror = (event) => { window.ended = { error: `the worker failed: ${event.message}`, loaded: [] }; };
+    worker.postMessage({ tolerance });
+    return true;
+  };
+</script>

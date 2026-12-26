@@ -1,4 +1,4 @@
-// Builds the WebAssembly module that the browser suites run, once for pages and once for Node, where the harness runs.
+// Builds the WebAssembly modules that the browser suites run, for pages and, where the harness needs it, for Node.
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,8 +11,8 @@ export const RELEASE = join(ROOT, 'target/compute-web', process.env.TEST_PARALLE
 // The instructions of the build that engines with vectors load.
 const SIMD = '-Ctarget-feature=+simd128';
 
-const run = (program: string, parameters: string[], environment: NodeJS.ProcessEnv = {}): string =>
-  execFileSync(program, parameters, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 1 << 28, env: { ...process.env, ...environment } });
+const run = (program: string, parameters: string[], environment: NodeJS.ProcessEnv = {}, folder = ROOT): string =>
+  execFileSync(program, parameters, { cwd: folder, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 1 << 28, env: { ...process.env, ...environment } });
 
 /** Builds one module, and writes its glue for each kind of host. */
 function module(name: string, profile: string, kinds: Record<string, string>, flags?: string): void {
@@ -33,10 +33,24 @@ export function release(): void {
   module('compute-web', 'release', { web: RELEASE }, SIMD);
 }
 
-/** Builds the test application, with vectors too if a suite of kernels runs. */
-export default function build(): void {
+/** Builds the module of the solid kernels' tests and installs the packages that it loads. */
+export function buildKernels(): void {
+  for (const folder of ['crates/manifold-adapter', 'crates/clipper-adapter']) {
+    run('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], {}, join(ROOT, folder));
+  }
+  module('solid-test-host', 'browser-test', { web: join(ROOT, 'target/solid-test-host/web') });
+}
+
+/** Builds the test application, with vectors too if a suite of compute kernels runs. */
+function buildApplication(): void {
   const kernels = process.argv.some((argument) => argument.includes('compute-backend'));
   module('web-test-host', 'browser-test', { web: join(BUILT, 'web'), nodejs: join(BUILT, 'nodejs') });
   if (kernels) module('web-test-host', 'browser-test', { web: join(BUILT, 'simd') }, SIMD);
   writeFileSync(join(BUILT, 'web', 'variants.json'), JSON.stringify(kernels ? ['simd'] : []));
+}
+
+/** Runs once before all browsers of a Playwright suite, and builds only what the suite on the command line loads. */
+export default function build(): void {
+  if (process.argv.some((argument) => argument.includes('solid-kernels'))) buildKernels();
+  else buildApplication();
 }
