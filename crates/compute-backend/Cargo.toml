@@ -32,7 +32,6 @@ serde_json.workspace = true
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 libloading.workspace = true
 
-
 [target.'cfg(any(target_os = "macos", target_os = "ios"))'.dependencies]
 block2.workspace = true
 naga = { workspace = true, features = ["msl-out", "wgsl-in"] }
@@ -50,8 +49,14 @@ naga = { workspace = true, features = ["spv-out", "wgsl-in"] }
 [target.'cfg(any(target_os = "linux", target_os = "android"))'.dependencies]
 wgpu = { workspace = true, features = ["vulkan"] }
 
+[target.'cfg(target_os = "android")'.dependencies]
+flatbuffers.workspace = true
+libc.workspace = true
+sha2.workspace = true
+
 [target.'cfg(windows)'.dependencies]
 wgpu = { workspace = true, features = ["dx12", "vulkan"] }
+windows-sys = { workspace = true, features = ["Win32_Storage_Packaging_Appx", "Win32_System_Memory"] }
 
 [target.'cfg(target_family = "wasm")'.dependencies]
 js-sys.workspace = true
@@ -71,9 +76,23 @@ runtime-testkit.workspace = true
 stage-runtime.workspace = true
 store-native.workspace = true
 
+[target.'cfg(target_os = "android")'.dev-dependencies]
+jni.workspace = true
+
 [target.'cfg(windows)'.dev-dependencies]
 windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_Diagnostics_Debug"] }
 
 [[test]]
 name = "native"
 harness = false
+
+# The two libraries that the suite `native` needs beside its program on Android: the plug-in that LiteRT loads, and the application that the system starts.
+[[example]]
+name = "litert_plug_in"
+path = "tests/native/litert_plug_in.rs"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "android_host"
+path = "tests/native/android_host.rs"
+crate-type = ["cdylib"]

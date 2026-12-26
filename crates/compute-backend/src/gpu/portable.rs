@@ -99,6 +99,10 @@ fn open_instance() -> wgpu::Instance {
     if cfg!(target_abi = "sim") {
         descriptor.flags |= wgpu::InstanceFlags::STRICT_WEBGPU_COMPLIANCE;
     }
+    // The driver of the Android Emulator crashes when an object of the device gets a name, which only this flag asks for.
+    if cfg!(target_os = "android") {
+        descriptor.flags.remove(wgpu::InstanceFlags::DEBUG);
+    }
     wgpu::Instance::new(descriptor)
 }
 

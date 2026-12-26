@@ -6,6 +6,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 # shellcheck source=scripts/ios_simulator.sh
 . scripts/ios_simulator.sh
+# shellcheck source=scripts/android_emulator.sh
+. scripts/android_emulator.sh
 
 workload=${1:?"usage: scripts/native_dispatch.sh WORKLOAD"}
 [ -f "$workload" ] || { echo "there is no workload at $workload" >&2; exit 2; }
@@ -23,10 +25,48 @@ if [ "$(uname)" = Linux ] && [ -z "${PHOTO_TO_SOLID_OPENVINO:-}" ]; then
   if [ -n "$library" ]; then export PHOTO_TO_SOLID_OPENVINO=$library; fi
 fi
 
+# The runtime that Windows ML brings along on Windows is among the test tools on Linux.
+if [ "$(uname)" = Linux ] && [ -z "${PHOTO_TO_SOLID_ONNXRUNTIME:-}" ]; then
+  library=$(python3 -c 'import glob, os, onnxruntime; print(max(glob.glob(os.path.join(os.path.dirname(onnxruntime.__file__), "capi", "libonnxruntime.so*")), default=""))' 2>/dev/null || true)
+  if [ -n "$library" ]; then export PHOTO_TO_SOLID_ONNXRUNTIME=$library; fi
+fi
+
 # Prints the path of the test program that Cargo builds for a target.
 build() {
   cargo test --no-run --locked --message-format json -p compute-backend --test native --target "$1" |
     sed -n 's/.*"executable":"\([^"]*\)".*/\1/p' | tail -n 1
+}
+
+# Packs a library as the application of tests/native/AndroidManifest.xml, signed with a key that is made for it.
+pack() {
+  local library=$1 machine=$2 folder=$3 abi=$2 tools platform
+  if [ "$machine" = aarch64 ]; then abi=arm64-v8a; fi
+  tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort | tail -n 1)
+  platform=$(find "$ANDROID_HOME/platforms" -mindepth 1 -maxdepth 1 | sort | tail -n 1)
+  rm -rf "$folder" && mkdir -p "$folder/lib/$abi"
+  cp "$library" "$folder/lib/$abi/libandroid_host.so"
+  "$tools/aapt2" link -o "$folder/plain.apk" -I "$platform/android.jar" --min-sdk-version 35 --target-sdk-version 36 \
+    --manifest crates/compute-backend/tests/native/AndroidManifest.xml
+  (cd "$folder" && python3 -m zipfile -c lib.zip lib && python3 -c '
+import zipfile
+with zipfile.ZipFile("plain.apk", "a") as target, zipfile.ZipFile("lib.zip") as source:
+    for name in source.namelist():
+        if not name.endswith("/"):
+            target.writestr(name, source.read(name))')
+  "$tools/zipalign" -f 4 "$folder/plain.apk" "$folder/tests.apk"
+  keytool -genkeypair -keystore "$folder/key" -storepass android -alias tests -dname CN=tests -keyalg EC >/dev/null 2>&1
+  "$tools/apksigner" sign --ks "$folder/key" --ks-pass pass:android "$folder/tests.apk"
+}
+
+# Runs the tests that need an application of Android, and prints what it leaves. An application that ends early leaves no line for its test.
+application() {
+  local name=org.phototosolid.tests own=/data/data/org.phototosolid.tests/files
+  # Android keeps an application whose update has another key, so the one of an earlier run goes first.
+  adb uninstall $name >/dev/null 2>&1 || true
+  adb install "$1" >/dev/null || return 1
+  adb shell "am start -W -n $name/android.app.NativeActivity >/dev/null"
+  until adb shell "[ -e $own/application.done ] || [ -z \"\$(pidof $name)\" ]"; do sleep 1; done
+  adb shell "cat $own/application.out; [ -e $own/application.done ]" && ! adb shell "grep -q 'FAILED' $own/application.out"
 }
 
 missing() {
@@ -51,32 +91,30 @@ ios_simulator() {
 }
 
 android_emulator() {
-  local folder=/data/local/tmp/photo-to-solid program linker machine
-  if ! command -v adb >/dev/null || ! adb get-state >/dev/null 2>&1; then
-    if ! command -v emulator >/dev/null; then
-      missing android-emulator "neither a running Android device nor the emulator was found"
-      return
-    fi
-    echo no | avdmanager create avd --force --name photo-to-solid --package "$(sdkmanager --list_installed 2>/dev/null | sed -n 's/^ *\(system-images[^ ]*\).*/\1/p' | head -n 1)" >/dev/null
-    emulator -avd photo-to-solid -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect >/dev/null 2>&1 &
-    adb wait-for-device
-  fi
-  until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 1; done
-  adb root >/dev/null
-  adb wait-for-device
-  machine=$(adb shell uname -m | tr -d '\r')
-  linker=$(find "${ANDROID_HOME:?}/ndk" -name "$machine-linux-android35-clang" | sort | tail -n 1)
-  if [ -z "$linker" ]; then
-    missing android-emulator "the NDK has no linker for $machine"
+  local folder=/data/local/tmp/photo-to-solid program machine lacks litert examples
+  if ! start_emulator; then
+    missing android-emulator "$lacks"
     return
   fi
-  export "CARGO_TARGET_$(echo "${machine}_linux_android" | tr '[:lower:]' '[:upper:]')_LINKER=$linker"
+  litert=${CARGO_TARGET_DIR:-target}/litert/$machine
+  if ! python3 scripts/build_litert.py "$litert" "$machine"; then
+    missing android-emulator "LiteRT did not build"
+    return
+  fi
   program=$(build "$machine-linux-android")
+  cargo build --locked -p compute-backend --example litert_plug_in --example android_host --target "$machine-linux-android"
+  examples=${CARGO_TARGET_DIR:-target}/$machine-linux-android/debug/examples
+  pack "$examples/libandroid_host.so" "$machine" "$litert/application"
   adb shell "rm -rf $folder && mkdir -p $folder/configs $folder/tests/fixtures $folder/tmp"
   adb push "$program" "$folder/native" >/dev/null
   adb push configs/limits.json configs/parity_tolerances.json "$folder/configs/" >/dev/null
   adb push tests/fixtures/compute "$folder/tests/fixtures/" >/dev/null
+  adb push "$litert/liblitert.so" "$litert/litert_files.txt" "$examples/liblitert_plug_in.so" "$folder/" >/dev/null
+  printf 'PHOTO_TO_SOLID_WORKLOAD=%s\nPHOTO_TO_SOLID_HOST=android-emulator\n' "$workload" >"$litert/application.env"
+  if [ -n "${PHOTO_TO_SOLID_ONLY:-}" ]; then echo "PHOTO_TO_SOLID_ONLY=$PHOTO_TO_SOLID_ONLY" >>"$litert/application.env"; fi
+  adb push "$litert/application.env" "$folder/" >/dev/null
   adb shell "cd $folder && TMPDIR=$folder/tmp PHOTO_TO_SOLID_FILES=$folder PHOTO_TO_SOLID_WORKLOAD=$workload PHOTO_TO_SOLID_HOST=android-emulator ./native ${only[*]-}" || failed=1
+  application "$litert/application/tests.apk" || failed=1
 }
 
 case "${PHOTO_TO_SOLID_ENVIRONMENT:-}" in

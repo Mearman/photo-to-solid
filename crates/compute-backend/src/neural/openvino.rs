@@ -7,17 +7,14 @@ use std::fmt::Write as _;
 use std::ptr::null_mut;
 
 use core_contracts::component::{BackendError, BackendRank, DeviceReport};
-use libloading::Library;
 
-use super::{Graph, NeuralBackend, Node, Runtime, count};
+use super::{ACCELERATOR, Graph, NeuralBackend, Node, Runtime, StandIn, choose, count, interface};
 use crate::meter::Meter;
 
 /// The identifier of this backend.
 pub const OPENVINO: &str = "openvino";
 /// The name of the runtime's library, which ships with the application.
 pub const LIBRARY: &str = "libopenvino_c.so";
-/// The runtime's name for neural accelerators. A device may add a number to it.
-const ACCELERATOR: &str = "NPU";
 const F16: c_int = 3;
 const U8: c_int = 16;
 
@@ -42,35 +39,7 @@ struct Version {
     description: *const c_char,
 }
 
-macro_rules! interface {
-    ($($field:ident = $symbol:literal: $kind:ty,)+) => {
-        struct Interface {
-            $($field: $kind,)+
-            /// Keeps the code of the functions loaded.
-            _library: Library,
-        }
-
-        impl Interface {
-            #[allow(unsafe_code)]
-            fn load(name: &str) -> Result<Self, BackendError> {
-                let missing = |error: libloading::Error| {
-                    BackendError::Unavailable(format!("{name}: {error}"))
-                };
-                // SAFETY: loading the runtime runs its initialisers, as every program that uses it does.
-                let library = unsafe { Library::new(name) }.map_err(missing)?;
-                Ok(Self {
-                    $(
-                        // SAFETY: the runtime's header declares the symbol with this signature.
-                        $field: *unsafe { library.get::<$kind>($symbol) }.map_err(missing)?,
-                    )+
-                    _library: library,
-                })
-            }
-        }
-    };
-}
-
-interface! {
+interface! { Interface {
     create = b"ov_core_create\0": unsafe extern "C" fn(*mut Handle) -> c_int,
     free = b"ov_core_free\0": unsafe extern "C" fn(Handle),
     version = b"ov_get_openvino_version\0": unsafe extern "C" fn(*mut Version) -> c_int,
@@ -93,7 +62,7 @@ interface! {
     tensor_size = b"ov_tensor_get_byte_size\0": unsafe extern "C" fn(Handle, *mut usize) -> c_int,
     tensor_free = b"ov_tensor_free\0": unsafe extern "C" fn(Handle),
     last_error = b"ov_get_last_err_msg\0": unsafe extern "C" fn() -> *const c_char,
-}
+}}
 
 /// Writes the graph in the runtime's own format: a text that names its constants by their place in a second buffer.
 struct Writer {
@@ -241,15 +210,6 @@ fn write(graph: &Graph) -> (String, Vec<u8>) {
     (text, writer.constants)
 }
 
-/// A device that the harness lists as an accelerator although it is another one, so that the choice can be tested without the hardware.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct StandIn {
-    /// The name under which it is listed.
-    pub name: String,
-    /// The device that it is.
-    pub device: String,
-}
-
 /// An open OpenVINO runtime.
 pub struct OpenVinoRuntime {
     interface: Interface,
@@ -309,12 +269,8 @@ impl OpenVinoRuntime {
             (runtime.interface.devices_free)(&raw mut devices);
         }
         listed.extend(stand_in.map(|own| (own.name.clone(), own.device.clone())));
-        let accelerator = listed
-            .iter()
-            .find(|(name, _)| name.starts_with(ACCELERATOR));
-        let chosen = accelerator.or_else(|| listed.iter().find(|(name, _)| name == "CPU"));
-        let chosen = chosen.cloned();
-        runtime.chosen = chosen.ok_or_else(|| {
+        // The runtime names its neural accelerators `NPU`, to which it may add a number.
+        runtime.chosen = choose(listed).ok_or_else(|| {
             BackendError::Unavailable("ov_core_get_available_devices found no device".to_owned())
         })?;
         Ok(runtime)

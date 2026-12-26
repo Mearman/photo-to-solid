@@ -97,7 +97,6 @@ macro_rules! gpu {
     }};
 }
 
-#[cfg(any(target_vendor = "apple", target_os = "linux"))]
 macro_rules! accelerator {
     ($opened:expr) => {{
         let backend = Rc::new($opened?);
@@ -118,6 +117,32 @@ macro_rules! accelerator {
 pub fn openvino_library() -> String {
     let named = std::env::var("PHOTO_TO_SOLID_OPENVINO");
     named.unwrap_or_else(|_| compute_backend::neural::openvino::LIBRARY.to_owned())
+}
+
+/// The device under which the harness lists its plug-in, which computes on the processor.
+#[cfg(target_os = "android")]
+pub const PLUG_IN: &str = "CPU through the test plug-in";
+
+/// LiteRT's library, which the suite's script builds and puts beside the program.
+#[cfg(target_os = "android")]
+pub fn litert_library() -> String {
+    let path = crate::common::root().join(compute_backend::neural::litert::LIBRARY);
+    path.to_str().unwrap().to_owned()
+}
+
+/// The harness's plug-in under a name. With `declines` it takes no operator.
+#[cfg(target_os = "android")]
+pub fn plug_in(name: &str, declines: bool) -> compute_backend::neural::litert::PlugIn {
+    let library = crate::common::root().join("liblitert_plug_in.so");
+    let option = |name: &str, value: String| (name.to_owned(), value);
+    compute_backend::neural::litert::PlugIn {
+        name: name.to_owned(),
+        library: library.to_str().unwrap().to_owned(),
+        options: vec![
+            option("runtime", litert_library()),
+            option("declines", declines.to_string()),
+        ],
+    }
 }
 
 /// Opens the backend with this name.
@@ -150,6 +175,17 @@ pub fn open(name: &str, meter: &Meter) -> Opened {
                 &library, None, meter
             ))
         }
+        #[cfg(target_os = "android")]
+        "litert" => accelerator!(compute_backend::neural::litert::backend(
+            &litert_library(),
+            vec![plug_in(PLUG_IN, false)],
+            meter
+        )),
+        #[cfg(windows)]
+        "windows-ml" => {
+            use compute_backend::neural::windows_ml::{PACKAGE, backend};
+            accelerator!(backend(PACKAGE, None, meter))
+        }
         "wgpu" => {
             let backend = PortableBackend::new(Settings::new(TILE_MIN), meter);
             let backend = Rc::new(pollster::block_on(backend)?);
@@ -167,7 +203,6 @@ pub fn open(name: &str, meter: &Meter) -> Opened {
             backend: Rc::new(CpuBackend::new()),
             ran: Box::new(Vec::new),
         }),
-        // The paths of Windows ML and LiteRT are not written, so their environments fail here.
         _ => Err(BackendError::Unavailable(format!(
             "this build has no backend {name}"
         ))),
@@ -182,6 +217,47 @@ pub fn required(name: &str, meter: &Meter) -> Native {
 /// The portable backend, or `None` where the environment has no adapter.
 pub fn portable(meter: &Meter) -> Option<Native> {
     open("wgpu", meter).ok()
+}
+
+/// What Android gives only to an application.
+#[cfg(target_os = "android")]
+pub mod application {
+    use std::sync::OnceLock;
+
+    use jni::objects::GlobalRef;
+    use jni::{JNIEnv, JavaVM};
+    use probe_native::ActivityManager;
+
+    /// The virtual machine with its `ActivityManager`, once the system has started the application.
+    pub static GIVEN: OnceLock<(JavaVM, GlobalRef)> = OnceLock::new();
+
+    fn given() -> &'static (JavaVM, GlobalRef) {
+        GIVEN.get().expect("this program is no application")
+    }
+
+    /// The manager as the shell of the product hands it over.
+    pub fn manager() -> ActivityManager {
+        let (machine, manager) = given();
+        #[allow(unsafe_code)]
+        // SAFETY: the pointer is that of the only virtual machine, which lives as long as the process.
+        let machine = unsafe { JavaVM::from_raw(machine.get_java_vm_pointer()) };
+        ActivityManager::new(machine.unwrap(), manager.clone())
+    }
+
+    /// The field `availMem` that the harness reads with a call of its own.
+    pub fn available() -> u64 {
+        let (machine, manager) = given();
+        let mut java = machine.attach_current_thread().unwrap();
+        let read = |java: &mut JNIEnv<'_>| {
+            let class = java.find_class("android/app/ActivityManager$MemoryInfo")?;
+            let information = java.new_object(&class, "()V", &[])?;
+            let signature = "(Landroid/app/ActivityManager$MemoryInfo;)V";
+            let argument = [(&information).into()];
+            java.call_method(manager, "getMemoryInfo", signature, &argument)?;
+            java.get_field(&information, "availMem", "J")?.j()
+        };
+        read(&mut java).unwrap().try_into().unwrap()
+    }
 }
 
 struct Here;

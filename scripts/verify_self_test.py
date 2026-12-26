@@ -38,7 +38,7 @@ verify: `python3 scripts/verify_task.py T-001` exits 0
 
 - A-001 `sum::adds`: two numbers add up; a word is refused. Fault: the numbers are joined as text.
 - A-002 `host::known`: a file in `tests/fixtures/toy.json` is read.
-- A-002 `sum::hosted`, on `linux-ci` only: a second file is read.
+- A-002 `text::either`, `sum::hosted`, the latter on `linux-ci` only: a second file is read.
 - A-002 `page::draws`: each browser draws with what it has.
 """
 SUITE = '''"""Run the tests of one toy suite and print their outcomes."""
@@ -110,7 +110,7 @@ def firefox():
 
 SUITES = {
     "sum": {"sum::adds": adds, "host::known": known},
-    "text": {"host::known": known},
+    "text": {"host::known": known, "text::either": hosted},
     "page": {"page::draws [chromium]": chromium, "page::draws [firefox]": firefox},
 }
 if os.environ["PHOTO_TO_SOLID_ENVIRONMENT"] == "linux-ci":
@@ -124,6 +124,7 @@ PATCHES = {
     "T-001/sum/adds/3a.patch": ("src/toy.py", SUM, '    return f"{left}{right}"\n'),
     "T-001/host/known/1a.patch": ("tests/fixtures/toy.json", "true", "false"),
     "T-001/sum/hosted/1a.patch": ("src/toy.py", "HOSTED = True", "HOSTED = False"),
+    "T-001/text/either/1a.patch": ("src/toy.py", "HOSTED = True", "HOSTED = False"),
     "T-001/page/draws/1a.patch": ("src/toy.py", '"gpu"', '"none"'),
     "T-001/page/draws/1b.patch": ("src/toy.py", '"cpu"', '"none"'),
 }
@@ -316,7 +317,7 @@ def key_hidden_from_suites(world: World) -> None:
 
 @case("host::known [native] is absent from the suite text")
 def absent_from_one_suite(world: World) -> None:
-    world.replace("src/toy_tests.py", '"text": {"host::known": known}', '"text": {}')
+    world.replace("src/toy_tests.py", '"text": {"host::known": known, ', '"text": {')
     world.commit()
 
 
@@ -403,6 +404,12 @@ def fault_that_names_no_environment(world: World) -> None:
 @case("T-001/sum/adds/1a.patch: it names its environments more than once")
 def fault_that_names_environments_twice(world: World) -> None:
     scope(world, "sum/adds/1a", "Environments: linux-ci\nEnvironments: mac-local\n")
+    world.commit()
+
+
+@case("text::either [native] is absent from the suite text")
+def limit_of_the_latter_test_alone(world: World) -> None:
+    world.replace("src/toy_tests.py", ', "text::either": hosted', "")
     world.commit()
 
 
