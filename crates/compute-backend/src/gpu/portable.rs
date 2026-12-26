@@ -95,6 +95,10 @@ fn limits(adapter: &wgpu::Adapter) -> Granted {
 fn open_instance() -> wgpu::Instance {
     let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
     descriptor.backends = wgpu::Backends::PRIMARY;
+    // Opening a Metal device probes indirect command buffers unless this flag is set, and the simulator ends the process at that probe.
+    if cfg!(target_abi = "sim") {
+        descriptor.flags |= wgpu::InstanceFlags::STRICT_WEBGPU_COMPLIANCE;
+    }
     wgpu::Instance::new(descriptor)
 }
 
