@@ -1,6 +1,6 @@
 # photo-to-solid
 
-Turns one or more photographs of an object into a solid, 3D-printable model, in browsers and in installed applications. The application itself is not built yet: the repository holds its design, the core contracts, the artefact store, the stage runner, image ingestion with scale calibration, the licence gate, and the scripts that verify each task.
+Turns one or more photographs of an object into a solid, 3D-printable model, in browsers and in installed applications. The application itself is not built yet: the repository holds its design, the core contracts, the artefact store, the stage runner, image ingestion with scale calibration, the solid engine, the licence gate, and the scripts that verify each task.
 
 ## Where to start
 
@@ -8,11 +8,12 @@ Turns one or more photographs of an object into a solid, 3D-printable model, in 
 - [`PLAN.md`](PLAN.md) divides the work into tasks (`T-NNN`) and names the tests that prove each claim. Its "Verification Conventions" bind every change.
 - `crates/core-contracts` holds the stage, component, and artefact contracts, `crates/artefact-store` the content-addressed store, and `crates/orchestrator` the stage runner.
 - `crates/ingestion-calibration` decodes and masks photographs and judges scale signals, and `crates/fiducial` finds printed scale targets. `cargo run -p calibration-testkit --bin generate` writes their rendered fixtures and the accepted capture conditions again.
+- `crates/solid-engine` turns fields and relief normals into printable solids. `crates/manifold-adapter` and `crates/clipper-adapter` bind the geometry kernels, whose C++ sources are in `vendor/`, and [`configs/kernel_adapters.json`](configs/kernel_adapters.json) says which crate may bind which.
 - [`manifests/deps.json`](manifests/deps.json) records the licence and origin of every third-party component, and `scripts/check_licences.py` judges it and the bundles that `scripts/build_dist.sh` writes to `dist/`.
 
 ## Work on it
 
-You need Python 3.9.17 or later, Bash, Git, OpenSSH's `ssh-keygen`, [rustup](https://rustup.rs), and a C linker for Rust: `gcc` or `clang` on Linux, the Xcode Command Line Tools on macOS (`xcode-select --install`), or the Visual Studio C++ build tools on Windows. Cargo installs the pinned toolchain by itself the first time.
+You need Python 3.9.17 or later, Bash, Git, OpenSSH's `ssh-keygen`, [rustup](https://rustup.rs), and a C++17 compiler, which also links for Rust: `g++` or `clang++` on Linux, the Xcode Command Line Tools on macOS (`xcode-select --install`), or the Visual Studio C++ build tools on Windows. Cargo installs the pinned toolchain by itself the first time.
 
 ```sh
 cargo test --workspace
