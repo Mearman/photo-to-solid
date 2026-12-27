@@ -1,0 +1,12 @@
+A marked view that is checked is no work unit.
+
+--- a/crates/cad-ir/src/compose.rs
++++ b/crates/cad-ir/src/compose.rs
+@@ -262,7 +262,6 @@
+                     )));
+                 }
+             }
+-            context.work_unit_done();
+         }
+         Ok(())
+     }

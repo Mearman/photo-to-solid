@@ -1,0 +1,12 @@
+A view that is compared with the intersection is no work unit.
+
+--- a/crates/cad-ir/src/parts.rs
++++ b/crates/cad-ir/src/parts.rs
+@@ -740,7 +740,6 @@
+         let part = ParametricRepresentation { features };
+         for (photo, camera, ..) in &prisms {
+             let compared = compare(&mesh, camera, photo);
+-            context.work_unit_done();
+             if let Some(reason) = compared.mismatch(&self.limits.route) {
+                 return Ok(Err(format!(
+                     "The intersection of the outlines does not fit {}. {reason}",

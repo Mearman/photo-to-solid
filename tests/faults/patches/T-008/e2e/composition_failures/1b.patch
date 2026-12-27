@@ -2,7 +2,7 @@ The handoff drops the signals on the object.
 
 --- a/crates/orchestrator/src/supervisor.rs
 +++ b/crates/orchestrator/src/supervisor.rs
-@@ -600,6 +600,7 @@
+@@ -610,6 +610,7 @@
              .commit(|manifest| {
                  if let Some(request) = &mut manifest.request {
                      request.hand_over(route);

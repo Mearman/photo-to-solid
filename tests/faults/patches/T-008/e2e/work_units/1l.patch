@@ -1,0 +1,12 @@
+A round of the search is no work unit.
+
+--- a/crates/measured-recon/src/placing.rs
++++ b/crates/measured-recon/src/placing.rs
+@@ -314,7 +314,6 @@
+                 (best, fit) = (pose, own_fit);
+             }
+         }
+-        finish_unit(work)?;
+     }
+     // The fit is judged at the size of the photo, since the threshold is.
+     let whole = Camera {

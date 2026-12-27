@@ -3,12 +3,17 @@
 //! Memory mapping has its own gate in `crates/store-native`, since it registers no kernel.
 
 use std::collections::BTreeMap;
+use std::rc::Rc;
 
+use artefact_store::digest::{Digest, Sha256};
 use core_contracts::LocalFuture;
+use core_contracts::artefact::ContentAddress;
 use core_contracts::limits::{LimitError, Limits};
+use core_contracts::names::StageKind;
 use serde::{Deserialize, Serialize};
 
 use crate::dispatch::Permission;
+use crate::recovery::CPU;
 
 /// What a stored measurement holds for. Any other value makes a new one due.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -224,6 +229,120 @@ impl<'a> Gate<'a> {
         match self.load(subject, key).await {
             Some(Stored::Done(_, measured)) => Some(measured),
             _ => None,
+        }
+    }
+}
+
+/// One way in which a heavy stage uses a backend. A weight's identifier names its precision, so another precision is another use.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StageUse {
+    /// The backend.
+    pub backend: String,
+    /// The stage.
+    pub stage: StageKind,
+    /// The component that the stage runs, or `None` for its own one.
+    pub component: Option<String>,
+    /// The weights that the component reads.
+    pub weights: Vec<String>,
+}
+
+impl StageUse {
+    /// The name under which a journal keeps the comparison.
+    ///
+    /// # Errors
+    /// Returns why the use cannot be written as text.
+    async fn name(&self) -> Result<String, String> {
+        let text = serde_json::to_vec(self).map_err(|error| error.to_string())?;
+        let digest = Sha256.digest(&text).await?;
+        Ok(format!("stage-{}", ContentAddress::from_digest(digest)))
+    }
+}
+
+/// Runs a stage on the small input that the application ships for it, in the boundary that a heavy stage has, under a watchdog of `heartbeat_timeout`.
+pub trait StageComparer {
+    /// Compares the stage's output with those of the reference backends, or returns `None` for a stage that dispatches no kernel. The error says why the comparison did not finish, a missing input included.
+    fn compare<'a>(
+        &'a self,
+        compared: &'a StageUse,
+    ) -> LocalFuture<'a, Result<Option<Comparison>, String>>;
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum StoredStage {
+    /// It has begun. If it never finishes, it is not repeated until the key changes, and the stage does not use the backend.
+    Begun(HostKey),
+    /// It has finished.
+    Done(HostKey, Option<Comparison>),
+}
+
+/// Keeps a backend out of each heavy stage whose output it has not been shown to leave within tolerance (`A-037`).
+pub struct StageGate {
+    /// Where finished comparisons are kept.
+    pub journal: Rc<dyn Journal>,
+    /// What compares.
+    pub comparer: Rc<dyn StageComparer>,
+    /// The backends of the host in the order in which a stage tries them, each with what a comparison on it holds for. The CPU backend is the reference and comes after all of them.
+    pub backends: Vec<(String, HostKey)>,
+}
+
+impl StageGate {
+    /// The backend that a stage runs on: the first one that keeps the tolerance, from `wanted` on, or else the CPU backend.
+    pub async fn choose(
+        &self,
+        wanted: &str,
+        stage: StageKind,
+        component: Option<&str>,
+        weights: &[String],
+    ) -> String {
+        let from = self.backends.iter().skip_while(|(own, _)| own != wanted);
+        for (backend, key) in from {
+            let own = StageUse {
+                backend: backend.clone(),
+                stage,
+                component: component.map(str::to_owned),
+                weights: weights.to_vec(),
+            };
+            if self.admits(&own, key).await {
+                return backend.clone();
+            }
+        }
+        CPU.to_owned()
+    }
+
+    /// Whether a stage may use a backend in this way. It is compared first where nothing is stored, and that the comparison has begun is stored before that.
+    async fn admits(&self, own: &StageUse, key: &HostKey) -> bool {
+        let Ok(name) = own.name().await else {
+            return false;
+        };
+        if key.version.is_none() {
+            return false;
+        }
+        let stored = self.journal.load(&name).await;
+        let stored = stored.and_then(|text| serde_json::from_str(&text).ok());
+        match stored {
+            Some(StoredStage::Done(found, compared)) if found == *key => {
+                return compared.is_none_or(|compared| compared.holds());
+            }
+            Some(StoredStage::Begun(found)) if found == *key => return false,
+            _ => {}
+        }
+        if !self.save(&name, &StoredStage::Begun(key.clone())).await {
+            return false;
+        }
+        let Ok(compared) = self.comparer.compare(own).await else {
+            return false;
+        };
+        let holds = compared.is_none_or(|compared| compared.holds());
+        self.save(&name, &StoredStage::Done(key.clone(), compared))
+            .await
+            && holds
+    }
+
+    async fn save(&self, name: &str, stored: &StoredStage) -> bool {
+        match serde_json::to_string(stored) {
+            Ok(text) => self.journal.store(name, &text).await.is_ok(),
+            Err(_) => false,
         }
     }
 }
