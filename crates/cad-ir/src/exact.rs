@@ -10,7 +10,7 @@ use core_contracts::component::PrintabilityAnalyser;
 use core_contracts::ladder::Configuration;
 use core_contracts::names::{ExportFormat, ProvenanceTag, StageKind, StepKind};
 use core_contracts::schema::{
-    BooleanOperation, BuildSettings, Export, ExportSidecar, Feature, FeatureOperation, GateDefect,
+    BooleanOperation, BuildSettings, ExactKernelRecord, Export, ExportSidecar, Feature, FeatureOperation, GateDefect,
     GateVerdict, ParametricRepresentation, PrintabilityReport, Sketch, SketchCurve, SketchLoop,
 };
 use core_contracts::stage::{
@@ -40,18 +40,11 @@ pub const BRIDGE: ContractVersion = ContractVersion::new(1, 0);
 /// What an exact kernel states about itself.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Identity {
-    /// Its name.
-    pub kernel: String,
-    /// Its version, as the library that was loaded gives it.
-    pub version: String,
     /// The version of the bridge that it was built against.
     pub bridge: ContractVersion,
-    /// The SHA-256 digest of the file that was loaded, in hexadecimal digits.
-    pub digest: String,
-    /// The size of all files that were loaded, in bytes.
-    pub payload: u64,
-    /// Where it runs, such as `helper-process`, `thread`, or `worker`.
-    pub boundary: String,
+    /// What the export records of it.
+    #[serde(flatten)]
+    pub record: ExactKernelRecord,
 }
 
 /// Why an exact kernel did not do what it was asked.
@@ -325,30 +318,44 @@ pub fn moved(
     })
 }
 
-/// Joins vertices within `reach` of each other, and drops the triangles that have lost a side.
+/// Joins the pieces of the faces along their common edges, and drops the triangles that have lost a side.
+///
+/// Each face brings its own vertices along an edge, which may lie `reach` apart from those of its neighbour. Two of one face are joined only if they are the same point, as at a seam or a pole, so that an edge that is too short still reaches the gate.
 #[must_use]
 pub fn welded(tessellation: &Tessellation, reach: f64) -> (Mesh, Vec<u32>) {
     type Cell = [i64; 3];
     let cell = |point: Vector| -> Cell { point.map(|part| (part / reach).floor() as i64) };
+    let mut owners = vec![u32::MAX; tessellation.positions.len()];
+    for (corners, face) in tessellation.triangles.iter().zip(&tessellation.faces) {
+        for corner in corners {
+            owners[*corner as usize] = *face;
+        }
+    }
     let mut cells: BTreeMap<Cell, Vec<u32>> = BTreeMap::new();
     let mut positions: Vec<Vector> = Vec::new();
+    // The faces that have a vertex in each joined one.
+    let mut faces: Vec<Vec<u32>> = Vec::new();
     let mut vertices = Vec::with_capacity(tessellation.positions.len());
-    for point in &tessellation.positions {
+    for (point, owner) in tessellation.positions.iter().zip(owners) {
         let home = cell(*point);
         let near = (0..27).filter_map(|at| {
             let beside = [at % 3 - 1, at / 3 % 3 - 1, at / 9 - 1];
             cells.get(&std::array::from_fn(|axis| home[axis] + beside[axis]))
         });
-        let known = near
-            .flatten()
-            .find(|vertex| distance(positions[**vertex as usize], *point) <= reach)
-            .copied();
-        vertices.push(known.unwrap_or_else(|| {
+        let known = near.flatten().copied().find(|vertex| {
+            let vertex = *vertex as usize;
+            let apart = distance(positions[vertex], *point);
+            apart == 0.0 || (apart <= reach && !faces[vertex].contains(&owner))
+        });
+        let vertex = known.unwrap_or_else(|| {
             let vertex = positions.len() as u32;
             positions.push(*point);
+            faces.push(Vec::new());
             cells.entry(home).or_default().push(vertex);
             vertex
-        }));
+        });
+        faces[vertex as usize].push(owner);
+        vertices.push(vertex);
     }
     let joined = tessellation.triangles.iter().zip(&tessellation.faces);
     let joined = joined
@@ -669,6 +676,7 @@ impl ExactStage {
             format: input.format,
             file: address,
             sidecar: write_artefact(context, &sidecar).await?.address(),
+            kernel: Some(identity.record),
         };
         Ok(ExportOutput {
             export: write_artefact(context, &export).await?,

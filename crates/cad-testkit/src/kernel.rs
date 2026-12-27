@@ -10,6 +10,7 @@ use cad_ir::exact::{
 };
 use cad_ir::matching::Face;
 use cad_ir::surface::Surface;
+use core_contracts::schema::ExactKernelRecord;
 use core_contracts::version::ContractVersion;
 use solid_engine::mesh::Mesh;
 use solid_testkit::shapes::cuboid;
@@ -174,12 +175,15 @@ impl ExactKernel for MockKernel {
     fn open(&self) -> KernelFuture<'_, (Identity, Box<dyn ExactSolid + '_>)> {
         self.0.note("open");
         let identity = Identity {
-            kernel: "mock".to_owned(),
-            version: "1".to_owned(),
             bridge: self.0.bridge.get(),
-            digest: String::new(),
-            payload: 0,
-            boundary: "mock".to_owned(),
+            record: ExactKernelRecord {
+                kernel: "mock".to_owned(),
+                version: "1".to_owned(),
+                digest: String::new(),
+                payload: 0,
+                boundary: "mock".to_owned(),
+                refused: None,
+            },
         };
         let solid: Box<dyn ExactSolid> = Box::new(MockSolid {
             script: Rc::clone(&self.0),

@@ -385,6 +385,7 @@ impl Exporter for Permissive {
                 format,
                 file,
                 sidecar: file,
+                kernel: None,
             };
             core_contracts::stage::write_artefact(context, &export).await
         })
