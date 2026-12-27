@@ -1,0 +1,199 @@
+{
+ "comment": "The fixtures on which scripts/phase1_baseline.py scores every component of the Phase 1 table. crates/recon-testkit/examples/phase1_component.rs renders them, so the file holds only what is shown. The clicks are places along a line through the object, as shares of the way from its outline to its middle, negative outside.",
+ "slots": {
+  "automatic-masking": {
+   "metric": "one less the overlap of the masks",
+   "unit": "ratio",
+   "weight_free": "graph-cut-segmenter",
+   "rendered": [
+    {
+     "kind": "photo",
+     "object": "block",
+     "turn": 35,
+     "height": 25,
+     "clutter": 0
+    },
+    {
+     "kind": "photo",
+     "object": "bowl",
+     "turn": 10,
+     "height": 50,
+     "clutter": 0
+    },
+    {
+     "kind": "photo",
+     "object": "pebble",
+     "turn": 70,
+     "height": 20,
+     "clutter": 0
+    },
+    {
+     "kind": "photo",
+     "object": "cup",
+     "turn": -40,
+     "height": 30,
+     "clutter": 0
+    },
+    {
+     "kind": "photo",
+     "object": "block",
+     "turn": 35,
+     "height": 25,
+     "clutter": 1
+    },
+    {
+     "kind": "photo",
+     "object": "bowl",
+     "turn": 10,
+     "height": 50,
+     "clutter": 1
+    },
+    {
+     "kind": "photo",
+     "object": "pebble",
+     "turn": 70,
+     "height": 20,
+     "clutter": 1
+    },
+    {
+     "kind": "photo",
+     "object": "cup",
+     "turn": -40,
+     "height": 30,
+     "clutter": 1
+    }
+   ],
+   "photographs": []
+  },
+  "click-guided-masking": {
+   "metric": "one less the overlap of the masks",
+   "unit": "ratio",
+   "weight_free": "graph-cut-segmenter",
+   "rendered": [
+    {
+     "kind": "photo",
+     "object": "block",
+     "turn": 35,
+     "height": 25,
+     "clutter": 1,
+     "clicks": [
+      0.9,
+      0.1,
+      -0.1
+     ]
+    },
+    {
+     "kind": "photo",
+     "object": "bowl",
+     "turn": 10,
+     "height": 50,
+     "clutter": 1,
+     "clicks": [
+      0.9,
+      0.1,
+      -0.1
+     ]
+    },
+    {
+     "kind": "photo",
+     "object": "pebble",
+     "turn": 70,
+     "height": 20,
+     "clutter": 1,
+     "clicks": [
+      0.9,
+      0.1,
+      -0.1
+     ]
+    },
+    {
+     "kind": "photo",
+     "object": "cup",
+     "turn": -40,
+     "height": 30,
+     "clutter": 1,
+     "clicks": [
+      0.9,
+      0.1,
+      -0.1
+     ]
+    }
+   ],
+   "photographs": []
+  },
+  "single-image": {
+   "metric": "surface error (A-031)",
+   "unit": "D",
+   "weight_free": "silhouette-inflation",
+   "rendered": [
+    {
+     "kind": "photo",
+     "object": "block",
+     "turn": 35,
+     "height": 25,
+     "clutter": 0
+    },
+    {
+     "kind": "photo",
+     "object": "bowl",
+     "turn": 10,
+     "height": 50,
+     "clutter": 0
+    },
+    {
+     "kind": "photo",
+     "object": "pebble",
+     "turn": 70,
+     "height": 20,
+     "clutter": 0
+    },
+    {
+     "kind": "photo",
+     "object": "cup",
+     "turn": -40,
+     "height": 30,
+     "clutter": 0
+    }
+   ],
+   "photographs": []
+  },
+  "relief": {
+   "metric": "mean angular error of the normals",
+   "unit": "degrees",
+   "weight_free": "photometric-stereo",
+   "rendered": [
+    {
+     "kind": "lights",
+     "form": "raised"
+    },
+    {
+     "kind": "lights",
+     "form": "sunk"
+    }
+   ],
+   "photographs": []
+  },
+  "dense": {
+   "metric": "surface error (A-031)",
+   "unit": "D",
+   "weight_free": "websfm",
+   "rendered": [
+    {
+     "kind": "round",
+     "object": "block",
+     "views": 30,
+     "step": 12,
+     "size": 60
+    },
+    {
+     "kind": "round",
+     "object": "pebble",
+     "views": 30,
+     "step": 12,
+     "size": 69
+    }
+   ],
+   "photographs": []
+  }
+ }
+}
