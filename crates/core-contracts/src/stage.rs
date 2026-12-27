@@ -8,9 +8,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::LocalFuture;
 use crate::artefact::{ArtefactRef, ContentAddress, Schema, decode, encode};
+use crate::choices::{Placement, Question, RouteReport, UserChoices, made};
 use crate::ladder::Configuration;
 use crate::model_slot::{ModelLease, SlotOccupied};
-use crate::choices::{Placement, Question, RouteReport, UserChoices, made};
 use crate::names::{ExportFormat, JobMode, MemoryKind, Route, StageKind, StepKind};
 use crate::schema::{
     BuildSettings, CalibrationResult, CalibrationSignal, CameraPoses, ClickPrompts, CompileReport,
@@ -456,6 +456,13 @@ exchange! {
         signals: Vec<ArtefactRef<CalibrationSignal>>,
         /// The depth and pose priors of native sensors.
         priors: Vec<ArtefactRef<DepthPrior>>,
+        /// What the user has said about the shape.
+        #[serde(default)]
+        choices: Option<ArtefactRef<UserChoices>>,
+        ;
+        /// What the job makes, or `None` for an organic shape.
+        #[serde(default)]
+        mode: Option<JobMode>,
     }
 }
 
@@ -927,6 +934,8 @@ impl JobRequest {
                         JobMode::Parametric | JobMode::Hybrid => self.all_signals(),
                     },
                     priors: self.priors.clone(),
+                    choices: self.choices,
+                    mode: Some(self.made()),
                 })
             }
             StageKind::Reconstruction => {

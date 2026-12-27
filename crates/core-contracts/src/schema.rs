@@ -293,6 +293,36 @@ impl CalibrationResult {
 }
 
 impl CalibrationResult {
+    /// The same result with further signals that were refused beforehand.
+    #[must_use]
+    pub fn with(self, refused: Vec<SignalVerdict>) -> Self {
+        let joined = |mut verdicts: Vec<SignalVerdict>| {
+            verdicts.extend(refused.iter().cloned());
+            verdicts
+        };
+        match self {
+            Self::Calibrated {
+                millimetres_per_unit,
+                signals,
+                verdicts,
+            } => Self::Calibrated {
+                millimetres_per_unit,
+                signals,
+                verdicts: joined(verdicts),
+            },
+            Self::Conflicting { verdicts, pairs } => Self::Conflicting {
+                verdicts: joined(verdicts),
+                pairs,
+            },
+            Self::Unsettled { verdicts } => Self::Unsettled {
+                verdicts: joined(verdicts),
+            },
+            Self::Uncalibrated => Self::Unsettled {
+                verdicts: joined(Vec::new()),
+            },
+        }
+    }
+
     /// What was decided about each signal.
     #[must_use]
     pub fn verdicts(&self) -> &[SignalVerdict] {
