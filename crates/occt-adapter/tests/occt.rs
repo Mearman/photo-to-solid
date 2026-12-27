@@ -47,7 +47,9 @@ fn main() -> ExitCode {
         }
         [DIRECT, name] => direct::run(name),
         arguments => {
-            let names = direct::NAMES.iter().chain(hosted::NAMES);
+            let relinked = arguments.contains(&"occt::relink_kit");
+            let relinked = relinked.then_some(&hosted::RELINKED);
+            let names = direct::NAMES.iter().chain(hosted::NAMES).chain(relinked);
             return harness::harness(arguments, names.map(|name| format!("occt::{name}")), run);
         }
     };
@@ -63,7 +65,7 @@ fn main() -> ExitCode {
 /// Runs a test in the application where it needs one, and in a process of its own where it only calls the kernel, since OCCT keeps state for its whole process.
 fn run(name: &str, folder: PathBuf) -> Result<(), String> {
     let name = name.trim_start_matches("occt::");
-    if direct::NAMES.contains(&name) {
+    if direct::NAMES.contains(&name) || direct::SHARED.contains(&name) {
         let program = std::env::current_exe().map_err(|error| error.to_string())?;
         let ended = Command::new(program).args([DIRECT, name]).output();
         let ended = ended.map_err(|error| error.to_string())?;
@@ -72,7 +74,7 @@ fn run(name: &str, folder: PathBuf) -> Result<(), String> {
             return Err(format!("{}: {told}", ended.status));
         }
     }
-    if hosted::NAMES.contains(&name) || name == "exact_gate" {
+    if hosted::NAMES.contains(&name) || name == hosted::RELINKED {
         let rig = rig::NativeRig::new(folder)?;
         return pollster::block_on(hosted::run(name, &rig));
     }

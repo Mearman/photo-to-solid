@@ -15,9 +15,11 @@ use solid_engine::settings::SolidLimits;
 
 use crate::host;
 
+/// The tests that have a part here and another in the application.
+pub const SHARED: &[&str] = &["exact_gate", "export_rerun", "export_timeout"];
+
 pub const NAMES: &[&str] = &[
     "conformance",
-    "exact_gate",
     "exact_report",
     "marker_before_feature",
     "repeat_compile",
@@ -32,6 +34,9 @@ pub fn run(name: &str) -> Checked {
             block_on(exact::conformance(occt(), limits()?, fixture))
         }
         "exact_gate" => block_on(exact::exact_gate(occt(), limits()?)),
+        "export_rerun" | "export_timeout" => {
+            block_on(exact::cancelled_between_features(occt(), limits()?))
+        }
         "exact_report" => block_on(exact::exact_report(occt(), limits()?)),
         "marker_before_feature" => block_on(exact::marker_before_feature(occt(), limits()?)),
         "repeat_compile" => repeat_compile(),
