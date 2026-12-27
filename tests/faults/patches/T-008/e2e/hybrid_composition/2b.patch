@@ -1,0 +1,11 @@
+--- a/crates/cad-ir/src/compose.rs
++++ b/crates/cad-ir/src/compose.rs
+@@ -232,7 +232,7 @@
+         part: &Mesh,
+         context: &dyn StageContext,
+     ) -> Result<(), StageError> {
+-        for view in views {
++        for view in views.iter().take(1) {
+             let draw = |mesh: &Mesh| {
+                 let surface = Surface {
+                     corners: &mesh.positions,

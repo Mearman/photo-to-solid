@@ -1,0 +1,11 @@
+--- a/crates/orchestrator/src/slots.rs
++++ b/crates/orchestrator/src/slots.rs
+@@ -163,7 +163,7 @@
+         Filled {
+             choice: ComponentChoice {
+                 id: slot.weight_free().to_owned(),
+-                weights: Vec::new(),
++                weights: vec![slot.weight_free().to_owned()],
+                 without_weight: None,
+             },
+             notice,

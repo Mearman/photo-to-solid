@@ -1,0 +1,10 @@
+--- a/crates/core-contracts/src/stage.rs
++++ b/crates/core-contracts/src/stage.rs
+@@ -1020,6 +1020,7 @@
+             | Some(StageOutput::Reconstruction(ReconstructionOutput {
+                 part: Some(part),
+                 part_provenance: Some(provenance),
++                placement: None,
+                 ..
+             })) if self.format == ExportFormat::Step => Some((*part, *provenance)),
+             _ => None,

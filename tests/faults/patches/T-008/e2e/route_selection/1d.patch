@@ -1,0 +1,11 @@
+--- a/crates/orchestrator/src/routing.rs
++++ b/crates/orchestrator/src/routing.rs
+@@ -144,7 +144,7 @@
+                 found.spread, self.dense_spread
+             ));
+         }
+-        if found.overlap < self.dense_overlap {
++        if false {
+             return Err(format!(
+                 "Neighbouring photos share {:.0}% of what is recognised in them, and measuring needs {:.0}%.",
+                 found.overlap * 100.0,

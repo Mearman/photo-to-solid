@@ -1,0 +1,11 @@
+--- a/crates/orchestrator/src/reconstruction.rs
++++ b/crates/orchestrator/src/reconstruction.rs
+@@ -58,7 +58,7 @@
+     #[must_use]
+     pub fn mismatch(&self, limits: &RouteLimits) -> Option<String> {
+         let mut wrong = Vec::new();
+-        if (self.scale - 1.0).abs() > limits.scale_conflict {
++        if (self.scale - 1.0).abs() > 0.02 {
+             wrong.push(format!(
+                 "the object appears {:.1}% {} there than the solid would",
+                 (self.scale - 1.0).abs() * 100.0,

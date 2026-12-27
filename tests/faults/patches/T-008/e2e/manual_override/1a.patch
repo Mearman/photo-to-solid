@@ -1,0 +1,11 @@
+--- a/crates/orchestrator/src/reconstruction.rs
++++ b/crates/orchestrator/src/reconstruction.rs
+@@ -479,7 +479,7 @@
+             dense: self.routes.measured.is_some(),
+             registration: self.routes.registration,
+         };
+-        match self.limits.first(views.images.len(), route, shipped) {
++        match self.limits.first(views.images.len(), route.filter(|own| *own == Route::Relief), shipped) {
+             Decision::Refuse(reason) => Err(diagnosed(reason)),
+             Decision::Run(Route::Relief) => {
+                 let model = chosen(&self.routes.relief, context, "a relief")?;

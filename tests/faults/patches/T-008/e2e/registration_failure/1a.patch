@@ -1,0 +1,11 @@
+--- a/crates/orchestrator/src/reconstruction.rs
++++ b/crates/orchestrator/src/reconstruction.rs
+@@ -517,7 +517,7 @@
+                     }
+                     (Ok(()), None) => Err(diagnosed("registration found nothing")),
+                     (Err(reason), _) if manual => Err(diagnosed(reason)),
+-                    (Err(_), _) if choices.sparse_view_accepted => {
++                    (Err(_), _) => {
+                         self.small_set(context, views, rest, &axes, false).await
+                     }
+                     (Err(reason), _) => {

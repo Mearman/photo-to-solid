@@ -1,0 +1,17 @@
+--- a/crates/orchestrator/src/reconstruction.rs
++++ b/crates/orchestrator/src/reconstruction.rs
+@@ -452,12 +452,12 @@
+         views: &ReconstructionViews,
+         dense: bool,
+     ) -> Result<Option<Registered>, StageError> {
+-        if !self.routes.registration && views.priors.is_empty() {
++        if false {
+             return Ok(None);
+         }
+         context.step(StepKind::Stage, Some("registration")).await?;
+         let by = match (self.routes.registration, dense) {
+-            (false, _) => PosedBy::Prior,
++            (false, _) => PosedBy::PriorOrRegistration,
+             (true, false) => PosedBy::PriorOrRegistration,
+             (true, true) => PosedBy::Registration,
+         };

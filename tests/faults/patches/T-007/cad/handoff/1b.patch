@@ -1,13 +1,11 @@
-Accepting the handoff keeps the parametric route.
-
-diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
 --- a/crates/orchestrator/src/supervisor.rs
 +++ b/crates/orchestrator/src/supervisor.rs
-@@ -584,7 +584,7 @@
+@@ -599,8 +599,7 @@
              .job
              .commit(|manifest| {
                  if let Some(request) = &mut manifest.request {
 -                    request.route = Some(route);
+-                    request.mode = Some(JobMode::Organic);
 +                    let _ = route;
                  }
                  manifest.state = JobState::Running;

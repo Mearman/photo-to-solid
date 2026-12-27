@@ -1,0 +1,10 @@
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -999,6 +999,7 @@
+                         manifest.state = JobState::MissingWeights;
+                         manifest.troubles = unnamed
+                             .iter()
++                            .take(1)
+                             .map(|weight| (Item::Weight(weight.clone()), "not stored".to_owned()))
+                             .collect();
+                     })
