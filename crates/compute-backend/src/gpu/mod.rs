@@ -63,7 +63,9 @@ impl Step {
     /// The parts of the text that make up the step.
     const fn parts(self) -> &'static [&'static str] {
         match self {
-            Self::Unpack(WeightPrecision::Fp32) => &[],
+            Self::Unpack(
+                WeightPrecision::Fp32 | WeightPrecision::Int8Fine | WeightPrecision::Int4Fine,
+            ) => &[],
             Self::Unpack(WeightPrecision::Fp16) => &["unpack", "unpack-fp16"],
             Self::Unpack(WeightPrecision::Int8) => &["unpack", "unpack-int8"],
             Self::Unpack(WeightPrecision::Int4) => &["unpack", "unpack-int4"],
@@ -244,6 +246,10 @@ impl<'a> Program<'a> {
     /// Returns [`BackendError::LimitTooLow`] if a buffer cannot be made small enough, and what [`Checked::new`] refuses.
     pub fn new(call: &KernelCall<'a>, allowance: Allowance) -> Result<Self, BackendError> {
         let checked = Checked::new(call)?;
+        if checked.kernel.is_added() {
+            // No step computes it, so a network that needs it runs on the CPU (`A-020`).
+            return Err(BackendError::UnknownKernel(call.kernel.to_owned()));
+        }
         let real = allowance.real;
         let mut builder = Builder {
             program: Self {

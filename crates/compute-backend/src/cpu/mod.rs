@@ -1,5 +1,6 @@
 //! The CPU backend, which is the reference for every other one.
 
+pub mod numbers;
 pub mod steal;
 pub mod stereo;
 pub mod vector;
@@ -130,7 +131,7 @@ impl Component for CpuBackend {
 
 impl ComputeBackend for CpuBackend {
     fn kernels(&self) -> Vec<String> {
-        Kernel::all().map(Kernel::name).collect()
+        Kernel::every().map(Kernel::name).collect()
     }
 
     fn device(&self) -> DeviceReport {

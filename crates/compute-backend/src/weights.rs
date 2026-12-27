@@ -1,6 +1,6 @@
 //! The project's weight format (`A-057`): a header with the format version, then each tensor row by row, so that a tile of rows can be read alone.
 //!
-//! The file starts with [`MAGIC`], the major and minor version (16 bits each), and the length of the table that follows (32 bits), all little-endian. The table is JSON. Each tensor starts at a multiple of [`ALIGNMENT`] after it. A row of FP16 weights is padded to a multiple of 4 bytes. A row of INT8 or INT4 weights is a sequence of blocks of 64 weights, each with its scale (FP32) and zero point before its unsigned codes, and the last block is padded. A weight is its scale times the difference of its code and the zero point.
+//! The file starts with [`MAGIC`], the major and minor version (16 bits each), and the length of the table that follows (32 bits), all little-endian. The table is JSON. Each tensor starts at a multiple of [`ALIGNMENT`] after it. A row of FP16 weights is padded to a multiple of 4 bytes. A row of INT8 or INT4 weights is a sequence of blocks of 64 weights, or of 32 where the name of the precision says so, each with its scale (FP32) and zero point before its unsigned codes, and the last block is padded. A weight is its scale times the difference of its code and the zero point.
 
 use std::fmt;
 use std::ops::Range;
@@ -22,7 +22,7 @@ pub const fn accepts(own: ContractVersion, found: ContractVersion) -> bool {
 /// The first bytes of a weight file.
 pub const MAGIC: [u8; 4] = *b"P2SW";
 /// The version that this build writes and reads.
-pub const VERSION: ContractVersion = ContractVersion::new(1, 0);
+pub const VERSION: ContractVersion = ContractVersion::new(1, 1);
 /// The alignment of each tensor in bytes, the largest that a GPU asks of a buffer offset.
 pub const ALIGNMENT: u64 = 256;
 const HEAD: usize = 12;
@@ -207,26 +207,49 @@ pub fn unpack_row(precision: WeightPrecision, row: &[u8], target: &mut [f32]) {
             }
         }
         WeightPrecision::Int8 => {
-            unpack_blocks::<{ (BLOCK_HEAD + BLOCK) as usize }>(row, target, |codes, index| {
-                codes[index]
-            });
+            unpack_blocks::<{ (BLOCK_HEAD + BLOCK) as usize }, { BLOCK as usize }>(
+                row, target, byte,
+            );
         }
         WeightPrecision::Int4 => {
-            unpack_blocks::<{ (BLOCK_HEAD + BLOCK / 2) as usize }>(row, target, |codes, index| {
-                codes[index / 2] >> (index % 2 * 4) & 15
-            });
+            unpack_blocks::<{ (BLOCK_HEAD + BLOCK / 2) as usize }, { BLOCK as usize }>(
+                row, target, nibble,
+            );
+        }
+        WeightPrecision::Int8Fine => {
+            unpack_blocks::<{ (BLOCK_HEAD + BLOCK / 2) as usize }, { BLOCK as usize / 2 }>(
+                row, target, byte,
+            );
+        }
+        WeightPrecision::Int4Fine => {
+            unpack_blocks::<{ (BLOCK_HEAD + BLOCK / 4) as usize }, { BLOCK as usize / 2 }>(
+                row, target, nibble,
+            );
         }
     }
 }
 
+/// The code at `index` among codes of a byte each.
 #[inline(always)]
-fn unpack_blocks<const SIZE: usize>(
+fn byte(codes: &[u8], index: usize) -> u8 {
+    codes[index]
+}
+
+/// The code at `index` among codes of half a byte each, the lower half first.
+#[inline(always)]
+fn nibble(codes: &[u8], index: usize) -> u8 {
+    codes[index / 2] >> (index % 2 * 4) & 15
+}
+
+/// Unpacks blocks of `SIZE` bytes that hold `LENGTH` weights each.
+#[inline(always)]
+fn unpack_blocks<const SIZE: usize, const LENGTH: usize>(
     row: &[u8],
     target: &mut [f32],
     code: impl Fn(&[u8], usize) -> u8,
 ) {
     let blocks = row.as_chunks::<SIZE>().0;
-    for (values, block) in target.chunks_mut(BLOCK as usize).zip(blocks) {
+    for (values, block) in target.chunks_mut(LENGTH).zip(blocks) {
         let [a, b, c, d, w, x, y, z, codes @ ..] = block.as_slice() else {
             continue;
         };

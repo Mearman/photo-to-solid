@@ -5,6 +5,7 @@ pub mod kernels;
 pub mod models;
 #[cfg(not(target_family = "wasm"))]
 pub mod native;
+pub mod networks;
 pub mod posing;
 pub mod reference;
 pub mod registering;
