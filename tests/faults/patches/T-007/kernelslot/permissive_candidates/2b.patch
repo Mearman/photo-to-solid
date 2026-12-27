@@ -4,7 +4,7 @@ diff --git a/scripts/try_exact_kernels.sh b/scripts/try_exact_kernels.sh
 --- a/scripts/try_exact_kernels.sh
 +++ b/scripts/try_exact_kernels.sh
 @@ -37,7 +37,7 @@
- lock = Path("trials/exact-kernels/Cargo.lock")
+ lock = Path("tests/exact-kernels/Cargo.lock")
  locked = tomllib.loads(lock.read_text(encoding="utf-8"))["package"]
  for kernel, (start, main) in CANDIDATES.items():
 -    packages = [{"name": item["name"], "version": item["version"], "sha256": item["checksum"]} for item in locked if item["name"].startswith(start)]

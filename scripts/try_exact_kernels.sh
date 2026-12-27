@@ -16,7 +16,7 @@ rm -rf "$folder" "$report"
 mkdir -p "$folder/parts" "$folder/files" "$(dirname "$report")"
 scripts/native_occt.sh --build host "$folder/occt"
 trials=$PWD/target/exact-kernel-trials
-CARGO_TARGET_DIR=$trials cargo build --release --locked --manifest-path trials/exact-kernels/Cargo.toml
+CARGO_TARGET_DIR=$trials cargo build --release --locked --manifest-path tests/exact-kernels/Cargo.toml
 cargo build --locked -p occt-adapter --example judge
 judge=$(cargo build --locked --message-format json -p occt-adapter --example judge | sed -n 's/.*"executable":"\([^"]*\)".*/\1/p' | tail -n 1)
 
@@ -34,7 +34,7 @@ cases = json.loads(fixture.read_text(encoding="utf-8"))
 sha256 = lambda path: hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 kernels = {}
-lock = Path("trials/exact-kernels/Cargo.lock")
+lock = Path("tests/exact-kernels/Cargo.lock")
 locked = tomllib.loads(lock.read_text(encoding="utf-8"))["package"]
 for kernel, (start, main) in CANDIDATES.items():
     packages = [{"name": item["name"], "version": item["version"], "sha256": item["checksum"]} for item in locked if item["name"].startswith(start)]
