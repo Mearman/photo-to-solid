@@ -10077,6 +10077,127 @@
       ]
     },
     {
+      "name": "google-closure-compiler",
+      "kind": "js-package",
+      "version": "20260629.0.0",
+      "source": "https://www.npmjs.com/package/google-closure-compiler/v/20260629.0.0",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The minifier of Emscripten 6.0.5, which made the loader of replicad-opencascadejs. It counts as part of that, since nothing shows that none of it is.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://registry.npmjs.org/google-closure-compiler/-/google-closure-compiler-20260629.0.0.tgz",
+            "retrieved": "2026-12-27",
+            "sha256": "720075adfdaaf4d4091a26d1afc0823c7a02077fa91768f160f99723bd6a98f8"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/emscripten/node_modules/google-closure-compiler/*",
+        "*/emscripten/node_modules/google-closure-compiler-java/*"
+      ]
+    },
+    {
+      "name": "minimist",
+      "kind": "js-package",
+      "version": "1.2.8",
+      "source": "https://www.npmjs.com/package/minimist/v/1.2.8",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The reader of arguments of Emscripten 6.0.5, which made the loader of replicad-opencascadejs. It counts as part of that, since nothing shows that none of it is.",
+      "delivery": "bundled",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://registry.npmjs.org/minimist/-/minimist-1.2.8.tgz",
+            "retrieved": "2026-12-27",
+            "sha256": "350a76c115b393c19d24654834261e5dc9f0e8cc5e08f3937fa80140f3e4ce83"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/emscripten/node_modules/minimist/*"
+      ]
+    },
+    {
+      "name": "acorn-import-phases",
+      "kind": "js-package",
+      "version": "1.0.4",
+      "source": "https://www.npmjs.com/package/acorn-import-phases/v/1.0.4",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "A plugin of the parser of Emscripten 6.0.5, which made the loader of replicad-opencascadejs. It counts as part of that, since nothing shows that none of it is.",
+      "delivery": "bundled",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://registry.npmjs.org/acorn-import-phases/-/acorn-import-phases-1.0.4.tgz",
+            "retrieved": "2026-12-27",
+            "sha256": "2d940ee4fedb089eae05ac9c8b14f18e15f764c72f81fbc058ab684e383b1fc1"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/emscripten/node_modules/acorn-import-phases/*"
+      ]
+    },
+    {
       "name": "emscripten-terser",
       "kind": "js-package",
       "version": "5.18.2",
@@ -10246,6 +10367,126 @@
       },
       "packages": [
         "pkg:npm/replicad@1.2.2"
+      ]
+    },
+    {
+      "name": "flatqueue",
+      "kind": "js-package",
+      "version": "3.1.0",
+      "source": "https://www.npmjs.com/package/flatqueue/v/3.1.0",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The queue of flatbush, whose package holds it inside its own file.",
+      "delivery": "bundled",
+      "licence": "ISC",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://registry.npmjs.org/flatqueue/-/flatqueue-3.1.0.tgz",
+            "retrieved": "2026-12-27",
+            "sha256": "e0f98e97cb4ebd1e8700f536c737e23c681bed5312336b36275e9f2daa5dad35"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:npm/flatqueue@3.1.0"
+      ]
+    },
+    {
+      "name": "flatbush",
+      "kind": "js-package",
+      "version": "4.10.0",
+      "source": "https://www.npmjs.com/package/flatbush/v/4.10.0",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The spatial index of replicad.",
+      "delivery": "bundled",
+      "licence": "ISC",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://registry.npmjs.org/flatbush/-/flatbush-4.10.0.tgz",
+            "retrieved": "2026-12-27",
+            "sha256": "d47694e4f99cfd0f7ca2a19aad04c2236d0cefd55661a02ec85669e41895c194"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:npm/flatbush@4.10.0"
+      ]
+    },
+    {
+      "name": "opentype.js",
+      "kind": "js-package",
+      "version": "2.0.0",
+      "source": "https://www.npmjs.com/package/opentype.js/v/2.0.0",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The font reader that replicad brings into the exact worker. No part uses it.",
+      "delivery": "bundled",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://registry.npmjs.org/opentype.js/-/opentype.js-2.0.0.tgz",
+            "retrieved": "2026-12-27",
+            "sha256": "ce143186092cc57dc8238288611cad7b383076b581d8a85f99f8f163b780c7ad"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:npm/opentype.js@2.0.0"
       ]
     },
     {
