@@ -4,12 +4,12 @@ use std::collections::BTreeMap;
 
 use measured_recon::camera::Camera;
 use measured_recon::linear::{
-    Matrix, Vector, add, angle, apply, multiply, norm, scale, subtract, transpose,
+    Matrix, Vector, add, angle, apply, dot, multiply, nearest_rotation, norm, scale, subtract,
+    transpose,
 };
 use measured_recon::ply::Shape;
 use serde::Deserialize;
 
-use crate::registering::similarity;
 use crate::scene::percentile;
 use crate::{Checked, ensure};
 
@@ -237,7 +237,35 @@ pub struct Outcome {
     pub points: Vec<Vector>,
 }
 
-/// Compares the poses and the surface of a result with a reference, after the similarity that best maps its cameras onto the reference's. The surfaces are compared in both directions, so that a missing part counts.
+/// The turn, scale, and shift that take the first camera of each pair to the second.
+pub fn pose_similarity(pairs: &[(Camera, Camera)]) -> (Matrix, f64, Vector) {
+    let mut sum = [[0.0; 3]; 3];
+    for (own, other) in pairs {
+        let turn = multiply(&transpose(&other.rotation), &own.rotation);
+        for (row, own) in sum.iter_mut().zip(turn) {
+            *row = add(row, &own);
+        }
+    }
+    let turn = nearest_rotation(&sum);
+    let middle = |places: &[Vector]| {
+        let sum = places.iter().fold([0.0; 3], |sum, place| add(&sum, place));
+        scale(&sum, 1.0 / places.len() as f64)
+    };
+    let from: Vec<Vector> = pairs.iter().map(|(own, _)| own.position()).collect();
+    let to: Vec<Vector> = pairs.iter().map(|(_, other)| other.position()).collect();
+    let (a, b) = (middle(&from), middle(&to));
+    let (mut along, mut size) = (0.0, 0.0);
+    for (from, to) in from.iter().zip(&to) {
+        let from = subtract(from, &a);
+        along += dot(&apply(&turn, &from), &subtract(to, &b));
+        size += dot(&from, &from);
+    }
+    let factor = along / size;
+    let shift = subtract(&b, &scale(&apply(&turn, &a), factor));
+    (turn, factor, shift)
+}
+
+/// Compares the poses and the surface of a result with a reference, after one similarity for all of it. Its turn is the one that best maps the directions of the cameras, since cameras on an arc hardly fix the turn about the arc's chord by their places. Its scale and shift follow from the places. The surfaces are compared in both directions, so that a missing part counts.
 ///
 /// # Errors
 /// Returns the first difference beyond its tolerance.
@@ -268,9 +296,7 @@ pub fn compare(own: &Outcome, reference: &Reference, tolerances: &Tolerances) ->
         })?;
         pairs.extend(own.zip(*other));
     }
-    let from: Vec<Vector> = pairs.iter().map(|(own, _)| own.position()).collect();
-    let to: Vec<Vector> = pairs.iter().map(|(_, other)| other.position()).collect();
-    let (turn, factor, shift) = similarity(&from, &to);
+    let (turn, factor, shift) = pose_similarity(&pairs);
     let moved = |point: &Vector| add(&scale(&apply(&turn, point), factor), &shift);
     let (mut turned, mut off) = (0.0f64, 0.0f64);
     for (own, other) in &pairs {
@@ -287,7 +313,8 @@ pub fn compare(own: &Outcome, reference: &Reference, tolerances: &Tolerances) ->
         off = off.max(norm(&subtract(&moved(&own.position()), &other.position())) / diagonal);
     }
     let placed: Vec<Vector> = own.points.iter().map(moved).collect();
-    let side = 20.0 * tolerances.surface * diagonal;
+    // What lies farther away than this is beyond the tolerance, however far it is.
+    let side = 2.0 * tolerances.surface * diagonal;
     let deviation = |points: &[Vector], other: &[Vector]| {
         let near = Near::new(other, side);
         percentile(

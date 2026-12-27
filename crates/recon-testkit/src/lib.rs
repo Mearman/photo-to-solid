@@ -1,6 +1,9 @@
 //! Rendered scenes with known answers, and the checks of measured reconstruction that run natively and in WebAssembly.
 
 pub mod carving;
+pub mod kernels;
+#[cfg(not(target_family = "wasm"))]
+pub mod native;
 pub mod posing;
 pub mod reference;
 pub mod registering;
