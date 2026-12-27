@@ -10,6 +10,11 @@ export default class Lines implements Reporter {
     for (const error of result.errors) console.log(error.message ?? error.value ?? 'no message');
   }
 
+  // What a test measured, which scripts/verify_task.py keeps in the report.
+  onStdOut(chunk: string | Buffer): void {
+    process.stdout.write(chunk);
+  }
+
   onStdErr(chunk: string | Buffer): void {
     process.stderr.write(chunk);
   }
