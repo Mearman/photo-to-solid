@@ -130,7 +130,8 @@ pub fn rendered(solid: Solid, work: &dyn Work) -> Checked<Found> {
 }
 
 /// The turn, factor, and shift that best take some points to others.
-fn similarity(from: &[Vector], to: &[Vector]) -> (measured_recon::linear::Matrix, f64, Vector) {
+#[must_use]
+pub fn similarity(from: &[Vector], to: &[Vector]) -> (measured_recon::linear::Matrix, f64, Vector) {
     let middle = |points: &[Vector]| {
         scale(
             &points.iter().fold([0.0; 3], |sum, point| add(&sum, point)),
