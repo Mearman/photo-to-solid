@@ -12,7 +12,7 @@ use core_contracts::names::{
 use core_contracts::schema::{BooleanOperation, BuildSettings, CalibrationResult};
 use core_contracts::stage::ReconstructedShape;
 use measured_recon::components::GraphCutSegmenter;
-use orchestrator::routing::{Coverage, Decision, RouteLimits, Shipped};
+use orchestrator::routing::{Coverage, Decision, RouteLimits, Shipped, TARGETS, Withholding};
 use orchestrator::supervisor::Offer;
 
 use crate::bench::*;
@@ -314,6 +314,28 @@ pub fn gate_every_route() {
         assert_eq!(verdict.solid, bench.solidified().solid);
         assert!(bench.volume() > 0.0, "{}", job.name);
     });
+    // A solid that repair cannot save has no export, and is offered a rebuild that the user has to confirm.
+    let job = &all()[0];
+    let setup = Setup::with(&[("fold_angle_max", 10.0)]).reroute(|routes| {
+        routes.single = vec![Rc::new(Coarse)];
+    });
+    let bench = Bench::new(&setup);
+    bench.submit(&job.given);
+    bench.run();
+    assert!(!bench.verdict().passed());
+    let (ends, length) = job.measure(&bench);
+    bench.pick(&[picked(ends, length)]);
+    for format in [ExportFormat::Stl, ExportFormat::ThreeMf] {
+        bench.export(format);
+        assert!(bench.exported().is_none());
+    }
+    let offers = bench.offers();
+    assert!(
+        offers
+            .iter()
+            .any(|offer| matches!(offer, Offer::ThickenedRebuild { .. })),
+        "{offers:?}"
+    );
     // A build orientation turns the file's coordinates, and only the fourth stage runs again.
     let job = &all()[5];
     let bench = job.finished();
@@ -715,6 +737,32 @@ pub fn dense_route_withheld() {
         ("dense_overlap_min", 0.3),
         ("hull_spread_min", 40.0),
     ];
+    // A record withholds a part from every target or from none.
+    let record = |component: &str, targets: &[&str]| Withholding {
+        component: component.to_owned(),
+        targets: targets.iter().map(|target| (*target).to_owned()).collect(),
+        reason: "its fixture fails".to_owned(),
+    };
+    let dense = Shipped::under(&[record("dense-route", &TARGETS)]).unwrap();
+    assert_eq!((dense.dense, dense.registration), (false, true));
+    let registration = Shipped::under(&[record("registration", &TARGETS)]).unwrap();
+    assert_eq!(
+        (registration.dense, registration.registration),
+        (false, false)
+    );
+    assert_eq!(Shipped::under(&[]).unwrap(), SHIPPED);
+    for component in ["dense-route", "registration"] {
+        for left_out in TARGETS {
+            let fewer: Vec<_> = TARGETS
+                .into_iter()
+                .filter(|target| *target != left_out)
+                .collect();
+            assert!(
+                Shipped::under(&[record(component, &fewer)]).is_err(),
+                "{left_out}"
+            );
+        }
+    }
     let without_dense = Setup::with(&low).reroute(|routes| routes.measured = None);
     let bench = Bench::new(&without_dense);
     bench.submit(&Given::organic(&set));

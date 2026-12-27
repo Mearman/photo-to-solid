@@ -64,7 +64,11 @@ together! {
     [sidecar_every_export, tags_per_route] =
         [routes::sidecar_every_export, routes::tags_per_route],
     [hybrid_composition, hybrid_one_solid] =
-        [hybrids::hybrid_composition, routes::hybrid_one_solid],
+        [
+        hybrids::envelope_and_views,
+        hybrids::hybrid_composition,
+        routes::hybrid_one_solid
+    ],
     [all_views_forwarded, view_usage] = [sets::all_views_forwarded, routes::view_usage],
 }
 
