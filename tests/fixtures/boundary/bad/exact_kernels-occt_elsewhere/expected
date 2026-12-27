@@ -1,0 +1,1 @@
+crates/solid-engine/shim/a.cpp: uses OCCT, which belongs to crates/occt-adapter

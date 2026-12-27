@@ -41,6 +41,12 @@ UNCHECKED = ("tests/", "scripts/", "configs/", "manifests/", "vendor/", "target/
 # The kernels that every browser bundle holds. The exact kernel is loaded on demand.
 BUNDLED = ("manifold-3d", "clipper2-wasm")
 
+# The exact kernels, each with its owner and what a use of it looks like: a header, a toolkit, or the shim's functions of OCCT, and either package of its browser build.
+EXACT = (
+    ("OCCT", "crates/occt-adapter", re.compile(r"#include\s*[<\"](?:BRep|Geom|TopoDS|STEPControl|gp_|Standard_)\w*\.hxx|\blib?TK(?:ernel|BRep|DESTEP|Fillet|Mesh)\b|\bp2s_\w+|\bopencascade-sys\b")),
+    ("replicad", "packages/brep-worker", re.compile(r"[\"'`]replicad(?:-opencascadejs)?(?:/[^\"'`]*)?[\"'`]")),
+)
+
 Adapters = dict[str, dict[str, str | None]]
 
 
@@ -73,6 +79,8 @@ class Workspace:
         self.root = root
         self.adapters: Adapters = json.loads((root / CONFIGURATION).read_text(encoding="utf-8"))
         self.modules = {module: owner for owner, entry in self.adapters.items() if (module := entry["browser_module"])}
+        # The library through which a package uses its module belongs to that package too.
+        self.modules |= {wrapper: owner for owner, entry in self.adapters.items() if (wrapper := entry.get("browser_wrapper"))}
         self.libraries = {library.lower(): owner for owner, entry in self.adapters.items() if (library := entry["native_library"])}
         crates = {path.parent.relative_to(root).as_posix(): toml(path)["package"] for path in root.glob("crates/*/Cargo.toml")}
         self.own = {str(package["name"]) for package in crates.values()}
@@ -139,6 +147,26 @@ class Workspace:
                 found += self.code(name, path, owner)
         return found
 
+    def exact_kernels(self) -> list[str]:
+        """Uses of OCCT and of its browser build outside the crate and the package that may bind them. One that no owner has is a fault too, since the rule would then prove nothing."""
+        found = []
+        for library, owner, pattern in EXACT:
+            if owner not in self.adapters:
+                found.append(f"{CONFIGURATION}: does not list {owner}")
+            used = False
+            for name, path in files(self.root):
+                if not self.shipped(name) or path.suffix not in (*CODE, ".toml", ".json") or path.name == "package-lock.json":
+                    continue
+                text = path.read_text(encoding="utf-8")
+                code = without_comments(text, strings=False) if path.suffix in CODE else text
+                if pattern.search(code):
+                    used |= name.startswith(f"{owner}/")
+                    if not name.startswith(f"{owner}/"):
+                        found.append(f"{name}: uses {library}, which belongs to {owner}")
+            if not used:
+                found.append(f"{owner}: does not use {library}")
+        return found
+
     def bundle(self, output: Path) -> list[str]:
         """What the browser bundle lacks of the shipped kernels, and WebAssembly modules in it that no one listed."""
         if not (output / "bundle.json").is_file():
@@ -189,7 +217,7 @@ class Workspace:
 
 def self_test() -> dict[str, list[str]]:
     """The fixture trees that the rules judge wrongly. The name of a tree up to its first dash is the test that it belongs to, and `expected` in a refused one holds what must be said of it."""
-    wrong: dict[str, list[str]] = {"kernel_isolation": [], "excluded_packages": []}
+    wrong: dict[str, list[str]] = {"kernel_isolation": [], "excluded_packages": [], "exact_kernels": []}
     for verdict in ("good", "bad"):
         for case in sorted((FIXTURES / verdict).iterdir()):
             test = case.name.partition("-")[0]
@@ -204,6 +232,8 @@ def self_test() -> dict[str, list[str]]:
                 workspace = Workspace(folder)
                 if test == "excluded_packages":
                     problems = workspace.excluded(output)
+                elif test == "exact_kernels":
+                    problems = workspace.exact_kernels()
                 else:
                     problems = [*workspace.isolation(), *(workspace.bundle(output) if output else [])]
             expected = case / "expected"
@@ -232,7 +262,7 @@ def main(arguments: list[str]) -> int:
         print(__doc__, file=sys.stderr)
         return 2
     workspace, output = Workspace(ROOT), ROOT / "dist/pwa"
-    return report({"kernel_isolation": [*workspace.isolation(), *workspace.bundle(output)], "excluded_packages": workspace.excluded(output)}, quiet=False)
+    return report({"kernel_isolation": [*workspace.isolation(), *workspace.bundle(output)], "excluded_packages": workspace.excluded(output), "exact_kernels": workspace.exact_kernels()}, quiet=False)
 
 
 if __name__ == "__main__":

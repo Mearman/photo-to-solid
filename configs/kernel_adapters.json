@@ -13,6 +13,7 @@
   },
   "packages/brep-worker": {
     "native_library": null,
-    "browser_module": "replicad-opencascadejs"
+    "browser_module": "replicad-opencascadejs",
+    "browser_wrapper": "replicad"
   }
 }
