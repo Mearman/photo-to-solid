@@ -5,6 +5,17 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+if [ $# -gt 0 ]; then
+  sed -n '2,/^set /{/^#/s/^# \{0,1\}//p;}' scripts/native_occt.sh >&2
+  case $1 in -h | --help) exit 0 ;; *) exit 2 ;; esac
+fi
+for tool in cmake c++ curl cargo; do
+  if ! command -v "$tool" >/dev/null; then
+    echo "$tool is not installed, and OCCT cannot be built without it" >&2
+    exit 1
+  fi
+done
+
 release=8_0_2
 sha256=4b3ecaa559cd4f772a8a763668ca692bf79a36b05c41e8871139eb8d4625de9c
 build=${PHOTO_TO_SOLID_OCCT_BUILD:-$PWD/target/occt}

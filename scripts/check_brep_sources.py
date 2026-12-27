@@ -185,7 +185,14 @@ def main() -> int:
     """Run the check, or the self-test."""
     if sys.argv[1:] == ["--self-test"]:
         return self_test()
+    if sys.argv[1:]:
+        # A mistyped option must not pass for a check that found nothing.
+        print(__doc__, file=sys.stderr)
+        return 0 if sys.argv[1:] in (["--help"], ["-h"]) else 2
     only = os.environ.get("PHOTO_TO_SOLID_ONLY")
+    if only and only not in TESTS:
+        print(f"PHOTO_TO_SOLID_ONLY names {only}, and the tests are {', '.join(TESTS)}", file=sys.stderr)
+        return 2
     failed = False
     for test, rule in TESTS.items():
         if only not in (None, "", test):
