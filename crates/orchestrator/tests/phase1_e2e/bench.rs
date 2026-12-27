@@ -1,0 +1,901 @@
+//! Whole jobs on the in-memory host, with the application's own stages and rendered photographs of solids whose measures are known.
+
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+
+use artefact_store::store::WeightAnchor;
+use cad_ir::compile::MeshCompiler;
+use cad_ir::compose::Joiner;
+use cad_ir::exact::{Absent, EitherStage, ExactKernel, ExactStage};
+use cad_ir::parts::{ContourParts, PartLimits};
+use cad_ir::settings::CadLimits;
+use cad_testkit::kernel::MockKernel;
+use core_contracts::artefact::{ArtefactRef, ContentAddress, Schema, decode, encode};
+use core_contracts::choices::{MarkedRegion, RouteReport, UserChoices};
+use core_contracts::component::{
+    Component, ComponentFuture, ComponentInfo, ReconstructionModel, Segmenter, SegmenterImage,
+    SolidKernel, contract_version,
+};
+use core_contracts::ladder::{Configuration, MemoryTier, QualityTier};
+use core_contracts::limits::Limits;
+use core_contracts::names::{
+    ComponentKind, ElementType, ExportFormat, JobMode, JobState, Route, StageKind,
+};
+use core_contracts::schema::{
+    ArrayRef, BooleanOperation, CalibrationResult, CalibrationSignal, Click, Export, ExportSidecar,
+    GateVerdict, Mask as MaskArtefact, MeasurementEndpoints, Mesh as MeshArtefact, PickView,
+    PrintabilityReport, RawInput, SignalReading,
+};
+use core_contracts::stage::{
+    ComponentChoice, JobRequest, ReconstructionOutput, SolidificationOutput, StageContext,
+    StageOutput, read_all, read_artefact, write_artefact,
+};
+use ingestion_calibration::calibration::Calibration;
+use ingestion_calibration::decode::Decoder;
+use ingestion_calibration::ingestion::Ingestion;
+use ingestion_calibration::settings::Settings;
+use ingestion_calibration::solver::DefaultSolver;
+use ingestion_calibration::support::QualifiedSensors;
+use manifold_adapter::Manifold;
+use measured_recon::camera::Camera;
+use measured_recon::components::{
+    CarvingModel, Host, InflationModel, Kept, MeasuredModel, ReconLimits, ReliefModel,
+};
+use measured_recon::linear::{Vector, add, scale};
+use measured_recon::views::Cameras;
+use orchestrator::pipeline::Stages;
+use orchestrator::reconstruction::{Reconstruction, Routes};
+use orchestrator::routing::RouteLimits;
+use orchestrator::supervisor::{Offer, Opened, Orchestrator, OwnedJob};
+use orchestrator::watchdog::TimeLimits;
+use orchestrator::worker::Workshop;
+use recon_testkit::models;
+use recon_testkit::scene::{hit, looking, paint};
+use runtime_testkit::memory_host::{MockHost, World};
+use runtime_testkit::photos::conditions;
+use solid_engine::components::{FileExporter, RayCastAnalyser};
+use solid_engine::settings::SolidLimits;
+use solid_engine::stage::{FileStage, SolidStage};
+
+pub fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+pub fn text(path: &str) -> String {
+    std::fs::read_to_string(root().join(path)).unwrap()
+}
+
+/// The project's thresholds with some of them changed.
+pub fn limits(changes: &[(&str, f64)]) -> Limits {
+    let mut stored: serde_json::Value = serde_json::from_str(&text("configs/limits.json")).unwrap();
+    for (key, value) in changes {
+        assert!(stored[key]["value"].is_number(), "{key}");
+        stored[key]["value"] = serde_json::json!(value);
+    }
+    Limits::parse(&stored.to_string()).unwrap()
+}
+
+pub fn limit(key: &str, unit: &str) -> f64 {
+    limits(&[]).scalar(key, unit).unwrap()
+}
+
+// ---- Photographs
+
+/// A solid by its distance: negative inside, and never larger than the way to the surface.
+pub type Solid = Rc<dyn Fn(&Vector) -> f64>;
+
+pub fn cuboid(centre: Vector, sides: Vector) -> Solid {
+    Rc::new(move |point| {
+        let q: Vector =
+            std::array::from_fn(|axis| (point[axis] - centre[axis]).abs() - sides[axis] / 2.0);
+        let outside = q.map(|part| part.max(0.0));
+        let outside = outside.iter().map(|part| part * part).sum::<f64>().sqrt();
+        outside + q[0].max(q[1]).max(q[2]).min(0.0)
+    })
+}
+
+pub fn ball(centre: Vector, radius: f64) -> Solid {
+    Rc::new(move |point| {
+        let apart: Vector = std::array::from_fn(|axis| point[axis] - centre[axis]);
+        apart.iter().map(|part| part * part).sum::<f64>().sqrt() - radius
+    })
+}
+
+/// A bar along an axis without ends, for holes.
+pub fn rod(axis: usize, centre: Vector, radius: f64) -> Solid {
+    Rc::new(move |point| {
+        let square = (0..3)
+            .filter(|at| *at != axis)
+            .map(|at| (point[at] - centre[at]).powi(2));
+        square.sum::<f64>().sqrt() - radius
+    })
+}
+
+pub fn both(one: Solid, two: Solid) -> Solid {
+    Rc::new(move |point| one(point).min(two(point)))
+}
+
+pub fn without(one: Solid, two: Solid) -> Solid {
+    Rc::new(move |point| one(point).max(-two(point)))
+}
+
+/// A photograph with the camera that took it.
+#[derive(Clone)]
+pub struct Photo {
+    pub name: String,
+    pub file: Vec<u8>,
+    pub camera: Camera,
+    pub size: [usize; 2],
+}
+
+/// The focal length in pixels that a file states for this one in 35 mm film.
+pub fn focal(film: u16, [width, height]: [usize; 2]) -> f64 {
+    f64::from(film) * (width as f64).hypot(height as f64) / 43.266_615_305_567_87
+}
+
+/// A PNG file of a photograph, with its focal length where one is given.
+pub fn png(pixels: &[u8], [width, height]: [usize; 2], film: Option<u16>) -> Vec<u8> {
+    let mut file = Vec::new();
+    let mut info = png::Info::with_size(width as u32, height as u32);
+    info.color_type = png::ColorType::Rgb;
+    info.bit_depth = png::BitDepth::Eight;
+    if let Some(film) = film {
+        // A TIFF header, one directory that points to the lens directory, and in that one the focal length in 35 mm film.
+        let mut tiff = b"II\x2a\0\x08\0\0\0".to_vec();
+        let entry = |tag: u16, kind: u16, value: u32| {
+            [
+                tag.to_le_bytes().as_slice(),
+                &kind.to_le_bytes(),
+                &1_u32.to_le_bytes(),
+                &value.to_le_bytes(),
+            ]
+            .concat()
+        };
+        tiff.extend([1, 0]);
+        tiff.extend(entry(0x8769, 4, 26));
+        tiff.extend([0; 4]);
+        tiff.extend([1, 0]);
+        tiff.extend(entry(0xA405, 3, u32::from(film)));
+        tiff.extend([0; 4]);
+        info.exif_metadata = Some(tiff.into());
+    }
+    let encoder = png::Encoder::with_info(&mut file, info).unwrap();
+    let mut writer = encoder.write_header().unwrap();
+    writer.write_image_data(pixels).unwrap();
+    writer.finish().unwrap();
+    file
+}
+
+/// Renders a painted solid before a black background. `film` is the focal length that the file states.
+pub fn photograph(
+    name: &str,
+    solid: &Solid,
+    camera: Camera,
+    size: [usize; 2],
+    film: Option<u16>,
+) -> Photo {
+    let from = camera.position();
+    let pixel = |at: usize| {
+        let place = [(at % size[0]) as f64 + 0.5, (at / size[0]) as f64 + 0.5];
+        let ahead = camera.unproject(&place, 1.0);
+        let along: Vector = std::array::from_fn(|axis| ahead[axis] - from[axis]);
+        let length = along.iter().map(|part| part * part).sum::<f64>().sqrt();
+        let along = scale(&along, 1.0 / length);
+        far(solid, &from, &along).map_or(0, |far| {
+            let there = add(&from, &scale(&along, far));
+            64 + (paint(&there) * 190.0) as u8
+        })
+    };
+    let pixels: Vec<u8> = (0..size[0] * size[1])
+        .flat_map(|at| [pixel(at); 3])
+        .collect();
+    Photo {
+        name: name.to_owned(),
+        file: png(&pixels, size, film),
+        camera,
+        size,
+    }
+}
+
+/// How far along a ray a solid begins.
+fn far(solid: &Solid, from: &Vector, along: &Vector) -> Option<f64> {
+    thread_local! {
+        static HELD: RefCell<Option<Solid>> = const { RefCell::new(None) };
+    }
+    // The renderer of the fixtures takes a plain function.
+    fn held(point: &Vector) -> f64 {
+        HELD.with_borrow(|solid| solid.as_ref().map_or(1.0, |solid| solid(point)))
+    }
+    HELD.set(Some(Rc::clone(solid)));
+    hit(held, from, along)
+}
+
+/// A camera that looks straight at a place from one side of the object.
+pub fn towards(from: Vector, at: Vector, film: u16, size: [usize; 2]) -> Camera {
+    looking(from, at, focal(film, size), size)
+}
+
+/// A camera above a plate that looks straight down on `at`, with the second axis up in its photograph.
+pub fn above(at: Vector, height: f64, film: u16, size: [usize; 2]) -> Camera {
+    Camera {
+        rotation: [[1.0, 0.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, -1.0]],
+        translation: [-at[0], at[1], at[2] + height],
+        focal: focal(film, size),
+        centre: size.map(|side| side as f64 / 2.0),
+    }
+}
+
+// ---- Components of the bench
+
+/// Takes every pixel that is not black for the object, which a rendered photograph makes exact.
+pub struct NotBlack;
+
+impl Component for NotBlack {
+    fn info(&self) -> ComponentInfo {
+        ComponentInfo {
+            id: "not-black".to_owned(),
+            contract: contract_version(ComponentKind::Segmenter),
+        }
+    }
+}
+
+impl Segmenter for NotBlack {
+    fn segment<'a>(
+        &'a self,
+        context: &'a dyn StageContext,
+        image: &'a SegmenterImage,
+        _: &'a [Click],
+    ) -> ComponentFuture<'a, ArtefactRef<MaskArtefact>> {
+        Box::pin(async move {
+            let raw = read_artefact(context, image.image).await?;
+            let pixels = read_all(context, image.pixels.address).await?;
+            let coverage: Vec<u8> = pixels
+                .chunks(3)
+                .map(|pixel| if pixel[0] > 40 { 255 } else { 0 })
+                .collect();
+            let mut writer = context.create().await?;
+            writer.append(&coverage).await?;
+            context.work_unit_done();
+            let coverage = ArrayRef {
+                address: writer.finish().await?,
+                element: ElementType::U8,
+                shape: image.pixels.shape[..2].to_vec(),
+            };
+            let mask = MaskArtefact {
+                image: raw.image,
+                coverage,
+            };
+            write_artefact(context, &mask).await
+        })
+    }
+}
+
+/// The solid kernel with a log of its Booleans.
+struct Logged {
+    log: Rc<RefCell<Vec<String>>>,
+}
+
+impl Component for Logged {
+    fn info(&self) -> ComponentInfo {
+        Manifold.info()
+    }
+}
+
+impl SolidKernel for Logged {
+    fn boolean<'a>(
+        &'a self,
+        context: &'a dyn StageContext,
+        operation: BooleanOperation,
+        left: ArtefactRef<MeshArtefact>,
+        right: ArtefactRef<MeshArtefact>,
+    ) -> ComponentFuture<'a, ArtefactRef<MeshArtefact>> {
+        self.log
+            .borrow_mut()
+            .push(format!("manifold {operation:?}"));
+        Manifold.boolean(context, operation, left, right)
+    }
+}
+
+/// Changes a build before it starts.
+pub type Change = Rc<dyn Fn(&mut Workshop)>;
+/// Changes the routes of a build.
+pub type Reroute = Rc<dyn Fn(&mut Routes)>;
+
+/// What a bench is built from.
+#[derive(Clone)]
+pub struct Setup {
+    pub limits: Limits,
+    pub segmenter: Rc<dyn Segmenter>,
+    pub reroute: Option<Reroute>,
+    pub change: Option<Change>,
+    pub kernel: Option<Rc<dyn ExactKernel>>,
+    pub anchors: Vec<WeightAnchor>,
+}
+
+impl Setup {
+    pub fn new() -> Self {
+        Self::with(&[])
+    }
+
+    pub fn with(changes: &[(&str, f64)]) -> Self {
+        Self {
+            limits: limits(changes),
+            segmenter: Rc::new(NotBlack),
+            reroute: None,
+            change: None,
+            kernel: None,
+            anchors: Vec::new(),
+        }
+    }
+
+    pub fn reroute(mut self, change: impl Fn(&mut Routes) + 'static) -> Self {
+        self.reroute = Some(Rc::new(change));
+        self
+    }
+
+    pub fn change(mut self, change: impl Fn(&mut Workshop) + 'static) -> Self {
+        self.change = Some(Rc::new(change));
+        self
+    }
+
+    fn workshop(&self, told: &Rc<models::Bench>, booleans: &Rc<RefCell<Vec<String>>>) -> Workshop {
+        let settings = Settings::read(&self.limits).unwrap();
+        let solid = SolidLimits::read(&self.limits).unwrap();
+        let cad = CadLimits::read(&self.limits).unwrap();
+        let route = RouteLimits::read(&self.limits).unwrap();
+        let recon = ReconLimits::read(&self.limits).unwrap();
+        let solver = Rc::new(DefaultSolver {
+            settings,
+            conditions: conditions(),
+            sensors: QualifiedSensors::default(),
+        });
+        let host: Rc<dyn Host> = Rc::clone(told) as _;
+        let kept = Kept::default();
+        let kernel: Rc<dyn SolidKernel> = Rc::new(Logged {
+            log: Rc::clone(booleans),
+        });
+        let compiler = Rc::new(MeshCompiler {
+            limits: cad,
+            gate: solid.gate,
+            kernel: Rc::clone(&kernel),
+            proposer: None,
+            extent: None,
+        });
+        let mut routes = Routes {
+            measured: Some(Rc::new(MeasuredModel {
+                limits: recon,
+                host: Rc::clone(&host),
+                kept: kept.clone(),
+            })),
+            registration: true,
+            sparse: None,
+            carving: Rc::new(CarvingModel {
+                limits: recon,
+                host: Rc::clone(&host),
+                kept: kept.clone(),
+            }),
+            single: vec![Rc::new(InflationModel)],
+            relief: vec![Rc::new(ReliefModel { limits: recon })],
+            parametric: vec![Rc::new(ContourParts {
+                limits: PartLimits::read(&self.limits).unwrap(),
+                compiler: Rc::clone(&compiler) as _,
+            })],
+        };
+        if let Some(change) = &self.reroute {
+            change(&mut routes);
+        }
+        let analyser = Rc::new(RayCastAnalyser { limits: solid });
+        let exact: Rc<dyn ExactKernel> = self
+            .kernel
+            .clone()
+            .unwrap_or_else(|| Rc::new(Absent("this bench has none".to_owned())));
+        let mut workshop = Workshop {
+            stages: Stages {
+                ingestion: Rc::new(Ingestion {
+                    settings,
+                    segmenter: Rc::clone(&self.segmenter),
+                }),
+                calibration: Rc::new(Calibration {
+                    settings,
+                    conditions: conditions(),
+                    solver: Rc::clone(&solver) as _,
+                }),
+                reconstruction: Rc::new(Reconstruction {
+                    limits: route,
+                    routes,
+                    geometry: Rc::new(Cameras {
+                        limits: recon,
+                        host,
+                        kept,
+                    }),
+                    peak: |_, _| 1 << 30,
+                }),
+                solidification: Rc::new(SolidStage {
+                    limits: solid,
+                    analyser: Rc::clone(&analyser) as _,
+                    compiler: Some(Rc::clone(&compiler) as _),
+                    solver: Some(solver),
+                    composer: Some(Rc::new(Joiner {
+                        route,
+                        solid,
+                        compiler,
+                        kernel,
+                    })),
+                }),
+                export: Rc::new(EitherStage {
+                    printable: Rc::new(FileStage {
+                        limits: solid,
+                        exporter: Rc::new(FileExporter { limits: solid }),
+                    }),
+                    exact: Rc::new(ExactStage {
+                        cad,
+                        solid,
+                        kernel: exact,
+                        analyser,
+                    }),
+                }),
+            },
+            decoder: Rc::new(Decoder),
+        };
+        if let Some(change) = &self.change {
+            change(&mut workshop);
+        }
+        workshop
+    }
+}
+
+/// An exact kernel that a script drives.
+pub fn mock_kernel(script: &Rc<cad_testkit::kernel::Script>) -> Rc<dyn ExactKernel> {
+    Rc::new(MockKernel(Rc::clone(script)))
+}
+
+// ---- A job
+
+/// What a job is given.
+#[derive(Clone, Default)]
+pub struct Given {
+    pub photos: Vec<Photo>,
+    pub mode: Option<JobMode>,
+    pub route: Option<Route>,
+    pub choices: UserChoices,
+    /// The marked region of each photograph that has one: its number, and whether a pixel is in it.
+    pub regions: Vec<(usize, Rc<Vec<u8>>)>,
+    pub signals: Vec<CalibrationSignal>,
+    pub format: Option<ExportFormat>,
+    pub components: BTreeMap<StageKind, ComponentChoice>,
+    pub tier: Option<MemoryTier>,
+}
+
+impl Given {
+    pub fn organic(photos: &[Photo]) -> Self {
+        Self {
+            photos: photos.to_vec(),
+            mode: Some(JobMode::Organic),
+            ..Self::default()
+        }
+    }
+
+    pub fn parametric(photos: &[Photo], depth: Option<f64>) -> Self {
+        Self {
+            photos: photos.to_vec(),
+            mode: Some(JobMode::Parametric),
+            choices: UserChoices {
+                extrusion_depth: depth,
+                ..UserChoices::default()
+            },
+            ..Self::default()
+        }
+    }
+
+    pub fn by(mut self, route: Route) -> Self {
+        self.route = Some(route);
+        self
+    }
+}
+
+/// One job on the in-memory host.
+pub struct Bench {
+    pub world: World,
+    pub host: Rc<MockHost>,
+    pub orchestrator: Orchestrator,
+    pub job: Box<OwnedJob>,
+    pub images: RefCell<Vec<ContentAddress>>,
+    pub told: Rc<models::Bench>,
+    pub booleans: Rc<RefCell<Vec<String>>>,
+    pub setup: Setup,
+}
+
+impl Bench {
+    pub fn new(setup: &Setup) -> Self {
+        let world = World::new();
+        world.budget.set(4 << 30);
+        world.limits.set(TimeLimits {
+            heartbeat: 1 << 40,
+            stage_deadline: 1 << 40,
+            exact_export: 1 << 40,
+            tick: 5000,
+        });
+        let told = models::Bench::new();
+        let booleans = Rc::new(RefCell::new(Vec::new()));
+        let (own, own_told, own_log) = (setup.clone(), Rc::clone(&told), Rc::clone(&booleans));
+        world
+            .workshop
+            .replace(Rc::new(move |_| own.workshop(&own_told, &own_log)));
+        let (host, orchestrator, job) = Self::open(&world, setup);
+        Self {
+            world,
+            host,
+            orchestrator,
+            job,
+            images: RefCell::default(),
+            told,
+            booleans,
+            setup: setup.clone(),
+        }
+    }
+
+    fn open(world: &World, setup: &Setup) -> (Rc<MockHost>, Orchestrator, Box<OwnedJob>) {
+        let started = pollster::block_on(world.start(setup.anchors.clone()));
+        let (host, orchestrator) = started.unwrap();
+        let opened = pollster::block_on(orchestrator.open_job("bench".parse().unwrap(), false));
+        let Opened::Owned(job) = opened.unwrap() else {
+            panic!("the job is owned elsewhere");
+        };
+        (host, orchestrator, job)
+    }
+
+    /// Ends the process and starts another one on the same store.
+    pub fn relaunch(self) -> Self {
+        let Self {
+            world,
+            images,
+            told,
+            booleans,
+            setup,
+            host,
+            orchestrator,
+            job,
+        } = self;
+        drop((job, orchestrator, host));
+        let (host, orchestrator, job) = Self::open(&world, &setup);
+        Self {
+            world,
+            host,
+            orchestrator,
+            job,
+            images,
+            told,
+            booleans,
+            setup,
+        }
+    }
+
+    pub fn add<T: Schema>(&self, value: &T) -> ArtefactRef<T> {
+        let bytes = encode(value).unwrap();
+        let added = self.orchestrator.add_input(&self.job, &bytes);
+        ArtefactRef::new(pollster::block_on(added).unwrap())
+    }
+
+    pub fn put(&self, bytes: &[u8]) -> ContentAddress {
+        pollster::block_on(self.orchestrator.add_input(&self.job, bytes)).unwrap()
+    }
+
+    /// Stores the photographs and starts the job.
+    pub fn submit(&self, given: &Given) {
+        let mut images = Vec::new();
+        let mut addresses = Vec::new();
+        for photo in &given.photos {
+            let image = self.put(&photo.file);
+            addresses.push(image);
+            images.push(self.add(&RawInput {
+                image,
+                display_name: photo.name.clone(),
+                width: 1,
+                height: 1,
+                focal_length_px: None,
+                subject_distance_m: None,
+            }));
+        }
+        self.images.replace(addresses.clone());
+        let mut choices = given.choices.clone();
+        for (photo, coverage) in &given.regions {
+            let [width, height] = given.photos[*photo].size;
+            choices.regions.push(MarkedRegion {
+                image: addresses[*photo],
+                coverage: ArrayRef {
+                    address: self.put(coverage),
+                    element: ElementType::U8,
+                    shape: vec![height as u64, width as u64],
+                },
+            });
+        }
+        let own = |number: ContentAddress| addresses[usize::from(number.digest()[0])];
+        for axis in &mut choices.axes {
+            axis.image = own(axis.image);
+        }
+        if let Some(marked) = &mut choices.rectangle {
+            for corner in &mut marked.corners {
+                corner.image = own(corner.image);
+            }
+        }
+        let signals = given.signals.iter().map(|signal| {
+            let mut signal = signal.clone();
+            match &mut signal.reading {
+                SignalReading::Target { corners, .. } => {
+                    for corner in corners {
+                        corner.image = own(corner.image);
+                    }
+                }
+                SignalReading::Measurement {
+                    endpoints: MeasurementEndpoints::PosedViews(ends),
+                    ..
+                } => {
+                    for end in ends.iter_mut().flatten() {
+                        end.image = own(end.image);
+                    }
+                }
+                _ => {}
+            }
+            self.add(&signal)
+        });
+        let request = JobRequest {
+            signals: signals.collect(),
+            images,
+            clicks: None,
+            priors: Vec::new(),
+            object_signals: Vec::new(),
+            route: given.route,
+            mode: given.mode,
+            choices: Some(self.add(&choices)),
+            format: given.format.unwrap_or(ExportFormat::Stl),
+            configuration: Configuration {
+                memory_tier: given.tier.unwrap_or(MemoryTier::Balanced),
+                quality_tier: QualityTier::Balanced,
+                backend: "cpu".to_owned(),
+            },
+            components: given.components.clone(),
+            settings: None,
+            thicken: false,
+        };
+        pollster::block_on(self.orchestrator.start(&self.job, request)).unwrap();
+    }
+
+    pub fn run(&self) -> JobState {
+        let ran = self.host.drive(self.orchestrator.run(&self.job));
+        ran.unwrap().unwrap()
+    }
+
+    /// Runs the stages up to one and no further.
+    pub fn view(&self, stage: StageKind) -> JobState {
+        let ran = self.host.drive(self.orchestrator.view(&self.job, stage));
+        ran.unwrap().unwrap()
+    }
+
+    pub fn export(&self, format: ExportFormat) -> JobState {
+        let ran = self.host.drive(self.orchestrator.export(&self.job, format));
+        ran.unwrap().unwrap()
+    }
+
+    pub fn choose(&self, choices: &UserChoices) -> JobState {
+        let ran = self
+            .host
+            .drive(self.orchestrator.choose(&self.job, choices));
+        ran.unwrap().unwrap()
+    }
+
+    /// The choices that the job was last given.
+    pub fn choices(&self) -> UserChoices {
+        let choices = self.job.manifest().request.unwrap().choices.unwrap();
+        self.read(choices)
+    }
+
+    /// Hands the job signals that were picked on the object, and lets it go on.
+    pub fn pick(&self, signals: &[CalibrationSignal]) -> JobState {
+        let picked: Vec<_> = signals.iter().map(|signal| self.add(signal)).collect();
+        let first = self.job.manifest().request.unwrap().signals;
+        let set = self.orchestrator.set_signals(&self.job, &first, &picked);
+        self.host.drive(set).unwrap().unwrap()
+    }
+
+    pub fn offers(&self) -> Vec<Offer> {
+        pollster::block_on(self.orchestrator.offers(&self.job)).unwrap()
+    }
+
+    pub fn failure(&self) -> String {
+        let manifest = self.job.manifest();
+        let diagnostic = manifest.diagnostic.or_else(|| self.job.last_failure());
+        diagnostic.map_or_else(String::new, |diagnostic| diagnostic.reason)
+    }
+
+    pub fn bytes(&self, address: ContentAddress) -> Vec<u8> {
+        let record = &self.job.manifest().artefacts[&address];
+        pollster::block_on(self.orchestrator.store().read(record)).unwrap()
+    }
+
+    pub fn read<T: Schema>(&self, reference: ArtefactRef<T>) -> T {
+        decode(&self.bytes(reference.address())).unwrap()
+    }
+
+    pub fn has(&self, stage: StageKind) -> bool {
+        self.job.manifest().stages.contains_key(&stage)
+    }
+
+    pub fn reconstructed(&self) -> ReconstructionOutput {
+        match &self.job.manifest().stages[&StageKind::Reconstruction].output {
+            StageOutput::Reconstruction(output) => output.clone(),
+            other => panic!("{other:?}"),
+        }
+    }
+
+    pub fn route_report(&self) -> RouteReport {
+        self.read(self.reconstructed().report.unwrap())
+    }
+
+    pub fn solidified(&self) -> SolidificationOutput {
+        match &self.job.manifest().stages[&StageKind::Solidification].output {
+            StageOutput::Solidification(output) => output.clone(),
+            other => panic!("{other:?}"),
+        }
+    }
+
+    pub fn verdict(&self) -> GateVerdict {
+        self.read(self.solidified().verdict)
+    }
+
+    pub fn printability(&self) -> PrintabilityReport {
+        self.read(self.solidified().report)
+    }
+
+    pub fn calibration(&self) -> CalibrationResult {
+        let output = match &self.job.manifest().stages[&StageKind::Calibration].output {
+            StageOutput::Calibration(output) => output.calibration,
+            other => panic!("{other:?}"),
+        };
+        self.read(output)
+    }
+
+    /// The committed export with its sidecar, if there is one.
+    pub fn exported(&self) -> Option<(Export, ExportSidecar)> {
+        let manifest = self.job.manifest();
+        let record = manifest.stages.get(&StageKind::Export)?;
+        let StageOutput::Export(output) = &record.output else {
+            panic!("no export");
+        };
+        let export = self.read(output.export);
+        let sidecar = decode(&self.bytes(export.sidecar)).unwrap();
+        Some((export, sidecar))
+    }
+
+    /// The corners of the exported STL file, three for each facet.
+    pub fn facets(&self) -> Vec<[[f64; 3]; 3]> {
+        let (export, _) = self.exported().unwrap();
+        assert_eq!(export.format, ExportFormat::Stl);
+        let file = self.bytes(export.file);
+        let facet = |record: &[u8]| {
+            let number =
+                |at: usize| f64::from(f32::from_le_bytes(record[at..at + 4].try_into().unwrap()));
+            [12, 24, 36].map(|corner| [0, 4, 8].map(|part| number(corner + part)))
+        };
+        file[84..].chunks_exact(50).map(facet).collect()
+    }
+
+    /// The sides of the exported STL file's bounds.
+    pub fn sides(&self) -> [f64; 3] {
+        let facets = self.facets();
+        let corners = || facets.iter().flatten();
+        [0, 1, 2].map(|axis| {
+            let along = || corners().map(|corner| corner[axis]);
+            along().fold(f64::NEG_INFINITY, f64::max) - along().fold(f64::INFINITY, f64::min)
+        })
+    }
+
+    /// The volume of the exported STL file.
+    pub fn volume(&self) -> f64 {
+        let six = |[a, b, c]: &[[f64; 3]; 3]| {
+            a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0])
+                + a[2] * (b[0] * c[1] - b[1] * c[0])
+        };
+        self.facets().iter().map(six).sum::<f64>() / 6.0
+    }
+
+    /// The stages that ran since the log had `from` lines.
+    pub fn runs(&self) -> Vec<String> {
+        self.host.runs()
+    }
+}
+
+/// A number that stands for the photograph with this place in the job until [`Bench::submit`] knows its address.
+pub fn photo(number: u8) -> ContentAddress {
+    let mut digest = [0; 32];
+    digest[0] = number;
+    ContentAddress::from_digest(digest)
+}
+
+/// A measurement between two points picked on the reconstructed object.
+pub fn picked(points: [[f64; 3]; 2], millimetres: f64) -> CalibrationSignal {
+    let middle: Vector =
+        std::array::from_fn(|axis| f64::midpoint(points[0][axis], points[1][axis]));
+    let apart = (0..3)
+        .map(|axis| (points[1][axis] - points[0][axis]).powi(2))
+        .sum::<f64>()
+        .sqrt();
+    // The view looks square onto the line between the points.
+    let line: Vector = std::array::from_fn(|axis| (points[1][axis] - points[0][axis]) / apart);
+    let aside = if line[2].abs() < 0.9 {
+        [0.0, 0.0, 1.0]
+    } else {
+        [1.0, 0.0, 0.0]
+    };
+    let ahead = measured_recon::linear::unit(&measured_recon::linear::cross(&line, &aside));
+    let down = measured_recon::linear::cross(&ahead, &line);
+    let rotation = [line, down, ahead];
+    let moved = measured_recon::linear::apply(&rotation, &middle);
+    CalibrationSignal {
+        reading: SignalReading::Measurement {
+            millimetres,
+            endpoints: MeasurementEndpoints::Object {
+                points,
+                view: PickView {
+                    rotation,
+                    translation: [-moved[0], -moved[1], 2.0 * apart - moved[2]],
+                    focal_length_px: 4000.0,
+                },
+            },
+        },
+    }
+}
+
+/// A slot's component by its identifier, without a weight.
+pub fn component(id: &str) -> ComponentChoice {
+    ComponentChoice {
+        id: id.to_owned(),
+        weights: Vec::new(),
+        without_weight: None,
+    }
+}
+
+/// Whether two numbers agree within a share of the larger one.
+pub fn near(one: f64, two: f64, share: f64) -> bool {
+    (one - two).abs() <= share * one.abs().max(two.abs())
+}
+
+/// A model that a test names, which records the views it is given and hands on what another one makes.
+pub struct Recorded {
+    pub id: &'static str,
+    pub routes: Vec<Route>,
+    pub inner: Rc<dyn ReconstructionModel>,
+    pub seen: Rc<RefCell<Vec<Vec<ContentAddress>>>>,
+}
+
+impl Component for Recorded {
+    fn info(&self) -> ComponentInfo {
+        ComponentInfo {
+            id: self.id.to_owned(),
+            contract: contract_version(ComponentKind::ReconstructionModel),
+        }
+    }
+}
+
+impl ReconstructionModel for Recorded {
+    fn routes(&self) -> &[Route] {
+        &self.routes
+    }
+
+    fn reconstruct<'a>(
+        &'a self,
+        context: &'a dyn StageContext,
+        views: &'a core_contracts::component::ReconstructionViews,
+        seed: u64,
+    ) -> ComponentFuture<'a, ReconstructionOutput> {
+        Box::pin(async move {
+            let mut images = Vec::new();
+            for view in &views.images {
+                images.push(read_artefact(context, *view).await?.image);
+            }
+            self.seen.borrow_mut().push(images);
+            self.inner.reconstruct(context, views, seed).await
+        })
+    }
+}
