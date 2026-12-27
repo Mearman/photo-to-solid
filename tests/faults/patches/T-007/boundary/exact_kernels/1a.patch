@@ -1,0 +1,10 @@
+Another crate includes a header of OCCT.
+
+diff --git a/crates/clipper-adapter/shim/clipper.cpp b/crates/clipper-adapter/shim/clipper.cpp
+--- a/crates/clipper-adapter/shim/clipper.cpp
++++ b/crates/clipper-adapter/shim/clipper.cpp
+@@ -1,3 +1,4 @@
+ // The release holds its C interface in a header that one source file has to include, after the header of the functions that it calls.
++#include <gp_Pnt.hxx>
+ #include "clipper2/clipper.h"
+ #include "clipper2/clipper.export.h"

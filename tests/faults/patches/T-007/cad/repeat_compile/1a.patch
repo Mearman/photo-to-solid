@@ -1,0 +1,14 @@
+The faces lie in the order of their place in memory.
+
+diff --git a/crates/cad-ir/src/compile.rs b/crates/cad-ir/src/compile.rs
+--- a/crates/cad-ir/src/compile.rs
++++ b/crates/cad-ir/src/compile.rs
+@@ -377,7 +377,7 @@
+         let classes = classify(&mesh, &surfaces, reach, cosine);
+         let class = |face: usize| classes[face].map(|class| numbers[class as usize]);
+         let mut order: Vec<usize> = (0..classes.len()).collect();
+-        order.sort_by_key(|face| (class(*face), *face));
++        order.sort_by_key(|face| { let place = Box::into_raw(Box::new(*face)) as usize; (class(*face), place.reverse_bits()) });
+         let mut faces: Vec<CompiledFace> = Vec::new();
+         for (at, face) in order.iter().enumerate() {
+             let declared = class(*face);

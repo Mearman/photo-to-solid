@@ -1,0 +1,14 @@
+A representation above the limit is compiled.
+
+diff --git a/crates/cad-ir/src/check.rs b/crates/cad-ir/src/check.rs
+--- a/crates/cad-ir/src/check.rs
++++ b/crates/cad-ir/src/check.rs
+@@ -215,7 +215,7 @@
+ /// Returns the first [`Failure`].
+ pub fn check(part: &ParametricRepresentation, limits: &CadLimits) -> Result<(), Failure> {
+     let count = counted(part);
+-    if count > limits.features_max {
++    if count > limits.features_max.saturating_mul(2) {
+         return Err(Failure::whole(
+             Cause::TooManyFeatures,
+             format!(

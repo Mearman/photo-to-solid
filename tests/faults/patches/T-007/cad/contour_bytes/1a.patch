@@ -1,0 +1,14 @@
+The contours start at the last crossing.
+
+diff --git a/crates/cad-ir/src/contour/mod.rs b/crates/cad-ir/src/contour/mod.rs
+--- a/crates/cad-ir/src/contour/mod.rs
++++ b/crates/cad-ir/src/contour/mod.rs
+@@ -120,7 +120,7 @@
+     }
+     let mut regions: Vec<Region> = Vec::new();
+     let mut holes = Vec::new();
+-    while let Some((start, mut at)) = next.pop_first() {
++    while let Some((start, mut at)) = next.pop_last() {
+         let mut points = vec![raster.crossing(start)];
+         while at != start {
+             points.push(raster.crossing(at));

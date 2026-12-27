@@ -1,0 +1,15 @@
+The feature is applied before the marker names it.
+
+diff --git a/crates/cad-ir/src/compile.rs b/crates/cad-ir/src/compile.rs
+--- a/crates/cad-ir/src/compile.rs
++++ b/crates/cad-ir/src/compile.rs
+@@ -285,8 +285,8 @@
+                 return Err(Ended::Stopped(StageError::Cancelled));
+             }
+             let named = context.step(StepKind::ParametricCompile, Some(&feature.name));
++            self.apply(context, feature, first, &mut part, size).await?;
+             named.await.map_err(Ended::Stopped)?;
+-            self.apply(context, feature, first, &mut part, size).await?;
+             first += feature.faces() as u64;
+         }
+         Ok(part)

@@ -1,0 +1,13 @@
+The clean-room record omits its source file.
+
+diff --git a/crates/cad-ir/PROVENANCE.md b/crates/cad-ir/PROVENANCE.md
+--- a/crates/cad-ir/PROVENANCE.md
++++ b/crates/cad-ir/PROVENANCE.md
+@@ -6,6 +6,6 @@
+ 
+ - Directory: `src/contour`
+ - Entry point: `src/contour/mod.rs::trace`
+-- Source files: `src/contour/mod.rs`
++- Source files: `src/lib.rs`
+ - Sources consulted: no source code; the sixteen cases of Marching Squares, the test of the centre for two opposite corners, and the simplification of a line by its farthest point are textbook geometry. `esm-potrace-wasm` (GPL-2.0) was not read
+ - Confirmation: the sources above are all that was consulted, and none was copyleft code
