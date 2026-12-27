@@ -1,0 +1,852 @@
+//! What holds on every route and in every mode, and how a route is chosen.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use core_contracts::artefact::ContentAddress;
+use core_contracts::choices::Question;
+use core_contracts::names::{
+    CalibrationStatus, ExportFormat, JobMode, JobState, ProvenanceTag, Route, StageKind, Verdict,
+    ViewStatus,
+};
+use core_contracts::schema::{BooleanOperation, BuildSettings, CalibrationResult};
+use core_contracts::stage::ReconstructedShape;
+use measured_recon::components::GraphCutSegmenter;
+use orchestrator::routing::{Coverage, Decision, RouteLimits, Shipped};
+use orchestrator::supervisor::Offer;
+
+use crate::bench::*;
+use crate::jobs::*;
+
+/// Finishes every job, each on a thread of its own, and checks it.
+fn each(check: impl Fn(&Job, &Bench) + Sync) {
+    let check = &check;
+    std::thread::scope(|scope| {
+        for at in 0..all().len() {
+            scope.spawn(move || {
+                let job = all().remove(at);
+                let bench = job.finished();
+                println!("{} finished", job.name);
+                check(&job, &bench);
+            });
+        }
+    });
+}
+
+const SHIPPED: Shipped = Shipped {
+    dense: true,
+    registration: true,
+};
+
+pub fn route_selection() {
+    for changes in [
+        vec![],
+        vec![
+            ("dense_views_min", 12.0),
+            ("dense_spread_min", 50.0),
+            ("dense_overlap_min", 0.8),
+        ],
+    ] {
+        let limits = RouteLimits::read(&limits(&changes)).unwrap();
+        let first = |photos| limits.first(photos, None, SHIPPED);
+        assert_eq!(first(1), Decision::Run(Route::SingleImage));
+        assert_eq!(first(2), Decision::Run(Route::SparseView));
+        assert_eq!(
+            first(limits.dense_views - 1),
+            Decision::Run(Route::SparseView)
+        );
+        assert_eq!(first(limits.dense_views), Decision::Register);
+        let good = Coverage {
+            views: limits.dense_views,
+            spread: limits.dense_spread,
+            overlap: limits.dense_overlap,
+        };
+        let after = |coverage: Coverage| limits.after_registration(Some(&coverage), false);
+        assert!(after(good).is_ok());
+        let short = [
+            Coverage {
+                views: good.views - 1,
+                ..good
+            },
+            Coverage {
+                spread: good.spread - 0.5,
+                ..good
+            },
+            Coverage {
+                overlap: good.overlap - 0.01,
+                ..good
+            },
+        ];
+        for coverage in short {
+            assert!(after(coverage).is_err(), "{coverage:?}");
+        }
+        assert!(limits.after_registration(None, false).is_err());
+    }
+    // Three views are the least that any setting may ask for.
+    let least = limits(&[("dense_views_min", 3.0)]);
+    assert_eq!(RouteLimits::read(&least).unwrap().dense_views, 3);
+    assert!(RouteLimits::read(&limits(&[("dense_views_min", 2.0)])).is_err());
+
+    // A model that several views condition takes a small set where the build has one.
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let own = Rc::clone(&seen);
+    let setup = Setup::with(&[("hull_spread_min", 40.0)]).reroute(move |routes| {
+        routes.sparse = Some(Rc::new(Recorded {
+            id: "mock-sparse",
+            routes: vec![Route::SparseView],
+            inner: Rc::clone(&routes.carving),
+            seen: Rc::clone(&own),
+        }));
+    });
+    let bench = Bench::new(&setup);
+    bench.submit(&Given::organic(&round(&painted(), &ring(5))));
+    bench.view(StageKind::Reconstruction);
+    assert_eq!(
+        bench.route_report().components,
+        ["mock-sparse"],
+        "{}",
+        bench.failure()
+    );
+    assert_eq!(seen.borrow().len(), 1);
+    assert_eq!(seen.borrow()[0].len(), 5);
+}
+
+/// Photographs that share nothing, since each shows another object.
+fn strangers(count: usize) -> Vec<Photo> {
+    let cameras = ring(count);
+    let solids = [
+        ball([0.0; 3], 25.0),
+        cuboid([400.0, 0.0, 0.0], [40.0, 60.0, 30.0]),
+        cuboid([0.0, 700.0, 0.0], [70.0, 20.0, 30.0]),
+        ball([0.0, 0.0, 900.0], 30.0),
+    ];
+    let shots = cameras.into_iter().enumerate();
+    shots
+        .map(|(at, mut camera)| {
+            // The camera moves with its own object, so that each photograph shows one.
+            let shift = [
+                [0.0; 3],
+                [400.0, 0.0, 0.0],
+                [0.0, 700.0, 0.0],
+                [0.0, 0.0, 900.0],
+            ][at % 4];
+            let moved = measured_recon::linear::apply(&camera.rotation, &shift);
+            for axis in 0..3 {
+                camera.translation[axis] -= moved[axis];
+            }
+            photograph(
+                &format!("stranger {at}"),
+                &solids[at % 4],
+                camera,
+                SMALL,
+                Some(FILM),
+            )
+        })
+        .collect()
+}
+
+pub fn registration_failure() {
+    let low = [
+        ("dense_views_min", 4.0),
+        ("dense_spread_min", 30.0),
+        ("dense_overlap_min", 0.3),
+        ("hull_spread_min", 30.0),
+    ];
+    let narrow = [
+        ("dense_views_min", 4.0),
+        ("dense_spread_min", 80.0),
+        ("dense_overlap_min", 0.3),
+        ("hull_spread_min", 30.0),
+    ];
+    let cases = [
+        (low, strangers(4), "too little of the same places"),
+        (narrow, round(&painted(), &ring(4)), "degrees apart"),
+    ];
+    for (changes, photos, reason) in cases {
+        let bench = Bench::new(&Setup::with(&changes));
+        bench.submit(&Given::organic(&photos));
+        assert_eq!(bench.run(), JobState::AwaitingChoice);
+        assert!(bench.failure().contains(reason), "{}", bench.failure());
+        assert_eq!(bench.offers(), [Offer::Answer(Question::SparseViewRoute)]);
+        assert!(!bench.has(StageKind::Reconstruction));
+        // Nothing starts until the user accepts, a further run included.
+        assert_eq!(bench.run(), JobState::AwaitingChoice);
+        assert!(!bench.has(StageKind::Reconstruction));
+        let mut choices = bench.choices();
+        choices.sparse_view_accepted = true;
+        bench.choose(&choices);
+        assert_eq!(bench.route_report().route, Some(Route::SparseView));
+    }
+}
+
+pub fn mode_routing() {
+    each(|job, bench| {
+        let output = bench.reconstructed();
+        let report = bench.route_report();
+        assert_eq!(report.route, job.route, "{}", job.name);
+        assert_eq!(
+            is_organic(output.shape),
+            job.mode != JobMode::Parametric,
+            "{}",
+            job.name
+        );
+        assert_eq!(
+            output.part.is_some(),
+            job.mode == JobMode::Hybrid,
+            "{}",
+            job.name
+        );
+    });
+    // Other regions make another part.
+    let mut other = hybrid(1);
+    let part_of = |job: &Job| {
+        let bench = Bench::new(&job.setup);
+        bench.submit(&job.given);
+        bench.view(StageKind::Reconstruction);
+        bench.read(bench.reconstructed().part.unwrap())
+    };
+    let first = part_of(&other);
+    let photo = &other.given.photos[0];
+    let narrower = depths(
+        &cuboid([0.0; 3], [40.0, 40.0, 20.0]),
+        &photo.camera,
+        photo.size,
+    );
+    let marked = other.given.regions[0].1.iter().zip(&narrower);
+    let marked = marked.map(|(old, far)| if far.is_finite() { *old } else { 0 });
+    other.given.regions[0].1 = Rc::new(marked.collect());
+    assert_ne!(first, part_of(&other));
+    // Without a region nothing is dispatched.
+    let mut none = hybrid(1);
+    none.given.regions.clear();
+    let bench = Bench::new(&none.setup);
+    bench.submit(&none.given);
+    assert_eq!(bench.run(), JobState::Failed);
+    assert!(
+        bench.failure().contains("Mark the regions"),
+        "{}",
+        bench.failure()
+    );
+    let starts = bench.host.lines("launch");
+    assert!(starts.is_empty(), "{starts:?}");
+    assert!(!bench.has(StageKind::Reconstruction));
+}
+
+/// Every artefact that leads to `from`, itself included, by what its stage read.
+fn lineage(bench: &Bench) -> Vec<ContentAddress> {
+    use core_contracts::stage::Exchange;
+    let manifest = bench.job.manifest();
+    let export = &manifest.stages[&StageKind::Export];
+    let mut found: Vec<_> = export
+        .input
+        .artefacts()
+        .iter()
+        .map(|own| own.address)
+        .collect();
+    for stage in [StageKind::Solidification, StageKind::Reconstruction] {
+        let Some(record) = manifest.stages.get(&stage) else {
+            continue;
+        };
+        let given = record.output.artefacts();
+        if given.iter().any(|own| found.contains(&own.address)) {
+            found.extend(record.input.artefacts().iter().map(|own| own.address));
+        }
+    }
+    found
+}
+
+pub fn field_lineage() {
+    each(|job, bench| {
+        if job.mode == JobMode::Parametric {
+            return;
+        }
+        let shape = match bench.reconstructed().shape {
+            ReconstructedShape::SignedDistance(field) => field.address(),
+            ReconstructedShape::Occupancy(field) => field.address(),
+            // A relief's field is made from its normals in the fourth stage.
+            ReconstructedShape::Relief(map) => map.address(),
+            ReconstructedShape::Parametric(_) => panic!("{} is a part", job.name),
+        };
+        assert!(lineage(bench).contains(&shape), "{}", job.name);
+        assert!(!bench.bytes(shape).is_empty());
+    });
+}
+
+pub fn parametric_lineage() {
+    each(|job, bench| {
+        let output = bench.reconstructed();
+        let part = match output.shape {
+            ReconstructedShape::Parametric(part) => Some(part),
+            _ => output.part,
+        };
+        let exact = Bench::export(bench, ExportFormat::Step);
+        let kernel = "this bench has none";
+        let omitted = bench.job.manifest().omitted;
+        let Some(part) = part else {
+            // An organic solid has no exact surfaces, and no kernel is asked for it.
+            let reason = omitted
+                .map(|omitted| omitted.reason)
+                .unwrap_or_else(|| bench.failure());
+            assert!(
+                !reason.contains(kernel) && reason.contains("exact"),
+                "{}: {exact}: {reason}",
+                job.name
+            );
+            return;
+        };
+        let compiled = bench.solidified().compilation.unwrap();
+        let compiled = bench.read(compiled);
+        assert_eq!(
+            compiled.attempts.last().unwrap().representation,
+            part,
+            "{}",
+            job.name
+        );
+        // The part goes to the kernel by itself, which this bench reports as missing.
+        assert!(omitted.unwrap().reason.contains(kernel), "{}", job.name);
+    });
+}
+
+pub fn gate_every_route() {
+    each(|job, bench| {
+        let verdict = bench.verdict();
+        assert!(verdict.passed(), "{}: {:?}", job.name, verdict.defects);
+        assert_eq!(verdict.solid, bench.solidified().solid);
+        assert!(bench.volume() > 0.0, "{}", job.name);
+    });
+    // A build orientation turns the file's coordinates, and only the fourth stage runs again.
+    let job = &all()[5];
+    let bench = job.finished();
+    let flat = bench.sides();
+    let before = bench.host.log().len();
+    let half = std::f64::consts::FRAC_1_SQRT_2;
+    let settings = BuildSettings {
+        rotation: [half, half, 0.0, 0.0],
+        thresholds: core_contracts::schema::PrinterThresholds {
+            wall_min: 0.8,
+            overhang_max: 45.0,
+            components_max: 1,
+            topple_min: 10.0,
+            build_volume: [220.0, 220.0, 250.0],
+        },
+    };
+    pollster::block_on(bench.orchestrator.set_build(&bench.job, Some(&settings))).unwrap();
+    assert_eq!(bench.export(ExportFormat::Stl), JobState::Completed);
+    let turned = bench.sides();
+    assert!(
+        near(turned[1], flat[2], 1e-4) && near(turned[2], flat[1], 1e-4),
+        "{turned:?}"
+    );
+    let log = bench.host.log()[before..].to_vec();
+    let launched: Vec<_> = log
+        .iter()
+        .filter(|line| line.starts_with("launch"))
+        .collect();
+    assert_eq!(launched.len(), 2, "{launched:?}");
+    assert!(launched[0].contains("solidifying") && launched[1].contains("export"));
+}
+
+pub fn report_every_route() {
+    each(|job, bench| {
+        let report = bench.printability();
+        assert_eq!(report.solid, bench.solidified().solid, "{}", job.name);
+        assert_ne!(report.wall_thickness.verdict, Verdict::BlockedUncalibrated);
+        assert!(report.wall_thickness.value.is_some(), "{}", job.name);
+        assert!(
+            report.bodies.value.is_some_and(|bodies| bodies >= 1.0),
+            "{}",
+            job.name
+        );
+        assert!(report.stability.value.is_some() && report.overhang.value.is_some());
+    });
+}
+
+pub fn tags_per_route() {
+    each(|job, bench| {
+        let tags = bench.read(bench.solidified().provenance);
+        let measured = |tag| tag == ProvenanceTag::Measured;
+        let held: u64 = tags
+            .regions
+            .iter()
+            .filter(|region| measured(region.tag))
+            .map(|region| region.faces)
+            .sum();
+        // Only the route that measures has surface that three photos fix. All that is generated, extruded, or invented is not.
+        match job.name {
+            "measured" => assert!(held > 0, "nothing is measured"),
+            "carved" => {}
+            name => assert_eq!(held, 0, "{name}"),
+        }
+    });
+}
+
+pub fn sidecar_every_export() {
+    each(|job, bench| {
+        for format in [ExportFormat::Stl, ExportFormat::ThreeMf] {
+            assert_eq!(bench.export(format), JobState::Completed, "{}", job.name);
+            let (export, sidecar) = bench.exported().unwrap();
+            assert_eq!((export.format, sidecar.format), (format, format));
+            assert_eq!(sidecar.file, export.file, "{}", job.name);
+            assert_eq!(sidecar.size, bench.bytes(export.file).len() as u64);
+            let tags = bench.read(bench.solidified().provenance);
+            for face in [0, sidecar.facets / 2, sidecar.facets - 1] {
+                let own = sidecar.regions.iter().find(|region| {
+                    face >= region.first_face && face < region.first_face + region.faces
+                });
+                let own = own.map_or(ProvenanceTag::Inferred, |region| region.tag);
+                assert_eq!(own, tags.tag(face), "{}", job.name);
+            }
+        }
+    });
+}
+
+pub fn view_usage() {
+    each(|job, bench| {
+        let report = bench.route_report();
+        let images = bench.images.borrow().clone();
+        let own: Vec<_> = report.views.iter().map(|used| used.image).collect();
+        assert_eq!(own, images, "{}: every view once and in order", job.name);
+        let statuses: Vec<_> = report.views.iter().map(|used| used.status).collect();
+        use ViewStatus::{Checked, Conditioned};
+        let expected = match job.name {
+            "generated" => {
+                assert_eq!(
+                    statuses.iter().filter(|own| **own == Conditioned).count(),
+                    1
+                );
+                assert_eq!(statuses.iter().filter(|own| **own == Checked).count(), 2);
+                return;
+            }
+            "part of four photos" => vec![Conditioned, Conditioned, Conditioned, Checked],
+            "hybrid of four photos" => vec![Conditioned, Conditioned, Conditioned, Checked],
+            _ => vec![Conditioned; images.len()],
+        };
+        assert_eq!(statuses, expected, "{}", job.name);
+        for used in &report.views {
+            assert!(used.status != ViewStatus::Unused || used.diagnostic.is_some());
+        }
+    });
+    // A changed view that was built from changes the shape, one that was compared contradicts it, and one that was not used does neither.
+    let cube = |side: f64| cuboid([0.0; 3], [60.0, 40.0, side]);
+    let run = |photos: Vec<Photo>, axes| {
+        let mut given = Given::parametric(&photos, Some(20.0));
+        given.choices.axes = axes;
+        let bench = Bench::new(&Setup::new());
+        bench.submit(&given);
+        bench.view(StageKind::Reconstruction);
+        let ReconstructedShape::Parametric(part) = bench.reconstructed().shape else {
+            panic!("no part");
+        };
+        (bench.read(part), bench.route_report())
+    };
+    let (photos, axes) = sided(&cube(20.0), 4);
+    let (other, _) = sided(&cuboid([0.0; 3], [60.0, 30.0, 20.0]), 4);
+    let (same, _) = run(photos.clone(), axes.clone());
+    let mut changed = photos.clone();
+    changed[1] = other[1].clone();
+    changed[2] = other[2].clone();
+    assert_ne!(same, run(changed, axes.clone()).0);
+    // The back alone beside the front fixes no part, and is compared.
+    let (taller, _) = sided(&cube(30.0), 4);
+    let pair = |back: &Photo| {
+        let mut own = vec![axes[0], axes[3]];
+        own[1].image = photo(1);
+        run(vec![photos[0].clone(), back.clone()], own)
+    };
+    let (fitting, wrong) = (pair(&photos[3]), pair(&taller[3]));
+    assert!(
+        fitting.1.views.iter().all(|used| used.diagnostic.is_none()),
+        "{:?}",
+        fitting.1
+    );
+    assert!(
+        wrong.1.views.iter().any(|used| {
+            used.status == COMPARED
+                && used
+                    .diagnostic
+                    .as_ref()
+                    .is_some_and(|text| text.contains("contradicts"))
+        }),
+        "{:?}",
+        wrong.1
+    );
+    let lone = |second: &Photo| run(vec![photos[0].clone(), second.clone()], vec![axes[0]]);
+    let (one, two) = (lone(&photos[1]), lone(&other[1]));
+    assert_eq!(one.0, two.0);
+    assert_eq!(one.1.views[1].status, ViewStatus::Unused);
+    assert_eq!(two.1.views[1].status, ViewStatus::Unused);
+}
+
+/// The status of a view that was compared.
+const COMPARED: ViewStatus = ViewStatus::Checked;
+
+pub fn relief_selection() {
+    let photos = stack();
+    let bench = Bench::new(&Setup::new());
+    bench.submit(&Given::organic(&photos).by(Route::Relief));
+    assert_eq!(bench.run(), JobState::AwaitingChoice);
+    assert!(matches!(
+        bench.offers()[..],
+        [Offer::Answer(Question::ReliefShape { shapes: 2.. })]
+    ));
+    let mut choices = bench.choices();
+    choices.relief_shape = Some(0);
+    bench.choose(&choices);
+    assert_eq!(bench.route_report().components, ["photometric-stereo"]);
+    assert_eq!(bench.route_report().route, Some(Route::Relief));
+    for (changes, given, needed) in [
+        (vec![], 3, "at least 4"),
+        (vec![("relief_images_min", 3.0)], 2, "at least 3"),
+    ] {
+        let bench = Bench::new(&Setup::with(&changes));
+        bench.submit(&Given::organic(&photos[..given]).by(Route::Relief));
+        assert_eq!(bench.run(), JobState::Failed);
+        assert!(bench.failure().contains(needed), "{}", bench.failure());
+        assert!(!bench.has(StageKind::Reconstruction));
+    }
+}
+
+pub fn scale_from_signal() {
+    // The model's own frame says one unit is an inch, and only the measurement counts.
+    let job = &all()[0];
+    let bench = job.finished();
+    let sides = bench.sides();
+    let longest = sides.iter().copied().fold(0.0, f64::max);
+    assert!(near(longest, 60.0, 1e-3), "{sides:?}");
+}
+
+pub fn calibration_status() {
+    for signal in [false, true] {
+        let job = &all()[5];
+        let bench = Bench::new(&job.setup);
+        // The photograph states its lens, which makes no scale.
+        bench.submit(&job.given);
+        bench.run();
+        if signal {
+            let (ends, length) = job.measure(&bench);
+            bench.pick(&[picked(ends, length)]);
+        }
+        let result = bench.solidified().calibration.map(|own| bench.read(own));
+        let status = result.map_or(CalibrationStatus::Uncalibrated, |own: CalibrationResult| {
+            own.status()
+        });
+        assert_eq!(status == CalibrationStatus::Calibrated, signal);
+        assert_eq!(bench.exported().is_some(), signal);
+    }
+}
+
+pub fn uncalibrated_blocks_export() {
+    each(|job, _| {
+        let bench = Bench::new(&job.setup);
+        bench.submit(&job.given);
+        if bench.run() == JobState::AwaitingChoice {
+            let mut choices = bench.choices();
+            choices.relief_shape = Some(0);
+            bench.choose(&choices);
+        }
+        for format in [ExportFormat::Stl, ExportFormat::ThreeMf] {
+            bench.export(format);
+            assert!(bench.exported().is_none(), "{} in {format}", job.name);
+            assert!(
+                !bench.offers().contains(&Offer::PrintableExport),
+                "{}",
+                job.name
+            );
+        }
+    });
+}
+
+pub fn uncalibrated_report() {
+    let job = &all()[5];
+    let bench = Bench::new(&job.setup);
+    bench.submit(&job.given);
+    bench.run();
+    let before = bench.printability();
+    assert_eq!(before.wall_thickness.verdict, Verdict::BlockedUncalibrated);
+    assert_eq!(before.build_volume.verdict, Verdict::BlockedUncalibrated);
+    assert!(before.wall_sampling.is_none());
+    // The part's depth is drawn to scale only once there is one, so the report of the same solid is compared at a scale of one.
+    let (ends, _) = job.measure(&bench);
+    let apart = (ends[1][0] - ends[0][0]).abs();
+    bench.pick(&[picked(ends, apart)]);
+    let after = bench.printability();
+    assert_ne!(after.wall_thickness.verdict, Verdict::BlockedUncalibrated);
+    assert_ne!(after.build_volume.verdict, Verdict::BlockedUncalibrated);
+    assert_eq!(before.overhang.verdict, after.overhang.verdict);
+    assert_eq!(before.bodies, after.bodies);
+    assert_eq!(before.enclosed_voids, after.enclosed_voids);
+    assert_eq!(before.stability.verdict, after.stability.verdict);
+    let (one, two) = (
+        before.stability.value.unwrap(),
+        after.stability.value.unwrap(),
+    );
+    assert!(near(one, two, 0.01), "{one} {two}");
+}
+
+pub fn conflict_blocks_export() {
+    let job = &all()[0];
+    let bench = Bench::new(&job.setup);
+    bench.submit(&job.given);
+    bench.run();
+    let (ends, length) = job.measure(&bench);
+    // Two measurements of one length that differ by more than the threshold.
+    for (factor, agrees) in [(1.03, false), (1.01, true)] {
+        let state = bench.pick(&[picked(ends, length), picked(ends, length * factor)]);
+        let result = bench.solidified().calibration.map(|own| bench.read(own));
+        assert_eq!(
+            state == JobState::Completed,
+            agrees,
+            "{state} {} {result:?}",
+            bench.failure()
+        );
+        let result = bench.read(bench.solidified().calibration.unwrap());
+        assert_eq!(
+            matches!(result, CalibrationResult::Conflicting { .. }),
+            !agrees,
+            "{result:?} {ends:?}"
+        );
+        if !agrees {
+            assert!(!bench.offers().contains(&Offer::PrintableExport));
+        }
+    }
+}
+
+pub fn swap_components() {
+    let seen = Rc::new(RefCell::new(Vec::new()));
+    let own = Rc::clone(&seen);
+    let mut setup = Setup::new().reroute(move |routes| {
+        let inner = Rc::clone(&routes.single[0]);
+        routes.single.push(Rc::new(Recorded {
+            id: "another-model",
+            routes: vec![Route::SingleImage],
+            inner,
+            seen: Rc::clone(&own),
+        }));
+    });
+    setup.segmenter = Rc::new(GraphCutSegmenter);
+    let mut given = Given::organic(&lone());
+    given
+        .components
+        .insert(StageKind::Reconstruction, component("another-model"));
+    let bench = Bench::new(&setup);
+    bench.submit(&given);
+    bench.view(StageKind::Reconstruction);
+    assert_eq!(
+        bench.route_report().components,
+        ["another-model"],
+        "{}",
+        bench.failure()
+    );
+    assert_eq!(seen.borrow().len(), 1);
+}
+
+pub fn manual_override() {
+    let set = round(&painted(), &ring(5));
+    let low = [
+        ("dense_views_min", 5.0),
+        ("dense_spread_min", 40.0),
+        ("dense_overlap_min", 0.3),
+        ("hull_spread_min", 40.0),
+    ];
+    let relief = stack();
+    // Each route in turn where the dispatcher would have chosen another.
+    let cases: [(Route, Vec<Photo>, Vec<(&str, f64)>); 4] = [
+        (Route::Measured, set.clone(), vec![]),
+        (Route::SparseView, set.clone(), low.to_vec()),
+        (Route::SingleImage, set[..3].to_vec(), vec![]),
+        (Route::Relief, relief.clone(), vec![]),
+    ];
+    std::thread::scope(|scope| {
+        for (route, photos, changes) in &cases {
+            scope.spawn(move || {
+                let job = Job {
+                    name: route.name(),
+                    given: Given::organic(photos).by(*route),
+                    setup: Setup::with(changes),
+                    route: Some(*route),
+                    mode: JobMode::Organic,
+                };
+                let bench = job.finished();
+                let report = bench.route_report();
+                assert_eq!((report.route, report.manual), (Some(*route), true));
+                assert!(bench.verdict().passed());
+                assert_eq!(bench.printability().solid, bench.solidified().solid);
+                assert!(bench.exported().is_some());
+            });
+        }
+    });
+    let refused = |photos: &[Photo], route: Route, setup: &Setup, reason: &str| {
+        let bench = Bench::new(setup);
+        bench.submit(&Given::organic(photos).by(route));
+        assert_eq!(bench.run(), JobState::Failed, "{route}");
+        assert!(
+            bench.failure().contains(reason),
+            "{route}: {}",
+            bench.failure()
+        );
+    };
+    refused(&set[..2], Route::Measured, &Setup::new(), "at least 3");
+    refused(&set[..1], Route::SparseView, &Setup::new(), "at least 2");
+    refused(&relief[..3], Route::Relief, &Setup::new(), "at least 4");
+    // Enough photos are accepted, but too few of them find a place.
+    let mut mixed = set[..2].to_vec();
+    mixed.extend(strangers(2).split_off(1));
+    refused(&mixed, Route::Measured, &Setup::new(), "measuring needs 3");
+    let withheld = Setup::new().reroute(|routes| routes.measured = None);
+    refused(&set, Route::Measured, &withheld, "does not contain");
+    // The same rules hold in a hybrid job.
+    let mut short = hybrid(1);
+    short.given.route = Some(Route::SparseView);
+    let bench = Bench::new(&short.setup);
+    bench.submit(&short.given);
+    assert_eq!(bench.run(), JobState::Failed);
+    assert!(
+        bench.failure().contains("at least 2"),
+        "{}",
+        bench.failure()
+    );
+}
+
+pub fn dense_route_withheld() {
+    let set = round(&painted(), &ring(5));
+    let low = [
+        ("dense_views_min", 5.0),
+        ("dense_spread_min", 40.0),
+        ("dense_overlap_min", 0.3),
+        ("hull_spread_min", 40.0),
+    ];
+    let without_dense = Setup::with(&low).reroute(|routes| routes.measured = None);
+    let bench = Bench::new(&without_dense);
+    bench.submit(&Given::organic(&set));
+    bench.view(StageKind::Reconstruction);
+    assert_eq!(
+        bench.route_report().components,
+        ["silhouette-carving"],
+        "{}",
+        bench.failure()
+    );
+    let without_both = Setup::with(&low).reroute(|routes| {
+        routes.measured = None;
+        routes.registration = false;
+    });
+    let bench = Bench::new(&without_both);
+    bench.submit(&Given::organic(&set));
+    bench.view(StageKind::Reconstruction);
+    let report = bench.route_report();
+    assert_eq!(
+        report.components,
+        ["silhouette-inflation"],
+        "{}",
+        bench.failure()
+    );
+    let unused = report
+        .views
+        .iter()
+        .filter(|used| used.status == ViewStatus::Unused);
+    assert_eq!(unused.count(), 4);
+    assert!(
+        bench
+            .told
+            .lines
+            .borrow()
+            .iter()
+            .all(|line| !line.starts_with("registration"))
+    );
+}
+
+pub fn no_silent_organic() {
+    // A hole as deep as nothing: the part's depth is so small that its gate refuses it.
+    let mut part = all().remove(5);
+    part.given.choices.extrusion_depth = Some(1e-9);
+    let mut mixed = hybrid(1);
+    mixed.given.choices.extrusion_depth = Some(1e-9);
+    for job in [part, mixed] {
+        let bench = Bench::new(&job.setup);
+        bench.submit(&job.given);
+        bench.run();
+        if bench.has(StageKind::Reconstruction) {
+            let (ends, length) = job.measure(&bench);
+            bench.pick(&[picked(ends, length)]);
+        }
+        assert_eq!(bench.job.manifest().state, JobState::Failed, "{}", job.name);
+        assert!(bench.exported().is_none() && !bench.has(StageKind::Solidification));
+        let offers = bench.offers();
+        assert!(offers.contains(&Offer::OrganicHandoff), "{offers:?}");
+        assert!(
+            !offers
+                .iter()
+                .any(|offer| matches!(offer, Offer::ThickenedRebuild { .. }))
+        );
+        assert!(bench.host.log().iter().all(|line| !line.contains("repair")));
+        // Only the user's own word makes it organic.
+        bench.run();
+        assert_eq!(bench.job.manifest().state, JobState::Failed);
+    }
+}
+
+pub fn handoff() {
+    let mut job = all().remove(5);
+    job.given.choices.extrusion_depth = Some(1e-9);
+    let bench = Bench::new(&job.setup);
+    bench.submit(&job.given);
+    bench.run();
+    let (ends, length) = job.measure(&bench);
+    bench.pick(&[picked(ends, length)]);
+    assert!(bench.offers().contains(&Offer::OrganicHandoff));
+    let before = bench.job.manifest();
+    let handed = bench.orchestrator.hand_over(&bench.job, Route::SingleImage);
+    bench.host.drive(handed).unwrap().unwrap();
+    let after = bench.job.manifest();
+    for stage in [StageKind::Ingestion, StageKind::Calibration] {
+        let own = |manifest: &artefact_store::manifest::JobManifest| {
+            manifest.stages[&stage].output.clone()
+        };
+        if stage == StageKind::Ingestion {
+            assert_eq!(own(&before), own(&after));
+        }
+    }
+    let (old, new) = (before.request.unwrap(), after.request.unwrap());
+    assert_eq!(
+        (old.images, old.signals, old.object_signals, old.choices),
+        (new.images, new.signals, new.object_signals, new.choices)
+    );
+    assert_eq!(bench.route_report().components, ["silhouette-inflation"]);
+    assert!(is_organic(bench.reconstructed().shape));
+}
+
+pub fn hybrid_one_solid() {
+    std::thread::scope(|scope| {
+        for count in [1, 4] {
+            scope.spawn(move || {
+                let job = hybrid(count);
+                let bench = job.finished();
+                let sides = bench.sides();
+                assert!(
+                    near(sides[0], 60.0, 0.002)
+                        && near(sides[1], if count == 1 { 44.6 } else { 40.0 }, 0.01),
+                    "{sides:?}"
+                );
+                if count == 4 {
+                    // The ball's top lies 28 above the plate's own.
+                    assert!(near(sides[2], 48.0, 0.01), "{sides:?}");
+                }
+                let booleans = bench.booleans.borrow().clone();
+                let last = &booleans[booleans.len() - 2..];
+                let named = |operation: BooleanOperation| format!("manifold {operation:?}");
+                assert_eq!(
+                    last,
+                    [
+                        named(BooleanOperation::Difference),
+                        named(BooleanOperation::Union)
+                    ]
+                );
+                assert_eq!(bench.printability().bodies.value, Some(1.0));
+                let told = bench.route_report().notices;
+                let one = told
+                    .iter()
+                    .any(|notice| notice.contains("Only one photo carries a marking"));
+                assert_eq!(one, count == 1, "{told:?}");
+            });
+        }
+    });
+}
