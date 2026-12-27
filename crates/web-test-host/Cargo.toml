@@ -11,7 +11,8 @@ license.workspace = true
 targets = []
 
 [lib]
-crate-type = ["cdylib"]
+# Another module can hold the application too, with stages of its own.
+crate-type = ["cdylib", "rlib"]
 
 # The code that `wasm-bindgen` writes for an exported function, and an allocator that counts, are unsafe interfaces.
 [lints.rust]

@@ -77,7 +77,7 @@ const script = {
 self.flipStored = flip;
 
 const text = await (await fetch(`scenario/${app}`)).text();
-const { absent } = JSON.parse(text);
+const { absent, own } = JSON.parse(text);
 for (const name of absent) {
   const [type, method] = name.split('.');
   if (method) delete self[type].prototype[method];
@@ -89,6 +89,19 @@ script.countsAsMobile = absent.includes('desktop');
 const VECTORS = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11]);
 const vectors = !absent.includes('WebAssembly SIMD') && WebAssembly.validate(VECTORS) && (await (await fetch('built/variants.json')).json()).includes('simd');
 const { default: init, app_main, boundary_main, kernel_main } = await import(vectors ? './built-simd/web_test_host.js' : './built/web_test_host.js');
+
+// What the exact stages of T-007 find in their worker. Nothing of the exact kernel is fetched before a part is exported.
+if (role === 'boundary' && own) {
+  self.manifold = await (await import('./exact/manifold.js')).default();
+  self.manifold.setup();
+  self.exactNow = () => performance.now();
+  self.exactKernel = async () => {
+    const { open } = await import('./exact/bridge.js');
+    const opened = await open(await (await fetch('exact/pins.json')).json());
+    self.exactMemory = opened.memory;
+    return opened;
+  };
+}
 
 if (role === 'kernel') {
   await init();
