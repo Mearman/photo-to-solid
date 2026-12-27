@@ -3,7 +3,7 @@ Faces are keyed in the kernel's internal order.
 diff --git a/crates/cad-ir/src/exact.rs b/crates/cad-ir/src/exact.rs
 --- a/crates/cad-ir/src/exact.rs
 +++ b/crates/cad-ir/src/exact.rs
-@@ -660,7 +660,7 @@
+@@ -661,7 +661,7 @@
              return Err(refuse(Failure::whole(Cause::Empty, reason), "reading back"));
          }
          let solid_faces: Vec<_> = description.faces.iter().copied().zip(own).collect();

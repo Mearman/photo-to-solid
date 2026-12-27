@@ -3,7 +3,7 @@ The fixture has no revolution.
 diff --git a/crates/cad-testkit/src/exact.rs b/crates/cad-testkit/src/exact.rs
 --- a/crates/cad-testkit/src/exact.rs
 +++ b/crates/cad-testkit/src/exact.rs
-@@ -344,7 +344,7 @@
+@@ -345,7 +345,7 @@
      limits: (CadLimits, SolidLimits),
      text: &str,
  ) -> Checked {
