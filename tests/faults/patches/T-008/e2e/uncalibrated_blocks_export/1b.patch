@@ -1,3 +1,5 @@
+The scale is not judged again on the object.
+
 --- a/crates/solid-engine/src/stage.rs
 +++ b/crates/solid-engine/src/stage.rs
 @@ -644,7 +644,8 @@

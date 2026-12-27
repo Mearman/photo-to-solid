@@ -1,3 +1,5 @@
+A hybrid job hands on the parametric shape in place of the organic one.
+
 --- a/crates/orchestrator/src/reconstruction.rs
 +++ b/crates/orchestrator/src/reconstruction.rs
 @@ -654,6 +654,8 @@

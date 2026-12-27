@@ -1,3 +1,5 @@
+Photos without priors are carved where registration is withheld.
+
 --- a/crates/orchestrator/src/reconstruction.rs
 +++ b/crates/orchestrator/src/reconstruction.rs
 @@ -452,12 +452,12 @@

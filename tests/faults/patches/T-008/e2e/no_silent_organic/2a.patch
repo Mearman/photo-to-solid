@@ -1,3 +1,5 @@
+A part that fails to compile is replaced by the organic mesh.
+
 --- a/crates/solid-engine/src/stage.rs
 +++ b/crates/solid-engine/src/stage.rs
 @@ -636,7 +636,9 @@

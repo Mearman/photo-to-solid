@@ -1,3 +1,5 @@
+A missing depth is guessed.
+
 --- a/crates/cad-ir/src/parts.rs
 +++ b/crates/cad-ir/src/parts.rs
 @@ -296,7 +296,7 @@

@@ -1,3 +1,5 @@
+Crossing sight lines do not place the marked region.
+
 --- a/crates/measured-recon/src/views.rs
 +++ b/crates/measured-recon/src/views.rs
 @@ -385,7 +385,7 @@

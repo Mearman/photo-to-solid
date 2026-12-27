@@ -1,3 +1,5 @@
+A hybrid part loses where it is placed.
+
 --- a/crates/core-contracts/src/stage.rs
 +++ b/crates/core-contracts/src/stage.rs
 @@ -1048,6 +1048,7 @@

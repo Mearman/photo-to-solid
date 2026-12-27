@@ -1,3 +1,5 @@
+Carving does not warn about filled concavities.
+
 --- a/crates/measured-recon/src/components.rs
 +++ b/crates/measured-recon/src/components.rs
 @@ -718,7 +718,7 @@

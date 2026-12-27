@@ -1,3 +1,5 @@
+Every posed view is eligible.
+
 --- a/crates/orchestrator/src/reconstruction.rs
 +++ b/crates/orchestrator/src/reconstruction.rs
 @@ -411,7 +411,7 @@

@@ -1,3 +1,5 @@
+An unreadable queue stops the job.
+
 --- a/crates/orchestrator/src/registry.rs
 +++ b/crates/orchestrator/src/registry.rs
 @@ -146,7 +146,7 @@

@@ -1,3 +1,5 @@
+Only the first marked view is checked.
+
 --- a/crates/cad-ir/src/compose.rs
 +++ b/crates/cad-ir/src/compose.rs
 @@ -232,7 +232,7 @@

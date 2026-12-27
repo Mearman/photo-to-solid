@@ -1,3 +1,5 @@
+A weight is published chunk by chunk.
+
 --- a/crates/artefact-store/src/store.rs
 +++ b/crates/artefact-store/src/store.rs
 @@ -412,7 +412,11 @@

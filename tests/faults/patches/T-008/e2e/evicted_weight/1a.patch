@@ -1,3 +1,5 @@
+A stage is reused though its input was remade.
+
 --- a/crates/orchestrator/src/recovery.rs
 +++ b/crates/orchestrator/src/recovery.rs
 @@ -267,7 +267,7 @@

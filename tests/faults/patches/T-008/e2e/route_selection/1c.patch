@@ -1,3 +1,5 @@
+The spread of the cameras is not checked.
+
 --- a/crates/orchestrator/src/routing.rs
 +++ b/crates/orchestrator/src/routing.rs
 @@ -138,7 +138,7 @@
