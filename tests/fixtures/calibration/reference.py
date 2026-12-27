@@ -38,6 +38,8 @@ def aruco(image: np.ndarray) -> list[Marker]:
 def apriltag(image: np.ndarray) -> list[Marker]:
     detector = Detector(families="tag36h11", quad_decimate=1.0)
     found = [tag for tag in detector.detect(image) if tag.hamming == 0 and tag.decision_margin >= MARGIN_MIN]
+    # The binding frees a family before the detector that still refers to it, so the detector has to let go of its families first.
+    detector.libc.apriltag_detector_clear_families(detector.tag_detector_ptr)
     return [marker("tag36h11", tag.tag_id, tag.corners[::-1]) for tag in found]
 
 
