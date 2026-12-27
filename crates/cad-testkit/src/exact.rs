@@ -15,8 +15,9 @@ use cad_ir::surface::Surface;
 use core_contracts::artefact::decode;
 use core_contracts::names::{ExportFormat, ProvenanceTag, Verdict};
 use core_contracts::schema::{
-    BooleanOperation, BuildSettings, CalibrationResult, ExactKernelRecord, Export, ExportSidecar, Feature, FeatureOperation,
-    GateVerdict, ParametricRepresentation, PrintabilityReport, ProvenanceRegion, ProvenanceTags,
+    BooleanOperation, BuildSettings, CalibrationResult, ExactKernelRecord, Export, ExportSidecar,
+    Feature, FeatureOperation, GateVerdict, ParametricRepresentation, PrintabilityReport,
+    ProvenanceRegion, ProvenanceTags,
 };
 use core_contracts::stage::{ExportInput, ExportStage, PartExport, StageContext, StageError};
 use serde::{Deserialize, Serialize};
@@ -438,7 +439,10 @@ pub fn filleted() -> ParametricRepresentation {
     part([
         block("base", BLOCK),
         bore(),
-        feature("PLANTED-MARKER", FeatureOperation::Fillet { edges, radius: 2.0 }),
+        feature(
+            "PLANTED-MARKER",
+            FeatureOperation::Fillet { edges, radius: 2.0 },
+        ),
     ])
 }
 
@@ -471,8 +475,8 @@ pub async fn step_sidecar(
         let front = face.surface.kind() == "plane" && top;
         measured += usize::from(front);
         let mut runs = made.sidecar.regions.iter();
-        let own = runs
-            .find(|run| (run.first_face..run.first_face + run.faces).contains(&(index as u64)));
+        let own =
+            runs.find(|run| (run.first_face..run.first_face + run.faces).contains(&(index as u64)));
         let tagged = own.map(|run| run.tag);
         let right = if front {
             ProvenanceTag::Measured
@@ -503,18 +507,35 @@ pub async fn exact_report(
     let part = crate::parts::part([block("base", BLOCK), bore()]);
     let near = |what: &str, found: Option<f64>, right: f64| {
         let holds = found.is_some_and(|found| (found - right).abs() <= 0.01 * right);
-        ensure(holds, || format!("{what}: {found:?} where {right} is right"))
+        ensure(holds, || {
+            format!("{what}: {found:?} where {right} is right")
+        })
     };
     let quarter = std::f64::consts::FRAC_1_SQRT_2;
     let mut thresholds = limits.1.printer;
     thresholds.topple_min = 20.0;
-    let turned = |rotation| Some(BuildSettings { rotation, thresholds });
+    let turned = |rotation| {
+        Some(BuildSettings {
+            rotation,
+            thresholds,
+        })
+    };
     // On its short side the bore overhangs, and the part stands on a narrow base.
     let standing = turned([quarter, 0.0, quarter, 0.0]);
     let cases = [
-        (turned([1.0, 0.0, 0.0, 0.0]), [80.0, 60.0, 20.0], 3.0_f64, Verdict::Pass),
+        (
+            turned([1.0, 0.0, 0.0, 0.0]),
+            [80.0, 60.0, 20.0],
+            3.0_f64,
+            Verdict::Pass,
+        ),
         (standing, [20.0, 60.0, 80.0], 0.25, Verdict::Fail),
-        (turned([1.0, 0.0, 0.0, 0.0]), [80.0, 60.0, 20.0], 3.0, Verdict::Pass),
+        (
+            turned([1.0, 0.0, 0.0, 0.0]),
+            [80.0, 60.0, 20.0],
+            3.0,
+            Verdict::Pass,
+        ),
     ];
     let mut reports = Vec::new();
     for (settings, sides, slope, verdict) in cases {
@@ -527,10 +548,15 @@ pub async fn exact_report(
         let made = made.map_err(|error| error.to_string())?;
         let report = made.report;
         near("wall", report.wall_thickness.value, 18.0)?;
-        near("stability", report.stability.value, slope.atan().to_degrees())?;
-        ensure(report.bodies.value == Some(1.0) && report.enclosed_voids == 0, || {
-            format!("{:?} bodies", report.bodies)
-        })?;
+        near(
+            "stability",
+            report.stability.value,
+            slope.atan().to_degrees(),
+        )?;
+        ensure(
+            report.bodies.value == Some(1.0) && report.enclosed_voids == 0,
+            || format!("{:?} bodies", report.bodies),
+        )?;
         ensure(
             report.overhang.verdict == verdict && report.stability.verdict == verdict,
             || format!("{:?} and {:?}", report.overhang, report.stability),
@@ -619,8 +645,16 @@ impl ExactSolid for SpoiledSolid<'_> {
 /// Returns the first failure that does not block the export.
 pub async fn exact_gate(kernel: Rc<dyn ExactKernel>, limits: (CadLimits, SolidLimits)) -> Checked {
     let mut cases = vec![
-        ("an invalid solid".to_owned(), Spoil::Invalid, "valid shape".to_owned()),
-        ("a wide tolerance".to_owned(), Spoil::Tolerance, "tolerance".to_owned()),
+        (
+            "an invalid solid".to_owned(),
+            Spoil::Invalid,
+            "valid shape".to_owned(),
+        ),
+        (
+            "a wide tolerance".to_owned(),
+            Spoil::Tolerance,
+            "tolerance".to_owned(),
+        ),
     ];
     let mut predicates = BTreeSet::new();
     for (name, predicate, _, mesh) in hopeless() {
@@ -634,7 +668,11 @@ pub async fn exact_gate(kernel: Rc<dyn ExactKernel>, limits: (CadLimits, SolidLi
         let placed = told(joined.placed([1.0, 0.0, 0.0, 0.0], 1.0))?;
         let (_, judgement) = judged(&placed, &limits.1)?;
         if judgement.defects.is_empty() {
-            let points: BTreeSet<_> = mesh.positions.iter().map(|point| point.map(f64::to_bits)).collect();
+            let points: BTreeSet<_> = mesh
+                .positions
+                .iter()
+                .map(|point| point.map(f64::to_bits))
+                .collect();
             ensure(points.len() < mesh.positions.len(), || {
                 format!("{name}: joining the faces hides it from the gate")
             })?;
@@ -643,7 +681,9 @@ pub async fn exact_gate(kernel: Rc<dyn ExactKernel>, limits: (CadLimits, SolidLi
         predicates.insert(predicate);
         cases.push((name.to_owned(), Spoil::Mesh(mesh), "gate".to_owned()));
     }
-    ensure(predicates.len() == 6, || format!("only {predicates:?} are tried"))?;
+    ensure(predicates.len() == 6, || {
+        format!("only {predicates:?} are tried")
+    })?;
     let part = crate::parts::part([block("base", BLOCK)]);
     for (name, spoil, words) in cases {
         let observed = Observed::new(Rc::new(SpoiledKernel(Rc::clone(&kernel), spoil)));
@@ -667,9 +707,10 @@ pub async fn exact_gate(kernel: Rc<dyn ExactKernel>, limits: (CadLimits, SolidLi
     ]);
     let (memory, order) = (memory(), Order::default());
     let ended = export(kernel, limits, &memory, &pinched, &order).await?;
-    ensure(matches!(&ended, Err(StageError::Diagnosed(told)) if told.reason.contains("gate")), || {
-        format!("two blocks on one edge: {ended:?}")
-    })
+    ensure(
+        matches!(&ended, Err(StageError::Diagnosed(told)) if told.reason.contains("gate")),
+        || format!("two blocks on one edge: {ended:?}"),
+    )
 }
 
 /// Holds back the write that names the second feature, and watches what the kernel hears meanwhile.
@@ -705,13 +746,18 @@ pub async fn marker_before_feature(
         polled
     });
     let ended = ended.await?.map_err(|error| error.to_string());
-    ensure(waits == 3, || format!("the write was awaited {waits} times"))?;
+    ensure(waits == 3, || {
+        format!("the write was awaited {waits} times")
+    })?;
     if let Some(calls) = early {
-        return Err(format!("before the marker named the bore the kernel heard {calls:?}"));
+        return Err(format!(
+            "before the marker named the bore the kernel heard {calls:?}"
+        ));
     }
     ended?;
     let calls = observed.calls.borrow();
-    ensure(calls.starts_with(&["open", "apply", "apply", "apply"]), || {
-        format!("{calls:?}")
-    })
+    ensure(
+        calls.starts_with(&["open", "apply", "apply", "apply"]),
+        || format!("{calls:?}"),
+    )
 }
