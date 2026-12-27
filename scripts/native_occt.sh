@@ -69,13 +69,27 @@ options_of() {
   esac
 }
 
+# Sets `link_rule` to the way in which CMake links a library for a place, with the linker's map beside each one for the licence gate.
+link_rule_of() {
+  local start='<CMAKE_CXX_COMPILER>' flags='<LANGUAGE_COMPILE_FLAGS> <LINK_FLAGS> <CMAKE_SHARED_LIBRARY_CREATE_CXX_FLAGS>'
+  link_rule=()
+  case $1 in ios*) apple=1 ;; host) apple=$([ "$(uname)" = Darwin ] && echo 1 || true) ;; *) apple="" ;; esac
+  case $(uname) in MINGW* | MSYS* | CYGWIN*) return ;; esac
+  if [ -n "$apple" ]; then
+    link_rule=("-DCMAKE_CXX_CREATE_SHARED_LIBRARY=$start $flags -Wl,-map,<TARGET>.map -o <TARGET> <SONAME_FLAG> <TARGET_INSTALLNAME_DIR><TARGET_SONAME> <OBJECTS> <LINK_LIBRARIES>")
+  else
+    link_rule=("-DCMAKE_CXX_CREATE_SHARED_LIBRARY=$start <CMAKE_SHARED_LIBRARY_CXX_FLAGS> $flags -Wl,-Map=<TARGET>.map <SONAME_FLAG><TARGET_SONAME> -o <TARGET> <OBJECTS> <LINK_LIBRARIES>")
+  fi
+}
+
 # Builds the libraries of OCCT for a place. Every optional library of others stays out, as A-063 asks.
 occt() {
   local place=$1 made=$build/$release/$1 beside='$ORIGIN' modules=() asked
   options_of "$place"
+  link_rule_of "$place"
   case $place in ios* | host) if [ "$(uname)" = Darwin ]; then beside=@loader_path; fi ;; esac
   for module in FoundationClasses ModelingData ModelingAlgorithms Visualization ApplicationFramework DataExchange Draw DETools; do modules+=("-DBUILD_MODULE_$module=OFF"); done
-  asked=(${place_options[@]+"${place_options[@]}"} "${modules[@]}" "-DBUILD_ADDITIONAL_TOOLKITS=$toolkits" -DCMAKE_BUILD_TYPE=Release -DBUILD_LIBRARY_TYPE=Shared "-DCMAKE_INSTALL_RPATH=$beside"
+  asked=(${place_options[@]+"${place_options[@]}"} ${link_rule[@]+"${link_rule[@]}"} "${modules[@]}" "-DBUILD_ADDITIONAL_TOOLKITS=$toolkits" -DCMAKE_BUILD_TYPE=Release -DBUILD_LIBRARY_TYPE=Shared "-DCMAKE_INSTALL_RPATH=$beside"
     -DUSE_FREETYPE=OFF -DUSE_TK=OFF -DUSE_OPENGL=OFF -DUSE_GLES2=OFF -DUSE_XLIB=OFF -DUSE_EIGEN=OFF -DUSE_TBB=OFF -DUSE_FREEIMAGE=OFF -DUSE_RAPIDJSON=OFF -DUSE_DRACO=OFF -DBUILD_GTEST=OFF)
   # Libraries that were built with other options are built again.
   if [ "$(cat "$made/installed/complete" 2>/dev/null)" = "${asked[*]}" ]; then return; fi
@@ -92,7 +106,9 @@ shim() {
   local place=$1 folder=$2 marker=$3 made=$build/$release/$1 objects library
   objects=$made/shim-${marker:+marked}
   options_of "$place"
-  cmake -S crates/occt-adapter/shim -B "$objects" ${place_options[@]+"${place_options[@]}"} -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$made/installed" "-DPHOTO_TO_SOLID_MARKER=$marker" >&2
+  link_rule_of "$place"
+  # Another copy of the workspace may have built it before.
+  cmake --fresh -S crates/occt-adapter/shim -B "$objects" ${place_options[@]+"${place_options[@]}"} ${link_rule[@]+"${link_rule[@]}"} -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$made/installed" "-DPHOTO_TO_SOLID_MARKER=$marker" >&2
   cmake --build "$objects" --config Release --parallel "$jobs" >&2
   rm -rf "$folder"
   mkdir -p "$folder"
@@ -155,7 +171,11 @@ P
 
 if [ "${1:-}" = --build ]; then
   occt "$2"
-  shim "$2" "$3" ""
+  shim "$2" "$3" "${PHOTO_TO_SOLID_MARKER:-}"
+  # The licence gate reads what went into the libraries: every file that the compiler opened, and the linker's map of each.
+  opened "$2"
+  cp "$build/opened-$2" "$3.opened"
+  find -H "$build/$release/$2/objects" "$build/$release/$2/shim-${PHOTO_TO_SOLID_MARKER:+marked}" -name '*.map' | sort | while IFS= read -r map; do cat "$map"; done >"$3.map"
   exit
 fi
 
@@ -197,7 +217,7 @@ ios_simulator() {
 }
 
 android_emulator() {
-  local folder=/data/local/tmp/photo-to-solid-occt program machine lacks abi triple
+  local folder=/data/local/tmp/photo-to-solid-occt program machine lacks linker abi triple
   if ! start_emulator; then
     missing android-emulator "$lacks"
     return
@@ -205,6 +225,7 @@ android_emulator() {
   case $machine in x86_64) abi=x86_64 ;; aarch64) abi=arm64-v8a ;; *) missing android-emulator "no libraries are built for $machine"; return ;; esac
   libraries "android-$abi"
   triple=${machine}_linux_android
+  linker=$(find "$(ndk)" -name "$machine-linux-android35-clang" | head -n 1)
   # The mesh kernel is C++, so the NDK's compiler builds and links it.
   export "CXX_$triple=$linker++" "AR_$triple=$(dirname "$linker")/llvm-ar" "CARGO_TARGET_$(echo "$triple" | tr '[:lower:]' '[:upper:]')_LINKER=$linker++"
   program=$(program_for "$machine-linux-android")
@@ -212,7 +233,73 @@ android_emulator() {
   adb push "$program" "$folder/occt" >/dev/null
   adb push "$build/android-$abi/shipped" "$build/android-$abi/marked" "$folder/" >/dev/null
   adb push "$build/opened-android-$abi" "$folder/opened" >/dev/null
-  adb shell "cd $folder && TMPDIR=$folder/tmp PHOTO_TO_SOLID_HOST=android-emulator PHOTO_TO_SOLID_OCCT=$folder/shipped PHOTO_TO_SOLID_OCCT_MARKED=$folder/marked PHOTO_TO_SOLID_OCCT_OPENED=$folder/opened ./occt ${only[*]-}" || failed=1
+  if [ "${PHOTO_TO_SOLID_ONLY:-}" != occt::relink_kit ]; then
+    adb shell "cd $folder && TMPDIR=$folder/tmp PHOTO_TO_SOLID_HOST=android-emulator PHOTO_TO_SOLID_OCCT=$folder/shipped PHOTO_TO_SOLID_OCCT_MARKED=$folder/marked PHOTO_TO_SOLID_OCCT_OPENED=$folder/opened ./occt ${only[*]-}" || failed=1
+  fi
+  if [ ${#only[@]} -eq 0 ] || [ "$PHOTO_TO_SOLID_ONLY" = occt::relink_kit ]; then
+    if ! relinked_on_android "$abi" "$machine"; then
+      echo "test occt::relink_kit [android-emulator] ... FAILED"
+      failed=1
+    fi
+  fi
+}
+
+# Makes the relink kit for the processor $1, whose Rust name is $2, in $build/kit: the test application without a signature, its objects, and all that the kernel is built from.
+android_kit() {
+  local abi=$1 machine=$2 kit=$build/kit target=$2-linux-android tools stage number=0 line item
+  tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+  stage=$build/kit-stage
+  rm -rf "$kit" "$stage"
+  mkdir -p "$kit/objects" "$kit/kernel" "$kit/scripts" "$kit/crates/occt-adapter" "$stage/lib/$abi"
+  # The linker's own arguments for the program, whose files go into the kit under a number.
+  touch crates/occt-adapter/tests/occt.rs
+  CARGO_TARGET_DIR=$build/kit-target cargo rustc --locked -p occt-adapter --test occt --target "$target" -- -C save-temps=yes --print link-args >"$stage/told"
+  grep -o '"[^"]*"' "$stage/told" | tr -d '"' >"$stage/arguments"
+  while IFS= read -r item; do
+    case $item in
+      *-linux-android35-clang++ | -o) ;;
+      *) if [ -f "$item" ]; then
+          number=$((number + 1))
+          line=$number-$(basename "$item")
+          # The program itself is what the linker writes.
+          case $(tail -n 1 "$stage/last" 2>/dev/null) in -o) ;; *) cp "$item" "$kit/objects/$line"; echo "$line" ;; esac
+        else
+          case $item in -L* | -l* | -Wl,* | -f* | -no* | -pie | -shared | --target=* | -m*) case $item in -L*) ;; *) echo "$item" ;; esac ;; esac
+        fi ;;
+    esac
+    echo "$item" >"$stage/last"
+  done <"$stage/arguments" >"$kit/objects/arguments"
+  echo "$abi" >"$kit/abi"
+  echo "$machine" >"$kit/machine"
+  cp "$build/occt-$release.tar.gz" "$kit/kernel/"
+  cp scripts/native_occt.sh scripts/ios_simulator.sh scripts/android_emulator.sh "$kit/scripts/"
+  cp -R crates/occt-adapter/shim "$kit/crates/occt-adapter/"
+  cp crates/occt-adapter/kit/relink-android.sh "$kit/relink.sh"
+  cp manifests/licences/occt/* "$kit/"
+  # As it ships, with the program that Cargo linked and the kernel as it is.
+  cp "$build/android-$abi/shipped"/*.so "$stage/lib/$abi/"
+  cp "$(program_for "$target")" "$stage/lib/$abi/libprogram.so"
+  "$tools/aapt2" link --manifest crates/occt-adapter/kit/AndroidManifest.xml -I "$(find "$ANDROID_HOME/platforms" -name android.jar | sort -V | tail -n 1)" -o "$kit/unsigned.apk"
+  (cd "$stage" && zip --quiet --recurse-paths "$kit/unsigned.apk" lib)
+}
+
+# Uses the kit as a user would, in a folder that holds nothing else of the project, and exports with the application that comes out.
+relinked_on_android() {
+  local abi=$1 machine=$2 kit package=org.photo_to_solid.kit libraries folder
+  android_kit "$abi" "$machine" || return 1
+  kit=$(mktemp -d)
+  cp -R "$build/kit/." "$kit/"
+  # Compiling OCCT again would prove nothing new, so the objects of the same source are reused, and the shim is built with the marker.
+  if [ -z "${PHOTO_TO_SOLID_KIT_FROM_SOURCE:-}" ]; then export PHOTO_TO_SOLID_OCCT_BUILD=$build; fi
+  export KEYSTORE_PASSWORD=throwaway
+  keytool -genkeypair -keystore "$kit/key" -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" -alias user -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Somebody" >&2 || return 1
+  env -u PHOTO_TO_SOLID_ONLY "$kit/relink.sh" "$kit/key" "$kit/changed.apk" " relinked by the user" >&2 || return 1
+  adb uninstall "$package" >/dev/null 2>&1 || true
+  adb install "$kit/changed.apk" >&2 || return 1
+  rm -rf "$kit"
+  libraries=$(adb shell pm path "$package" | tr -d '\r' | sed -n 's/^package:\(.*\)\/base\.apk$/\1/p')/lib/$machine
+  folder=/data/data/$package/files
+  adb shell "run-as $package sh -c 'mkdir -p $folder && cd $folder && TMPDIR=$folder PHOTO_TO_SOLID_HOST=android-emulator PHOTO_TO_SOLID_OCCT=$libraries $libraries/libprogram.so --exact occt::relink_kit'"
 }
 
 libraries host
