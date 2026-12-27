@@ -1,3 +1,5 @@
+The overlap of the photos is not checked.
+
 --- a/crates/orchestrator/src/routing.rs
 +++ b/crates/orchestrator/src/routing.rs
 @@ -144,7 +144,7 @@

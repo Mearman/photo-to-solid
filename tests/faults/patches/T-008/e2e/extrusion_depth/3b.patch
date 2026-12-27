@@ -1,3 +1,5 @@
+A hole off the axis is accepted.
+
 --- a/crates/cad-ir/src/outline.rs
 +++ b/crates/cad-ir/src/outline.rs
 @@ -276,7 +276,7 @@

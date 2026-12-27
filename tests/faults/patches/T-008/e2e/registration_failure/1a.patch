@@ -1,3 +1,5 @@
+A failed registration starts the sparse-view route without the user's word.
+
 --- a/crates/orchestrator/src/reconstruction.rs
 +++ b/crates/orchestrator/src/reconstruction.rs
 @@ -517,7 +517,7 @@

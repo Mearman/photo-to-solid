@@ -1,3 +1,5 @@
+A lighting stack does not reach the relief component.
+
 --- a/crates/orchestrator/src/reconstruction.rs
 +++ b/crates/orchestrator/src/reconstruction.rs
 @@ -481,7 +481,7 @@

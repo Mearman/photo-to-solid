@@ -1,3 +1,5 @@
+A sparse-view model is ignored where one is present.
+
 --- a/crates/orchestrator/src/reconstruction.rs
 +++ b/crates/orchestrator/src/reconstruction.rs
 @@ -399,7 +399,7 @@

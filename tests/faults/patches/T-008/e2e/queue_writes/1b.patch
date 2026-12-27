@@ -1,3 +1,5 @@
+A failed queue write is not put into the job's state.
+
 --- a/crates/orchestrator/src/registry.rs
 +++ b/crates/orchestrator/src/registry.rs
 @@ -179,7 +179,7 @@

@@ -1,3 +1,5 @@
+A chosen route is ignored.
+
 --- a/crates/orchestrator/src/reconstruction.rs
 +++ b/crates/orchestrator/src/reconstruction.rs
 @@ -479,7 +479,7 @@

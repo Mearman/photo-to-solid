@@ -1,3 +1,5 @@
+A tilted photo is not rectified.
+
 --- a/crates/cad-ir/src/parts.rs
 +++ b/crates/cad-ir/src/parts.rs
 @@ -391,7 +391,7 @@

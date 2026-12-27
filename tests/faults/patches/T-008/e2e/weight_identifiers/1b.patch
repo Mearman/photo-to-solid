@@ -1,3 +1,5 @@
+A rejected weight replaces the ones already named.
+
 --- a/crates/orchestrator/src/registry.rs
 +++ b/crates/orchestrator/src/registry.rs
 @@ -171,7 +171,7 @@

@@ -1,3 +1,5 @@
+A sub-route that does not fit a view is accepted.
+
 --- a/crates/cad-ir/src/compose.rs
 +++ b/crates/cad-ir/src/compose.rs
 @@ -254,7 +254,7 @@

@@ -1,3 +1,5 @@
+Only the first two photos reach the parametric route.
+
 --- a/crates/cad-ir/src/parts.rs
 +++ b/crates/cad-ir/src/parts.rs
 @@ -200,7 +200,7 @@

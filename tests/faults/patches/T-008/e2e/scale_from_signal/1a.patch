@@ -1,3 +1,5 @@
+The scale of the model is off from the scale that the signals give.
+
 --- a/crates/solid-engine/src/stage.rs
 +++ b/crates/solid-engine/src/stage.rs
 @@ -710,7 +710,7 @@

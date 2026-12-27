@@ -1,3 +1,5 @@
+A withheld dense route is still chosen.
+
 --- a/crates/orchestrator/src/routing.rs
 +++ b/crates/orchestrator/src/routing.rs
 @@ -101,7 +101,7 @@

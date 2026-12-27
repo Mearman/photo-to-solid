@@ -1,3 +1,5 @@
+A dense limit below three photos is accepted.
+
 --- a/crates/orchestrator/src/routing.rs
 +++ b/crates/orchestrator/src/routing.rs
 @@ -32,7 +32,7 @@

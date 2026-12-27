@@ -1,3 +1,5 @@
+The compile report is not kept with the solid.
+
 --- a/crates/solid-engine/src/stage.rs
 +++ b/crates/solid-engine/src/stage.rs
 @@ -650,7 +650,8 @@

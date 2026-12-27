@@ -1,3 +1,5 @@
+An uncleared slot asks for a weight.
+
 --- a/crates/orchestrator/src/slots.rs
 +++ b/crates/orchestrator/src/slots.rs
 @@ -163,7 +163,7 @@
