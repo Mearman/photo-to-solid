@@ -34,12 +34,19 @@ pub struct Order {
     pub target: Option<(f64, [[f64; 2]; 4])>,
     /// Whether the job has a scale signal.
     pub calibrated: bool,
+    /// The organic route, or `None` for a parametric job.
+    #[serde(default = "single_image")]
+    pub route: Option<Route>,
     /// The format.
     pub format: ExportFormat,
     /// The tiers and the backend.
     pub configuration: Configuration,
     /// The component of each stage whose identifier is its command.
     pub components: BTreeMap<StageKind, ComponentChoice>,
+}
+
+const fn single_image() -> Option<Route> {
+    Some(Route::SingleImage)
 }
 
 impl Order {
@@ -52,6 +59,7 @@ impl Order {
             sensor: None,
             target: None,
             calibrated: true,
+            route: single_image(),
             format: ExportFormat::ThreeMf,
             configuration: Configuration {
                 memory_tier: MemoryTier::Balanced,
@@ -184,7 +192,7 @@ impl Order {
             clicks: None,
             signals,
             priors,
-            route: Some(Route::SingleImage),
+            route: self.route,
             format: self.format,
             settings: None,
             thicken: false,

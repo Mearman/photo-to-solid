@@ -558,8 +558,10 @@ mock_stage!(
     ExportInput,
     ExportOutput,
     |_mocks, context, input, salt| {
-        let mesh = read_artefact(context, input.solid).await?;
-        read_whole(context, mesh.positions.address).await?;
+        if let ExportInput::Solid(input) = input {
+            let mesh = read_artefact(context, input.solid).await?;
+            read_whole(context, mesh.positions.address).await?;
+        }
         // The argument of `file` is the size of the export in bytes.
         let command = context.component().unwrap_or_default();
         let size = argument(&acts(command, context.configuration()), "file");
@@ -573,12 +575,14 @@ mock_stage!(
             left -= now;
         }
         let export = Export {
-            format: input.format,
+            format: input.format(),
             file: writer.finish().await?,
             sidecar: array(context, "sidecar").await?.address,
         };
         Ok(ExportOutput {
             export: write_artefact(context, &export).await?,
+            verdict: None,
+            report: None,
         })
     }
 );
