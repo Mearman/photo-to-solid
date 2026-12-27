@@ -872,7 +872,7 @@ fn assigned(photo: &Photo, axis: &ViewAxis, flat: &Flat, size: f64) -> Camera {
     }
 }
 
-/// The photographs with an axis, each with its outline in pixels and the units of the frame for one of its pixels, from the extent that it shares with one whose size is known. The first is `first`, whose pixels are the units. One that shares an extent with none is left out.
+/// The photographs with an axis, each with its outline in pixels and the units of the frame for one of its pixels, from the extent that it shares with one whose size is known. The first is `first`, whose pixels are the units.
 fn aligned<'a>(photos: &'a [Photo], first: &'a Photo, apart: f64) -> Vec<(&'a Photo, Flat, f64)> {
     let flat = |photo: &Photo| Flat::of(photo.outline.as_ref()?, |place| Some(*place));
     let mut rest: Vec<(&Photo, ViewAxis, Flat)> = photos
@@ -896,11 +896,15 @@ fn aligned<'a>(photos: &'a [Photo], first: &'a Photo, apart: f64) -> Vec<(&'a Ph
     let mut known: Vec<(&Photo, ViewAxis, Flat, f64)> = vec![(first, axis, own, 1.0)];
     loop {
         let found = rest.iter().enumerate().find_map(|(at, (_, axis, flat))| {
-            let beside = known
-                .iter()
-                .find(|(_, other, ..)| between(&other.towards, &axis.towards) >= apart)?;
-            let (_, other, own, size) = beside;
-            let shared = unit(&cross(&axis.towards, &other.towards));
+            let crosses = |other: &ViewAxis| between(&other.towards, &axis.towards) >= apart;
+            let beside = known.iter().find(|(_, other, ..)| crosses(other));
+            // Two photographs along one line share both extents of the outline, of which the upright one decides.
+            let (_, other, own, size) = beside.or_else(|| known.first())?;
+            let shared = if crosses(other) {
+                unit(&cross(&axis.towards, &other.towards))
+            } else {
+                other.up
+            };
             let whole = extent(other, own, &shared) * size;
             Some((at, whole / extent(axis, flat, &shared)))
         });
