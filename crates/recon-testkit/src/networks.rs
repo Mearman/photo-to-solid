@@ -1,0 +1,145 @@
+//! Backends for tests of neural networks, which watch what they are asked for.
+
+use std::cell::{Cell, RefCell};
+use std::collections::BTreeMap;
+use std::rc::Rc;
+
+use core_contracts::LocalFuture;
+use core_contracts::component::{
+    BackendError, BackendRank, Component, ComponentInfo, ComputeBackend, DeviceReport, KernelCall,
+    KernelOutput,
+};
+use core_contracts::names::StageKind;
+use core_contracts::stage::StageContext;
+use orchestrator::compute::{Note, Run, Surroundings};
+use orchestrator::dispatch::{Dispatcher, Permission};
+use orchestrator::inference::Engine;
+
+use crate::registering::Still;
+
+/// What backends were asked for.
+#[derive(Debug, Default)]
+pub struct Asked {
+    /// The dispatches of each kernel, under the identifier of the backend and the kernel's name.
+    pub ran: RefCell<BTreeMap<(String, String), u64>>,
+    /// The largest single buffer of any dispatch in bytes.
+    pub largest: Cell<u64>,
+}
+
+/// A backend that notes each call before it passes it on, and grants no more than it is told to.
+struct Watched {
+    inner: Rc<dyn ComputeBackend>,
+    granted: Option<u64>,
+    asked: Rc<Asked>,
+}
+
+impl Component for Watched {
+    fn info(&self) -> ComponentInfo {
+        self.inner.info()
+    }
+}
+
+impl ComputeBackend for Watched {
+    fn kernels(&self) -> Vec<String> {
+        self.inner.kernels()
+    }
+
+    fn device(&self) -> DeviceReport {
+        self.inner.device()
+    }
+
+    fn largest_buffer(&self) -> Option<u64> {
+        let own = self.inner.largest_buffer();
+        match (own, self.granted) {
+            (Some(own), Some(granted)) => Some(own.min(granted)),
+            (own, granted) => own.or(granted),
+        }
+    }
+
+    fn footprint(&self, call: &KernelCall<'_>) -> u64 {
+        self.inner.footprint(call)
+    }
+
+    fn reacquire(&self) -> LocalFuture<'_, Result<(), BackendError>> {
+        self.inner.reacquire()
+    }
+
+    fn dispatch<'a>(
+        &'a self,
+        call: KernelCall<'a>,
+    ) -> LocalFuture<'a, Result<KernelOutput, BackendError>> {
+        let name = (self.info().id, call.kernel.to_owned());
+        *self.asked.ran.borrow_mut().entry(name).or_default() += 1;
+        let inputs = call.inputs.iter().map(|input| input.len() as u64);
+        let largest = inputs.chain([call.output_bytes, self.asked.largest.get()]);
+        self.asked.largest.set(largest.max().unwrap_or_default());
+        self.inner.dispatch(call)
+    }
+}
+
+/// Runs networks on watched backends.
+pub struct TestEngine {
+    dispatcher: Dispatcher,
+    tile_bytes: Box<dyn Fn(core_contracts::ladder::MemoryTier) -> u64>,
+    note: Box<dyn Fn(Note)>,
+    /// What the backends were asked for.
+    pub asked: Rc<Asked>,
+}
+
+impl TestEngine {
+    /// An engine on these backends, all of whose kernels are enabled, with tiles of `tile_bytes` and buffers of at most `granted` bytes on each device.
+    #[must_use]
+    pub fn new(
+        backends: &[Rc<dyn ComputeBackend>],
+        tile_bytes: u64,
+        granted: Option<u64>,
+    ) -> Rc<Self> {
+        let asked = Rc::new(Asked::default());
+        let dispatcher = Dispatcher::default();
+        for inner in backends {
+            let watched = Watched {
+                granted,
+                inner: Rc::clone(inner),
+                asked: Rc::clone(&asked),
+            };
+            dispatcher.add(Rc::new(watched), &Permission::All);
+        }
+        Rc::new(Self {
+            dispatcher,
+            tile_bytes: Box::new(move |_| tile_bytes),
+            note: Box::new(|_| {}),
+            asked,
+        })
+    }
+
+    /// Whether every kernel ran on a backend of this rank.
+    #[must_use]
+    pub fn ran_only_on(&self, id: &str) -> bool {
+        let ran = self.asked.ran.borrow();
+        !ran.is_empty() && ran.keys().all(|(backend, _)| backend == id)
+    }
+
+    /// The rank of the first enabled backend for a kernel.
+    #[must_use]
+    pub fn rank(&self, kernel: &str) -> Option<BackendRank> {
+        let backend = self.dispatcher.route(kernel)?;
+        Some(backend.device().rank)
+    }
+}
+
+impl Engine for TestEngine {
+    fn run<'a>(&'a self, context: &'a dyn StageContext) -> Run<'a> {
+        self.dispatcher.next_stage();
+        let around = Surroundings {
+            stage: StageKind::Reconstruction,
+            dispatcher: &self.dispatcher,
+            clock: &Still,
+            report: &|_| {},
+            note: self.note.as_ref(),
+            throughput: 1e9,
+            tile_bytes: self.tile_bytes.as_ref(),
+            chunk_max: None,
+        };
+        Run::new(context, around)
+    }
+}

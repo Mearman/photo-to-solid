@@ -402,9 +402,14 @@ impl CudaMachine {
             Step::Halve => ("halve", 64, [second.div_ceil(64), first]),
             Step::Unpack(WeightPrecision::Fp16) => ("unpack-fp16", 64, pass.groups),
             Step::Unpack(WeightPrecision::Int8) => ("unpack-int8", 64, pass.groups),
-            // Words that are read as they are need no such step.
-            Step::Unpack(WeightPrecision::Fp32) => {
-                return Err(BackendError::Pipeline("no step unpacks words".to_owned()));
+            // Words that are read as they are need no such step, and blocks of 32 have none.
+            Step::Unpack(
+                WeightPrecision::Fp32 | WeightPrecision::Int8Fine | WeightPrecision::Int4Fine,
+            ) => {
+                return Err(BackendError::Pipeline(format!(
+                    "no step is called {}",
+                    pass.step.name()
+                )));
             }
             Step::Unpack(WeightPrecision::Int4) => ("unpack-int4", 64, pass.groups),
             Step::Gather(Operator::DenseConvolution) => ("gather-dense", 64, pass.groups),
