@@ -37,6 +37,8 @@ pub struct Layer {
     pub columns: u32,
     /// The number of positions.
     pub positions: u32,
+    /// The numbers of one output row: the positions, unless the kernel says otherwise.
+    pub outputs: u32,
     /// The kernel's own parameters.
     pub shape: [u32; 3],
     /// The multiply-accumulate operations of one output row.
@@ -63,7 +65,7 @@ impl Layer {
     /// The size of `rows` output rows in bytes.
     #[must_use]
     pub const fn output_bytes(&self, rows: u32) -> u64 {
-        rows as u64 * self.positions as u64 * 4
+        rows as u64 * self.outputs as u64 * 4
     }
 
     const fn weight_bytes(&self, rows: u32) -> u64 {

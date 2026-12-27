@@ -8,4 +8,4 @@ diff --git a/tests/fixtures/compute/dispatch_workload.json b/tests/fixtures/comp
    {"kernel": "attention-int4", "seed": 9, "rows": 24, "columns": 70, "positions": 40, "shape": [8, 0, 0]},
 -  {"kernel": "conv3d-int4", "seed": 10, "rows": 8, "columns": 5, "positions": 378, "shape": [6, 7, 9]},
    {"kernel": "sparse-conv3d-int4", "seed": 11, "rows": 8, "columns": 5, "positions": 200, "shape": [6, 7, 9]},
-   {"kernel": "matmul-int4", "seed": 12, "rows": 30, "columns": 130, "positions": 33, "shape": [0, 0, 0]}
+   {"kernel": "matmul-int4", "seed": 12, "rows": 30, "columns": 130, "positions": 33, "shape": [0, 0, 0]},

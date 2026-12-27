@@ -203,6 +203,8 @@ pub fn ptx(capability: i32) -> String {
         text += &entry(step, &[row, body, store]);
     }
     text += &entry("softmax", &[part("softmax")]);
+    text += &entry("nearest", &[part("nearest")]);
+    text += &entry("plane-cost", &[part("plane-cost")]);
     text += &entry("number", &[part("number")]);
     text += &entry(PLAIN, &[part("multiply-plain")]);
     if matrix {
@@ -221,7 +223,7 @@ pub struct CudaMachine {
     matrix: bool,
 }
 
-const STEPS: [&str; 11] = [
+const STEPS: [&str; 13] = [
     "unpack-fp16",
     "unpack-int8",
     "unpack-int4",
@@ -230,6 +232,8 @@ const STEPS: [&str; 11] = [
     "gather-sparse",
     "halve",
     "softmax",
+    "nearest",
+    "plane-cost",
     "number",
     PLAIN,
     MATRIX,
@@ -392,10 +396,16 @@ impl CudaMachine {
             }
             Step::Multiply => (PLAIN, 64, [columns.div_ceil(64), first]),
             Step::Softmax => ("softmax", 64, [first.div_ceil(64), 1]),
+            Step::Nearest => ("nearest", 64, pass.groups),
+            Step::PlaneCost => ("plane-cost", 64, pass.groups),
             Step::Number => ("number", 1, [1, 1]),
             Step::Halve => ("halve", 64, [second.div_ceil(64), first]),
             Step::Unpack(WeightPrecision::Fp16) => ("unpack-fp16", 64, pass.groups),
             Step::Unpack(WeightPrecision::Int8) => ("unpack-int8", 64, pass.groups),
+            // Words that are read as they are need no such step.
+            Step::Unpack(WeightPrecision::Fp32) => {
+                return Err(BackendError::Pipeline("no step unpacks words".to_owned()));
+            }
             Step::Unpack(WeightPrecision::Int4) => ("unpack-int4", 64, pass.groups),
             Step::Gather(Operator::DenseConvolution) => ("gather-dense", 64, pass.groups),
             Step::Gather(Operator::SparseConvolution) => ("gather-sparse", 64, pass.groups),

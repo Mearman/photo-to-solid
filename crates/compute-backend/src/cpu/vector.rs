@@ -2,6 +2,7 @@
 //!
 //! The loops are plain Rust that the compiler vectorises. A sum over several numbers is split into a fixed number of lanes, so the order of additions is the same on every path, and only fused operations and `exp` make the results differ.
 
+use super::stereo::{Pair, nearest, plane_costs};
 use crate::kernel::{Checked, MISSING, NEIGHBOURS, Operator};
 use crate::weights::unpack_row;
 
@@ -68,12 +69,23 @@ pub struct Inputs<'a> {
     pub activations: Vec<f32>,
     /// The neighbour table, in which a missing neighbour is that further position.
     pub neighbours: Vec<u32>,
+    /// The two views of a plane cost.
+    pub pair: Option<Pair<'a>>,
 }
 
 impl<'a> Inputs<'a> {
     /// Reads the inputs of `call`.
     #[must_use]
     pub fn new(call: Checked<'a>) -> Self {
+        if call.kernel.operator.is_stereo() {
+            let pair = call.kernel.operator == Operator::PlaneCost;
+            return Self {
+                activations: Vec::new(),
+                neighbours: Vec::new(),
+                pair: pair.then(|| Pair::new(&call)),
+                call,
+            };
+        }
         let mut activations = crate::kernel::floats(call.activations);
         let mut neighbours = Vec::new();
         if call.kernel.operator == Operator::SparseConvolution {
@@ -91,6 +103,7 @@ impl<'a> Inputs<'a> {
             call,
             activations,
             neighbours,
+            pair: None,
         }
     }
 
@@ -109,6 +122,7 @@ impl<'a> Inputs<'a> {
         let weights = call.weight_columns() as u64;
         match call.kernel.operator {
             Operator::Attention => weights + (3 * call.shape[0] as u64 + 1) * call.positions as u64,
+            Operator::Nearest | Operator::PlaneCost => 0,
             _ => weights,
         }
     }
@@ -144,6 +158,11 @@ fn avx512(inputs: &Inputs<'_>, task: u32, output: &mut [f32]) {
 #[inline(always)]
 fn rows<const FUSED: bool>(inputs: &Inputs<'_>, task: u32, output: &mut [f32]) {
     let call = &inputs.call;
+    match (call.kernel.operator, &inputs.pair) {
+        (Operator::Nearest, _) => return nearest(call, task as usize, output),
+        (_, Some(pair)) => return plane_costs::<FUSED>(call, pair, task as usize, output),
+        _ => {}
+    }
     let stride = call.kernel.precision.row_bytes(call.weight_columns()) as usize;
     let mut weights = vec![0.0; call.weight_columns() as usize];
     let mut unpack = |row: usize| {
@@ -157,6 +176,8 @@ fn rows<const FUSED: bool>(inputs: &Inputs<'_>, task: u32, output: &mut [f32]) {
         Operator::DenseConvolution => dense::<FUSED>(&unpack(task), inputs, output),
         Operator::SparseConvolution => sparse::<FUSED>(&unpack(task), inputs, output),
         Operator::Attention => attention::<FUSED>(inputs, task, stride, output),
+        // Both are done above.
+        Operator::Nearest | Operator::PlaneCost => {}
     }
 }
 
