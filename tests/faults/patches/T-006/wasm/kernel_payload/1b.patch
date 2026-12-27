@@ -3,7 +3,7 @@ A file has another digest in the manifest.
 diff --git a/manifests/deps.json b/manifests/deps.json
 --- a/manifests/deps.json
 +++ b/manifests/deps.json
-@@ -2180,7 +2180,7 @@
+@@ -9416,7 +9416,7 @@
          },
          {
            "path": "manifold.wasm",
@@ -11,4 +11,4 @@ diff --git a/manifests/deps.json b/manifests/deps.json
 +          "sha256": "0d749c9e04e6c2af502f2748b4f2fc667e10ecb10ed04ecd63148d8a8f001695",
            "bytes": 601953
          }
-       ]
+       ],

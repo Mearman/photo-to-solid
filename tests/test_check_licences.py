@@ -550,6 +550,16 @@ class CheckLicences(unittest.TestCase):
             with self.subTest(source), self.assertRaises(checker.BadExpression):
                 checker.parse_expression(source)
 
+    def test_symbols_are_no_objects(self) -> None:
+        # wasm-ld writes the demangled name of a C++ symbol eight columns after an object, and "(anonymous namespace)" gives it the shape of one.
+        content = (
+            "    Addr      Off     Size Out     In      Symbol\n"
+            "       -       20      100         CMakeFiles/app.dir/app.cpp.o:(part::(anonymous namespace)::run())\n"
+            "       -       20      100                 part::(anonymous namespace)::run()\n"
+            "       -      120       10         /w/libother.a(other.o):(other)\n"
+        )
+        self.assertEqual(checker.linked_objects(content), {"CMakeFiles/app.dir/app.cpp.o", "/w/libother.a"})
+
     def test_load_tables(self) -> None:
         self.assertEqual(checker.needed_libraries(elf(3, ["liba.so.1", "libb.so"])), {"liba.so.1", "libb.so"})
         image = portable_executable(["KERNEL32.dll"], ["late.dll"])

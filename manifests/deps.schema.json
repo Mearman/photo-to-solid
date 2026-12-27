@@ -88,9 +88,29 @@
             "archive": { "$ref": "#/$defs/text", "description": "URL of the pinned source archive." },
             "sha256": { "$ref": "#/$defs/sha256" },
             "build": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/texts" }, "description": "Commands run in the unpacked archive." },
-            "depfiles": { "$ref": "#/$defs/text", "description": "Glob of the dependency files that the build writes." }
+            "depfiles": { "$ref": "#/$defs/text", "description": "Glob of the dependency files that the build writes." },
+            "with": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["archive", "sha256", "path"],
+                "additionalProperties": false,
+                "properties": {
+                  "archive": { "$ref": "#/$defs/text", "description": "URL of the pinned archive." },
+                  "sha256": { "$ref": "#/$defs/sha256" },
+                  "path": { "$ref": "#/$defs/text", "description": "Folder of the first archive that it is unpacked in." }
+                }
+              },
+              "description": "Further sources that the first archive lacks, such as a submodule."
+            },
+            "map": { "$ref": "#/$defs/text", "description": "The linker map that the build writes." },
+            "products": {
+              "type": "object",
+              "additionalProperties": { "$ref": "#/$defs/text" },
+              "description": "What the build gives for files of the package, by their path in it. Each must equal the shipped file."
+            }
           },
-          "description": "How the checker rebuilds a prebuilt library to learn which files its compiler opens."
+          "description": "How the checker rebuilds a prebuilt library to learn which files its compiler opens, its linker links, and the maker of its loader reads."
         }
       }
     },
