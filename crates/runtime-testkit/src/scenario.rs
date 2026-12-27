@@ -3,6 +3,7 @@
 //! The application is the same on every host: it opens the store as a real one would, carries out the steps, and writes one line for each into the log that all of its boundaries share. The harness reads that log, and kills, freezes, and starts applications from outside.
 
 use std::rc::Rc;
+use std::sync::OnceLock;
 
 use artefact_store::delivery::{Destination, Folder, HandOver};
 use artefact_store::manifest::{JobId, JobManifest, TimeLimit};
@@ -215,7 +216,16 @@ pub struct Scenario {
     pub chunk: usize,
     /// Runs the application's own first two stages and image decoder with these bounds in place of the mocks.
     pub photos: Option<PhotoBounds>,
+    /// What the stages of another suite need to know, as only [`OWN`] can read it.
+    #[serde(default)]
+    pub own: Option<String>,
 }
+
+/// Makes the stages and the decoder of a scenario that brings a text of its own.
+pub type MakeOwn = fn(&str, Rc<dyn Edge>) -> Workshop;
+
+/// What reads [`Scenario::own`], in every process and worker of a test program that sets it.
+pub static OWN: OnceLock<MakeOwn> = OnceLock::new();
 
 /// The bounds under which photographs are accepted.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -253,6 +263,7 @@ impl Scenario {
             absent: Vec::new(),
             chunk: CHUNK,
             photos: None,
+            own: None,
         }
     }
 
@@ -278,7 +289,10 @@ impl Scenario {
     /// The stages and the decoder of the application.
     #[must_use]
     pub fn workshop(&self, edge: Rc<dyn Edge>) -> Workshop {
-        crate::photos::workshop(self.photos, edge)
+        match (&self.own, OWN.get()) {
+            (Some(own), Some(make)) => make(own, edge),
+            _ => crate::photos::workshop(self.photos, edge),
+        }
     }
 
     /// Adds a rule.

@@ -1,4 +1,4 @@
-//! A stage context whose write of one step waits until the test lets it through.
+//! A stage context whose write of one step waits until the test lets it through, or that is cancelled when the test says so.
 
 use std::cell::Cell;
 use std::future::poll_fn;
@@ -17,17 +17,31 @@ pub struct Held<'a> {
     step: &'a str,
     open: Cell<bool>,
     reached: Cell<bool>,
+    cancelled: Box<dyn Fn() -> bool + 'a>,
 }
 
 impl<'a> Held<'a> {
     /// Holds back the write that names `step`.
     #[must_use]
-    pub const fn new(inner: &'a dyn StageContext, step: &'a str) -> Self {
+    pub fn new(inner: &'a dyn StageContext, step: &'a str) -> Self {
         Self {
             inner,
             step,
             open: Cell::new(false),
             reached: Cell::new(false),
+            cancelled: Box::new(|| false),
+        }
+    }
+
+    /// Holds nothing back, and is cancelled from the moment at which `cancelled` holds.
+    #[must_use]
+    pub fn cancelled_once(
+        inner: &'a dyn StageContext,
+        cancelled: Box<dyn Fn() -> bool + 'a>,
+    ) -> Self {
+        Self {
+            cancelled,
+            ..Self::new(inner, "")
         }
     }
 
@@ -141,7 +155,7 @@ impl StageContext for Held<'_> {
     }
 
     fn is_cancelled(&self) -> bool {
-        self.inner.is_cancelled()
+        (self.cancelled)() || self.inner.is_cancelled()
     }
 
     fn model_slot(&self, model: &str) -> Result<ModelLease, StageError> {
