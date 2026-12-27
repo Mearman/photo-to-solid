@@ -8,7 +8,7 @@ export { pick };
 /** The version of the messages that `solid.js` understands, as `BRIDGE` of `crates/cad-ir` gives it. */
 const BRIDGE = { major: 1, minor: 0 };
 
-/** Loads the kernel and gives its identity as text, with a function that starts a solid and the reason why a picked kernel was refused, if one was. */
+/** Loads the kernel and gives its identity as text, with the reason why a picked kernel was refused if one was, and a function that starts a solid. */
 export async function open(pins) {
   const { kernel, files, picked, refused } = await load(pins, (started) => NEEDED.filter((name) => started[name] === undefined));
   setOC(kernel);
@@ -20,6 +20,7 @@ export async function open(pins) {
     digest: await digest(files.module),
     payload: files.module.byteLength + files.loader.byteLength,
     boundary: 'worker',
+    refused,
   };
-  return { identity: JSON.stringify(identity), refused, solid: () => new Solid() };
+  return { identity: JSON.stringify(identity), solid: () => new Solid() };
 }

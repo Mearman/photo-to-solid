@@ -2,29 +2,34 @@
 
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
+use std::future::{Future, poll_fn};
 use std::rc::Rc;
 
 use cad_ir::exact::{
     Beside, Description, ExactKernel, ExactSolid, ExactStage, Identity, KernelFuture, Operation,
-    Tessellation,
+    Tessellation, welded,
 };
 use cad_ir::matching::{Face, Reach, file_tags};
 use cad_ir::settings::CadLimits;
 use cad_ir::surface::Surface;
 use core_contracts::artefact::decode;
-use core_contracts::names::{ExportFormat, ProvenanceTag};
+use core_contracts::names::{ExportFormat, ProvenanceTag, Verdict};
 use core_contracts::schema::{
-    BuildSettings, CalibrationResult, Export, ExportSidecar, GateVerdict, ParametricRepresentation,
-    PrintabilityReport, ProvenanceRegion, ProvenanceTags,
+    BooleanOperation, BuildSettings, CalibrationResult, ExactKernelRecord, Export, ExportSidecar, Feature, FeatureOperation,
+    GateVerdict, ParametricRepresentation, PrintabilityReport, ProvenanceRegion, ProvenanceTags,
 };
 use core_contracts::stage::{ExportInput, ExportStage, PartExport, StageContext, StageError};
 use serde::{Deserialize, Serialize};
 use solid_engine::components::RayCastAnalyser;
+use solid_engine::mesh::Mesh;
 use solid_engine::settings::SolidLimits;
+use solid_testkit::checks::{hopeless, judged, told};
 use solid_testkit::context::Memory;
 
 use crate::checks::memory;
-use crate::parts::known;
+use crate::held::Held;
+use crate::kernel::BLOCK;
+use crate::parts::{block, circle, extrusion, feature, known, level, part, rectangle, rim};
 use crate::{Checked, ensure};
 
 /// One case of the fixture.
@@ -73,8 +78,6 @@ pub struct Observed {
     pub calls: Rc<RefCell<Vec<&'static str>>>,
     /// The last description.
     pub last: Rc<RefCell<Option<Description>>>,
-    /// What the kernel stated about itself.
-    pub identity: Rc<RefCell<Option<Identity>>>,
 }
 
 impl Observed {
@@ -85,7 +88,6 @@ impl Observed {
             kernel,
             calls: Rc::default(),
             last: Rc::default(),
-            identity: Rc::default(),
         })
     }
 }
@@ -101,7 +103,6 @@ impl ExactKernel for Observed {
         self.calls.borrow_mut().push("open");
         Box::pin(async move {
             let (identity, solid) = self.kernel.open().await?;
-            self.identity.replace(Some(identity.clone()));
             let solid: Box<dyn ExactSolid + '_> = Box::new(ObservedSolid {
                 solid,
                 calls: Rc::clone(&self.calls),
@@ -156,6 +157,8 @@ pub struct Exported {
     pub verdict: GateVerdict,
     /// Its printability report.
     pub report: PrintabilityReport,
+    /// The kernel that made the file.
+    pub kernel: ExactKernelRecord,
 }
 
 /// How a part is exported.
@@ -242,8 +245,9 @@ pub async fn export_in(
         Err(error) => return Ok(Err(error)),
     };
     let export: Export = memory.load(output.export)?;
-    let missing = || "the export has no verdict or no report".to_owned();
+    let missing = || "the export has no verdict, no report, or no kernel".to_owned();
     Ok(Ok(Exported {
+        kernel: export.kernel.ok_or_else(missing)?,
         file: memory.bytes(export.file)?,
         sidecar: decode(&memory.bytes(export.sidecar)?).map_err(|error| error.to_string())?,
         verdict: memory.load(output.verdict.ok_or_else(missing)?)?,
@@ -417,4 +421,297 @@ pub fn ambiguous_faces() -> Checked {
         })?;
     }
     Ok(())
+}
+
+fn bore() -> Feature {
+    let sketch = level(-1.0, circle([20.0, 15.0], 6.0), Vec::new());
+    feature(
+        "bore",
+        extrusion(sketch, 12.0, BooleanOperation::Difference),
+    )
+}
+
+/// A block with a bore and a rounded rim. Its declared faces are numbered feature by feature. The rim's name is a text that no source which a browser compiles may hold.
+#[must_use]
+pub fn filleted() -> ParametricRepresentation {
+    let edges = rim(BLOCK);
+    part([
+        block("base", BLOCK),
+        bore(),
+        feature("PLANTED-MARKER", FeatureOperation::Fillet { edges, radius: 2.0 }),
+    ])
+}
+
+/// Exports the filleted block, whose front a photo showed, and checks the tag of each face of its file.
+///
+/// # Errors
+/// Returns the first face with a wrong tag.
+pub async fn step_sidecar(
+    kernel: Rc<dyn ExactKernel>,
+    limits: (CadLimits, SolidLimits),
+) -> Checked<Exported> {
+    let order = Order {
+        measured: vec![1],
+        ..Order::default()
+    };
+    let memory = memory();
+    let made = export(Rc::clone(&kernel), limits, &memory, &filleted(), &order).await?;
+    let made = made.map_err(|error| error.to_string())?;
+    let read = faces(kernel.as_ref(), &made.file).await?;
+    ensure(made.sidecar.facets == read.len() as u64, || {
+        "the sidecar has not one tag for each face".to_owned()
+    })?;
+    let mut measured = 0;
+    for (index, face) in read.iter().enumerate() {
+        // Only what is left of the front is measured: the side faces, the back, the bore, and the blend are not.
+        let top = face
+            .bounds
+            .iter()
+            .all(|corner| (corner[2] - BLOCK[2]).abs() < 1e-6);
+        let front = face.surface.kind() == "plane" && top;
+        measured += usize::from(front);
+        let mut runs = made.sidecar.regions.iter();
+        let own = runs
+            .find(|run| (run.first_face..run.first_face + run.faces).contains(&(index as u64)));
+        let tagged = own.map(|run| run.tag);
+        let right = if front {
+            ProvenanceTag::Measured
+        } else {
+            ProvenanceTag::Inferred
+        };
+        ensure(tagged == Some(right), || format!("{tagged:?} on {face:?}"))?;
+    }
+    ensure(measured == 1, || format!("{measured} faces are measured"))?;
+    ambiguous_faces()?;
+    // The sidecar is bound to this file and no other.
+    let mut other = made.file.clone();
+    other[100] ^= 1;
+    let file = made.sidecar.file;
+    let own = memory.put(&made.file)? == file && memory.put(&other)? != file;
+    ensure(own, || "the sidecar belongs to another file".to_owned())?;
+    Ok(made)
+}
+
+/// Exports a part with known answers as given and turned, and holds the report and the file against them.
+///
+/// # Errors
+/// Returns the first difference.
+pub async fn exact_report(
+    kernel: Rc<dyn ExactKernel>,
+    limits: (CadLimits, SolidLimits),
+) -> Checked {
+    let part = crate::parts::part([block("base", BLOCK), bore()]);
+    let near = |what: &str, found: Option<f64>, right: f64| {
+        let holds = found.is_some_and(|found| (found - right).abs() <= 0.01 * right);
+        ensure(holds, || format!("{what}: {found:?} where {right} is right"))
+    };
+    let quarter = std::f64::consts::FRAC_1_SQRT_2;
+    let mut thresholds = limits.1.printer;
+    thresholds.topple_min = 20.0;
+    let turned = |rotation| Some(BuildSettings { rotation, thresholds });
+    // On its short side the bore overhangs, and the part stands on a narrow base.
+    let standing = turned([quarter, 0.0, quarter, 0.0]);
+    let cases = [
+        (turned([1.0, 0.0, 0.0, 0.0]), [80.0, 60.0, 20.0], 3.0_f64, Verdict::Pass),
+        (standing, [20.0, 60.0, 80.0], 0.25, Verdict::Fail),
+        (turned([1.0, 0.0, 0.0, 0.0]), [80.0, 60.0, 20.0], 3.0, Verdict::Pass),
+    ];
+    let mut reports = Vec::new();
+    for (settings, sides, slope, verdict) in cases {
+        let order = Order {
+            settings,
+            scale: 2.0,
+            ..Order::default()
+        };
+        let made = export(Rc::clone(&kernel), limits, &memory(), &part, &order).await?;
+        let made = made.map_err(|error| error.to_string())?;
+        let report = made.report;
+        near("wall", report.wall_thickness.value, 18.0)?;
+        near("stability", report.stability.value, slope.atan().to_degrees())?;
+        ensure(report.bodies.value == Some(1.0) && report.enclosed_voids == 0, || {
+            format!("{:?} bodies", report.bodies)
+        })?;
+        ensure(
+            report.overhang.verdict == verdict && report.stability.verdict == verdict,
+            || format!("{:?} and {:?}", report.overhang, report.stability),
+        )?;
+        // The file itself is turned and scaled too.
+        let read = faces(kernel.as_ref(), &made.file).await?;
+        for (axis, side) in sides.into_iter().enumerate() {
+            let low = read.iter().map(|face| face.bounds[0][axis]);
+            let high = read.iter().map(|face| face.bounds[1][axis]);
+            let long = high.fold(f64::MIN, f64::max) - low.fold(f64::MAX, f64::min);
+            near("extent", Some(long), side)?;
+        }
+        reports.push(report);
+    }
+    ensure(reports[0] == reports[2], || {
+        "a repeat gives another report".to_owned()
+    })
+}
+
+/// What a spoiled kernel says in the place of the truth.
+#[derive(Clone)]
+enum Spoil {
+    Invalid,
+    Tolerance,
+    Mesh(Mesh),
+}
+
+struct SpoiledKernel(Rc<dyn ExactKernel>, Spoil);
+
+struct SpoiledSolid<'a>(Box<dyn ExactSolid + 'a>, Spoil);
+
+impl ExactKernel for SpoiledKernel {
+    fn open(&self) -> KernelFuture<'_, (Identity, Box<dyn ExactSolid + '_>)> {
+        Box::pin(async move {
+            let (identity, solid) = self.0.open().await?;
+            let solid: Box<dyn ExactSolid + '_> = Box::new(SpoiledSolid(solid, self.1.clone()));
+            Ok((identity, solid))
+        })
+    }
+}
+
+impl ExactSolid for SpoiledSolid<'_> {
+    fn apply<'a>(&'a mut self, operation: &'a Operation) -> KernelFuture<'a, ()> {
+        self.0.apply(operation)
+    }
+
+    fn edges(&self) -> KernelFuture<'_, Vec<Beside>> {
+        self.0.edges()
+    }
+
+    fn describe(&self) -> KernelFuture<'_, Description> {
+        Box::pin(async move {
+            let mut description = self.0.describe().await?;
+            match self.1 {
+                Spoil::Invalid => description.valid = false,
+                Spoil::Tolerance => description.tolerance = 1.0,
+                Spoil::Mesh(_) => {}
+            }
+            Ok(description)
+        })
+    }
+
+    fn tessellate(&self, chord: f64, degrees: f64) -> KernelFuture<'_, Tessellation> {
+        let Spoil::Mesh(mesh) = &self.1 else {
+            return self.0.tessellate(chord, degrees);
+        };
+        Box::pin(std::future::ready(Ok(Tessellation {
+            faces: vec![0; mesh.triangles.len()],
+            positions: mesh.positions.clone(),
+            triangles: mesh.triangles.clone(),
+        })))
+    }
+
+    fn write(&self) -> KernelFuture<'_, Vec<u8>> {
+        self.0.write()
+    }
+
+    fn read<'a>(&'a self, file: &'a [u8]) -> KernelFuture<'a, Vec<Face>> {
+        self.0.read(file)
+    }
+}
+
+/// Lets the kernel build a sound solid and fail each test of the gate in turn, in the exact solid or in its tessellation alone. No file may be written.
+///
+/// # Errors
+/// Returns the first failure that does not block the export.
+pub async fn exact_gate(kernel: Rc<dyn ExactKernel>, limits: (CadLimits, SolidLimits)) -> Checked {
+    let mut cases = vec![
+        ("an invalid solid".to_owned(), Spoil::Invalid, "valid shape".to_owned()),
+        ("a wide tolerance".to_owned(), Spoil::Tolerance, "tolerance".to_owned()),
+    ];
+    let mut predicates = BTreeSet::new();
+    for (name, predicate, _, mesh) in hopeless() {
+        // Joining the faces along their edges heals a mesh whose only fault is that it has one point twice, as every kernel's triangles do.
+        let pieces = Tessellation {
+            faces: vec![0; mesh.triangles.len()],
+            positions: mesh.positions.clone(),
+            triangles: mesh.triangles.clone(),
+        };
+        let (joined, _) = welded(&pieces, limits.0.edge_min * mesh.diagonal() / 2.0);
+        let placed = told(joined.placed([1.0, 0.0, 0.0, 0.0], 1.0))?;
+        let (_, judgement) = judged(&placed, &limits.1)?;
+        if judgement.defects.is_empty() {
+            let points: BTreeSet<_> = mesh.positions.iter().map(|point| point.map(f64::to_bits)).collect();
+            ensure(points.len() < mesh.positions.len(), || {
+                format!("{name}: joining the faces hides it from the gate")
+            })?;
+            continue;
+        }
+        predicates.insert(predicate);
+        cases.push((name.to_owned(), Spoil::Mesh(mesh), "gate".to_owned()));
+    }
+    ensure(predicates.len() == 6, || format!("only {predicates:?} are tried"))?;
+    let part = crate::parts::part([block("base", BLOCK)]);
+    for (name, spoil, words) in cases {
+        let observed = Observed::new(Rc::new(SpoiledKernel(Rc::clone(&kernel), spoil)));
+        let (memory, order) = (memory(), Order::default());
+        let ended = export(Rc::clone(&observed) as _, limits, &memory, &part, &order).await?;
+        let reason = match ended {
+            Err(StageError::Diagnosed(diagnostic)) => diagnostic.reason,
+            Err(error) => return Err(format!("{name}: {error}")),
+            Ok(_) => return Err(format!("{name}: it is exported")),
+        };
+        ensure(reason.contains(&words), || format!("{name}: {reason}"))?;
+        ensure(!observed.calls.borrow().contains(&"write"), || {
+            format!("{name}: a file was written")
+        })?;
+    }
+    // Two blocks that touch in one edge are what the kernel itself builds and no slicer could take.
+    let beside = level(0.0, rectangle([40.0, 30.0], [40.0, 30.0]), Vec::new());
+    let pinched = crate::parts::part([
+        block("base", BLOCK),
+        feature("beside", extrusion(beside, 10.0, BooleanOperation::Union)),
+    ]);
+    let (memory, order) = (memory(), Order::default());
+    let ended = export(kernel, limits, &memory, &pinched, &order).await?;
+    ensure(matches!(&ended, Err(StageError::Diagnosed(told)) if told.reason.contains("gate")), || {
+        format!("two blocks on one edge: {ended:?}")
+    })
+}
+
+/// Holds back the write that names the second feature, and watches what the kernel hears meanwhile.
+///
+/// # Errors
+/// Returns what it heard too early.
+pub async fn marker_before_feature(
+    kernel: Rc<dyn ExactKernel>,
+    limits: (CadLimits, SolidLimits),
+) -> Checked {
+    let observed = Observed::new(kernel);
+    let memory = memory();
+    let held = Held::new(&memory, "bore");
+    let (part, order) = (filleted(), Order::default());
+    let kernel = Rc::clone(&observed) as _;
+    let mut stage = Box::pin(export_in(kernel, limits, &memory, &held, &part, &order));
+    let mut waits = 0;
+    let mut early = None;
+    let ended = poll_fn(|context| {
+        let polled = stage.as_mut().poll(context);
+        // After the release the kernel is waited for in the ordinary way, since a browser does nothing else while a task keeps waking itself.
+        if polled.is_pending() && held.reached() && waits < 3 {
+            let calls = observed.calls.borrow().clone();
+            if calls != ["open", "apply"] {
+                early = Some(calls);
+            }
+            waits += 1;
+            if waits == 3 {
+                held.release();
+            }
+            context.waker().wake_by_ref();
+        }
+        polled
+    });
+    let ended = ended.await?.map_err(|error| error.to_string());
+    ensure(waits == 3, || format!("the write was awaited {waits} times"))?;
+    if let Some(calls) = early {
+        return Err(format!("before the marker named the bore the kernel heard {calls:?}"));
+    }
+    ended?;
+    let calls = observed.calls.borrow();
+    ensure(calls.starts_with(&["open", "apply", "apply", "apply"]), || {
+        format!("{calls:?}")
+    })
 }
