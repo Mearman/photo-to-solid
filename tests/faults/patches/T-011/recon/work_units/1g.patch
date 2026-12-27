@@ -1,0 +1,14 @@
+The grids of the bounds do not stop where they are told to.
+
+diff --git a/crates/measured-recon/src/hull.rs b/crates/measured-recon/src/hull.rs
+--- a/crates/measured-recon/src/hull.rs
++++ b/crates/measured-recon/src/hull.rs
+@@ -312,7 +312,7 @@
+                 }
+             }
+         }
+-        finish_unit(work)?;
++        work.unit();
+         if low[0] > high[0] {
+             return Err(nothing());
+         }

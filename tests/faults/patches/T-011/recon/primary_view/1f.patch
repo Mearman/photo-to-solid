@@ -1,0 +1,14 @@
+A set whose silhouettes all touch the border is eligible.
+
+diff --git a/crates/measured-recon/src/hull.rs b/crates/measured-recon/src/hull.rs
+--- a/crates/measured-recon/src/hull.rs
++++ b/crates/measured-recon/src/hull.rs
+@@ -239,7 +239,7 @@
+             ));
+         }
+         let closed = used.iter().filter(|at| posed[**at].closed).count();
+-        if (closed as f64) < self.silhouette_min * used.len() as f64 {
++        if (closed as f64) < self.silhouette_min * used.len() as f64 - used.len() as f64 {
+             return Err(
+                 "Carving needs the whole object in every photo, clear of the border.".to_owned(),
+             );

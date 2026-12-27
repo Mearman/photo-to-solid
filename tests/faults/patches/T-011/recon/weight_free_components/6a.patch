@@ -1,0 +1,14 @@
+The light direction is fixed.
+
+diff --git a/crates/measured-recon/src/photometric.rs b/crates/measured-recon/src/photometric.rs
+--- a/crates/measured-recon/src/photometric.rs
++++ b/crates/measured-recon/src/photometric.rs
+@@ -428,7 +428,7 @@
+             continue;
+         }
+         for size in [0.2, 0.5, 1.0, 2.0, 5.0] {
+-            let v = factors.settle(scale(&direction, size * usual), None);
++            let v = scale(&direction, size * usual);
+             let known = |other: &Vector| {
+                 [1.0, -1.0]
+                     .iter()

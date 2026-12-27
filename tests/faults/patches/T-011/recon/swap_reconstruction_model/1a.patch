@@ -1,0 +1,14 @@
+The selection is ignored.
+
+diff --git a/crates/orchestrator/src/components.rs b/crates/orchestrator/src/components.rs
+--- a/crates/orchestrator/src/components.rs
++++ b/crates/orchestrator/src/components.rs
+@@ -71,7 +71,7 @@
+             let default = self.offered.first().cloned();
+             return default.ok_or(ComponentError::Unfilled(self.kind));
+         };
+-        let chosen = self.offered.iter().find(|other| other.info().id == *id);
++        let chosen = self.offered.first();
+         chosen
+             .cloned()
+             .ok_or_else(|| ComponentError::Unknown(self.kind, id.clone()))

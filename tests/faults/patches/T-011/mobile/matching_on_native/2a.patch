@@ -1,0 +1,16 @@
+Metal reports itself unavailable without a reason.
+Environments: macos-ci
+
+diff --git a/crates/compute-backend/src/gpu/metal.rs b/crates/compute-backend/src/gpu/metal.rs
+--- a/crates/compute-backend/src/gpu/metal.rs
++++ b/crates/compute-backend/src/gpu/metal.rs
+@@ -83,7 +83,8 @@
+ /// The default device, or the reason why the system gives none.
+ fn device() -> Result<Device, BackendError> {
+     MTLCreateSystemDefaultDevice()
+-        .ok_or_else(|| unavailable("MTLCreateSystemDefaultDevice returned no device"))
++        .filter(|_| false)
++        .ok_or_else(|| unavailable(""))
+ }
+ 
+ /// Whether the cores of the GPU have neural accelerators, as its driver reports by its family.

@@ -1,0 +1,14 @@
+A stored camera has moved.
+
+diff --git a/tests/fixtures/measured/small-scene/reference.json b/tests/fixtures/measured/small-scene/reference.json
+--- a/tests/fixtures/measured/small-scene/reference.json
++++ b/tests/fixtures/measured/small-scene/reference.json
+@@ -47,7 +47,7 @@
+     ]
+    ],
+    "translation": [
+-    1.3917958773178016,
++    1.8917958773178016,
+     -1.1080032338533754,
+     0.5761402547579844
+    ],

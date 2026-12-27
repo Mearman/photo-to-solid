@@ -1,0 +1,16 @@
+The backend takes all that the adapter offers.
+
+diff --git a/crates/compute-backend/src/gpu/portable.rs b/crates/compute-backend/src/gpu/portable.rs
+--- a/crates/compute-backend/src/gpu/portable.rs
++++ b/crates/compute-backend/src/gpu/portable.rs
+@@ -133,8 +133,8 @@
+     async fn new(adapter: &wgpu::Adapter, settings: &Settings) -> Result<Self, BackendError> {
+         let own = limits(adapter);
+         let granted = settings.reduced.map_or(own, |(buffer, binding)| Granted {
+-            buffer: own.buffer.min(buffer),
+-            binding: own.binding.min(binding),
++            buffer: own.buffer.max(buffer),
++            binding: own.binding.max(binding),
+         });
+         let least = granted.buffer.min(granted.binding);
+         if least < settings.tile_min {

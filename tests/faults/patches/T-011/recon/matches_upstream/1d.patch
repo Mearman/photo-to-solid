@@ -1,0 +1,14 @@
+The parts of a normal are written backwards.
+
+diff --git a/crates/measured-recon/src/ply.rs b/crates/measured-recon/src/ply.rs
+--- a/crates/measured-recon/src/ply.rs
++++ b/crates/measured-recon/src/ply.rs
+@@ -44,7 +44,7 @@
+                 .normals
+                 .get(at)
+                 .iter()
+-                .flat_map(|normal| normal.iter())
++                .flat_map(|normal| normal.iter().rev())
+                 .flat_map(|part| part.to_le_bytes()),
+         );
+         file.extend(

@@ -1,0 +1,14 @@
+Only the corners of a triangle are tested.
+
+diff --git a/crates/measured-recon/src/support.rs b/crates/measured-recon/src/support.rs
+--- a/crates/measured-recon/src/support.rs
++++ b/crates/measured-recon/src/support.rs
+@@ -356,7 +356,7 @@
+     let [a, b, c] = corners;
+     let (one, two) = (subtract(&b, &a), subtract(&c, &a));
+     let longest = norm(&one).max(norm(&two)).max(norm(&subtract(&c, &b)));
+-    let steps = (longest / spacing).ceil().clamp(1.0, 4096.0) as u32;
++    let steps = (longest / spacing).ceil().clamp(1.0, 1.0) as u32;
+     (0..=steps).flat_map(move |i| {
+         (0..=steps - i).map(move |j| {
+             let (u, v) = (

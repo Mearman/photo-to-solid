@@ -1,0 +1,14 @@
+No silhouette counts as whole, so the set does not reach carving.
+
+diff --git a/crates/measured-recon/src/small_set.rs b/crates/measured-recon/src/small_set.rs
+--- a/crates/measured-recon/src/small_set.rs
++++ b/crates/measured-recon/src/small_set.rs
+@@ -139,7 +139,7 @@
+                 Some(Posed {
+                     camera: posing.cameras[*view]?,
+                     error: posing.errors[*view],
+-                    closed: self.masks[*view].is_closed(),
++                    closed: false,
+                 })
+             })
+             .collect();

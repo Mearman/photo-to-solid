@@ -1,0 +1,14 @@
+A photo with a pose is ranked like one with an axis.
+
+diff --git a/crates/measured-recon/src/silhouette.rs b/crates/measured-recon/src/silhouette.rs
+--- a/crates/measured-recon/src/silhouette.rs
++++ b/crates/measured-recon/src/silhouette.rs
+@@ -65,7 +65,7 @@
+ #[must_use]
+ pub fn primary_view(photos: &[Candidate]) -> Option<usize> {
+     let rank = |photo: &Candidate| match (photo.posed, photo.has_axis) {
+-        (true, _) => 2,
++        (true, _) => 1,
+         (false, true) => 1,
+         (false, false) => 0,
+     };

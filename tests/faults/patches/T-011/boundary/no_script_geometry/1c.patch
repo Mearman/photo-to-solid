@@ -1,0 +1,14 @@
+Scripts within pages are not read.
+
+diff --git a/scripts/check_recon_boundary.py b/scripts/check_recon_boundary.py
+--- a/scripts/check_recon_boundary.py
++++ b/scripts/check_recon_boundary.py
+@@ -22,7 +22,7 @@
+ STORED = "tests/fixtures/measured/upstream_stages.json"
+ # The folders and the file of upstream that hold the stages which the evidence of A-150 lists.
+ STAGES = ("src/core/sfm", "src/core/dense", "src/core/products/exporters.js")
+-CODE = (".js", ".mjs", ".cjs", ".jsx", ".ts", ".mts", ".cts", ".tsx", ".vue", ".svelte", ".html")
++CODE = (".js", ".mjs", ".cjs", ".jsx", ".ts", ".mts", ".cts", ".tsx", ".vue", ".svelte")
+ TOKEN = re.compile(r"[A-Za-z_$][\w$]*|\d[\w.]*|\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'|[^\s\w]")
+ # A run of this many tokens is one fingerprint, and one in KEPT of them is stored.
+ RUN = 16

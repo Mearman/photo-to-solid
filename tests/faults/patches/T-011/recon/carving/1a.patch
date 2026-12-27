@@ -1,0 +1,14 @@
+One silhouette is left out.
+
+diff --git a/crates/measured-recon/src/hull.rs b/crates/measured-recon/src/hull.rs
+--- a/crates/measured-recon/src/hull.rs
++++ b/crates/measured-recon/src/hull.rs
+@@ -362,7 +362,7 @@
+             let place = [at % size[0], at / size[0], k];
+             let point = field.point(place);
+             let mut most = f64::NEG_INFINITY;
+-            for sight in carving.sights {
++            for sight in &carving.sights[1..] {
+                 most = most.max(sight.distance(&point));
+             }
+             for map in carving.depths {
