@@ -1305,6 +1305,9 @@ dependencies = [
  "core-contracts",
  "measured-recon",
  "orchestrator",
+ "png",
+ "serde",
+ "serde_json",
  "solid-testkit",
 ]
 
