@@ -423,6 +423,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
 
 [[package]]
+name = "exact-slot"
+version = "0.1.0"
+dependencies = [
+ "cad-ir",
+ "cad-testkit",
+ "mock-kernel",
+ "occt-adapter",
+ "pollster",
+ "serde_json",
+]
+
+[[package]]
 name = "exact-test-host"
 version = "0.1.0"
 dependencies = [
@@ -787,6 +799,14 @@ checksum = "b63fbc4a50860e98e7b2aa7804ded1db5cbc3aff9193adaff57a6931bf7c4b4c"
 dependencies = [
  "adler2",
  "simd-adler32",
+]
+
+[[package]]
+name = "mock-kernel"
+version = "0.1.0"
+dependencies = [
+ "cad-ir",
+ "cad-testkit",
 ]
 
 [[package]]
