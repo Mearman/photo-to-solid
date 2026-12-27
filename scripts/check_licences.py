@@ -883,7 +883,7 @@ class Gate:
 # Judging a bundle.
 
 REMOTE_CODE = re.compile(
-    rb"https?://[A-Za-z0-9._~:@%/+-]+\.(?:m?js|cjs|wasm|so|dll|dylib|exe|apk|whl|onnx|onnx_data|safetensors|gguf|tflite|pth?|ckpt|bin|data|tar\.gz|tgz|zip)(?![A-Za-z0-9])"
+    rb"https?://[A-Za-z0-9._~:@%/+-]+\.(?:m?js|cjs|wasm|so|dll|dylib|exe|apk|whl|onnx|onnx_data|safetensors|gguf|tflite|pth?|ckpt|bin|data|tar\.gz|tgz|zip)(?![A-Za-z0-9/])"
 )
 HEADER = re.compile(r"\.(h|hh|hpp|hxx|lxx|gxx|inl)$", re.IGNORECASE)
 ABSOLUTE = re.compile(r"/|[A-Za-z]:")

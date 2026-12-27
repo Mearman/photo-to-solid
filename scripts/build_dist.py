@@ -294,8 +294,8 @@ def build_worker(output: Path, entries: list[dict[str, object]]) -> None:
         kept = output / EVIDENCE / "maps" / WORKER_OUTPUT / "bridge.js.map"
         kept.parent.mkdir(parents=True)
         written = json.loads((made / "bridge.js.map").read_text(encoding="utf-8"))
-        # The map names its sources from its own folder, and the gate knows them by their place in the workspace.
-        written["sources"] = [item.removeprefix("../") for item in written["sources"]]
+        # The map names its sources from its own folder. The gate knows the glue by its place in the workspace, and a package by that in `node_modules`, so that none passes for the project's own code.
+        written["sources"] = [re.sub(r"^.*?(?=node_modules/)", "", item.removeprefix("../")) for item in written["sources"]]
         kept.write_text(json.dumps(written), encoding="utf-8")
         for entry in entries:
             package = scratch / "node_modules" / str(entry["name"])
