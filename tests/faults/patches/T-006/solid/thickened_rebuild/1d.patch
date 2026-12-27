@@ -3,8 +3,8 @@ A rebuild that fails the gate is exported.
 diff --git a/crates/orchestrator/src/job.rs b/crates/orchestrator/src/job.rs
 --- a/crates/orchestrator/src/job.rs
 +++ b/crates/orchestrator/src/job.rs
-@@ -198,7 +198,7 @@
-     pub(crate) async fn check_exportable(&self, input: &ExportInput) -> Result<(), JobError> {
+@@ -215,7 +215,7 @@
+     pub(crate) async fn check_exportable(&self, input: &SolidExport) -> Result<(), JobError> {
          let refuse = |reason: String| Err(JobError::NotExportable(reason));
          let verdict = self.read(input.verdict).await?;
 -        if !verdict.passed() {
