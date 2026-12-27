@@ -3,7 +3,7 @@ The text of the exception is left out.
 diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
-@@ -374,7 +374,7 @@
+@@ -381,7 +381,7 @@
          targets = entry["targets"]
          assert isinstance(targets, list)
          if entry["status"] == "shipped" and target in targets and texts.is_dir():

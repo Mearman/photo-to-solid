@@ -3,9 +3,9 @@ The folder keeps what an earlier build left.
 diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
-@@ -277,9 +277,7 @@
- def build(target: str, manifest: Path, profile: str) -> list[str]:
-     """Build the bundle with its listing, and return the names of the entries without a source."""
+@@ -405,9 +405,7 @@
+ def build(target: str, manifest: Path, profile: str, store_signed: bool) -> list[str]:
+     """Build the bundle with its listing, and return the names of the entries without a source. One that a store signs has no weak-copyleft kernel."""
      output = ROOT / "dist" / target
 -    if output.exists():
 -        shutil.rmtree(output)
