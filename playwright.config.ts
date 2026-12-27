@@ -6,7 +6,12 @@ export default defineConfig({
   globalSetup: './tests/browser/build.ts',
   outputDir: 'target/playwright',
   reporter: [['./scripts/reporters/playwright.ts']],
-  projects: ['chromium', 'firefox', 'webkit'].map((name) => ({ name, metadata: { browser: name } })),
+  projects: (['chromium', 'firefox', 'webkit'] as const).map((name) => ({
+    name,
+    metadata: { browser: name },
+    // The browser of the `page` that a test asks for, which is Chromium otherwise.
+    use: { browserName: name },
+  })),
   fullyParallel: true,
   forbidOnly: true,
   retries: 0,
