@@ -201,6 +201,8 @@ impl Job {
                 masks: ingested.masks.clone(),
                 signals: request.signals.clone(),
                 priors: request.priors.clone(),
+                choices: request.choices,
+                mode: Some(request.made()),
             },
             configuration
         );
