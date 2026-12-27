@@ -13,6 +13,7 @@ license = "MIT OR Apache-2.0"
 ash = { version = "=0.38.0", default-features = false, features = ["loaded", "std"] }
 artefact-store = { path = "crates/artefact-store" }
 block2 = "0.6.2"
+brep-web = { path = "crates/brep-web" }
 cad-ir = { path = "crates/cad-ir" }
 cad-testkit = { path = "crates/cad-testkit" }
 calibration-testkit = { path = "crates/calibration-testkit" }

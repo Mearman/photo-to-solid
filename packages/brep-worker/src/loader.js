@@ -49,7 +49,14 @@ async function imported(bytes) {
 /** Starts a kernel from the bytes of its two files. */
 async function started({ module, loader }) {
   const { default: start } = await imported(loader);
-  return start({ wasmBinary: module, print: () => {}, printErr: () => {} });
+  // The loader would fetch the module by itself, unchecked, so it is given the instance of these very bytes. It never learns of a failure, which therefore ends the wait here.
+  return new Promise((done, failed) => {
+    const instantiateWasm = (imports, receive) => {
+      WebAssembly.instantiate(module, imports).then(({ instance }) => receive(instance)).catch(failed);
+      return {};
+    };
+    start({ instantiateWasm, print: () => {}, printErr: () => {} }).then(done, failed);
+  });
 }
 
 /** Keeps the user's files in the place of the shipped ones, also after a reload. `null` goes back to those. */
