@@ -1305,7 +1305,7 @@ class Bundle:
                 with tarfile.open(archive) as packed:
                     packed.extractall(tree / text(source["path"]), filter="data")
             recorder = pathlib.Path(__file__).with_name("record_reads.mjs").resolve().as_uri()
-            variables = {**os.environ, "TMPDIR": str(temporary), "NODE_OPTIONS": f"--import={recorder}", "PHOTO_TO_SOLID_READS": str(reads)}
+            variables = {**os.environ, "TMPDIR": str(temporary), "NODE_OPTIONS": f"--import={recorder}", "PHOTO_TO_SOLID_READS": str(reads), "PHOTO_TO_SOLID_SCRIPTS": str(pathlib.Path(__file__).resolve().parent)}
             for command in items(prebuilt["build"]):
                 try:
                     subprocess.run(texts(command), cwd=tree, env=variables, capture_output=True, text=True, check=True)
