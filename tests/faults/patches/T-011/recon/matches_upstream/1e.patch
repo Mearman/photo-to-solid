@@ -1,0 +1,14 @@
+Every point of the cloud lies too far out along its normal.
+
+diff --git a/crates/measured-recon/src/fusion.rs b/crates/measured-recon/src/fusion.rs
+--- a/crates/measured-recon/src/fusion.rs
++++ b/crates/measured-recon/src/fusion.rs
+@@ -270,7 +270,7 @@
+                 [0.0, 0.0, 1.0]
+             };
+             Fused {
+-                point: scale(&cell.point, share),
++                point: add(&scale(&cell.point, share), &scale(&normal, 20.0 * side)),
+                 normal,
+                 grey: (cell.grey * share).round() as u8,
+                 views: cell.views.clone(),

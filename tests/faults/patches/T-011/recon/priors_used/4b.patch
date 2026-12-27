@@ -1,0 +1,14 @@
+Depth is discarded far below its bound.
+
+diff --git a/crates/measured-recon/src/small_set.rs b/crates/measured-recon/src/small_set.rs
+--- a/crates/measured-recon/src/small_set.rs
++++ b/crates/measured-recon/src/small_set.rs
+@@ -150,7 +150,7 @@
+         let sights = sights.collect::<Result<Vec<_>, _>>()?;
+         let bounds = bounds(&sights, work)?;
+         let used: Vec<usize> = used.into_iter().map(|at| views[at]).collect();
+-        let reach = self.support.depth_max * diagonal(&bounds);
++        let reach = 0.02 * self.support.depth_max * diagonal(&bounds);
+         // A depth image belongs to the camera of its view, whatever pose the sensor itself reported.
+         let (mut placed, mut kept) = (Vec::new(), Vec::new());
+         for (at, depth) in self

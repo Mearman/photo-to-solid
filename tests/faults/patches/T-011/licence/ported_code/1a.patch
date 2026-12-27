@@ -1,0 +1,14 @@
+A bundle gets no licence for code that a crate ports.
+
+diff --git a/scripts/build_dist.py b/scripts/build_dist.py
+--- a/scripts/build_dist.py
++++ b/scripts/build_dist.py
+@@ -318,7 +318,7 @@
+             keep_licence(entry, library, text, output)
+         elif library := vendored_library(entry):
+             keep_licence(entry, library, ROOT / "vendor" / library / "LICENSE", output)
+-        elif text := ported_licence(entry):
++        elif text := entry.get("ported"):
+             # The text of such an entry holds the copyright notice too.
+             own = output / "licences" / str(entry["name"])
+             own.mkdir(parents=True)

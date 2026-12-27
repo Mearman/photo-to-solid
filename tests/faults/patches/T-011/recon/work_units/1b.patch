@@ -1,0 +1,13 @@
+A tile of a kernel counts twice.
+
+diff --git a/crates/orchestrator/src/compute.rs b/crates/orchestrator/src/compute.rs
+--- a/crates/orchestrator/src/compute.rs
++++ b/crates/orchestrator/src/compute.rs
+@@ -476,6 +476,7 @@
+                     let address = writer.finish().await?;
+                     self.committed.borrow_mut().insert(key, address);
+                     self.context.work_unit_done();
++                    self.context.work_unit_done();
+                     (self.around.note)(Note::Stored(address));
+                     (self.around.note)(Note::Computed(index, tile.start, backend.info().id));
+                     return Ok(output.bytes);

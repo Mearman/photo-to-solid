@@ -1,0 +1,14 @@
+The module for engines with vectors is built without them.
+
+diff --git a/tests/browser/build.ts b/tests/browser/build.ts
+--- a/tests/browser/build.ts
++++ b/tests/browser/build.ts
+@@ -9,7 +9,7 @@
+ /** The compute module's release form, which a test measures. */
+ export const RELEASE = join(ROOT, 'target/compute-web');
+ // The instructions of the build that engines with vectors load.
+-const SIMD = '-Ctarget-feature=+simd128';
++const SIMD = '-Ctarget-feature=+bulk-memory';
+ 
+ const run = (program: string, parameters: string[], environment: NodeJS.ProcessEnv = {}, folder = ROOT): string =>
+   execFileSync(program, parameters, { cwd: folder, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 1 << 28, env: { ...process.env, ...environment } });

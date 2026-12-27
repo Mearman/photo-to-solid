@@ -1,0 +1,14 @@
+Shapes are offered that need lights of any strength.
+
+diff --git a/crates/measured-recon/src/photometric.rs b/crates/measured-recon/src/photometric.rs
+--- a/crates/measured-recon/src/photometric.rs
++++ b/crates/measured-recon/src/photometric.rs
+@@ -434,7 +434,7 @@
+                     .iter()
+                     .any(|sign| norm(&add(other, &scale(&v, *sign))) < 1e-4 * norm(&v))
+             };
+-            if v[2] != 0.0 && factors.spread(&v) <= limits.spread_max && !found.iter().any(known) {
++            if v[2] != 0.0 && !found.iter().any(known) {
+                 found.push(v);
+             }
+             finish_unit(work)?;

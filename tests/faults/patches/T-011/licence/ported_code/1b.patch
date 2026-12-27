@@ -1,0 +1,13 @@
+The licence names nobody.
+
+diff --git a/crates/measured-recon/LICENSE-WEBSFM b/crates/measured-recon/LICENSE-WEBSFM
+--- a/crates/measured-recon/LICENSE-WEBSFM
++++ b/crates/measured-recon/LICENSE-WEBSFM
+@@ -1,6 +1,6 @@
+ MIT License
+ 
+-Copyright (c) 2026 Felix Dahle
++Copyright (c) 2026
+ 
+ Permission is hereby granted, free of charge, to any person obtaining a copy
+ of this software and associated documentation files (the "Software"), to deal

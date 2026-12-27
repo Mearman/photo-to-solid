@@ -1,0 +1,13 @@
+A package depends on upstream.
+
+diff --git a/crates/manifold-adapter/package.json b/crates/manifold-adapter/package.json
+--- a/crates/manifold-adapter/package.json
++++ b/crates/manifold-adapter/package.json
+@@ -2,6 +2,7 @@
+   "name": "photo-to-solid-manifold-module",
+   "private": true,
+   "dependencies": {
++    "websfm": "1.2.0",
+     "manifold-3d": "4.0.0"
+   }
+ }

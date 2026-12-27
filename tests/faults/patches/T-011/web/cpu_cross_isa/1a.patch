@@ -1,0 +1,14 @@
+The processor gives other costs of a plane.
+
+diff --git a/crates/compute-backend/src/cpu/stereo.rs b/crates/compute-backend/src/cpu/stereo.rs
+--- a/crates/compute-backend/src/cpu/stereo.rs
++++ b/crates/compute-backend/src/cpu/stereo.rs
+@@ -327,7 +327,7 @@
+         return 2.0;
+     }
+     let shared = products / total - one * two;
+-    1.0 - (shared / (spread * other).sqrt()).clamp(-1.0, 1.0)
++    1.1 - (shared / (spread * other).sqrt()).clamp(-1.0, 1.0)
+ }
+ 
+ /// The grey between four pixels, of which those beyond the border repeat the last one.

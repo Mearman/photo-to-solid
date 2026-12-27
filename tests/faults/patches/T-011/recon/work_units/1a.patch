@@ -1,0 +1,13 @@
+An octave of features is no work unit.
+
+diff --git a/crates/measured-recon/src/sift.rs b/crates/measured-recon/src/sift.rs
+--- a/crates/measured-recon/src/sift.rs
++++ b/crates/measured-recon/src/sift.rs
+@@ -773,7 +773,6 @@
+ 
+         // Next octave's base is the octave's mid-point Gaussian, halved.
+         let (ds, nw, nh) = downsample(&gauss[scales_per_octave], w, h);
+-        finish_unit(work)?;
+         cur = ds;
+         w = nw;
+         h = nh;

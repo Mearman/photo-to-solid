@@ -1,0 +1,14 @@
+A pose prior is replaced far below its bound.
+
+diff --git a/crates/measured-recon/src/small_set.rs b/crates/measured-recon/src/small_set.rs
+--- a/crates/measured-recon/src/small_set.rs
++++ b/crates/measured-recon/src/small_set.rs
+@@ -96,7 +96,7 @@
+                 cameras,
+                 self.views,
+                 self.matches,
+-                self.eligibility.reprojection_max,
++                self.eligibility.reprojection_max / 20.0,
+             )
+         {
+             let tracks = points_of(cameras, self.views, self.matches, ERROR_MAX);

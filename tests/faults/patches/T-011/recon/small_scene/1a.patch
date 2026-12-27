@@ -1,0 +1,15 @@
+Fusion leaves out half of the surface.
+
+diff --git a/crates/measured-recon/src/fusion.rs b/crates/measured-recon/src/fusion.rs
+--- a/crates/measured-recon/src/fusion.rs
++++ b/crates/measured-recon/src/fusion.rs
+@@ -197,6 +197,9 @@
+                 .map
+                 .camera
+                 .unproject(&pixel(maps, at), f64::from(*depth));
++            if point[0] > 0.0 {
++                continue;
++            }
+             let (mut seen, mut widest, mut agreeing) = (0, 0.0f64, vec![own]);
+             for (other, theirs) in views.iter().enumerate() {
+                 let Some(theirs) = theirs.as_ref().filter(|_| other != own) else {

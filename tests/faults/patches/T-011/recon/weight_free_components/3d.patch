@@ -1,0 +1,13 @@
+The first shape is passed on before one is chosen.
+
+diff --git a/crates/measured-recon/src/components.rs b/crates/measured-recon/src/components.rs
+--- a/crates/measured-recon/src/components.rs
++++ b/crates/measured-recon/src/components.rs
+@@ -678,6 +678,7 @@
+         let count = offer.shapes.len();
+         let chosen = self
+             .chosen
++            .or(Some(0))
+             .and_then(|chosen| offer.shapes.into_iter().nth(chosen));
+         let Some(shape) = chosen else {
+             let subject = Some(format!("{count} shapes"));

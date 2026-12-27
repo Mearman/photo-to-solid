@@ -1,0 +1,14 @@
+Features are placed two in a hundred too far to the right.
+
+diff --git a/crates/measured-recon/src/sift.rs b/crates/measured-recon/src/sift.rs
+--- a/crates/measured-recon/src/sift.rs
++++ b/crates/measured-recon/src/sift.rs
+@@ -760,7 +760,7 @@
+                     for angle in angles {
+                         let desc = compute_descriptor(&gauss[s], w, h, kx, ky, kscale, angle);
+                         kps.push(Kp {
+-                            x: kx * scale_factor,
++                            x: 1.02 * kx * scale_factor,
+                             y: ky * scale_factor,
+                             scale: kscale * scale_factor,
+                             response: contrast.abs(),

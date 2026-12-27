@@ -1,0 +1,14 @@
+Segmentation does not stop where it is told to.
+
+diff --git a/crates/measured-recon/src/segment/mod.rs b/crates/measured-recon/src/segment/mod.rs
+--- a/crates/measured-recon/src/segment/mod.rs
++++ b/crates/measured-recon/src/segment/mod.rs
+@@ -120,7 +120,7 @@
+             Known::Open => !border(at) && first.distance(&colours[at]) > usual,
+         })
+         .collect();
+-    finish_unit(work)?;
++    work.unit();
+     let ties = neighbours(&colours, width, height);
+     for _ in 0..ROUNDS {
+         let side = |wanted: bool| {

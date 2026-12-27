@@ -1,0 +1,14 @@
+The search for the first pair does not stop where it is told to.
+
+diff --git a/crates/measured-recon/src/registration.rs b/crates/measured-recon/src/registration.rs
+--- a/crates/measured-recon/src/registration.rs
++++ b/crates/measured-recon/src/registration.rs
+@@ -266,7 +266,7 @@
+         for batch in order.chunks(CANDIDATES) {
+             for index in batch {
+                 let start = self.try_pair(*index);
+-                finish_unit(self.work)?;
++                self.work.unit();
+                 if let Some(start) = start
+                     && best.as_ref().is_none_or(|best| start.score > best.score)
+                 {

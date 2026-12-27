@@ -1,0 +1,14 @@
+A depth prior of unknown scale is not fitted to the poses.
+
+diff --git a/crates/measured-recon/src/priors.rs b/crates/measured-recon/src/priors.rs
+--- a/crates/measured-recon/src/priors.rs
++++ b/crates/measured-recon/src/priors.rs
+@@ -156,7 +156,7 @@
+         .map(|own| own.depth / own.reading)
+         .collect();
+     let fitted = (!ratios.is_empty()).then(|| median(&mut ratios));
+-    let Some(scale) = accepted.or(fitted) else {
++    let Some(scale) = fitted.and(accepted) else {
+         return CheckedDepth {
+             maps: Vec::new(),
+             verdicts: vec![DepthVerdict::Unchecked; priors.len()],
