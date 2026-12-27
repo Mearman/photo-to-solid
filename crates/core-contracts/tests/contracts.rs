@@ -20,9 +20,9 @@ use core_contracts::names::{
 use core_contracts::schema::{
     self, ArrayRef, BooleanOperation, BuildSettings, CalibrationResult, CalibrationSignal,
     CameraPose, CameraPoses, Click, ClickPrompts, CompileAttempt, CompileReport, CompiledFace,
-    DepthPrior, ExactKernelRecord, Diagnostic, Export, ExportSidecar, Feature, FeatureOperation, GateDefect,
-    GatePredicate, GateVerdict, Grid, ImagePoint, Mask, MeasurementEndpoints, Mesh, Metric,
-    NormalMap, OccupancyField, OverhangZone, ParametricRepresentation, PickView,
+    DepthPrior, Diagnostic, ExactKernelRecord, Export, ExportSidecar, Feature, FeatureOperation,
+    GateDefect, GatePredicate, GateVerdict, Grid, ImagePoint, Mask, MeasurementEndpoints, Mesh,
+    Metric, NormalMap, OccupancyField, OverhangZone, ParametricRepresentation, PickView,
     PrintabilityReport, PrinterThresholds, ProvenanceRegion, ProvenanceTags, RawInput,
     RejectedInput, SignalDecision, SignalReading, SignalVerdict, SignedDistanceField, Sketch,
     SketchCurve, SketchLoop, WallSampling,

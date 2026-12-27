@@ -10,8 +10,9 @@ use core_contracts::component::PrintabilityAnalyser;
 use core_contracts::ladder::Configuration;
 use core_contracts::names::{ExportFormat, ProvenanceTag, StageKind, StepKind};
 use core_contracts::schema::{
-    BooleanOperation, BuildSettings, ExactKernelRecord, Export, ExportSidecar, Feature, FeatureOperation, GateDefect,
-    GateVerdict, ParametricRepresentation, PrintabilityReport, Sketch, SketchCurve, SketchLoop,
+    BooleanOperation, BuildSettings, ExactKernelRecord, Export, ExportSidecar, Feature,
+    FeatureOperation, GateDefect, GateVerdict, ParametricRepresentation, PrintabilityReport,
+    Sketch, SketchCurve, SketchLoop,
 };
 use core_contracts::stage::{
     ExportInput, ExportOutput, ExportStage, PartExport, PeakEstimate, Progress, STAGE_CONTRACT,
