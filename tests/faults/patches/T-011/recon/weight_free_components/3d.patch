@@ -1,13 +1,13 @@
+The first shape is passed on before one is chosen.
+
 --- a/crates/measured-recon/src/components.rs
 +++ b/crates/measured-recon/src/components.rs
-@@ -791,7 +791,9 @@
+@@ -791,7 +791,7 @@
              Some(choices) => read_artefact(context, choices).await?.relief_shape,
              None => None,
          };
 -        let chosen = choices.and_then(|chosen| {
-+        let chosen = choiceslet chosen = choices.or(Some(0))
-+            .and_then(|chosen| {
-+            .and_then(|chosen| {
++        let chosen = choices.or(Some(0)).and_then(|chosen| {
              std::mem::take(&mut offer.shapes)
                  .into_iter()
                  .nth(chosen as usize)

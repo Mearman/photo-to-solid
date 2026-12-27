@@ -1,3 +1,5 @@
+A job takes its status from the metadata of its images.
+
 --- a/crates/ingestion-calibration/src/calibration.rs
 +++ b/crates/ingestion-calibration/src/calibration.rs
 @@ -164,6 +164,15 @@
