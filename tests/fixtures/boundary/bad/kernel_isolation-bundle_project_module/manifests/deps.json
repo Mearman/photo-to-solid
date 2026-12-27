@@ -1,0 +1,35 @@
+{
+ "entries": [
+  {
+   "name": "manifold-3d",
+   "files": [
+    {
+     "path": "manifold.js",
+     "sha256": "96909e1dce85ca534fd8881f6c8369a8a87e06df5a4bf81ef44a72db195b0704"
+    },
+    {
+     "path": "manifold.wasm",
+     "sha256": "4dd5b6e2bf3bfd4f6a273018b06a65680ef9631f8e0156e6ddd6a06ca0510172"
+    }
+   ]
+  },
+  {
+   "name": "clipper2-wasm",
+   "files": [
+    {
+     "path": "dist/es/clipper2z.js",
+     "sha256": "38b5a31fa5dd51d6f1eb8c3ec5fd65f8fba0930db22b2dc5468d8d3b991dfb42"
+    },
+    {
+     "path": "dist/es/clipper2z.wasm",
+     "sha256": "8218d7171c3dd0b1a102e393fc54735c42c9b1628c02d1279a02b8a349059ad1"
+    }
+   ]
+  },
+  {
+   "name": "photo-to-solid",
+   "kind": "project",
+   "source": "crates"
+  }
+ ]
+}
