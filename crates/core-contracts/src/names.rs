@@ -75,6 +75,30 @@ names! {
 }
 
 names! {
+    /// What a job makes of its photographs (`A-033`).
+    JobMode {
+        /// An organic solid.
+        Organic = "organic",
+        /// A parametric part.
+        Parametric = "parametric",
+        /// An organic solid with a parametric part in it.
+        Hybrid = "hybrid",
+    }
+}
+
+names! {
+    /// What became of one accepted view (`A-094`).
+    ViewStatus {
+        /// The geometry of a part was built from it.
+        Conditioned = "conditioned",
+        /// It was only compared with the result.
+        Checked = "checked",
+        /// It was neither.
+        Unused = "unused",
+    }
+}
+
+names! {
     /// The explicit signals that may set millimetre scale (`A-011`).
     SignalType {
         /// A linear measurement that the user enters.

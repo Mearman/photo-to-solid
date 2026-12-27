@@ -86,6 +86,8 @@ impl Plan {
                 edge,
                 stage: SolidStage {
                     compiler: None,
+                    solver: None,
+                    composer: None,
                     limits,
                     analyser: analyser.unwrap_or_else(|| Rc::new(RayCastAnalyser { limits })),
                 },

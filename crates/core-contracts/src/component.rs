@@ -108,6 +108,8 @@ pub struct ReconstructionViews {
     pub poses: Option<ArtefactRef<CameraPoses>>,
     /// The depth and pose priors of native sensors.
     pub priors: Vec<ArtefactRef<DepthPrior>>,
+    /// The shape that the user chose where a model offers several (`A-122`).
+    pub chosen_shape: Option<u32>,
 }
 
 /// Turns views into a shape.

@@ -20,7 +20,10 @@
     "provenance-tags",
     "export",
     "build-settings",
-    "export-sidecar"
+    "export-sidecar",
+    "user-choices",
+    "placement",
+    "route-report"
   ],
   "components": [
     "segmenter",

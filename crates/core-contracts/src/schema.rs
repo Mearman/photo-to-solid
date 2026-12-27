@@ -5,6 +5,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::artefact::{ArtefactRef, ContentAddress, Schema};
+use crate::choices::{Placement, RouteReport, UserChoices};
 use crate::names::{
     CalibrationStatus, ElementType, ExportFormat, Notice, ProvenanceTag, SignalType, StageKind,
     Verdict,
@@ -46,6 +47,9 @@ schemas! {
     Export = "export",
     BuildSettings = "build-settings",
     ExportSidecar = "export-sidecar",
+    UserChoices = "user-choices",
+    Placement = "placement",
+    RouteReport = "route-report",
 }
 
 /// A dense little-endian array stored as an artefact of its own, in row-major order.
@@ -289,6 +293,17 @@ impl CalibrationResult {
 }
 
 impl CalibrationResult {
+    /// What was decided about each signal.
+    #[must_use]
+    pub fn verdicts(&self) -> &[SignalVerdict] {
+        match self {
+            Self::Calibrated { verdicts, .. }
+            | Self::Conflicting { verdicts, .. }
+            | Self::Unsettled { verdicts } => verdicts,
+            Self::Uncalibrated => &[],
+        }
+    }
+
     /// Millimetres for one unit of the reconstruction frame, or `None` where no one scale is established: without an accepted signal, and while two disagree.
     #[must_use]
     pub const fn scale(&self) -> Option<f64> {

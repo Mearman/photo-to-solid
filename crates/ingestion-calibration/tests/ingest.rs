@@ -196,7 +196,10 @@ impl Bench {
                 clicks,
                 signals,
                 priors: Vec::new(),
+                object_signals: Vec::new(),
                 route: Some(Route::SingleImage),
+                mode: None,
+                choices: None,
                 format: given.format.unwrap_or(ExportFormat::ThreeMf),
                 configuration: Configuration {
                     memory_tier: MemoryTier::Balanced,

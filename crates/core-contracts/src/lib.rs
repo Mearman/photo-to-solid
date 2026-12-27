@@ -6,6 +6,7 @@ use std::future::Future;
 use std::pin::Pin;
 
 pub mod artefact;
+pub mod choices;
 pub mod component;
 pub mod ladder;
 pub mod limits;
