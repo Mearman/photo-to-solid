@@ -79,7 +79,7 @@ fn workload() -> Result<Workload, String> {
 
 fn tolerance(precision: WeightPrecision) -> f64 {
     let all: serde_json::Value = serde_json::from_str(TOLERANCES).unwrap_or_default();
-    let key = precision.name().to_uppercase();
+    let key = precision.tolerance_key();
     // A missing figure is 0, which nothing keeps.
     all["tensor_outputs"]["values"][key]["value"]
         .as_f64()

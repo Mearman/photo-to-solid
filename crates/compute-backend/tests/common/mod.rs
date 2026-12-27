@@ -43,7 +43,7 @@ pub fn workload() -> Workload {
 
 pub fn tolerance(precision: WeightPrecision) -> f64 {
     let all: Value = serde_json::from_str(&text("configs/parity_tolerances.json")).unwrap();
-    let key = precision.name().to_uppercase();
+    let key = precision.tolerance_key();
     let entry = &all["tensor_outputs"]["values"][key]["value"];
     entry.as_f64().unwrap()
 }

@@ -155,10 +155,7 @@ impl Graph {
                     (product([5, 8], [false, true]), part),
                 ]))
             }
-            Operator::DenseConvolution
-            | Operator::SparseConvolution
-            | Operator::Nearest
-            | Operator::PlaneCost => None,
+            _ => None,
         }
     }
 
