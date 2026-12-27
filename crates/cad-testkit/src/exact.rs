@@ -432,7 +432,7 @@ fn bore() -> Feature {
     )
 }
 
-/// A block with a bore and a rounded rim. Its declared faces are numbered feature by feature. The rim's name is a text that no source which a browser compiles may hold.
+/// A block with a bore and a rounded rim. Its declared faces are numbered feature by feature. No source that a browser compiles may hold the rim's name or its radius, which is a number that nothing else has.
 #[must_use]
 pub fn filleted() -> ParametricRepresentation {
     let edges = rim(BLOCK);
@@ -441,7 +441,10 @@ pub fn filleted() -> ParametricRepresentation {
         bore(),
         feature(
             "PLANTED-MARKER",
-            FeatureOperation::Fillet { edges, radius: 2.0 },
+            FeatureOperation::Fillet {
+                edges,
+                radius: 2.015625,
+            },
         ),
     ])
 }
