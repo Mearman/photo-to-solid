@@ -6,10 +6,12 @@ use std::path::PathBuf;
 
 use core_contracts::limits::Limits;
 use measured_recon::hull::Eligibility;
+use measured_recon::photometric::ReliefLimits;
 use measured_recon::registration::{errors, shares};
+use measured_recon::support::SupportLimits;
 use measured_recon::tracks::{Matches, Tracks};
 use recon_testkit::registering::{rendered, shown_errors};
-use recon_testkit::{Counter, carving, scene};
+use recon_testkit::{Counter, carving, posing, scene, support, weight_free};
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -92,4 +94,66 @@ fn carving() {
 #[test]
 fn primary_view() {
     carving::primary_views(&eligibility()).unwrap();
+}
+
+fn relief_limits() -> ReliefLimits {
+    ReliefLimits {
+        images_min: limit("relief_images_min", "images") as usize,
+        spread_max: limit("light_spread_max", "ratio"),
+        normal_max: limit("normal_error_max", "degrees"),
+    }
+}
+
+#[test]
+fn weight_free_components() {
+    weight_free::segments(limit("mask_iou_min", "number")).unwrap();
+    weight_free::inflates(tolerance("masks", "intersection_over_union_min")).unwrap();
+    weight_free::nothing_fits(&relief_limits()).unwrap();
+    weight_free::reliefs(&relief_limits()).unwrap();
+}
+
+#[test]
+fn weight_free_repeatable() {
+    let masks = || weight_free::masks().unwrap();
+    assert_eq!(masks(), masks());
+    let inflated = || weight_free::inflated().unwrap().1;
+    assert_eq!(inflated(), inflated());
+    let offered = || weight_free::offered(weight_free::Form::Raised, &relief_limits()).unwrap();
+    assert_eq!(offered(), offered());
+}
+
+fn support_limits() -> SupportLimits {
+    SupportLimits {
+        views_min: limit("support_views_min", "views") as usize,
+        reprojection_max: limit("support_reprojection_max", "pixels"),
+        depth_max: limit("support_depth_max", "D"),
+    }
+}
+
+fn prior_bounds() -> posing::Bounds {
+    posing::Bounds {
+        eligibility: eligibility(),
+        support: support_limits(),
+    }
+}
+
+#[test]
+fn priors_used() {
+    posing::used(&prior_bounds()).unwrap();
+}
+
+#[test]
+fn priors_checked() {
+    posing::checked(&prior_bounds()).unwrap();
+}
+
+#[test]
+fn support_test() {
+    // The plate and the sheet over it stand for an object of this diagonal.
+    let limits = support_limits();
+    support::tags(SupportLimits {
+        depth_max: limits.depth_max * 100.0,
+        ..limits
+    })
+    .unwrap();
 }

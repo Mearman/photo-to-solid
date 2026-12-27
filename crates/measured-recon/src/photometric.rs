@@ -155,22 +155,26 @@ fn factorise(stack: &Stack, work: &dyn Work) -> Result<Factors, ReconError> {
     })
 }
 
-/// Means over squares of five pixels, so that differences of neighbours show the surface more than the noise.
+/// The half-width of the squares over which directions are averaged, and the distance from a pixel at which they are compared.
+const BLUR: usize = 3;
+
+/// Mean directions over squares of pixels, so that differences of neighbours show the surface more than the noise. The length of a factor is the paint's brightness, which would sway the mean, so it is left out.
 fn smoothed(surface: &[Vector], usable: &[bool], width: usize) -> Vec<Vector> {
     let height = surface.len() / width;
-    let mut result = surface.to_vec();
+    let mut directions: Vec<Vector> = surface.iter().map(unit).collect();
+    for (own, usable) in directions.iter_mut().zip(usable) {
+        if !usable {
+            *own = [0.0; 3];
+        }
+    }
+    let mut result = vec![[0.0; 3]; surface.len()];
     for (at, result) in result.iter_mut().enumerate().filter(|(at, _)| usable[*at]) {
         let (x, y) = (at % width, at / width);
-        let (mut sum, mut count) = ([0.0; 3], 0.0);
-        for v in y.saturating_sub(2)..=(y + 2).min(height - 1) {
-            for u in x.saturating_sub(2)..=(x + 2).min(width - 1) {
-                if usable[v * width + u] {
-                    sum = add(&sum, &surface[v * width + u]);
-                    count += 1.0;
-                }
+        for v in y.saturating_sub(BLUR)..=(y + BLUR).min(height - 1) {
+            for u in x.saturating_sub(BLUR)..=(x + BLUR).min(width - 1) {
+                *result = add(result, &directions[v * width + u]);
             }
         }
-        *result = scale(&sum, 1.0 / count);
     }
     result
 }
@@ -179,19 +183,35 @@ fn smoothed(surface: &[Vector], usable: &[bool], width: usize) -> Vec<Vector> {
 ///
 /// On a continuous surface the height's slope along one axis changes along the other just as the other's does along it. In terms of the matrix's rows `a`, `b`, and `c` this is linear in `c × a` and `c × b`.
 fn continuous(surface: &[Vector], usable: &[bool], width: usize) -> Option<Matrix> {
+    let height = surface.len() / width;
+    // A square that reaches beyond the usable pixels has its middle elsewhere.
+    let whole = |x: usize, y: usize| {
+        let inside = x >= BLUR && y >= BLUR && x + BLUR < width && y + BLUR < height;
+        inside
+            && (y - BLUR..=y + BLUR).all(|v| {
+                usable[v * width + x - BLUR..=v * width + x + BLUR]
+                    .iter()
+                    .all(|own| *own)
+            })
+    };
+    let whole: Vec<bool> = (0..surface.len())
+        .map(|at| whole(at % width, at / width))
+        .collect();
     let mut square = [[0.0; 6]; 6];
-    for (at, own) in surface.iter().enumerate().filter(|(at, _)| usable[*at]) {
-        // Differences over four pixels, since the smoothing ties closer ones.
-        let (right, below) = (at + 4, at + 4 * width);
-        if at % width + 4 >= width || below >= surface.len() || !usable[right] || !usable[below] {
-            continue;
-        }
-        let along = cross(own, &surface[right]);
-        let down = cross(own, &surface[below]);
-        let row = [down[0], down[1], down[2], -along[0], -along[1], -along[2]];
-        for (target, one) in square.iter_mut().zip(row) {
-            for (cell, two) in target.iter_mut().zip(row) {
-                *cell += one * two;
+    for y in BLUR..height.saturating_sub(BLUR) {
+        for x in BLUR..width.saturating_sub(BLUR) {
+            let at = y * width + x;
+            let around = [at - BLUR, at + BLUR, at - BLUR * width, at + BLUR * width];
+            if !around.iter().all(|other| whole[*other]) {
+                continue;
+            }
+            let [left, right, above, below] = around.map(|other| unit(&surface[other]));
+            let (along, down) = (cross(&left, &right), cross(&above, &below));
+            let row = [down[0], down[1], down[2], -along[0], -along[1], -along[2]];
+            for (target, one) in square.iter_mut().zip(row) {
+                for (cell, two) in target.iter_mut().zip(row) {
+                    *cell += one * two;
+                }
             }
         }
     }
