@@ -7,7 +7,7 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::LocalFuture;
-use crate::artefact::{ArtefactRef, ContentAddress};
+use crate::artefact::ArtefactRef;
 use crate::choices::UserChoices;
 use crate::model_slot::ModelLease;
 use crate::names::{ComponentKind, ExportFormat, Route};
@@ -153,11 +153,11 @@ pub trait LoadedModel {
 
 /// Executes neural graphs.
 pub trait InferenceRuntime: Component {
-    /// Loads the weight at `weight`. The lease is consumed, so a model cannot be loaded without the runner's slot or outlive it.
+    /// Loads the cached weight with the identifier `weight`. The lease is consumed, so a model cannot be loaded without the runner's slot or outlive it.
     fn load<'a>(
         &'a self,
         context: &'a dyn StageContext,
-        weight: ContentAddress,
+        weight: &'a str,
         lease: ModelLease,
     ) -> ComponentFuture<'a, Box<dyn LoadedModel + 'a>>;
 }

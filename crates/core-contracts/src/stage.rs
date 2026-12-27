@@ -224,6 +224,9 @@ pub trait StageContext {
     /// The component that this attempt runs, where the job chose one for the stage.
     fn component(&self) -> Option<&str>;
 
+    /// The identifiers of the weights that the attempt's component may read, in the order in which they load.
+    fn weights(&self) -> Vec<String>;
+
     /// Records that the attempt is about to take the named step. It is durable when this returns, so a death in the step leaves it named (`A-019`). [`StepKind::Stage`] ends a special step.
     fn step<'a>(
         &'a self,
