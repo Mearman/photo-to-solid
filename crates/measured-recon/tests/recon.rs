@@ -271,6 +271,7 @@ fn swap_reconstruction_model() {
     let measured = MeasuredModel {
         limits: recon_limits(),
         host: host.clone(),
+        kept: Default::default(),
     };
     catalogue.reconstruction_model(Rc::new(measured)).unwrap();
     for kind in ComponentKind::ALL {

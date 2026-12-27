@@ -1,9 +1,10 @@
 //! The components of this crate behind their contracts (`A-007`): the segmenter, and one reconstruction model for each organic route.
 
+use std::cell::RefCell;
 use std::rc::Rc;
 
-use core_contracts::artefact::ArtefactRef;
-use core_contracts::choices::Question;
+use core_contracts::artefact::{ArtefactRef, ContentAddress};
+use core_contracts::choices::{Question, RouteReport};
 use core_contracts::component::{
     Component, ComponentFuture, ComponentInfo, ReconstructionModel, ReconstructionViews, Segmenter,
     SegmenterImage, contract_version,
@@ -27,7 +28,7 @@ use crate::inflate::inflate;
 use crate::matching::match_views;
 use crate::photometric::{ReliefLimits, Stack, brightness, offer};
 use crate::priors::{DepthVerdict, SensorDepth};
-use crate::registration::{View, verify};
+use crate::registration::{Registration, View, verify};
 use crate::segment::{Picture, Seed, segment};
 use crate::sift::{Features, detect};
 use crate::silhouette::{Mask, Outline};
@@ -37,11 +38,14 @@ use crate::tracks::Matches;
 use crate::work::{ReconError, StageWork, finish_unit};
 
 /// The longest side in pixels at which a photo is worked on. A larger one is averaged down by a whole number.
-const LONGEST: usize = 1600;
+pub(crate) const LONGEST: usize = 1600;
 /// The most features of one photo.
 const FEATURES: usize = 8000;
 /// By which share a focal length may be wrong that no metadata gives.
-const FOCAL_ERROR: f64 = 0.3;
+pub(crate) const FOCAL_ERROR: f64 = 0.3;
+/// What carving tells the user (`A-008`).
+pub const FILLED: &str =
+    "Hollows that no outline shows stay filled, unless a depth sensor saw them.";
 /// The steps along the longest side of a solid.
 pub const STEPS: usize = 160;
 
@@ -205,11 +209,29 @@ fn regions(measured: &[bool]) -> Vec<ProvenanceRegion> {
     regions
 }
 
+/// Stores what a model tells the user. What became of each view is for the stage to say.
+async fn report(
+    context: &dyn StageContext,
+    route: Route,
+    notices: Vec<String>,
+) -> Result<ArtefactRef<RouteReport>, StageError> {
+    let report = RouteReport {
+        route: Some(route),
+        manual: false,
+        components: Vec::new(),
+        views: Vec::new(),
+        notices,
+    };
+    write_artefact(context, &report).await
+}
+
 /// Stores a field with its tags.
 async fn publish(
     context: &dyn StageContext,
+    route: Route,
     field: &Field,
     measured: &[bool],
+    notices: Vec<String>,
 ) -> Result<ReconstructionOutput, StageError> {
     let bytes: Vec<u8> = field
         .values
@@ -227,20 +249,22 @@ async fn publish(
         solid: shape.address(),
         regions: regions(measured),
     };
-    Ok(ReconstructionOutput::of(
-        ReconstructedShape::SignedDistance(shape),
-        write_artefact(context, &tags).await?,
-    ))
+    let provenance = write_artefact(context, &tags).await?;
+    let shape = ReconstructedShape::SignedDistance(shape);
+    Ok(ReconstructionOutput {
+        report: Some(report(context, route, notices).await?),
+        ..ReconstructionOutput::of(shape, provenance)
+    })
 }
 
 /// A photo of the object, averaged down by `step`.
-struct Shot {
-    raw: RawInput,
-    size: [usize; 2],
-    step: usize,
+pub(crate) struct Shot {
+    pub(crate) raw: RawInput,
+    pub(crate) size: [usize; 2],
+    pub(crate) step: usize,
     /// Red, green, and blue, or nothing where only the size was asked for.
     pixels: Vec<u8>,
-    mask: Mask,
+    pub(crate) mask: Mask,
 }
 
 impl Shot {
@@ -262,7 +286,7 @@ impl Shot {
     }
 
     /// The camera of a stored pose.
-    fn camera(&self, pose: &CameraPose) -> Camera {
+    pub(crate) fn camera(&self, pose: &CameraPose) -> Camera {
         let share = 1.0 / self.step as f64;
         Camera {
             rotation: pose.rotation,
@@ -273,7 +297,7 @@ impl Shot {
     }
 }
 
-async fn shot(
+pub(crate) async fn shot(
     context: &dyn StageContext,
     image: ArtefactRef<RawInput>,
     mask: ArtefactRef<MaskArtefact>,
@@ -348,26 +372,71 @@ async fn shots(
     Ok(all)
 }
 
-/// What both routes with several views start from.
-struct Matched {
-    shots: Vec<Shot>,
-    views: Vec<View>,
+/// The features and the matches of one set of photographs, which registration and the route after it share.
+#[derive(Clone, Default)]
+pub struct Kept(Rc<RefCell<Option<Rc<Found>>>>);
+
+struct Found {
+    images: Vec<ContentAddress>,
+    features: Vec<Features>,
     matches: Vec<Matches>,
-    focal_error: Option<f64>,
-    poses: Option<Vec<Option<Camera>>>,
-    depths: Vec<SensorDepth>,
+    registration: RefCell<Option<Registration>>,
+}
+
+impl Kept {
+    /// The registration of these photographs, if it ran already.
+    fn registration(&self, shots: &[Shot]) -> Option<Registration> {
+        self.of(shots)?.registration.borrow().clone()
+    }
+
+    fn of(&self, shots: &[Shot]) -> Option<Rc<Found>> {
+        let own = shots.iter().map(|shot| &shot.raw.image);
+        let found = self.0.borrow().clone()?;
+        own.eq(&found.images).then_some(found)
+    }
+
+    /// Keeps the registration of the photographs whose matches are kept.
+    pub(crate) fn register(&self, registration: &Registration) {
+        if let Some(found) = self.0.borrow().as_ref() {
+            *found.registration.borrow_mut() = Some(registration.clone());
+        }
+    }
+
+    fn keep(&self, own: &Matched, features: Vec<Features>) {
+        *self.0.borrow_mut() = Some(Rc::new(Found {
+            images: own.shots.iter().map(|shot| shot.raw.image).collect(),
+            features,
+            matches: own.matches.clone(),
+            registration: RefCell::new(None),
+        }));
+    }
+}
+
+/// What both routes with several views start from.
+pub(crate) struct Matched {
+    pub(crate) shots: Vec<Shot>,
+    pub(crate) views: Vec<View>,
+    pub(crate) matches: Vec<Matches>,
+    pub(crate) focal_error: Option<f64>,
+    pub(crate) poses: Option<Vec<Option<Camera>>>,
+    pub(crate) depths: Vec<SensorDepth>,
 }
 
 impl Matched {
-    async fn new(
+    pub(crate) async fn new(
         context: &dyn StageContext,
         host: &dyn Host,
         given: &ReconstructionViews,
+        kept: &Kept,
     ) -> Result<Self, StageError> {
         let work = StageWork(context);
         let shots = shots(context, given, LONGEST).await?;
+        let before = kept.of(&shots);
         let mut features: Vec<Features> = Vec::new();
-        for shot in &shots {
+        if let Some(before) = &before {
+            features.clone_from(&before.features);
+        }
+        for shot in shots.iter().skip(features.len()) {
             let grey: Vec<f32> = shot
                 .grey()
                 .iter()
@@ -393,8 +462,14 @@ impl Matched {
         let views: Vec<View> = shots.iter().zip(&features).map(view).collect();
         let run = host.run(context);
         let mut matches = Vec::new();
+        if let Some(before) = &before {
+            matches.clone_from(&before.matches);
+        }
         for one in 0..shots.len() {
             for two in one + 1..shots.len() {
+                if before.is_some() {
+                    continue;
+                }
                 let found = match_views(&run, [one, two], [&features[one], &features[two]]).await?;
                 matches.extend(verify(&views, &found));
                 finish_unit(&work).map_err(failed)?;
@@ -426,37 +501,53 @@ impl Matched {
             depths.push(depth(context, *view, prior).await?);
         }
         let poses = poses.iter().any(Option::is_some).then_some(poses);
-        Ok(Self {
+        let own = Self {
             shots,
             views,
             matches,
             focal_error: (!known).then_some(FOCAL_ERROR),
             poses,
             depths,
-        })
+        };
+        if before.is_none() {
+            kept.keep(&own, features);
+        }
+        Ok(own)
     }
 
-    fn masks(&self) -> Vec<Mask> {
+    pub(crate) fn masks(&self) -> Vec<Mask> {
         self.shots.iter().map(|shot| shot.mask.clone()).collect()
     }
 
-    fn log_registration(&self, host: &dyn Host, cameras: &[Option<Camera>]) {
+    pub(crate) fn log_registration(&self, host: &dyn Host, cameras: &[Option<Camera>]) {
         let placed = cameras.iter().flatten().count();
         let all = cameras.len();
         host.log(&format!("registration placed {placed} of {all} views"));
     }
 
     /// Tells the user what became of the priors.
-    fn report(&self, host: &dyn Host, verdicts: &[DepthVerdict]) {
+    fn report(&self, host: &dyn Host, verdicts: &[DepthVerdict]) -> Vec<String> {
+        let mut told = Vec::new();
+        let mut tell = |report: String| {
+            host.tell(&report);
+            told.push(report);
+        };
         for (depth, verdict) in self.depths.iter().zip(verdicts) {
             let name = &self.shots[depth.view].raw.display_name;
             match verdict {
-                DepthVerdict::Unchecked => host.tell(&format!("The depth of {name} was not used, because nothing found in the photos could check it.")),
-                DepthVerdict::Disagrees => host.tell(&format!("The depth of {name} was not used, because it disagrees with the photos.")),
+                DepthVerdict::Unchecked => tell(format!(
+                    "The depth of {name} was not used, because nothing found in the photos could check it."
+                )),
+                DepthVerdict::Disagrees => tell(format!(
+                    "The depth of {name} was not used, because it disagrees with the photos."
+                )),
                 DepthVerdict::Used { discarded: 0 } => {}
-                DepthVerdict::Used { discarded } => host.tell(&format!("{discarded} depth readings of {name} were not used, because no other photo's depth confirms them.")),
+                DepthVerdict::Used { discarded } => tell(format!(
+                    "{discarded} depth readings of {name} were not used, because no other photo's depth confirms them."
+                )),
             }
         }
+        told
     }
 }
 
@@ -537,6 +628,8 @@ pub struct MeasuredModel {
     pub limits: ReconLimits,
     /// The host.
     pub host: Rc<dyn Host>,
+    /// What registration found out before the route began.
+    pub kept: Kept,
 }
 
 model!(MeasuredModel, "measured-reconstruction", Measured);
@@ -547,7 +640,7 @@ impl MeasuredModel {
         context: &dyn StageContext,
         views: &ReconstructionViews,
     ) -> Result<ReconstructionOutput, StageError> {
-        let own = Matched::new(context, self.host.as_ref(), views).await?;
+        let own = Matched::new(context, self.host.as_ref(), views, &self.kept).await?;
         let greys: Vec<Vec<u8>> = own.shots.iter().map(Shot::grey).collect();
         let set = DenseSet {
             views: &own.views,
@@ -558,6 +651,7 @@ impl MeasuredModel {
             depths: &own.depths,
             support: self.limits.support,
             steps: STEPS,
+            registration: self.kept.registration(&own.shots),
         };
         let found = set
             .reconstruct(&self.host.run(context), &StageWork(context))
@@ -570,8 +664,15 @@ impl MeasuredModel {
             self.host
                 .log(&format!("depth search of {name} from {low} to {high}"));
         }
-        own.report(self.host.as_ref(), &found.depths);
-        publish(context, &found.field, &found.measured).await
+        let notices = own.report(self.host.as_ref(), &found.depths);
+        publish(
+            context,
+            Route::Measured,
+            &found.field,
+            &found.measured,
+            notices,
+        )
+        .await
     }
 }
 
@@ -582,6 +683,8 @@ pub struct CarvingModel {
     pub limits: ReconLimits,
     /// The host.
     pub host: Rc<dyn Host>,
+    /// What registration found out before the route began.
+    pub kept: Kept,
 }
 
 model!(CarvingModel, "silhouette-carving", SparseView);
@@ -592,7 +695,7 @@ impl CarvingModel {
         context: &dyn StageContext,
         views: &ReconstructionViews,
     ) -> Result<ReconstructionOutput, StageError> {
-        let own = Matched::new(context, self.host.as_ref(), views).await?;
+        let own = Matched::new(context, self.host.as_ref(), views, &self.kept).await?;
         let set = SmallSet {
             views: &own.views,
             matches: &own.matches,
@@ -613,10 +716,17 @@ impl CarvingModel {
         if found.posing.source == PoseSource::PriorReplaced {
             self.host.tell("The camera poses that the sensor gave were not used, because they disagree with the photos.");
         }
-        own.report(self.host.as_ref(), &found.depths);
-        self.host
-            .tell("Hollows that no outline shows stay filled, unless a depth sensor saw them.");
-        publish(context, &found.field, &found.measured).await
+        let mut notices = own.report(self.host.as_ref(), &found.depths);
+        self.host.tell(FILLED);
+        notices.push(FILLED.to_owned());
+        publish(
+            context,
+            Route::SparseView,
+            &found.field,
+            &found.measured,
+            notices,
+        )
+        .await
     }
 }
 
@@ -638,7 +748,7 @@ impl InflationModel {
         };
         let field = inflate(&shot.mask, STEPS, &StageWork(context)).map_err(failed)?;
         // Nothing of an invented thickness is measured.
-        publish(context, &field, &[]).await
+        publish(context, Route::SingleImage, &field, &[], Vec::new()).await
     }
 }
 
@@ -674,11 +784,18 @@ impl ReliefModel {
             photos: shots.iter().map(|shot| brightness(&shot.pixels)).collect(),
         };
         let offer = offer(&stack, &self.limits.relief, &StageWork(context)).map_err(failed)?;
+        let mut offer = offer;
         let count = offer.shapes.len();
         // Without a choice the model passes no shape on and asks which of them is right.
-        let chosen = views
-            .chosen_shape
-            .and_then(|chosen| offer.shapes.into_iter().nth(chosen as usize));
+        let choices = match views.choices {
+            Some(choices) => read_artefact(context, choices).await?.relief_shape,
+            None => None,
+        };
+        let chosen = choices.and_then(|chosen| {
+            std::mem::take(&mut offer.shapes)
+                .into_iter()
+                .nth(chosen as usize)
+        });
         let Some(shape) = chosen else {
             let asked = Diagnostic {
                 stage: StageKind::Reconstruction,
@@ -715,9 +832,11 @@ impl ReliefModel {
             solid: map.address(),
             regions: Vec::new(),
         };
-        Ok(ReconstructionOutput::of(
-            ReconstructedShape::Relief(map),
-            write_artefact(context, &tags).await?,
-    ))
+        let provenance = write_artefact(context, &tags).await?;
+        let notices = vec![offer.notice.to_owned()];
+        Ok(ReconstructionOutput {
+            report: Some(report(context, Route::Relief, notices).await?),
+            ..ReconstructionOutput::of(ReconstructedShape::Relief(map), provenance)
+        })
     }
 }

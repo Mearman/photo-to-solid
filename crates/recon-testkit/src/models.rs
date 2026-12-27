@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use compute_backend::cpu::CpuBackend;
 use core_contracts::artefact::ArtefactRef;
-use core_contracts::choices::Question;
+use core_contracts::choices::{Question, UserChoices};
 use core_contracts::component::{
     ReconstructionModel, ReconstructionViews, Segmenter, SegmenterImage,
 };
@@ -114,7 +114,8 @@ impl Stored {
                 masks: Vec::new(),
                 poses: None,
                 priors: Vec::new(),
-                chosen_shape: None,
+                choices: None,
+                calibration: None,
             },
             images: Vec::new(),
         };
@@ -306,6 +307,7 @@ pub fn measured_priors(limits: &ReconLimits) -> Checked {
         let model = MeasuredModel {
             limits: *limits,
             host: host.clone(),
+            kept: Default::default(),
         };
         let output = set
             .reconstruct(&model)?
@@ -410,6 +412,7 @@ pub fn carves(limits: &ReconLimits) -> Checked {
     let model = CarvingModel {
         limits: *limits,
         host: host.clone(),
+        kept: Default::default(),
     };
     let output = set
         .reconstruct(&model)?
@@ -533,7 +536,8 @@ fn relief(limits: &ReconLimits) -> Checked {
     )?;
     let model = ReliefModel { limits: *limits };
     let held = set.reconstruct(&model)?;
-    let Err(StageError::Question(Question::ReliefShape { shapes }, Diagnostic { reason, .. })) = held
+    let Err(StageError::Question(Question::ReliefShape { shapes }, Diagnostic { reason, .. })) =
+        held
     else {
         return Err(format!(
             "a shape was passed on before one was chosen: {held:?}"
@@ -545,7 +549,11 @@ fn relief(limits: &ReconLimits) -> Checked {
     let truth = weight_free::normals(Form::Raised);
     let mut errors = Vec::new();
     for chosen in 0..count {
-        set.views.chosen_shape = Some(chosen);
+        let choices = UserChoices {
+            relief_shape: Some(chosen),
+            ..UserChoices::default()
+        };
+        set.views.choices = Some(set.memory.store(&choices)?);
         let output = set
             .reconstruct(&model)?
             .map_err(|error| error.to_string())?;
