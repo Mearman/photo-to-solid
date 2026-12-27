@@ -1048,12 +1048,17 @@ fn no_repair_no_export() {
     stage.compiler = Some(Rc::new(Gives(contract, open.clone())));
     let memory = memory();
     let part = memory.store(&drilled()).unwrap();
-    let input = SolidificationInput::of(ReconstructedShape::Parametric(part), memory
+    let input = SolidificationInput::of(
+        ReconstructedShape::Parametric(part),
+        memory
             .store(&ProvenanceTags {
                 solid: part.address(),
                 regions: Vec::new(),
             })
-            .unwrap(), memory.store(&CalibrationResult::Uncalibrated).unwrap(), ExportFormat::Stl);
+            .unwrap(),
+        memory.store(&CalibrationResult::Uncalibrated).unwrap(),
+        ExportFormat::Stl,
+    );
     let repaired = || memory.steps.borrow().iter().any(|step| step == "repair");
     for thicken in [false, true] {
         let input = SolidificationInput {

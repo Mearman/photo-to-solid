@@ -12,6 +12,8 @@ workspace = true
 
 [dependencies]
 core-contracts.workspace = true
+measured-recon.workspace = true
+orchestrator.workspace = true
 serde.workspace = true
 solid-engine.workspace = true
 
@@ -25,7 +27,6 @@ artefact-store.workspace = true
 cad-testkit.workspace = true
 clipper-adapter.workspace = true
 manifold-adapter.workspace = true
-orchestrator.workspace = true
 pollster.workspace = true
 runtime-testkit.workspace = true
 serde_json.workspace = true
