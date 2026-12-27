@@ -17,4 +17,5 @@ orchestrator.workspace = true
 compute-backend.workspace = true
 pollster.workspace = true
 recon-testkit.workspace = true
+runtime-testkit.workspace = true
 serde_json.workspace = true

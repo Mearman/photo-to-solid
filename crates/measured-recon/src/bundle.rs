@@ -5,6 +5,7 @@
 use crate::camera::Camera;
 use crate::linear::{Matrix, Vector, add, apply, multiply, rotation, skew, solve, solve_symmetric};
 use crate::tracks::Tracks;
+use crate::work::{ReconError, Work, finish_unit};
 
 /// The error in pixels at which a feature has half of its weight.
 const DOUBTFUL: f64 = 1.0;
@@ -78,13 +79,16 @@ fn slopes(camera: &Camera, point: &Vector, seen: &[f64; 2]) -> Option<Slopes> {
     })
 }
 
-/// Adjusts the cameras and the points. The first placed camera stays where it is. `done` is called after each step.
+/// Adjusts the cameras and the points. The first placed camera stays where it is. Each step is one work unit.
+///
+/// # Errors
+/// Returns that the work was stopped.
 pub fn adjust(
     cameras: &mut [Option<Camera>],
     tracks: &mut Tracks,
     adjustment: &Adjustment<'_>,
-    done: &dyn Fn(),
-) {
+    work: &dyn Work,
+) -> Result<(), ReconError> {
     let placed: Vec<usize> = (0..cameras.len())
         .filter(|view| cameras[*view].is_some())
         .collect();
@@ -114,7 +118,7 @@ pub fn adjust(
     let mut damping = 1e-4;
     for _ in 0..adjustment.steps {
         let step = reduced(&current, &points, adjustment, size, free, damping);
-        done();
+        finish_unit(work)?;
         let Some((shifts, moves)) = step else {
             damping *= 10.0;
             if damping > 1e8 {
@@ -159,6 +163,7 @@ pub fn adjust(
     for point in points {
         tracks.place(point.index, point.place);
     }
+    Ok(())
 }
 
 fn total(cameras: &[Option<Camera>], points: &[Point], adjustment: &Adjustment<'_>) -> f64 {
