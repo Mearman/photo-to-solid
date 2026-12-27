@@ -228,6 +228,10 @@ impl Recorder for Shared {
 }
 
 impl Edge for Shared {
+    fn healed(&self) -> bool {
+        self.0.script.healed()
+    }
+
     fn compute(&self) -> Option<Rc<dyn Compute>> {
         Some(Rc::new(WebCompute(Surrounding {
             kernels: self.0.script.kernels(),

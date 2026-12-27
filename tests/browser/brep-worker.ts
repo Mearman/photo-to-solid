@@ -1,10 +1,12 @@
 // What the suites `web` and `webmobile` of T-007 share: the pages and the tests.
+import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join } from 'node:path';
-import { BRIDGE, ROOT } from './build';
+import { BRIDGE, ROOT, pinned } from './build';
+import type { Driver } from './driver';
 
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json' };
 const KERNEL = 'packages/brep-worker/node_modules/replicad-opencascadejs/dist';
@@ -90,8 +92,7 @@ const LOADER = 'kernel/replicad_single.js';
 
 /** The pins of the manifest, with the addresses at which the server has the files. */
 function pins(pages: Pages): Record<string, { url: string; sha256: string; bytes: number }> {
-  const { entries } = JSON.parse(readFileSync(join(ROOT, 'manifests/deps.json'), 'utf8')) as { entries: { name: string; files?: { path: string; sha256: string; bytes: number }[] }[] };
-  const files = entries.find((entry) => entry.name === 'replicad-opencascadejs')?.files ?? [];
+  const files = pinned();
   const pin = (name: string) => {
     const file = files.find(({ path }) => name.endsWith(path.replace('dist/', '')));
     if (file === undefined) throw new Error(`the manifest pins no ${name}`);
@@ -129,13 +130,32 @@ async function withPages(isolated: boolean, act: (pages: Pages) => Promise<void>
   }
 }
 
-/** The tests by name. */
+/** What the module of `crates/exact-test-host` gives in Node. */
+export interface Exact {
+  exact_test_names(): string;
+  run_exact_test(name: string, driver: Driver): Promise<string | undefined>;
+}
+
+/** Runs a test that needs the whole application. The kernel's digest and size that it measured have to be those of the files that were built. */
+export async function hosted(module: Exact, name: string, driver: Driver): Promise<void> {
+  const text = await module.run_exact_test(name, driver);
+  if (text === undefined) return;
+  const { kernel } = JSON.parse(text) as { kernel: { digest: string; payload: number } };
+  const [loader, wasm] = [LOADER, MODULE].map((file) => readFileSync(join(ROOT, FILES[file])));
+  equal(kernel, { ...kernel, digest: createHash('sha256').update(wasm).digest('hex'), payload: wasm.length + loader.length }, 'the measured kernel');
+  // scripts/verify_task.py puts this line into the report of the environment.
+  console.log(`measured web ${text}`);
+}
+
+/** The tests that need a page alone, by name. */
 export const TESTS: Record<string, (tab: Tab) => Promise<void>> = {
   'web::conformance': (tab) => withPages(false, async (pages) => { await run(tab, pages, 'conformance'); }),
   'web::step_sidecar': (tab) => withPages(false, async (pages) => { await run(tab, pages, 'step_sidecar'); }),
   'web::step_provenance': (tab) => withPages(false, async (pages) => { await run(tab, pages, 'step_sidecar'); }),
   'web::exact_report': (tab) => withPages(false, async (pages) => { await run(tab, pages, 'exact_report'); }),
   'web::exact_gate': (tab) => withPages(false, async (pages) => { await run(tab, pages, 'exact_gate'); }),
+  'web::export_timeout': (tab) => withPages(false, async (pages) => { await run(tab, pages, 'cancelled_between_features'); }),
+  'web::export_rerun': (tab) => withPages(false, async (pages) => { await run(tab, pages, 'cancelled_between_features'); }),
   'web::marker_before_feature': (tab) => withPages(false, async (pages) => { await run(tab, pages, 'marker_before_feature'); }),
   'web::swap_kernel_module': (tab) =>
     withPages(false, async (pages) => {
