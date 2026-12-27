@@ -117,6 +117,8 @@ pub enum StageError {
     },
     /// The device failed in a way that its backend cannot classify as a lost context, so the worker ends and the stage goes on without the device (`A-020`).
     Device(String),
+    /// No exact file can be had, since the exact kernel is disabled, missing, or does not load (`A-147`), or the part has no exact form. The export goes on without it.
+    NoExactFile(String),
     /// The store refused a read or a write.
     Store(String),
     /// A model was requested before the previous one was released.
@@ -133,9 +135,10 @@ impl fmt::Display for StageError {
             Self::AllocationFailed { requested } => {
                 write!(f, "the host refused an allocation of {requested} bytes")
             }
-            Self::Device(reason) | Self::Store(reason) | Self::Artefact(reason) => {
-                f.write_str(reason)
-            }
+            Self::Device(reason)
+            | Self::NoExactFile(reason)
+            | Self::Store(reason)
+            | Self::Artefact(reason) => f.write_str(reason),
             Self::ModelSlot(occupied) => occupied.fmt(f),
         }
     }
@@ -526,8 +529,8 @@ exchange! {
 }
 
 exchange! {
-    /// What export takes.
-    ExportInput {
+    /// What a printable export takes.
+    SolidExport {
         /// The gated solid.
         solid: ArtefactRef<Mesh>,
         /// The gate's verdict on it.
@@ -543,10 +546,73 @@ exchange! {
 }
 
 exchange! {
+    /// What an exact export takes: the representation itself, so that a part needs no mesh to become an exact file.
+    PartExport {
+        /// The parametric part.
+        part: ArtefactRef<ParametricRepresentation>,
+        /// The provenance of its faces, in the order that [`ParametricRepresentation::face_counts`] gives.
+        provenance: ArtefactRef<ProvenanceTags>,
+        /// The scale.
+        calibration: ArtefactRef<CalibrationResult>,
+        /// How to build and judge the solid, where the user has said so.
+        settings: Option<ArtefactRef<BuildSettings>>,
+        ;
+        /// The format to write.
+        format: ExportFormat,
+    }
+}
+
+/// What export takes.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum ExportInput {
+    /// The solid of the fourth stage.
+    Solid(SolidExport),
+    /// A parametric part, which an exact kernel builds for itself.
+    Part(PartExport),
+}
+
+impl ExportInput {
+    /// The format to write.
+    #[must_use]
+    pub const fn format(&self) -> ExportFormat {
+        match self {
+            Self::Solid(input) => input.format,
+            Self::Part(input) => input.format,
+        }
+    }
+}
+
+impl From<SolidExport> for ExportInput {
+    fn from(input: SolidExport) -> Self {
+        Self::Solid(input)
+    }
+}
+
+impl From<PartExport> for ExportInput {
+    fn from(input: PartExport) -> Self {
+        Self::Part(input)
+    }
+}
+
+impl Exchange for ExportInput {
+    fn artefacts(&self) -> Vec<Exchanged> {
+        match self {
+            Self::Solid(input) => input.artefacts(),
+            Self::Part(input) => input.artefacts(),
+        }
+    }
+}
+
+exchange! {
     /// What export gives.
     ExportOutput {
         /// The finished export.
         export: ArtefactRef<Export>,
+        /// The gate's verdict on the tessellation of an exact solid. Absent for a printable file, whose solid the fourth stage judged.
+        verdict: Option<ArtefactRef<GateVerdict>>,
+        /// The printability report of an exact solid, measured on the same tessellation (`A-013`).
+        report: Option<ArtefactRef<PrintabilityReport>>,
     }
 }
 
@@ -754,19 +820,46 @@ impl JobRequest {
                 })
             }
             StageKind::Export => {
+                if let Some((part, provenance)) = self.exact_part(given) {
+                    return Some(StageInput::Export(ExportInput::Part(PartExport {
+                        part,
+                        provenance,
+                        calibration: calibrated()?.calibration,
+                        settings: self.settings,
+                        format: self.format,
+                    })));
+                }
                 let Some(StageOutput::Solidification(solid)) =
                     given.get(&StageKind::Solidification)
                 else {
                     return None;
                 };
-                StageInput::Export(ExportInput {
+                StageInput::Export(ExportInput::Solid(SolidExport {
                     solid: solid.solid,
                     verdict: solid.verdict,
                     report: solid.report,
                     provenance: solid.provenance,
                     format: self.format,
-                })
+                }))
             }
         })
+    }
+
+    /// The parametric part that the job exports as an exact file, with its tags. Such an export reads no output of the fourth stage, so a part that only the exact kernel can build still gets its file.
+    #[must_use]
+    pub fn exact_part(
+        &self,
+        given: &BTreeMap<StageKind, StageOutput>,
+    ) -> Option<(
+        ArtefactRef<ParametricRepresentation>,
+        ArtefactRef<ProvenanceTags>,
+    )> {
+        match given.get(&StageKind::Reconstruction) {
+            Some(StageOutput::Reconstruction(ReconstructionOutput {
+                shape: ReconstructedShape::Parametric(part),
+                provenance,
+            })) if self.format == ExportFormat::Step => Some((*part, *provenance)),
+            _ => None,
+        }
     }
 }
