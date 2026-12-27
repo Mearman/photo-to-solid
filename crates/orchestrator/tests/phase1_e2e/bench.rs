@@ -52,7 +52,7 @@ use orchestrator::supervisor::{Offer, Opened, Orchestrator, OwnedJob};
 use orchestrator::watchdog::TimeLimits;
 use orchestrator::worker::Workshop;
 use recon_testkit::models;
-use recon_testkit::scene::{hit, looking, paint};
+use recon_testkit::scene::{looking, paint};
 use runtime_testkit::memory_host::{MockHost, World};
 use runtime_testkit::photos::conditions;
 use solid_engine::components::{FileExporter, RayCastAnalyser};
@@ -199,17 +199,32 @@ pub fn photograph(
     }
 }
 
+/// How far from the camera a solid begins at each pixel, or infinity where it does not.
+pub fn depths(solid: &Solid, camera: &Camera, size: [usize; 2]) -> Vec<f64> {
+    let from = camera.position();
+    let at_pixel = |at: usize| {
+        let place = [(at % size[0]) as f64 + 0.5, (at / size[0]) as f64 + 0.5];
+        let ahead = camera.unproject(&place, 1.0);
+        let along: Vector = std::array::from_fn(|axis| ahead[axis] - from[axis]);
+        far(solid, &from, &measured_recon::linear::unit(&along)).unwrap_or(f64::INFINITY)
+    };
+    (0..size[0] * size[1]).map(at_pixel).collect()
+}
+
 /// How far along a ray a solid begins.
 fn far(solid: &Solid, from: &Vector, along: &Vector) -> Option<f64> {
-    thread_local! {
-        static HELD: RefCell<Option<Solid>> = const { RefCell::new(None) };
+    let mut far = 0.0;
+    for _ in 0..4000 {
+        let step = solid(&add(from, &scale(along, far)));
+        if step < 1e-4 {
+            return Some(far);
+        }
+        far += step;
+        if far > 1e5 {
+            break;
+        }
     }
-    // The renderer of the fixtures takes a plain function.
-    fn held(point: &Vector) -> f64 {
-        HELD.with_borrow(|solid| solid.as_ref().map_or(1.0, |solid| solid(point)))
-    }
-    HELD.set(Some(Rc::clone(solid)));
-    hit(held, from, along)
+    None
 }
 
 /// A camera that looks straight at a place from one side of the object.
@@ -511,6 +526,7 @@ impl Bench {
     pub fn new(setup: &Setup) -> Self {
         let world = World::new();
         world.budget.set(4 << 30);
+        world.chunk.set(limit("store_chunk_max", "bytes") as usize);
         world.limits.set(TimeLimits {
             heartbeat: 1 << 40,
             stage_deadline: 1 << 40,
@@ -704,9 +720,27 @@ impl Bench {
     }
 
     pub fn failure(&self) -> String {
+        if std::env::var_os("SHOW_LOG").is_some() {
+            let log = self.host.log();
+            println!("{:#?}", &log[log.len().saturating_sub(40)..]);
+        }
         let manifest = self.job.manifest();
         let diagnostic = manifest.diagnostic.or_else(|| self.job.last_failure());
-        diagnostic.map_or_else(String::new, |diagnostic| diagnostic.reason)
+        let reason = diagnostic.map_or_else(String::new, |diagnostic| diagnostic.reason);
+        if manifest.troubles.is_empty() {
+            reason
+        } else {
+            let named = |(item, why): &(artefact_store::manifest::Item, String)| match item {
+                artefact_store::manifest::Item::Artefact(address)
+                | artefact_store::manifest::Item::Input(address) => {
+                    let bytes = &manifest.artefacts[address];
+                    format!("{item:?} {bytes:?}")
+                }
+                item => format!("{item:?}: {why}"),
+            };
+            let troubles: Vec<_> = manifest.troubles.iter().map(named).collect();
+            format!("{reason} {troubles:?}")
+        }
     }
 
     pub fn bytes(&self, address: ContentAddress) -> Vec<u8> {

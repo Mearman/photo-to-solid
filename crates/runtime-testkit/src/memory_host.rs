@@ -69,6 +69,8 @@ pub struct World {
     pub compute: RefCell<Option<Rc<dyn Compute>>>,
     /// Makes the stages and the decoder of each new process.
     pub workshop: RefCell<MakeWorkshop>,
+    /// The size of the store's chunks in new processes. A manifest has to fit in one.
+    pub chunk: Cell<usize>,
     processes: Cell<u64>,
 }
 
@@ -84,6 +86,7 @@ impl World {
             limits: Cell::new(LIMITS),
             compute: RefCell::default(),
             workshop: RefCell::new(Rc::new(Mocks::workshop)),
+            chunk: Cell::new(CHUNK),
             processes: Cell::new(0),
         }
     }
@@ -129,7 +132,7 @@ impl World {
             anchors,
             self.limits.get(),
             self.budget.get(),
-            CHUNK,
+            self.chunk.get(),
         );
         opened.await.map_err(|error| error.to_string())
     }

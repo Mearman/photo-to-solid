@@ -15,10 +15,11 @@ fn plate(depth: f64) -> Solid {
 }
 
 /// The width of the part's face as the reconstruction draws it, by which a user measures it.
-fn width(bench: &Bench) -> [[f64; 3]; 2] {
+pub fn width(bench: &Bench) -> [[f64; 3]; 2] {
     let output = bench.reconstructed();
-    let core_contracts::stage::ReconstructedShape::Parametric(part) = output.shape else {
-        panic!("no part");
+    let part = match (output.shape, output.part) {
+        (core_contracts::stage::ReconstructedShape::Parametric(part), _) | (_, Some(part)) => part,
+        _ => panic!("no part"),
     };
     let part = bench.read(part);
     let core_contracts::schema::FeatureOperation::Extrusion { sketch, .. } =
@@ -52,8 +53,7 @@ fn width(bench: &Bench) -> [[f64; 3]; 2] {
     })
 }
 
-#[test]
-fn extrusion_depth() {
+pub fn extrusion_depth() {
     let camera = above([0.0; 3], 300.0, 100, SIZE);
     let photos = [photograph("plate", &plate(4.0), camera, SIZE, Some(100))];
     let bench = Bench::new(&Setup::new());
@@ -86,8 +86,7 @@ fn extrusion_depth() {
     }));
 }
 
-#[test]
-fn rectified_by_corners() {
+pub fn rectified_by_corners() {
     // A thin plate that is seen at a slant, with the corners of its own face marked.
     let camera = towards([90.0, -160.0, 260.0], [0.0; 3], 60, SIZE);
     let photos = [photograph("slanted", &plate(0.4), camera, SIZE, Some(60))];
@@ -138,8 +137,7 @@ fn target(corners: [[f64; 2]; 4], side: f64) -> CalibrationSignal {
     }
 }
 
-#[test]
-fn rectified_by_target() {
+pub fn rectified_by_target() {
     let camera = towards([120.0, -200.0, 260.0], [20.0, 0.0, 0.0], 60, SIZE);
     let photos = [photograph(
         "beside a target",
