@@ -1,0 +1,13 @@
+Why a picked kernel was refused is not told.
+
+diff --git a/packages/brep-worker/src/loader.js b/packages/brep-worker/src/loader.js
+--- a/packages/brep-worker/src/loader.js
++++ b/packages/brep-worker/src/loader.js
+@@ -87,7 +87,6 @@
+       if (missing.length > 0) throw new Error(`it lacks ${missing.join(', ')}`);
+       return { kernel, files, picked: true, refused };
+     } catch (error) {
+-      refused = `the picked kernel cannot be used: ${error.message ?? error}`;
+       await pick(null);
+     }
+   }

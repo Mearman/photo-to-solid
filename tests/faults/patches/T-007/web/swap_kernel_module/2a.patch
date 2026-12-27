@@ -1,0 +1,13 @@
+The picked files serve one export.
+
+diff --git a/packages/brep-worker/src/loader.js b/packages/brep-worker/src/loader.js
+--- a/packages/brep-worker/src/loader.js
++++ b/packages/brep-worker/src/loader.js
+@@ -85,6 +85,7 @@
+       const kernel = await started(files);
+       const missing = lacks(kernel);
+       if (missing.length > 0) throw new Error(`it lacks ${missing.join(', ')}`);
++      await pick(null);
+       return { kernel, files, picked: true, refused };
+     } catch (error) {
+       refused = `the picked kernel cannot be used: ${error.message ?? error}`;

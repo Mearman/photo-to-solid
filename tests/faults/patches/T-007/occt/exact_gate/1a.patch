@@ -3,7 +3,7 @@ A tolerance above the limit passes.
 diff --git a/crates/cad-ir/src/exact.rs b/crates/cad-ir/src/exact.rs
 --- a/crates/cad-ir/src/exact.rs
 +++ b/crates/cad-ir/src/exact.rs
-@@ -605,7 +605,7 @@
+@@ -612,7 +612,7 @@
                  "the exact solid is no valid shape by the kernel's own test".to_owned(),
              ));
          }

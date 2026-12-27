@@ -3,7 +3,7 @@ The tessellation depends on the time.
 diff --git a/crates/occt-adapter/src/native.rs b/crates/occt-adapter/src/native.rs
 --- a/crates/occt-adapter/src/native.rs
 +++ b/crates/occt-adapter/src/native.rs
-@@ -402,6 +402,7 @@
+@@ -405,6 +405,7 @@
      }
  
      fn divided(&self, chord: f64, degrees: f64) -> Result<Tessellation, KernelError> {
