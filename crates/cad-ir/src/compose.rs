@@ -19,6 +19,7 @@ use solid_engine::gate::Shells;
 use solid_engine::mesh::{Mesh, Solid};
 use solid_engine::provenance::carry;
 use solid_engine::settings::SolidLimits;
+use solid_engine::slivers::tidy;
 use solid_engine::stage::{Attempt, Composer, read_mesh, stage_error, write_mesh};
 use solid_engine::vector::Vector;
 
@@ -303,7 +304,8 @@ impl Joiner {
             .await?;
         context.work_unit_done();
         let cut = read_mesh(context, cut).await?;
-        let mut joined = read_mesh(context, joined).await?;
+        let joined = read_mesh(context, joined).await?;
+        let mut joined = tidy(&joined, &self.solid.gate, work).map_err(stage_error)?;
         self.check(&views, &cut, &part, context)?;
         let bodies = {
             let solid = Solid::round(
