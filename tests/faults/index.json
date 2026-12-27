@@ -4852,7 +4852,7 @@
    ],
    "faults": [
     {
-     "clause": "a small set of rendered images without pose priors yields poses that, after the similarity which best maps their camera centres onto the rendered ones, show the object's known surface points within `hull_reprojection_max` of where the rendered cameras show them, on average in each view, and mean reprojection errors within the same bound, and reaches carving with no dense stage run",
+     "clause": "a small set of rendered images without pose priors yields poses that, after the similarity which best maps the registered points onto the places of the object that their features show, show the object's known surface points within `hull_reprojection_max` of where the rendered cameras show them, on average in each view, and mean reprojection errors within the same bound, and reaches carving with no dense stage run",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-011/recon/registration_only/1[a-z].patch"
     },
