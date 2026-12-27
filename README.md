@@ -6,11 +6,12 @@ Turns one or more photographs of an object into a solid, 3D-printable model, in 
 
 - [`ARCHITECTURE.md`](ARCHITECTURE.md) states what the system must do, as numbered claims (`A-NNN`).
 - [`PLAN.md`](PLAN.md) divides the work into tasks (`T-NNN`) and names the tests that prove each claim. Its "Verification Conventions" bind every change.
-- `crates/core-contracts` holds the stage, component, and artefact contracts, `crates/artefact-store` the content-addressed store, and `crates/orchestrator` the stage runner.
+- `crates/core-contracts` holds the stage, component, and artefact contracts, `crates/artefact-store` the content-addressed store, and `crates/orchestrator` the stage runner, the choice of a route and of a component for each slot, and the queue of weight downloads. `cargo test -p orchestrator --test phase1_e2e` runs whole jobs on rendered photographs.
 - `crates/ingestion-calibration` decodes and masks photographs and judges scale signals, and `crates/fiducial` finds printed scale targets. `cargo run -p calibration-testkit --bin generate` writes their rendered fixtures and the accepted capture conditions again.
 - `crates/measured-recon` finds the cameras of a set of photographs and measures or carves the shape that they show, and holds the components that need no neural weights. [`PROVENANCE.md`](crates/measured-recon/PROVENANCE.md) beside it says which code is ported from WebSfM. `scripts/measured_references.sh` runs upstream again and compares its results with the stored references (`--check`), or replaces them (`--write`).
+- `crates/cad-ir` traces outlines, builds parametric parts from them, and joins a part with an organic shape. [`PROVENANCE.md`](crates/cad-ir/PROVENANCE.md) records what was read for its tracer.
 - `crates/solid-engine` turns fields and relief normals into printable solids. `crates/manifold-adapter` and `crates/clipper-adapter` bind the geometry kernels, whose C++ sources are in `vendor/`, and [`configs/kernel_adapters.json`](configs/kernel_adapters.json) says which crate may bind which.
-- [`manifests/deps.json`](manifests/deps.json) records the licence and origin of every third-party component, and `scripts/check_licences.py` judges it and the bundles that `scripts/build_dist.sh` writes to `dist/`.
+- [`manifests/deps.json`](manifests/deps.json) records the licence and origin of every third-party component, and `scripts/check_licences.py` judges it and the bundles that `scripts/build_dist.sh` writes to `dist/`. `scripts/slot_status.py` works out from the manifest and the baseline report which weights ship; until a report keeps a weight, each slot runs its weight-free component.
 
 ## Work on it
 
