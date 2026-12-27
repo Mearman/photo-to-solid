@@ -292,11 +292,13 @@ def grant_kvm(variables: Variables) -> None:
     run(["sudo", "udevadm", "trigger", "--name-match=kvm", "--settle"], variables)
 
 
-def install(environment: str) -> None:
-    """Install every tool of the environment's list that does not report its pinned version already, the host's own aside."""
+def install(environment: str, only: list[str]) -> None:
+    """Install every tool of the environment's list, or of `only` where that names some, that does not report its pinned version already, the host's own aside."""
+    if unknown := set(only) - pins(environment).keys():
+        raise SystemExit(f"{environment} has no tool {', '.join(sorted(unknown))}")
     prefix = prefix_of(environment)
     prefix.mkdir(parents=True, exist_ok=True)
-    missing = set(wrong_versions(environment))
+    missing = set(wrong_versions(environment, only))
     variables = activated(environment, dict(os.environ))
     with tempfile.TemporaryDirectory(dir=prefix) as name:
         scratch = Path(name)
@@ -442,13 +444,15 @@ def reports(prefix: Path) -> dict[str, Callable[[], str]]:
     }
 
 
-def wrong_versions(environment: str) -> dict[str, str]:
-    """What each tool reports that does not report its pinned version. A pin of fewer parts than the report fixes only those parts."""
+def wrong_versions(environment: str, only: list[str]) -> dict[str, str]:
+    """What each tool, or each of `only` where that names some, reports that does not report its pinned version. A pin of fewer parts than the report fixes only those parts."""
     global activated_here, chosen_environment
     activated_here, chosen_environment = activated(environment, dict(os.environ)), environment
     known = reports(prefix_of(environment))
     wrong = {}
     for tool, pinned in pins(environment).items():
+        if only and tool not in only:
+            continue
         try:
             reported = known[tool]()
         except (LookupError, OSError, ValueError) as error:
@@ -512,7 +516,7 @@ def check(environment: str) -> list[str]:
     """Everything that is wrong with the environment's tools or with their list."""
     if not prefix_of(environment).is_dir():
         return [f"nothing is installed at {prefix_of(environment)}: run scripts/setup_env.sh {environment}", *unlisted(environment)]
-    wrong = wrong_versions(environment)
+    wrong = wrong_versions(environment, [])
     return [*(f"{tool} reports {reported} and not {pins(environment)[tool]}" for tool, reported in wrong.items()), *unlisted(environment)]
 
 
@@ -520,9 +524,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("environment", choices=json.loads(TOOLS.read_text(encoding="utf-8")))
     parser.add_argument("--check", action="store_true", help="only compare the installed tools with their pins")
+    parser.add_argument("--only", nargs="+", default=[], metavar="TOOL", help="install these tools of the environment's list and no others")
     arguments = parser.parse_args()
+    if arguments.check and arguments.only:
+        parser.error("--check compares every tool, so it takes no --only")
     if not arguments.check:
-        install(arguments.environment)
+        install(arguments.environment, arguments.only)
         return 0
     wrong = check(arguments.environment)
     for problem in wrong:
