@@ -4,7 +4,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use core_contracts::LocalFuture;
-use core_contracts::artefact::{ArtefactRef, ContentAddress};
+use core_contracts::artefact::ArtefactRef;
 use core_contracts::component::{
     BackendError, BackendRank, CalibrationEvidence, CalibrationSolver, Component, ComponentFuture,
     ComponentInfo, ComputeBackend, DeviceReport, Exporter, InferenceRuntime, KernelCall,
@@ -91,7 +91,7 @@ impl InferenceRuntime for MockComponent {
     fn load<'a>(
         &'a self,
         _: &'a dyn StageContext,
-        _: ContentAddress,
+        _: &'a str,
         _: ModelLease,
     ) -> ComponentFuture<'a, Box<dyn LoadedModel + 'a>> {
         Box::pin(async { self.called(ComponentKind::InferenceRuntime) })

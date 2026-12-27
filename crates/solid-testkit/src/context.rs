@@ -11,7 +11,7 @@ use artefact_store::digest::{Digest, Sha256};
 use core_contracts::LocalFuture;
 use core_contracts::artefact::{ArtefactRef, ContentAddress, Schema, decode, encode};
 use core_contracts::ladder::{Configuration, MemoryTier, QualityTier};
-use core_contracts::model_slot::{ModelLease, ModelSlot};
+use core_contracts::model_slot::{ModelLease, ModelSlot, SlotEvent};
 use core_contracts::names::{MemoryKind, StepKind};
 use core_contracts::stage::{Allocation, ArtefactWriter, Chunk, StageContext, StageError};
 
@@ -93,6 +93,8 @@ pub struct Memory {
     pub pixels: RefCell<BTreeMap<ContentAddress, ContentAddress>>,
     /// Where large payloads go.
     pub sink: RefCell<Sink>,
+    /// The weights that the component may read, each with its chunks.
+    weights: RefCell<Vec<(String, Vec<Rc<[u8]>>)>>,
 }
 
 impl Memory {
@@ -126,7 +128,20 @@ impl Memory {
             steps: RefCell::default(),
             pixels: RefCell::default(),
             sink: RefCell::new(Sink::Store),
+            weights: RefCell::default(),
         }
+    }
+
+    /// Lets the component read a weight.
+    pub fn give_weight(&self, name: &str, bytes: &[u8]) {
+        let chunks = bytes.chunks(self.chunk_size).map(Rc::from).collect();
+        self.weights.borrow_mut().push((name.to_owned(), chunks));
+    }
+
+    /// Every load and release of a model so far.
+    #[must_use]
+    pub fn loads(&self) -> Vec<SlotEvent> {
+        self.models.log()
     }
 
     /// The same surroundings with another backend in their configuration.
@@ -262,10 +277,21 @@ impl StageContext for Memory {
 
     fn read_weight<'a>(
         &'a self,
-        _: &'a str,
-        _: u64,
+        weight: &'a str,
+        index: u64,
     ) -> LocalFuture<'a, Result<Option<Chunk>, StageError>> {
-        Box::pin(std::future::ready(Ok(None)))
+        let weights = self.weights.borrow();
+        let own = weights.iter().find(|(name, _)| name == weight);
+        let chunk = own.and_then(|(_, chunks)| chunks.get(index as usize).cloned());
+        Box::pin(std::future::ready(Ok(chunk.map(Chunk::new))))
+    }
+
+    fn weights(&self) -> Vec<String> {
+        self.weights
+            .borrow()
+            .iter()
+            .map(|(name, _)| name.clone())
+            .collect()
     }
 
     fn component(&self) -> Option<&str> {
