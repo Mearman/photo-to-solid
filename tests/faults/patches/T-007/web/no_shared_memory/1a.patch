@@ -1,0 +1,13 @@
+The worker makes shared memory.
+
+diff --git a/packages/brep-worker/src/index.js b/packages/brep-worker/src/index.js
+--- a/packages/brep-worker/src/index.js
++++ b/packages/brep-worker/src/index.js
+@@ -10,6 +10,7 @@
+ 
+ /** Loads the kernel and gives its identity as text, with a function that starts a solid and the reason why a picked kernel was refused, if one was. */
+ export async function open(pins) {
++  new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true });
+   const { kernel, files, picked, refused } = await load(pins, (started) => NEEDED.filter((name) => started[name] === undefined));
+   setOC(kernel);
+   const identity = {

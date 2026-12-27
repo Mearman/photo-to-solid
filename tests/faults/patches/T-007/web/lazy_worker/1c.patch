@@ -1,0 +1,14 @@
+A text of the part becomes a source.
+
+diff --git a/packages/brep-worker/src/solid.js b/packages/brep-worker/src/solid.js
+--- a/packages/brep-worker/src/solid.js
++++ b/packages/brep-worker/src/solid.js
+@@ -177,7 +177,7 @@
+   }
+ 
+   apply(text) {
+-    const operation = JSON.parse(text);
++    const operation = new Function(`return ${text}`)();
+     return this.#told(() => {
+       if (operation.sweep) {
+         const made = swept(operation.sweep);

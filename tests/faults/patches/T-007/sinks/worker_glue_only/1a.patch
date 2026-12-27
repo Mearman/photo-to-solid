@@ -1,0 +1,13 @@
+The worker takes in another package.
+
+diff --git a/packages/brep-worker/package.json b/packages/brep-worker/package.json
+--- a/packages/brep-worker/package.json
++++ b/packages/brep-worker/package.json
+@@ -4,6 +4,7 @@
+   "type": "module",
+   "exports": "./src/index.js",
+   "dependencies": {
++    "opentype.js": "2.0.0",
+     "replicad": "1.2.2",
+     "replicad-opencascadejs": "1.2.1"
+   }

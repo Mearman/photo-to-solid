@@ -1,0 +1,14 @@
+A negative zero keeps its sign.
+
+diff --git a/crates/cad-ir/src/canonical.rs b/crates/cad-ir/src/canonical.rs
+--- a/crates/cad-ir/src/canonical.rs
++++ b/crates/cad-ir/src/canonical.rs
+@@ -8,7 +8,7 @@
+ /// Zero has two forms, which compare as equal but are written differently.
+ fn plain(number: &mut f64) {
+     if *number == 0.0 {
+-        *number = 0.0;
++        *number += -0.0;
+     }
+ }
+ 

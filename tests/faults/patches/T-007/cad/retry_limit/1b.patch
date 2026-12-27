@@ -1,0 +1,13 @@
+The proposer is told the first error every time.
+
+diff --git a/crates/cad-ir/src/compile.rs b/crates/cad-ir/src/compile.rs
+--- a/crates/cad-ir/src/compile.rs
++++ b/crates/cad-ir/src/compile.rs
+@@ -449,6 +449,7 @@
+                 }
+                 // The proposer is no step of the compiler, so its death is not laid to a feature.
+                 context.step(StepKind::Stage, Some("proposal")).await?;
++                let error = report.attempts[0].error.clone().unwrap_or(error);
+                 let Some(next) = proposer.repair(context, &part, &error).await? else {
+                     break;
+                 };
