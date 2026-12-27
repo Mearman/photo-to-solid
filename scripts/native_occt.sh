@@ -72,6 +72,8 @@ options_of() {
 # Sets `link_rule` to the way in which CMake links a library for a place, with the linker's map beside each one for the licence gate.
 link_rule_of() {
   local start='<CMAKE_CXX_COMPILER>' flags='<LANGUAGE_COMPILE_FLAGS> <LINK_FLAGS> <CMAKE_SHARED_LIBRARY_CREATE_CXX_FLAGS>'
+  # CMake gives Android's libraries no search path, and they lie in a folder that Android itself does not search.
+  case $1 in android-*) flags="$flags -Wl,-rpath,'\$ORIGIN'" ;; esac
   link_rule=()
   case $1 in ios*) apple=1 ;; host) apple=$([ "$(uname)" = Darwin ] && echo 1 || true) ;; *) apple="" ;; esac
   case $(uname) in MINGW* | MSYS* | CYGWIN*) return ;; esac
