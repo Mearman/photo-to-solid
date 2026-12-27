@@ -133,6 +133,7 @@ export async function handles() {
 
 /** Removes all that the origin holds. */
 export async function clear() {
+  for (const name of await caches.keys()) await caches.delete(name);
   for (const { name } of await indexedDB.databases()) await settled(indexedDB.deleteDatabase(name));
   if (!navigator.storage.getDirectory) return;
   try {

@@ -5,4 +5,4 @@ mod app;
 mod cases;
 mod compute;
 mod compute_cases;
-mod rig;
+pub mod rig;
