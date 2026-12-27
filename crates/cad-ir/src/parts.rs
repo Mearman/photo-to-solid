@@ -695,31 +695,50 @@ impl ContourParts {
             })
             .fold(0.0, f64::max);
         let reach = BEYOND * largest;
-        let features = prisms
-            .iter()
-            .enumerate()
-            .map(|(at, (photo, _, flat, plane))| {
-                let boolean = match at {
-                    0 => BooleanOperation::Union,
-                    _ => BooleanOperation::Intersection,
-                };
-                let name = format!("outline of {}", photo.raw.display_name);
-                extrusion(&name, flat, &plane.shifted(-reach), 2.0 * reach, boolean)
-            });
-        let part = ParametricRepresentation {
-            features: features.collect(),
+        let feature = |at: usize, first: bool| {
+            let (photo, _, flat, plane) = &prisms[at];
+            let boolean = if first {
+                BooleanOperation::Union
+            } else {
+                BooleanOperation::Intersection
+            };
+            let name = format!("outline of {}", photo.raw.display_name);
+            extrusion(&name, flat, &plane.shifted(-reach), 2.0 * reach, boolean)
         };
-        for _ in &prisms {
+        // An outline that cuts nothing away, such as that of the back beside the front, is no feature of the part (`A-023`). It is held against the part like the others.
+        let mut features: Vec<Feature> = Vec::new();
+        let mut cutting = Vec::new();
+        let mut mesh = None;
+        for at in 0..prisms.len() {
+            features.push(feature(at, features.is_empty()));
+            let part = ParametricRepresentation {
+                features: features.clone(),
+            };
+            match self.built(context, &part).await? {
+                Ok(solid) => {
+                    mesh = Some(solid);
+                    cutting.push(at);
+                }
+                Err(reason) => {
+                    let (photo, camera, ..) = &prisms[at];
+                    let fits = |mesh: &Mesh| {
+                        let compared = compare(mesh, camera, photo);
+                        compared.mismatch(&self.limits.route).is_none()
+                    };
+                    if !mesh.as_ref().is_some_and(fits) {
+                        return Ok(Err(format!(
+                            "The outlines of the photos do not intersect in a solid: {reason}."
+                        )));
+                    }
+                    features.pop();
+                }
+            }
             context.work_unit_done();
         }
-        let mesh = match self.built(context, &part).await? {
-            Ok(mesh) => mesh,
-            Err(reason) => {
-                return Ok(Err(format!(
-                    "The outlines of the photos do not intersect in a solid: {reason}."
-                )));
-            }
+        let Some(mesh) = mesh else {
+            return Ok(Err("The photos show no outline.".to_owned()));
         };
+        let part = ParametricRepresentation { features };
         for (photo, camera, ..) in &prisms {
             let compared = compare(&mesh, camera, photo);
             context.work_unit_done();
@@ -730,10 +749,13 @@ impl ContourParts {
                 )));
             }
         }
-        let conditioned: Vec<_> = prisms.iter().map(|(photo, ..)| photo.raw.image).collect();
+        let conditioned: Vec<_> = cutting.iter().map(|at| prisms[*at].0.raw.image).collect();
+        let checked: Vec<_> = prisms.iter().map(|(photo, ..)| photo.raw.image).collect();
         let views = photos.iter().map(|photo| {
             if conditioned.contains(&photo.raw.image) {
                 used(photo, ViewStatus::Conditioned, None)
+            } else if checked.contains(&photo.raw.image) {
+                used(photo, ViewStatus::Checked, None)
             } else {
                 let reason = if by_pose {
                     "Where this photo was taken from could not be found, and an assigned axis is not mixed with found cameras."
@@ -770,7 +792,15 @@ impl ContourParts {
             match self.intersected(context, &photos).await? {
                 Ok(made) => made,
                 Err(reason) => {
-                    let mut made = self.extruded(context, views, &choices, &photos).await?;
+                    let made = self.extruded(context, views, &choices, &photos).await;
+                    let mut made = made.map_err(|error| match error {
+                        // The user is asked for a depth only because the photos did not give the part together.
+                        StageError::Question(question, mut asked) => {
+                            asked.reason = format!("{reason} {}", asked.reason);
+                            StageError::Question(question, asked)
+                        }
+                        error => error,
+                    })?;
                     made.notices.insert(
                         0,
                         format!("{reason} The part was made from one photo instead."),
