@@ -448,7 +448,7 @@ Port the measured route of `WebSfM` `v1.2.0` (MIT) into the core crate `crates/m
 - Implement silhouette carving, clean-room graph-cut segmentation with and without click seeds, silhouette inflation, and Lambertian photometric stereo, each behind its `T-001` contract and each deterministic. `crates/measured-recon/clean-room.json` is the clean-room record of the graph cut, and `PROVENANCE.md` beside it names the ported files.
 - Use pose and depth priors as `A-038` defines, and compute the `A-040` support test.
 - Reference outputs under `tests/fixtures/measured/` come from upstream `WebSfM` runs on the fixture photo sets. `scripts/measured_references.sh` fetches the upstream source by pinned digest, runs it in Chromium, and records with each output that digest and those of its input photos.
-- The small scene is a photo set that fits the memory of every host. The rendered fixtures (masks, normals, silhouettes, and a bowl whose cavity no silhouette shows) come with known answers.
+- The small scene is a rendered photo set that fits the memory of every host, so its cameras and surface are known too. The rendered fixtures (masks, normals, silhouettes, and a bowl whose cavity no silhouette shows) come with known answers.
 
 | Suite | Command | Environments |
 | --- | --- | --- |
