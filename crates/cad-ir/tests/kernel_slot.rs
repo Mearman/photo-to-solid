@@ -169,7 +169,7 @@ fn slot_is_filled(report: &Report, setting: Option<&str>) -> bool {
 
 /// The folders of a candidate's crates in Cargo's own copy of the registry, by `<name>-<version>`.
 fn sources(packages: &[Package]) -> Vec<PathBuf> {
-    let manifest = "trials/exact-kernels/Cargo.toml";
+    let manifest = "tests/exact-kernels/Cargo.toml";
     let metadata = cargo(&[
         "metadata",
         "--format-version",
@@ -260,7 +260,7 @@ fn failed_inside(name: &str, case: &Case, folders: &[PathBuf]) {
 
 /// The packages of a candidate in the lockfile that built it.
 fn locked(start: &str) -> BTreeSet<Package> {
-    let lockfile = text("trials/exact-kernels/Cargo.lock");
+    let lockfile = text("tests/exact-kernels/Cargo.lock");
     let entries = lockfile.split("[[package]]").skip(1);
     let packages = entries.map(|entry| {
         let value = |key: &str| {
@@ -347,7 +347,7 @@ fn permissive_candidates() {
         let start = CANDIDATES.iter().find(|(candidate, _)| candidate == name);
         let folders = match start {
             Some((_, start)) => {
-                assert_eq!(kernel.lockfile, "trials/exact-kernels/Cargo.lock");
+                assert_eq!(kernel.lockfile, "tests/exact-kernels/Cargo.lock");
                 let packages: BTreeSet<_> = kernel.packages.iter().cloned().collect();
                 assert_eq!(packages, locked(start), "{name} is not what was locked");
                 let own = |package: &&Package| package.version == kernel.version;
