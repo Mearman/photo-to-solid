@@ -56,6 +56,18 @@ class SolidEngineLicences(unittest.TestCase):
             self.assertEqual(status, 1)
             self.assertTrue(any("imagetracerjs" in line for line in lines), lines[:20])
 
+    def test_browser_kernels(self) -> None:
+        # The bundler writes the chunk manifest for an application. Until there is one, the gate rightly refuses the bundle for that alone.
+        no_application = "evidence: chunks.json: is missing, so what the application loads at the start is unknown"
+        folder = bundle("pwa")
+        self.assertEqual(holds_kernels("pwa", folder), [])
+        entries = {entry["name"]: entry for entry in json.loads(MANIFEST.read_text(encoding="utf-8"))["entries"]}
+        for module in MODULES:
+            # A file that the recipe leaves out would not be compared with what the build gives.
+            self.assertEqual(set(entries[module]["prebuilt"]["products"]), {file["path"] for file in entries[module]["files"]})
+        _, lines = judge(folder)
+        self.assertEqual([line for line in lines if line != no_application and not line.startswith("check_licences.py: ")], [])
+
 
 if __name__ == "__main__":
     unittest.main()
