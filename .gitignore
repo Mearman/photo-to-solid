@@ -4,3 +4,4 @@
 __pycache__/
 node_modules/
 .setup/
+/reports/exact_kernel_candidates.json

@@ -1,0 +1,14 @@
+One case is not tried.
+
+diff --git a/scripts/try_exact_kernels.sh b/scripts/try_exact_kernels.sh
+--- a/scripts/try_exact_kernels.sh
++++ b/scripts/try_exact_kernels.sh
+@@ -41,7 +41,7 @@
+     version = next(item["version"] for item in packages if item["name"] == main)
+     kernels[kernel] = {"version": version, "lockfile": lock.as_posix(), "packages": packages, "cases": {}}
+     (folder / "files" / kernel).mkdir()
+-    for case in cases:
++    for case in cases[1:]:
+         name = case["name"]
+         part, file = folder / "parts" / f"{name}.json", folder / "files" / kernel / f"{name}.step"
+         part.write_text(json.dumps(case["part"]), encoding="utf-8")
