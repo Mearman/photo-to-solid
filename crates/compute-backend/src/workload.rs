@@ -212,15 +212,19 @@ impl Case {
             ),
             _ => false,
         };
-        let whole = matches!(
-            Merge::of(self.shape[0]),
-            Some(Merge::Equal | Merge::AtLeast | Merge::Above | Merge::Below | Merge::Choose)
-        );
+        // Few different numbers, so that some are equal and some are 0.
+        let whole = match operator {
+            Operator::Map => Function::of(self.shape[0]) == Some(Function::Not),
+            Operator::Combine => matches!(
+                Merge::of(self.shape[0]),
+                Some(Merge::Equal | Merge::AtLeast | Merge::Above | Merge::Below | Merge::Choose)
+            ),
+            _ => false,
+        };
         let mut drawn: Vec<f32> = (0..rows * columns)
             .map(|_| match numbers.unit() {
                 number if positive => number.abs() + 0.25,
-                // Few different numbers, so that some are equal and some are 0.
-                number if operator == Operator::Combine && whole => (number * 2.0).round(),
+                number if whole => (number * 2.0).round(),
                 number => number * 4.0,
             })
             .collect();

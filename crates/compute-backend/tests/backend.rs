@@ -1273,3 +1273,36 @@ fn swap_compute_backend() {
         );
     }
 }
+
+/// The kernels that the weights of the component table add, on every vector path and with stealing workers (`A-071`, `A-072`). Every backend but the CPU refuses them by name.
+#[test]
+fn added_kernels_on_cpu() {
+    let workload: Workload =
+        serde_json::from_str(&text("tests/fixtures/compute/operators.json")).unwrap();
+    let named: BTreeSet<_> = workload
+        .cases
+        .iter()
+        .map(|case| case.kernel.clone())
+        .collect();
+    let added: BTreeSet<_> = Kernel::added().map(Kernel::name).collect();
+    assert_eq!(named, added);
+    assert!(added.is_disjoint(&Kernel::all().map(Kernel::name).collect()));
+    let paths = VectorPath::ALL.iter().filter(|path| path.is_available());
+    for case in &workload.cases {
+        let scalar = CpuBackend::new().on(VectorPath::best()).unwrap();
+        let expected = run(&scalar, case);
+        assert!(expected.iter().any(|byte| *byte != 0), "{}", case.kernel);
+        for path in paths.clone() {
+            let output = run(&CpuBackend::new().on(*path).unwrap(), case);
+            let far = case.deviation(&output, &expected);
+            assert!(
+                far <= tolerance(WeightPrecision::Fp32),
+                "{path:?} {case:?}: {far}"
+            );
+        }
+        for (workers, order) in [(2, StealOrder::Even), (4, StealOrder::Forced(1))] {
+            let several = CpuBackend::new().with_workers(workers, order);
+            assert_eq!(run(&several, case), expected, "{workers} {case:?}");
+        }
+    }
+}
