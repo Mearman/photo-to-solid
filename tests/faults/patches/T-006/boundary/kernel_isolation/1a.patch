@@ -9,5 +9,5 @@ diff --git a/crates/orchestrator/src/lib.rs b/crates/orchestrator/src/lib.rs
 +/// The module of the Boolean kernel.
 +pub const KERNEL: &str = "manifold-3d";
  
+ pub mod adapters;
  pub mod bundle;
- pub mod components;
