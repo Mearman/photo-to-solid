@@ -16,6 +16,7 @@ pub struct Held<'a> {
     inner: &'a dyn StageContext,
     step: &'a str,
     open: Cell<bool>,
+    reached: Cell<bool>,
 }
 
 impl<'a> Held<'a> {
@@ -26,7 +27,14 @@ impl<'a> Held<'a> {
             inner,
             step,
             open: Cell::new(false),
+            reached: Cell::new(false),
         }
+    }
+
+    /// Whether the write has been asked for.
+    #[must_use]
+    pub const fn reached(&self) -> bool {
+        self.reached.get()
     }
 
     /// Lets the write through.
@@ -75,6 +83,7 @@ impl StageContext for Held<'_> {
     ) -> LocalFuture<'a, Result<(), StageError>> {
         Box::pin(async move {
             if name == Some(self.step) {
+                self.reached.set(true);
                 poll_fn(|_| match self.open.get() {
                     true => Poll::Ready(()),
                     false => Poll::Pending,
