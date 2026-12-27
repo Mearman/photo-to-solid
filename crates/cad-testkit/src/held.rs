@@ -1,0 +1,141 @@
+//! A stage context whose write of one step waits until the test lets it through.
+
+use std::cell::Cell;
+use std::future::poll_fn;
+use std::task::Poll;
+
+use core_contracts::LocalFuture;
+use core_contracts::artefact::ContentAddress;
+use core_contracts::ladder::Configuration;
+use core_contracts::model_slot::ModelLease;
+use core_contracts::names::{MemoryKind, StepKind};
+use core_contracts::stage::{Allocation, ArtefactWriter, Chunk, StageContext, StageError};
+
+/// The context.
+pub struct Held<'a> {
+    inner: &'a dyn StageContext,
+    step: &'a str,
+    open: Cell<bool>,
+}
+
+impl<'a> Held<'a> {
+    /// Holds back the write that names `step`.
+    #[must_use]
+    pub const fn new(inner: &'a dyn StageContext, step: &'a str) -> Self {
+        Self {
+            inner,
+            step,
+            open: Cell::new(false),
+        }
+    }
+
+    /// Lets the write through.
+    pub fn release(&self) {
+        self.open.set(true);
+    }
+}
+
+impl StageContext for Held<'_> {
+    fn configuration(&self) -> &Configuration {
+        self.inner.configuration()
+    }
+
+    fn size<'a>(&'a self, address: ContentAddress) -> LocalFuture<'a, Result<u64, StageError>> {
+        self.inner.size(address)
+    }
+
+    fn chunk_size(&self) -> u64 {
+        self.inner.chunk_size()
+    }
+
+    fn read_chunk<'a>(
+        &'a self,
+        address: ContentAddress,
+        index: u64,
+    ) -> LocalFuture<'a, Result<Option<Chunk>, StageError>> {
+        self.inner.read_chunk(address, index)
+    }
+
+    fn read_weight<'a>(
+        &'a self,
+        weight: &'a str,
+        index: u64,
+    ) -> LocalFuture<'a, Result<Option<Chunk>, StageError>> {
+        self.inner.read_weight(weight, index)
+    }
+
+    fn component(&self) -> Option<&str> {
+        self.inner.component()
+    }
+
+    fn step<'a>(
+        &'a self,
+        kind: StepKind,
+        name: Option<&'a str>,
+    ) -> LocalFuture<'a, Result<(), StageError>> {
+        Box::pin(async move {
+            if name == Some(self.step) {
+                poll_fn(|_| match self.open.get() {
+                    true => Poll::Ready(()),
+                    false => Poll::Pending,
+                })
+                .await;
+            }
+            self.inner.step(kind, name).await
+        })
+    }
+
+    fn continue_with<'a>(
+        &'a self,
+        configuration: &'a Configuration,
+    ) -> LocalFuture<'a, Result<(), StageError>> {
+        self.inner.continue_with(configuration)
+    }
+
+    fn may_reacquire(&self) -> LocalFuture<'_, Result<bool, StageError>> {
+        self.inner.may_reacquire()
+    }
+
+    fn submitting(&self, active: bool) {
+        self.inner.submitting(active);
+    }
+
+    fn decode<'a>(
+        &'a self,
+        image: ContentAddress,
+    ) -> LocalFuture<'a, Result<Result<ContentAddress, String>, StageError>> {
+        self.inner.decode(image)
+    }
+
+    fn write_scratch<'a>(
+        &'a self,
+        name: &'a str,
+        bytes: &'a [u8],
+    ) -> LocalFuture<'a, Result<(), StageError>> {
+        self.inner.write_scratch(name, bytes)
+    }
+
+    fn read_scratch<'a>(&'a self, name: &'a str) -> LocalFuture<'a, Result<Vec<u8>, StageError>> {
+        self.inner.read_scratch(name)
+    }
+
+    fn allocate(&self, kind: MemoryKind, bytes: u64) -> Result<Box<dyn Allocation>, StageError> {
+        self.inner.allocate(kind, bytes)
+    }
+
+    fn create<'a>(&'a self) -> LocalFuture<'a, Result<Box<dyn ArtefactWriter + 'a>, StageError>> {
+        self.inner.create()
+    }
+
+    fn work_unit_done(&self) {
+        self.inner.work_unit_done();
+    }
+
+    fn is_cancelled(&self) -> bool {
+        self.inner.is_cancelled()
+    }
+
+    fn model_slot(&self, model: &str) -> Result<ModelLease, StageError> {
+        self.inner.model_slot(model)
+    }
+}

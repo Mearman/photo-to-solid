@@ -1,0 +1,458 @@
+[
+ {
+  "schema": "parametric-representation",
+  "version": {
+   "major": 1,
+   "minor": 0
+  },
+  "body": {
+   "features": [
+    {
+     "name": "plate",
+     "operation": "extrusion",
+     "sketch": {
+      "origin": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "x_axis": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "outer": {
+       "circle": {
+        "centre": [
+         0.0,
+         0.0
+        ],
+        "radius": 20.0
+       }
+      },
+      "inner": [
+       {
+        "circle": {
+         "centre": [
+          -8.0,
+          0.0
+         ],
+         "radius": 3.0
+        }
+       },
+       {
+        "circle": {
+         "centre": [
+          8.0,
+          0.0
+         ],
+         "radius": 3.0
+        }
+       }
+      ]
+     },
+     "depth": 5.0,
+     "boolean": "union"
+    },
+    {
+     "name": "stem",
+     "operation": "extrusion",
+     "sketch": {
+      "origin": [
+       0.0,
+       0.0,
+       5.0
+      ],
+      "x_axis": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "outer": {
+       "circle": {
+        "centre": [
+         0.0,
+         0.0
+        ],
+        "radius": 4.0
+       }
+      },
+      "inner": []
+     },
+     "depth": 7.0,
+     "boolean": "union"
+    },
+    {
+     "name": "rims",
+     "operation": "chamfer",
+     "edges": [
+      [
+       20.0,
+       0.0,
+       0.0
+      ],
+      [
+       20.0,
+       0.0,
+       5.0
+      ]
+     ],
+     "distance": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "schema": "parametric-representation",
+  "version": {
+   "major": 1,
+   "minor": 0
+  },
+  "body": {
+   "features": [
+    {
+     "boolean": "union",
+     "depth": 5.0,
+     "sketch": {
+      "inner": [
+       {
+        "circle": {
+         "radius": 3.0,
+         "centre": [
+          -8.0,
+          0.0
+         ]
+        }
+       },
+       {
+        "circle": {
+         "radius": 3.0,
+         "centre": [
+          8.0,
+          0.0
+         ]
+        }
+       }
+      ],
+      "outer": {
+       "circle": {
+        "radius": 20.0,
+        "centre": [
+         0.0,
+         0.0
+        ]
+       }
+      },
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "x_axis": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "origin": [
+       0.0,
+       0.0,
+       0.0
+      ]
+     },
+     "operation": "extrusion",
+     "name": "plate"
+    },
+    {
+     "boolean": "union",
+     "depth": 7.0,
+     "sketch": {
+      "inner": [],
+      "outer": {
+       "circle": {
+        "radius": 4.0,
+        "centre": [
+         0.0,
+         0.0
+        ]
+       }
+      },
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "x_axis": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "origin": [
+       0.0,
+       0.0,
+       5.0
+      ]
+     },
+     "operation": "extrusion",
+     "name": "stem"
+    },
+    {
+     "distance": 1.0,
+     "edges": [
+      [
+       20.0,
+       0.0,
+       0.0
+      ],
+      [
+       20.0,
+       0.0,
+       5.0
+      ]
+     ],
+     "operation": "chamfer",
+     "name": "rims"
+    }
+   ]
+  }
+ },
+ {
+  "schema": "parametric-representation",
+  "version": {
+   "major": 1,
+   "minor": 0
+  },
+  "body": {
+   "features": [
+    {
+     "name": "plate",
+     "operation": "extrusion",
+     "sketch": {
+      "origin": [
+       -0.0,
+       0.0,
+       -0.0
+      ],
+      "x_axis": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "outer": {
+       "circle": {
+        "centre": [
+         0.0,
+         0.0
+        ],
+        "radius": 20.0
+       }
+      },
+      "inner": [
+       {
+        "circle": {
+         "centre": [
+          -8.0,
+          0.0
+         ],
+         "radius": 3.0
+        }
+       },
+       {
+        "circle": {
+         "centre": [
+          8.0,
+          -0.0
+         ],
+         "radius": 3.0
+        }
+       }
+      ]
+     },
+     "depth": 5.0,
+     "boolean": "union"
+    },
+    {
+     "name": "stem",
+     "operation": "extrusion",
+     "sketch": {
+      "origin": [
+       0.0,
+       0.0,
+       5.0
+      ],
+      "x_axis": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "outer": {
+       "circle": {
+        "centre": [
+         0.0,
+         0.0
+        ],
+        "radius": 4.0
+       }
+      },
+      "inner": []
+     },
+     "depth": 7.0,
+     "boolean": "union"
+    },
+    {
+     "name": "rims",
+     "operation": "chamfer",
+     "edges": [
+      [
+       20.0,
+       0.0,
+       0.0
+      ],
+      [
+       20.0,
+       0.0,
+       5.0
+      ]
+     ],
+     "distance": 1.0
+    }
+   ]
+  }
+ },
+ {
+  "schema": "parametric-representation",
+  "version": {
+   "major": 1,
+   "minor": 0
+  },
+  "body": {
+   "features": [
+    {
+     "name": "plate",
+     "operation": "extrusion",
+     "sketch": {
+      "origin": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "x_axis": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "outer": {
+       "circle": {
+        "centre": [
+         0.0,
+         0.0
+        ],
+        "radius": 20.0
+       }
+      },
+      "inner": [
+       {
+        "circle": {
+         "centre": [
+          8.0,
+          0.0
+         ],
+         "radius": 3.0
+        }
+       },
+       {
+        "circle": {
+         "centre": [
+          -8.0,
+          0.0
+         ],
+         "radius": 3.0
+        }
+       }
+      ]
+     },
+     "depth": 5,
+     "boolean": "union"
+    },
+    {
+     "name": "stem",
+     "operation": "extrusion",
+     "sketch": {
+      "origin": [
+       0.0,
+       0.0,
+       5.0
+      ],
+      "x_axis": [
+       1.0,
+       0.0,
+       0.0
+      ],
+      "normal": [
+       0.0,
+       0.0,
+       1.0
+      ],
+      "outer": {
+       "circle": {
+        "centre": [
+         0.0,
+         0.0
+        ],
+        "radius": 4.0
+       }
+      }
+     },
+     "depth": 7.0,
+     "boolean": "union"
+    },
+    {
+     "name": "rims",
+     "operation": "chamfer",
+     "edges": [
+      [
+       20,
+       0,
+       5
+      ],
+      [
+       20,
+       0,
+       0
+      ],
+      [
+       20,
+       0,
+       5
+      ]
+     ],
+     "distance": 1.0
+    }
+   ]
+  }
+ }
+]
