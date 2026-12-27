@@ -10967,6 +10967,45 @@
       ]
     },
     {
+      "name": "libstdcxx-pstl",
+      "kind": "header-library",
+      "source": "https://gcc.gnu.org/git/gcc.git",
+      "targets": [
+        "linux"
+      ],
+      "status": "shipped",
+      "note": "The parallel algorithms that the C++ headers of the system include.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 WITH LLVM-exception",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/gcc-mirror/gcc/releases/gcc-15.2.0/libstdc%2B%2B-v3/include/pstl/pstl_config.h",
+            "retrieved": "2026-12-27",
+            "sha256": "66d40c2f29f0702ceb8415009cffc1437f74395b60b3ab195e154d411a4ec68a"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "/usr/include/c++/*/pstl/*"
+      ]
+    },
+    {
       "name": "linux-c-library",
       "kind": "platform",
       "source": "https://sourceware.org/glibc/",
