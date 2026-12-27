@@ -11,18 +11,23 @@ use crate::kernel::{Checked, words};
 
 /// The samples of the largest patch.
 const SAMPLES: usize = ((2 * RADIUS_MAX + 1) * (2 * RADIUS_MAX + 1)) as usize;
+/// The sums that are kept beside each other, so that one vector instruction adds to all of them on every path.
+const LANES: usize = 16;
+/// Numbers of samples in whole groups of lanes, of which the last one is filled up with zeros.
+type Groups = [[f32; LANES]; SAMPLES.div_ceil(LANES)];
+const ZEROS: Groups = [[0.0; LANES]; SAMPLES.div_ceil(LANES)];
 /// The variance in grey below which a patch counts as flat.
 const FLAT: f32 = 1e-6;
 
-/// The squared distance of two descriptors. The loop is over whole numbers, so it gives the same on every path.
+/// The squared distance of two descriptors. The loop is over whole numbers, so it gives the same on every path. The sum of 128 squares of a byte fits, and a check for overflow in a debug build would keep the loop from being turned into vector instructions.
 #[inline(always)]
 fn distance(one: &[u8; DESCRIPTOR_BYTES], two: &[u8; DESCRIPTOR_BYTES]) -> u32 {
-    let mut sum = 0;
+    let mut sum = 0i32;
     for (one, two) in one.iter().zip(two) {
-        let step = i32::from(*one) - i32::from(*two);
-        sum += (step * step) as u32;
+        let step = i32::from(*one).wrapping_sub(i32::from(*two));
+        sum = sum.wrapping_add(step.wrapping_mul(step));
     }
-    sum
+    sum as u32
 }
 
 /// One row of [`orchestrator::stereo::NEAREST`].
@@ -62,6 +67,27 @@ pub struct Pair<'a> {
     first: &'a [u8],
     second: &'a [u8],
     pixels: Pixels,
+    whole: Patch,
+}
+
+/// The samples of a patch: their steps from its middle in the ray's units, the logarithm of their weight by distance, and where their pixels are.
+struct Patch {
+    count: usize,
+    across: Groups,
+    down: Groups,
+    distance: Groups,
+    /// The number of the pixel, counted from the middle in a whole patch and from the first one of the image in a part of one.
+    pixels: [isize; SAMPLES],
+}
+
+impl Patch {
+    const EMPTY: Self = Self {
+        count: 0,
+        across: ZEROS,
+        down: ZEROS,
+        distance: ZEROS,
+        pixels: [0; SAMPLES],
+    };
 }
 
 impl<'a> Pair<'a> {
@@ -72,7 +98,7 @@ impl<'a> Pair<'a> {
         let head = words(head);
         let number = |index: usize| f32::from_bits(head[index]);
         let (first, second) = pixels.split_at(pixel_words(head[0], head[1]) as usize * 4);
-        Self {
+        let mut pair = Self {
             width: head[0] as usize,
             height: head[1] as usize,
             other: [head[2] as usize, head[3] as usize],
@@ -90,8 +116,77 @@ impl<'a> Pair<'a> {
             } else {
                 Pixels::Odd
             },
-        }
+            whole: Patch::EMPTY,
+        };
+        let mut whole = Patch::EMPTY;
+        let row = pair.width as isize;
+        pair.steps(|x, y| pair.sample(&mut whole, x, y, y as isize * row + x as isize));
+        pair.whole = whole;
+        pair
     }
+
+    /// Calls `visit` with the steps from the middle to each sample of a whole patch. The middle is one of them.
+    #[inline(always)]
+    fn steps(&self, mut visit: impl FnMut(i32, i32)) {
+        let half = self.radius / self.step as i32 * self.step as i32;
+        let side = || (-half..=half).step_by(self.step);
+        side()
+            .flat_map(|y| side().map(move |x| [x, y]))
+            .for_each(|[x, y]| visit(x, y));
+    }
+
+    /// Adds the sample at a step from the middle.
+    #[inline(always)]
+    fn sample(&self, patch: &mut Patch, x: i32, y: i32, pixel: isize) {
+        let at = patch.count;
+        patch.across.as_flattened_mut()[at] = x as f32 / self.intrinsics[0];
+        patch.down.as_flattened_mut()[at] = y as f32 / self.intrinsics[1];
+        patch.distance.as_flattened_mut()[at] = -((x * x + y * y) as f32) * self.falloff[0];
+        patch.pixels[at] = pixel;
+        patch.count += 1;
+    }
+
+    /// Whether the image holds the whole patch around a pixel.
+    #[inline(always)]
+    fn holds(&self, column: usize, line: usize) -> bool {
+        let reach = self.radius as usize;
+        let within = |at: usize, side: usize| at >= reach && at + reach < side;
+        within(column, self.width) && within(line, self.height)
+    }
+
+    /// The samples of the patch around a pixel that lie in the image.
+    #[inline(always)]
+    fn part(&self, column: usize, line: usize) -> Patch {
+        let mut patch = Patch::EMPTY;
+        self.steps(|x, y| {
+            let (u, v) = (column as i32 + x, line as i32 + y);
+            if u >= 0 && v >= 0 && u < self.width as i32 && v < self.height as i32 {
+                let at = v as usize * self.width + u as usize;
+                self.sample(&mut patch, x, y, at as isize);
+            }
+        });
+        patch
+    }
+}
+
+/// The exponential of a number that is not positive, right to about seven digits. It has no branch and calls nothing, so that a loop of it becomes vector instructions.
+#[inline(always)]
+fn exponential<const FUSED: bool>(power: f32) -> f32 {
+    /// Adding this to a small number leaves its nearest whole number in the lowest bits.
+    const WHOLE: f32 = 12_582_912.0;
+    // Below this a weight is nothing beside that of the middle, which is one.
+    let power = power.max(-87.0);
+    let shifted = add::<FUSED>(WHOLE, power, std::f32::consts::LOG2_E);
+    let twos = shifted - WHOLE;
+    // The logarithm of two in two parts, of which the first has zeros in its last bits.
+    let rest = add::<FUSED>(power, twos, -0.693_359_4);
+    let rest = add::<FUSED>(rest, twos, 2.121_944_4e-4);
+    let mut series = 1.0 / 720.0;
+    for part in [1.0 / 120.0, 1.0 / 24.0, 1.0 / 6.0, 0.5, 1.0, 1.0] {
+        series = add::<FUSED>(part, series, rest);
+    }
+    let exponent = shifted.to_bits().wrapping_sub(WHOLE.to_bits());
+    series * f32::from_bits(exponent.wrapping_add(127) << 23)
 }
 
 /// One row of [`orchestrator::stereo::PLANE_COST`].
@@ -138,73 +233,90 @@ fn plane_cost<const FUSED: bool>(
     [depth, nx, ny, nz]: [f32; 4],
 ) -> f32 {
     let [fx, fy, cx, cy] = pair.intrinsics;
-    let ray = |x: f32, y: f32| ((x - cx) / fx, (y - cy) / fy);
-    let (rx, ry) = ray(column as f32, line as f32);
+    let (rx, ry) = ((column as f32 - cx) / fx, (line as f32 - cy) / fy);
     // The plane is all points whose product with the normal is `offset`.
     let offset = depth * (nx * rx + ny * ry + nz);
     if depth <= 0.0 || offset.abs() < 1e-9 {
         return 2.0;
     }
-    let middle = f32::from(pair.first[line * pair.width + column]);
-    let mut count = 0;
-    let (mut across, mut down, mut away) =
-        ([0.0f32; SAMPLES], [0.0f32; SAMPLES], [0.0f32; SAMPLES]);
-    let (mut own, mut weight) = ([0.0f32; SAMPLES], [0.0f32; SAMPLES]);
-    // The steps on either side are the same, so that the middle is a sample.
-    let half = pair.radius / pair.step as i32 * pair.step as i32;
-    for y in (-half..=half).step_by(pair.step) {
-        for x in (-half..=half).step_by(pair.step) {
-            let (u, v) = (column as i32 + x, line as i32 + y);
-            if u < 0 || v < 0 || u >= pair.width as i32 || v >= pair.height as i32 {
-                continue;
-            }
-            let (ru, rv) = ray(u as f32, v as f32);
-            let towards = (nx * ru + ny * rv + nz) / offset;
-            let [a, b, c, d, e, f, g, h, i] = pair.rotation;
-            let [tx, ty, tz] = pair.translation;
-            across[count] = a * ru + b * rv + c + tx * towards;
-            down[count] = d * ru + e * rv + f + ty * towards;
-            let z = g * ru + h * rv + i + tz * towards;
-            // The point lies behind the other camera, which cannot see it.
-            if z * towards <= 0.0 {
-                return UNSEEN;
-            }
-            away[count] = z;
-            let grey = f32::from(pair.first[v as usize * pair.width + u as usize]);
-            let step = grey - middle;
-            own[count] = step;
-            let far = (x * x + y * y) as f32;
-            weight[count] = (-far * pair.falloff[0] - step * step * pair.falloff[1]).exp();
-            count += 1;
-        }
-    }
-    if count < 4 {
+    let place = line * pair.width + column;
+    let part;
+    let (patch, from) = if pair.holds(column, line) {
+        (&pair.whole, place as isize)
+    } else {
+        part = pair.part(column, line);
+        (&part, 0)
+    };
+    if patch.count < 4 {
         return UNSEEN;
     }
+    let [a, b, c, d, e, f, g, h, i] = pair.rotation;
+    let [tx, ty, tz] = pair.translation;
     let [fx, fy, cx, cy] = pair.others;
     let [width, height] = pair.other;
-    let mut start = 0.0;
-    let (mut total, mut ones, mut twos) = (0.0f32, 0.0f32, 0.0f32);
-    let (mut squares, mut others, mut products) = (0.0f32, 0.0f32, 0.0f32);
-    for index in 0..count {
-        let u = fx * (across[index] / away[index]) + cx;
-        let v = fy * (down[index] / away[index]) + cy;
-        if !(u >= 0.0 && v >= 0.0 && u < width as f32 && v < height as f32) {
-            return UNSEEN;
-        }
-        let grey = interpolate(pair.second, width, height, u, v);
-        if index == 0 {
-            start = grey;
-        }
-        // Both are taken as differences, so that the sums stay small and lose no digits.
-        let (one, two, weight) = (own[index], grey - start, weight[index]);
-        total += weight;
-        ones = add::<FUSED>(ones, weight, one);
-        twos = add::<FUSED>(twos, weight, two);
-        squares = add::<FUSED>(squares, weight * one, one);
-        others = add::<FUSED>(others, weight * two, two);
-        products = add::<FUSED>(products, weight * one, two);
+    let (wide, high) = (width as f32, height as f32);
+    let middle = f32::from(pair.first[place]);
+    let mut own = ZEROS;
+    for (to, pixel) in own
+        .as_flattened_mut()
+        .iter_mut()
+        .zip(&patch.pixels[..patch.count])
+    {
+        *to = f32::from(pair.first[(from + pixel) as usize]) - middle;
     }
+    let groups = patch.count.div_ceil(LANES);
+    let (mut across, mut down, mut weights) = (ZEROS, ZEROS, ZEROS);
+    let mut hidden = [[0u8; LANES]; SAMPLES.div_ceil(LANES)];
+    for group in 0..groups {
+        let (steps, rows) = (&patch.across[group], &patch.down[group]);
+        let (greys, distances) = (&own[group], &patch.distance[group]);
+        for lane in 0..LANES {
+            let (ru, rv) = (rx + steps[lane], ry + rows[lane]);
+            let towards = (nx * ru + ny * rv + nz) / offset;
+            let z = g * ru + h * rv + i + tz * towards;
+            let u = fx * ((a * ru + b * rv + c + tx * towards) / z) + cx;
+            let v = fy * ((d * ru + e * rv + f + ty * towards) / z) + cy;
+            // Otherwise the point lies behind the other camera or beside its photo.
+            let seen = (z * towards > 0.0) & (u >= 0.0) & (v >= 0.0) & (u < wide) & (v < high);
+            hidden[group][lane] = u8::from(!seen);
+            across[group][lane] = u;
+            down[group][lane] = v;
+            let step = greys[lane];
+            let power = distances[lane] - step * step * pair.falloff[1];
+            weights[group][lane] = exponential::<FUSED>(power);
+        }
+    }
+    if hidden.as_flattened()[..patch.count].contains(&1) {
+        return UNSEEN;
+    }
+    // What fills up the last group counts nothing.
+    weights.as_flattened_mut()[patch.count..].fill(0.0);
+    let mut others = ZEROS;
+    let places = across.as_flattened().iter().zip(down.as_flattened());
+    for (to, (u, v)) in others.as_flattened_mut()[..patch.count]
+        .iter_mut()
+        .zip(places)
+    {
+        *to = interpolate(pair.second, width, height, *u, *v);
+    }
+    let start = others[0][0];
+    // The weights, both greys, their squares, and their products.
+    let mut sums = [[0.0f32; LANES]; 6];
+    for group in 0..groups {
+        for lane in 0..LANES {
+            // Both are taken as differences, so that the sums stay small and lose no digits.
+            let (one, two) = (own[group][lane], others[group][lane] - start);
+            let weight = weights[group][lane];
+            sums[0][lane] += weight;
+            sums[1][lane] = add::<FUSED>(sums[1][lane], weight, one);
+            sums[2][lane] = add::<FUSED>(sums[2][lane], weight, two);
+            sums[3][lane] = add::<FUSED>(sums[3][lane], weight * one, one);
+            sums[4][lane] = add::<FUSED>(sums[4][lane], weight * two, two);
+            sums[5][lane] = add::<FUSED>(sums[5][lane], weight * one, two);
+        }
+    }
+    let [total, ones, twos, squares, others, products] =
+        sums.map(|lanes| lanes.iter().sum::<f32>());
     let (one, two) = (ones / total, twos / total);
     let spread = squares / total - one * one;
     let other = others / total - two * two;
