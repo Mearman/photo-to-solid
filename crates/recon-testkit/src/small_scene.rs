@@ -21,7 +21,7 @@ use crate::scene::{around, block, photograph};
 use crate::{Checked, told};
 
 /// The size of the photos. Their focal length is their width, which upstream assumes where metadata names none.
-pub const SIZE: [usize; 2] = [600, 450];
+pub const SIZE: [usize; 2] = [400, 300];
 
 /// The block on a table whose top is its lower side.
 #[must_use]
@@ -36,10 +36,10 @@ pub fn solid(point: &Vector) -> f64 {
     block(point).min(outside + within)
 }
 
-/// The cameras, half around the object.
+/// The cameras, on an arc around the object.
 #[must_use]
 pub fn cameras() -> Vec<Camera> {
-    around(10, 14.0, 38.0, 190.0, SIZE[0] as f64, SIZE)
+    around(6, 14.0, 38.0, 190.0, SIZE[0] as f64, SIZE)
 }
 
 /// One photo as bytes.
@@ -90,9 +90,12 @@ fn each_view<T>(count: usize, one: &dyn Fn(usize) -> Checked<T>) -> Vec<Checked<
 ///
 /// # Errors
 /// Returns why a stage failed.
-pub fn build(backends: &(dyn Fn() -> Dispatcher + Sync), work: &dyn Work) -> Checked<Built> {
+pub fn build(
+    photos: &[Vec<u8>],
+    backends: &(dyn Fn() -> Dispatcher + Sync),
+    work: &dyn Work,
+) -> Checked<Built> {
     let cameras = cameras();
-    let photos: Vec<Vec<u8>> = cameras.iter().map(photo).collect();
     let features = photos.iter().map(|photo| {
         let grey: Vec<f32> = photo.iter().map(|byte| f32::from(*byte) / 255.0).collect();
         detect(&grey, SIZE[0], SIZE[1], 10_000, work)
@@ -122,7 +125,7 @@ pub fn build(backends: &(dyn Fn() -> Dispatcher + Sync), work: &dyn Work) -> Che
     let taken: Vec<Option<Photo>> = registration
         .cameras
         .iter()
-        .zip(&photos)
+        .zip(photos)
         .map(|(camera, photo)| {
             camera.map(|camera| Photo {
                 camera,

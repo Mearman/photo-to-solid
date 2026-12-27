@@ -2,6 +2,7 @@
 
 pub mod carving;
 pub mod posing;
+pub mod reference;
 pub mod registering;
 pub mod scene;
 pub mod small_scene;
