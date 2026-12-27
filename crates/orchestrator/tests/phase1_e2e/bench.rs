@@ -4,6 +4,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::{Mutex, PoisonError};
 
 use artefact_store::store::WeightAnchor;
 use cad_ir::compile::MeshCompiler;
@@ -23,9 +24,9 @@ use core_contracts::names::{
     ComponentKind, ElementType, ExportFormat, JobMode, JobState, Route, StageKind,
 };
 use core_contracts::schema::{
-    ArrayRef, BooleanOperation, CalibrationResult, CalibrationSignal, Click, Export, ExportSidecar,
-    GateVerdict, Mask as MaskArtefact, MeasurementEndpoints, Mesh as MeshArtefact, PickView,
-    PrintabilityReport, RawInput, SignalReading,
+    ArrayRef, BooleanOperation, CalibrationResult, CalibrationSignal, CameraPose, Click,
+    DepthPrior, Export, ExportSidecar, GateVerdict, Mask as MaskArtefact, MeasurementEndpoints,
+    Mesh as MeshArtefact, PickView, PrintabilityReport, RawInput, SignalReading,
 };
 use core_contracts::stage::{
     ComponentChoice, JobRequest, ReconstructionOutput, SolidificationOutput, StageContext,
@@ -493,6 +494,8 @@ pub struct Given {
     /// The marked region of each photograph that has one: its number, and whether a pixel is in it.
     pub regions: Vec<(usize, Rc<Vec<u8>>)>,
     pub signals: Vec<CalibrationSignal>,
+    /// The photographs, by number, whose cameras a sensor states, with the depth of each pixel.
+    pub posed: Vec<(usize, Vec<f64>)>,
     pub format: Option<ExportFormat>,
     pub components: BTreeMap<StageKind, ComponentChoice>,
     pub tier: Option<MemoryTier>,
@@ -676,11 +679,38 @@ impl Bench {
             }
             self.add(&signal)
         });
+        let signals = signals.collect();
+        let priors = given.posed.iter().map(|(at, depths)| {
+            let Photo { camera, size, .. } = &given.photos[*at];
+            // A place without a surface has the depth 0.
+            let stated = depths.iter().map(|depth| {
+                let depth = if depth.is_finite() { *depth } else { 0.0 };
+                (depth as f32).to_le_bytes()
+            });
+            self.add(&DepthPrior {
+                image: addresses[*at],
+                sensor_model: "rendered".to_owned(),
+                depth: ArrayRef {
+                    address: self.put(&stated.collect::<Vec<_>>().concat()),
+                    element: ElementType::F32,
+                    shape: vec![size[1] as u64, size[0] as u64],
+                },
+                focal_length_px: camera.focal,
+                pose: Some(CameraPose {
+                    image: addresses[*at],
+                    rotation: camera.rotation,
+                    translation: camera.translation,
+                    focal_length_px: camera.focal,
+                    principal_point: camera.centre,
+                    reprojection_error_px: None,
+                }),
+            })
+        });
         let request = JobRequest {
-            signals: signals.collect(),
+            signals,
             images,
             clicks: None,
-            priors: Vec::new(),
+            priors: priors.collect(),
             object_signals: Vec::new(),
             route: given.route,
             mode: given.mode,
@@ -711,6 +741,10 @@ impl Bench {
     }
 
     pub fn export(&self, format: ExportFormat) -> JobState {
+        // The kernel is made for a process of its own, and not for several threads of one.
+        static EXACT: Mutex<()> = Mutex::new(());
+        let exact = format == ExportFormat::Step && self.setup.kernel.is_some();
+        let _alone = exact.then(|| EXACT.lock().unwrap_or_else(PoisonError::into_inner));
         let ran = self.host.drive(self.orchestrator.export(&self.job, format));
         ran.unwrap().unwrap()
     }
@@ -846,6 +880,21 @@ impl Bench {
         })
     }
 
+    /// The sides of the bounds of the solid that the fourth stage made.
+    pub fn bounds(&self) -> [f64; 3] {
+        let mesh = self.read(self.solidified().solid);
+        let bytes = self.bytes(mesh.positions.address);
+        let mut ends = [[f64::INFINITY; 3], [f64::NEG_INFINITY; 3]];
+        for corner in bytes.as_chunks::<24>().0 {
+            for (axis, part) in corner.as_chunks::<8>().0.iter().enumerate() {
+                let part = f64::from_le_bytes(*part);
+                ends[0][axis] = ends[0][axis].min(part);
+                ends[1][axis] = ends[1][axis].max(part);
+            }
+        }
+        [0, 1, 2].map(|axis| ends[1][axis] - ends[0][axis])
+    }
+
     /// The volume of the exported STL file.
     pub fn volume(&self) -> f64 {
         let six = |[a, b, c]: &[[f64; 3]; 3]| {
@@ -895,6 +944,21 @@ pub fn picked(points: [[f64; 3]; 2], millimetres: f64) -> CalibrationSignal {
             },
         },
     }
+}
+
+/// The exact kernel of the application, from the folder that `scripts/native_occt.sh --build host FOLDER` fills.
+///
+/// Without it a test that needs an exact file fails, since a missing kernel must not look like one that refused.
+pub fn exact_kernel() -> Rc<dyn ExactKernel> {
+    let folder = std::env::var_os("PHOTO_TO_SOLID_OCCT").map(PathBuf::from);
+    let folder = folder.unwrap_or_else(|| root().join("target/occt/host/shipped"));
+    let library = folder.join(occt_adapter::Occt::library_name());
+    assert!(
+        library.is_file(),
+        "there is no exact kernel at {}: run scripts/native_occt.sh, or name the folder of its libraries in PHOTO_TO_SOLID_OCCT",
+        library.display()
+    );
+    Rc::new(occt_adapter::Occt::new(folder, "thread"))
 }
 
 /// A slot's component by its identifier, without a weight.
