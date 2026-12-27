@@ -162,7 +162,12 @@ fn chosen(report: &Report) -> Option<&str> {
 /// How `scripts/build_dist.py` has Cargo build the slot for a distribution that a store signs.
 fn store_signed_settings() -> Vec<String> {
     let mut command = Command::new("python3");
-    let script = ["scripts/build_dist.py", "ios", "--store-signed", "--print-slot"];
+    let script = [
+        "scripts/build_dist.py",
+        "ios",
+        "--store-signed",
+        "--print-slot",
+    ];
     let ended = command.args(script).current_dir(root()).output().unwrap();
     let told = String::from_utf8_lossy(&ended.stderr);
     assert!(ended.status.success(), "{told}");
@@ -415,7 +420,10 @@ fn permissive_candidates() {
     );
     // That build is made with this very setting, and has no part of OCCT.
     let settings = store_signed_settings();
-    let named = settings.iter().skip_while(|word| *word != "--features").nth(1);
+    let named = settings
+        .iter()
+        .skip_while(|word| *word != "--features")
+        .nth(1);
     assert_eq!(named.map(String::as_str), chosen(&report));
     let settings: Vec<_> = settings.iter().map(String::as_str).collect();
     let (tree, program) = built(&settings);
