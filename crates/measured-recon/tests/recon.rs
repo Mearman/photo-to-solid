@@ -136,12 +136,24 @@ fn weight_free_components() {
 
 #[test]
 fn weight_free_repeatable() {
-    let masks = || weight_free::masks().unwrap();
-    assert_eq!(masks(), masks());
-    let inflated = || weight_free::inflated().unwrap().1;
-    assert_eq!(inflated(), inflated());
-    let offered = || weight_free::offered(weight_free::Form::Raised, &relief_limits()).unwrap();
-    assert_eq!(offered(), offered());
+    let limits = relief_limits();
+    let all = || {
+        (
+            weight_free::masks().unwrap(),
+            weight_free::inflated().unwrap().1,
+            weight_free::offered(weight_free::Form::Raised, &limits).unwrap(),
+        )
+    };
+    let first = all();
+    // The components run on whichever worker calls them, alone or beside others.
+    for workers in [1, 2, 5] {
+        std::thread::scope(|scope| {
+            let running: Vec<_> = (0..workers).map(|_| scope.spawn(all)).collect();
+            for run in running {
+                assert!(run.join().unwrap() == first, "{workers} workers");
+            }
+        });
+    }
 }
 
 fn support_limits() -> SupportLimits {
