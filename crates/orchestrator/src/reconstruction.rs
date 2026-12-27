@@ -594,9 +594,7 @@ impl Reconstruction {
         choices: &UserChoices,
     ) -> Result<Shaped, StageError> {
         if choices.regions.is_empty() {
-            return Err(diagnosed(
-                "Mark the regions of at least one photo that are parametric, or choose an organic or a parametric reconstruction.",
-            ));
+            return Err(diagnosed(crate::supervisor::NO_REGION));
         }
         let images = Self::images(context, &views.images).await?;
         let mut rest = ReconstructionViews {
