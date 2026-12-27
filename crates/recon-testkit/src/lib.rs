@@ -4,6 +4,7 @@ pub mod carving;
 pub mod posing;
 pub mod registering;
 pub mod scene;
+pub mod small_scene;
 pub mod support;
 pub mod weight_free;
 
