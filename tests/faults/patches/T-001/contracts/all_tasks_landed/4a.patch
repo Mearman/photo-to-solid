@@ -3,15 +3,15 @@ A sentence that promises the user something is missing.
 diff --git a/tests/parity/notices.json b/tests/parity/notices.json
 --- a/tests/parity/notices.json
 +++ b/tests/parity/notices.json
-@@ -1684,11 +1684,6 @@
-    "quote": "If the mesh compile also fails, the `A-023` diagnostic is shown.",
-    "trigger": "parametric-compile-failed"
+@@ -1760,11 +1760,6 @@
+    "excused": "It states what would reopen the decision."
    },
--  {
--   "claim": "A-147",
--   "quote": "When the exact worker is unavailable or disabled by the user, the application reports that STEP is omitted and compiles directly to 3MF or STL without a confirmation prompt.",
+   {
+-   "claim": "A-189",
+-   "quote": "An export that leaves out the STEP file that the user asked for reports the omission with its reason.",
 -   "trigger": "exact-worker-unavailable"
 -  },
-   {
-    "claim": "A-147",
-    "quote": "Every target still ships or offers the worker.",
+-  {
+    "claim": "A-190",
+    "quote": "The compile report names every feature whose analytic surfaces the mesh only approximates.",
+    "trigger": "faceted-features"

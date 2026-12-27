@@ -3,12 +3,12 @@ Another format does not run the fourth stage again.
 diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
 --- a/crates/orchestrator/src/supervisor.rs
 +++ b/crates/orchestrator/src/supervisor.rs
-@@ -472,7 +472,7 @@
+@@ -511,7 +511,7 @@
                  .job
                  .commit(|manifest| {
                      if let Some(request) = &mut manifest.request {
 -                        request.format = format;
 +                        let _ = (&request.format, format);
                      }
+                     manifest.omitted = None;
                  })
-                 .await;
