@@ -7,6 +7,7 @@ mod hybrids;
 mod jobs;
 mod parametric;
 mod routes;
+mod weights;
 
 /// Declares the tests of a module under the names that the plan gives them.
 macro_rules! tests {
@@ -16,6 +17,16 @@ macro_rules! tests {
             $module::$name();
         })+)+
     };
+}
+
+#[test]
+fn registry_answers() {
+    weights::answers();
+}
+
+#[test]
+fn slot_filling() {
+    weights::filling();
 }
 
 tests! {
@@ -51,5 +62,17 @@ tests! {
         uncalibrated_blocks_export,
         uncalibrated_report,
         view_usage,
+    }
+    weights {
+        corrupt_cached_weight,
+        evicted_weight,
+        kill_while_caching,
+        missing_weights,
+        offline_routes,
+        queue_writes,
+        quota_while_caching,
+        resume_after_eviction,
+        uncleared_slot,
+        weight_identifiers,
     }
 }
