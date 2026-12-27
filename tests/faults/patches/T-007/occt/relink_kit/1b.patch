@@ -1,0 +1,14 @@
+The changed libraries do not get into the application.
+
+diff --git a/crates/occt-adapter/kit/relink-android.sh b/crates/occt-adapter/kit/relink-android.sh
+--- a/crates/occt-adapter/kit/relink-android.sh
++++ b/crates/occt-adapter/kit/relink-android.sh
+@@ -26,7 +26,7 @@
+ trap 'rm -rf "$work"' EXIT
+ mkdir -p "$work/lib/$abi"
+ PHOTO_TO_SOLID_OCCT_BUILD=${PHOTO_TO_SOLID_OCCT_BUILD:-$PWD/kernel} PHOTO_TO_SOLID_MARKER=$marker scripts/native_occt.sh --build "android-$abi" "$work/kernel"
+-cp "$work"/kernel/*.so "$work/lib/$abi/"
++unzip -q unsigned.apk "lib/$abi/*.so" -d "$work"
+ # The program of the application, linked again from its own objects.
+ (cd objects && "$linker" @arguments -o "$work/lib/$abi/libprogram.so")
+ 
