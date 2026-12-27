@@ -11,6 +11,7 @@ use measured_recon::matching::match_views;
 use measured_recon::registration::{Registration, View, register, verify};
 use measured_recon::sift::{Features, detect};
 use measured_recon::silhouette::Outline;
+use measured_recon::small_set::{Carved, PoseSource, SmallSet};
 use measured_recon::tracks::Matches;
 use measured_recon::work::Work;
 use orchestrator::compute::{Clock, Note, Run, Surroundings};
@@ -19,7 +20,7 @@ use solid_testkit::context::{Memory, finish};
 use std::rc::Rc;
 
 use crate::scene::{self, Solid, around, photograph};
-use crate::{Checked, told};
+use crate::{Checked, Counter, ensure, told};
 
 /// The size of the rendered photos.
 pub const SIZE: [usize; 2] = [640, 480];
@@ -110,7 +111,7 @@ pub struct Found {
 /// # Errors
 /// Returns that nothing could be registered.
 pub fn rendered(solid: Solid, work: &dyn Work) -> Checked<Found> {
-    let cameras = around(8, 13.0, 25.0, 260.0, 900.0, SIZE);
+    let cameras = around(9, 13.0, 25.0, 260.0, 900.0, SIZE);
     let features = cameras.iter().map(|camera| {
         let outline = Outline::new(&scene::mask(solid, camera, SIZE), work)?;
         let photo = photograph(solid, camera, SIZE);
@@ -232,4 +233,33 @@ pub fn shown_errors(solid: Solid, found: &Found) -> Checked<Vec<f64>> {
         sum / count
     });
     Ok(errors.collect())
+}
+
+/// Carves a rendered set from its photos' features and masks alone. The route takes no backend for kernels, so no dense stage can run in it.
+///
+/// # Errors
+/// Returns why the set is not carved, or that its poses did not come from registration.
+pub fn carved(solid: Solid, found: &Found, bounds: &crate::posing::Bounds) -> Checked<Carved> {
+    let masks: Vec<_> = found
+        .cameras
+        .iter()
+        .map(|camera| scene::mask(solid, camera, SIZE))
+        .collect();
+    let set = SmallSet {
+        views: &found.views,
+        matches: &found.matches,
+        masks: &masks,
+        focal_error: None,
+        poses: None,
+        depths: &[],
+        accepted_scale: None,
+        eligibility: bounds.eligibility,
+        support: bounds.support,
+        steps: 40,
+    };
+    let carved = told(set.reconstruct(&Counter::new()))?;
+    ensure(carved.posing.source == PoseSource::Registration, || {
+        format!("the poses came from {:?}", carved.posing.source)
+    })?;
+    Ok(carved)
 }

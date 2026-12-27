@@ -23,7 +23,7 @@ use measured_recon::tracks::{Matches, Tracks};
 use orchestrator::components::{Catalogue, ComponentError, Selection};
 use recon_testkit::native::{self, Repository};
 use recon_testkit::reference::{compare, read_ply};
-use recon_testkit::registering::{rendered, shown_errors};
+use recon_testkit::registering::{carved, rendered, shown_errors};
 use recon_testkit::small_scene::{build_with_threads, ran_on};
 use recon_testkit::{
     Counter, carving, kernels, models, posing, scene, support, units, weight_free,
@@ -76,6 +76,9 @@ fn registration_only() {
     let shown = shown_errors(scene::block, &found).unwrap();
     println!("shown {shown:?}");
     assert!(shown.iter().all(|error| *error <= bound), "{shown:?}");
+    let hull = carved(scene::block, &found, &prior_bounds()).unwrap();
+    assert_eq!(hull.used.len(), found.cameras.len());
+    assert!(hull.field.values.iter().any(|value| *value < 0.0));
 
     // Three views: the first shares features 0 to 3 with the second and 3 to 4 with the third.
     let table = [
