@@ -5,6 +5,7 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.100"
 publish = false
+license = "MIT OR Apache-2.0"
 
 # A workspace of its own, so that no candidate enters the lockfile or the build of the application before it has passed.
 [workspace]
