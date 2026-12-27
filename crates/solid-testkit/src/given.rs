@@ -85,6 +85,7 @@ impl Plan {
                 plan: Rc::clone(&plan),
                 edge,
                 stage: SolidStage {
+                    compiler: None,
                     limits,
                     analyser: analyser.unwrap_or_else(|| Rc::new(RayCastAnalyser { limits })),
                 },
