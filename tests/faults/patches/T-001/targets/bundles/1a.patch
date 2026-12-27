@@ -3,7 +3,7 @@ The folder keeps what an earlier build left.
 diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
-@@ -96,9 +96,7 @@ def digests(folder: Path) -> dict[str, str]:
+@@ -204,9 +204,7 @@ def digests(folder: Path) -> dict[str, str]:
  def build(target: str, manifest: Path, profile: str) -> list[str]:
      """Build the bundle with its listing, and return the names of the entries without a source."""
      output = ROOT / "dist" / target
@@ -12,5 +12,5 @@ diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 -    output.mkdir(parents=True)
 +    output.mkdir(parents=True, exist_ok=True)
      absent = []
-     for entry in json.loads(manifest.read_text(encoding="utf-8"))["entries"]:
-         if entry["status"] != "shipped" or target not in entry["targets"]:
+     objects: dict[str, Path] = {}
+     entries = json.loads(manifest.read_text(encoding="utf-8"))["entries"]
