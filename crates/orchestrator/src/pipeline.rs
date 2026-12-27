@@ -210,12 +210,14 @@ impl Job {
             StepKind::Stage,
             stages.reconstruction.as_ref(),
             ReconstructionInput {
-                images: ingested.accepted,
-                masks: ingested.masks,
+                images: ingested.accepted.clone(),
+                masks: ingested.masks.clone(),
                 poses: calibrated.poses,
                 calibration: calibrated.calibration,
                 priors: request.priors.clone(),
+                choices: request.choices,
                 route: request.route,
+                mode: request.mode,
             },
             configuration
         );
@@ -227,6 +229,14 @@ impl Job {
             SolidificationInput {
                 shape: reconstructed.shape,
                 provenance: reconstructed.provenance,
+                placement: reconstructed.placement,
+                part: reconstructed.part,
+                part_provenance: reconstructed.part_provenance,
+                poses: reconstructed.poses.or(calibrated.poses),
+                images: ingested.accepted,
+                masks: ingested.masks,
+                signals: request.signals.clone(),
+                choices: request.choices,
                 calibration: calibrated.calibration,
                 settings: request.settings,
                 format: request.format,

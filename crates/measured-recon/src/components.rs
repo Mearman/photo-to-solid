@@ -3,6 +3,7 @@
 use std::rc::Rc;
 
 use core_contracts::artefact::ArtefactRef;
+use core_contracts::choices::Question;
 use core_contracts::component::{
     Component, ComponentFuture, ComponentInfo, ReconstructionModel, ReconstructionViews, Segmenter,
     SegmenterImage, contract_version,
@@ -226,10 +227,10 @@ async fn publish(
         solid: shape.address(),
         regions: regions(measured),
     };
-    Ok(ReconstructionOutput {
-        shape: ReconstructedShape::SignedDistance(shape),
-        provenance: write_artefact(context, &tags).await?,
-    })
+    Ok(ReconstructionOutput::of(
+        ReconstructedShape::SignedDistance(shape),
+        write_artefact(context, &tags).await?,
+    ))
 }
 
 /// A photo of the object, averaged down by `step`.
@@ -646,8 +647,6 @@ impl InflationModel {
 pub struct ReliefModel {
     /// The thresholds.
     pub limits: ReconLimits,
-    /// The shape that the user has chosen from those offered. Without a choice the model passes none on and says how many there are.
-    pub chosen: Option<usize>,
 }
 
 model!(ReliefModel, "photometric-stereo", Relief);
@@ -676,16 +675,20 @@ impl ReliefModel {
         };
         let offer = offer(&stack, &self.limits.relief, &StageWork(context)).map_err(failed)?;
         let count = offer.shapes.len();
-        let chosen = self
-            .chosen
-            .and_then(|chosen| offer.shapes.into_iter().nth(chosen));
+        // Without a choice the model passes no shape on and asks which of them is right.
+        let chosen = views
+            .chosen_shape
+            .and_then(|chosen| offer.shapes.into_iter().nth(chosen as usize));
         let Some(shape) = chosen else {
-            let subject = Some(format!("{count} shapes"));
-            return Err(StageError::Diagnosed(Diagnostic {
+            let asked = Diagnostic {
                 stage: StageKind::Reconstruction,
                 reason: offer.notice.to_owned(),
-                subject,
-            }));
+                subject: Some(format!("{count} shapes")),
+            };
+            let question = Question::ReliefShape {
+                shapes: count as u32,
+            };
+            return Err(StageError::Question(question, asked));
         };
         let bytes: Vec<u8> = shape
             .normals
@@ -712,9 +715,9 @@ impl ReliefModel {
             solid: map.address(),
             regions: Vec::new(),
         };
-        Ok(ReconstructionOutput {
-            shape: ReconstructedShape::Relief(map),
-            provenance: write_artefact(context, &tags).await?,
-        })
+        Ok(ReconstructionOutput::of(
+            ReconstructedShape::Relief(map),
+            write_artefact(context, &tags).await?,
+    ))
     }
 }
