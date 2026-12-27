@@ -1,0 +1,245 @@
+{
+ "graphs": {
+  "model_int8": {
+   "elements": [
+    "float",
+    "int64",
+    "int8"
+   ],
+   "external": false,
+   "inputs": [
+    {
+     "element": "float",
+     "name": "pixel_values",
+     "shape": [
+      1,
+      3,
+      1024,
+      1024
+     ]
+    }
+   ],
+   "operators": [
+    {
+     "attributes": {
+      "axis": 1
+     },
+     "inputs": "v",
+     "operator": "Concat"
+    },
+    {
+     "attributes": {
+      "ceil_mode": 1,
+      "kernel_shape": [
+       2,
+       2
+      ],
+      "pads": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "strides": [
+       2,
+       2
+      ]
+     },
+     "inputs": "v",
+     "operator": "MaxPool"
+    },
+    {
+     "attributes": {
+      "coordinate_transformation_mode": "half_pixel",
+      "cubic_coeff_a": -0.75,
+      "mode": "linear",
+      "nearest_mode": "floor"
+     },
+     "inputs": "vccc",
+     "operator": "Resize"
+    },
+    {
+     "attributes": {
+      "dilations": [
+       1,
+       1
+      ],
+      "group": 1,
+      "kernel_shape": [
+       3,
+       3
+      ],
+      "pads": [
+       1,
+       1,
+       1,
+       1
+      ],
+      "strides": [
+       1,
+       1
+      ]
+     },
+     "inputs": "vcvc",
+     "operator": "ConvInteger"
+    },
+    {
+     "attributes": {
+      "dilations": [
+       1,
+       1
+      ],
+      "group": 1,
+      "kernel_shape": [
+       3,
+       3
+      ],
+      "pads": [
+       1,
+       1,
+       1,
+       1
+      ],
+      "strides": [
+       2,
+       2
+      ]
+     },
+     "inputs": "vcvc",
+     "operator": "ConvInteger"
+    },
+    {
+     "attributes": {
+      "dilations": [
+       2,
+       2
+      ],
+      "group": 1,
+      "kernel_shape": [
+       3,
+       3
+      ],
+      "pads": [
+       2,
+       2,
+       2,
+       2
+      ],
+      "strides": [
+       1,
+       1
+      ]
+     },
+     "inputs": "vcvc",
+     "operator": "ConvInteger"
+    },
+    {
+     "attributes": {
+      "dilations": [
+       4,
+       4
+      ],
+      "group": 1,
+      "kernel_shape": [
+       3,
+       3
+      ],
+      "pads": [
+       4,
+       4,
+       4,
+       4
+      ],
+      "strides": [
+       1,
+       1
+      ]
+     },
+     "inputs": "vcvc",
+     "operator": "ConvInteger"
+    },
+    {
+     "attributes": {
+      "dilations": [
+       8,
+       8
+      ],
+      "group": 1,
+      "kernel_shape": [
+       3,
+       3
+      ],
+      "pads": [
+       8,
+       8,
+       8,
+       8
+      ],
+      "strides": [
+       1,
+       1
+      ]
+     },
+     "inputs": "vcvc",
+     "operator": "ConvInteger"
+    },
+    {
+     "attributes": {
+      "to": 1
+     },
+     "inputs": "v",
+     "operator": "Cast"
+    },
+    {
+     "inputs": "cc",
+     "operator": "Reshape"
+    },
+    {
+     "inputs": "v",
+     "operator": "DynamicQuantizeLinear"
+    },
+    {
+     "inputs": "v",
+     "operator": "Relu"
+    },
+    {
+     "inputs": "v",
+     "operator": "Sigmoid"
+    },
+    {
+     "inputs": "vc",
+     "operator": "Add"
+    },
+    {
+     "inputs": "vc",
+     "operator": "Mul"
+    },
+    {
+     "inputs": "vv",
+     "operator": "Add"
+    },
+    {
+     "inputs": "vv",
+     "operator": "Mul"
+    }
+   ],
+   "opsets": {
+    "ai.onnx": 11
+   },
+   "outputs": [
+    {
+     "element": "float",
+     "name": "alphas",
+     "shape": [
+      1,
+      1,
+      1024,
+      1024
+     ]
+    }
+   ]
+  }
+ },
+ "name": "ormbg",
+ "source": "https://huggingface.co/onnx-community/ormbg-ONNX/tree/034e2d884afbab897e10e78fc5bb566b29533fd6"
+}
