@@ -227,6 +227,12 @@ impl Orchestrator {
         self.host.as_ref()
     }
 
+    /// The size of every chunk but the last that the store writes, in bytes.
+    #[must_use]
+    pub const fn chunk_bytes(&self) -> usize {
+        self.chunk_max
+    }
+
     /// The digests of every weight that the application trusts.
     #[must_use]
     pub fn anchors(&self) -> &[WeightAnchor] {
@@ -1947,7 +1953,7 @@ impl Orchestrator {
     }
 
     /// Turns the host's refusal of a manifest into the job's state, and passes the error on.
-    async fn or_trouble<T>(
+    pub(crate) async fn or_trouble<T>(
         &self,
         owned: &OwnedJob,
         result: Result<T, JobError>,
