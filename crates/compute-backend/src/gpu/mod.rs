@@ -35,6 +35,10 @@ pub enum Step {
     Halve,
     /// Turns scores into weights.
     Softmax,
+    /// Finds the two nearest descriptors.
+    Nearest,
+    /// Scores planes.
+    PlaneCost,
     /// Writes the number of the submission.
     Number,
 }
@@ -51,12 +55,15 @@ impl Step {
         Self::Multiply,
         Self::Halve,
         Self::Softmax,
+        Self::Nearest,
+        Self::PlaneCost,
         Self::Number,
     ];
 
     /// The parts of the text that make up the step.
     const fn parts(self) -> &'static [&'static str] {
         match self {
+            Self::Unpack(WeightPrecision::Fp32) => &[],
             Self::Unpack(WeightPrecision::Fp16) => &["unpack", "unpack-fp16"],
             Self::Unpack(WeightPrecision::Int8) => &["unpack", "unpack-int8"],
             Self::Unpack(WeightPrecision::Int4) => &["unpack", "unpack-int4"],
@@ -66,6 +73,8 @@ impl Step {
             Self::Multiply => &["multiply"],
             Self::Halve => &["halve"],
             Self::Softmax => &["softmax"],
+            Self::Nearest => &["nearest"],
+            Self::PlaneCost => &["plane-cost"],
             Self::Number => &["number"],
         }
     }
@@ -189,6 +198,8 @@ pub struct Allowance {
 
 /// The numbers of one row that a workgroup writes.
 const ROWS: u32 = 64;
+/// The groups along the first axis of a step that has one group for each row.
+const GROUPS_ACROSS: u32 = 1024;
 
 struct Builder<'a> {
     program: Program<'a>,
@@ -246,6 +257,10 @@ impl<'a> Program<'a> {
         let output = builder.buffer(Content::Written(call.output_bytes + OUTPUT_TAIL));
         let stored = builder.buffer(Content::Given(checked.weights));
         let activations = builder.buffer(Content::Given(checked.activations));
+        if checked.kernel.operator.is_stereo() {
+            builder.stereo(&checked, [stored, activations], output);
+            return builder.finish(call, stored, allowance);
+        }
         let neighbours = match checked.neighbours {
             [] => activations,
             table => builder.buffer(Content::Given(table)),
@@ -275,24 +290,7 @@ impl<'a> Program<'a> {
         } else {
             builder.product(&checked, weights, sources, output, scratch)?;
         }
-        let place = (call.output_bytes / 4) as u32;
-        builder.pass(
-            Step::Number,
-            &[call.submission, place],
-            [stored, stored],
-            output,
-            [1, 1],
-        );
-        let program = builder.program;
-        let largest = program.buffers.iter().map(Content::bytes).max();
-        let largest = largest.unwrap_or_default();
-        if largest > allowance.buffer {
-            return Err(BackendError::LimitTooLow {
-                needed: largest,
-                granted: allowance.buffer,
-            });
-        }
-        Ok(program)
+        builder.finish(call, stored, allowance)
     }
 
     /// The bytes of every buffer, and of the copy through which the processor reads the output.
@@ -308,6 +306,52 @@ impl<'a> Program<'a> {
         let (output, rest) = read.split_at(read.len().min(self.output_bytes as usize));
         let number = rest.first_chunk().copied().map_or(0, u32::from_le_bytes);
         (output.to_vec(), number)
+    }
+}
+
+impl<'a> Builder<'a> {
+    /// Ends a program with the number of its submission, and checks that its buffers fit.
+    fn finish(
+        mut self,
+        call: &KernelCall<'_>,
+        source: usize,
+        allowance: Allowance,
+    ) -> Result<Program<'a>, BackendError> {
+        let place = (call.output_bytes / 4) as u32;
+        let output = self.program.output;
+        self.pass(
+            Step::Number,
+            &[call.submission, place],
+            [source; 2],
+            output,
+            [1, 1],
+        );
+        let program = self.program;
+        let largest = program.buffers.iter().map(Content::bytes).max();
+        let largest = largest.unwrap_or_default();
+        if largest > allowance.buffer {
+            return Err(BackendError::LimitTooLow {
+                needed: largest,
+                granted: allowance.buffer,
+            });
+        }
+        Ok(program)
+    }
+
+    /// The one pass of a kernel of measured reconstruction.
+    fn stereo(&mut self, call: &Checked<'_>, sources: [usize; 2], output: usize) {
+        let (rows, outputs) = (call.rows, call.outputs());
+        if call.kernel.operator == Operator::Nearest {
+            // One group finds the neighbours of one descriptor. No axis may have more than 65,535 groups.
+            let groups = [rows.min(GROUPS_ACROSS), rows.div_ceil(GROUPS_ACROSS)];
+            let parameters = [rows, call.positions, GROUPS_ACROSS];
+            self.pass(Step::Nearest, &parameters, sources, output, groups);
+        } else {
+            let [width, height, parity] = call.shape;
+            let parameters = [rows, outputs, width, height, parity];
+            let groups = [outputs.div_ceil(ROWS), rows];
+            self.pass(Step::PlaneCost, &parameters, sources, output, groups);
+        }
     }
 }
 
