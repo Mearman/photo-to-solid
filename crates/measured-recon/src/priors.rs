@@ -100,19 +100,43 @@ pub struct CheckedDepth {
     pub scale: Option<f64>,
 }
 
-/// The depths of the features that a view sees, each with the reading there.
-fn compared(depth: &SensorDepth, tracks: &Tracks) -> Vec<[f64; 2]> {
+/// The depth of a feature, and what the sensor reads there.
+struct Compared {
+    depth: f64,
+    /// Between the pixels around the feature.
+    reading: f64,
+    /// The least and the most of the nine pixels around it. Where a surface is steep, or ends before another one, the feature lies anywhere between.
+    range: [f64; 2],
+}
+
+impl Compared {
+    /// How far the feature is from what the sensor reads around it, at a scale.
+    fn off(&self, scale: f64) -> f64 {
+        let [least, most] = self.range.map(|reading| reading * scale);
+        (least - self.depth).max(self.depth - most).max(0.0)
+    }
+}
+
+/// Compares a prior with the features that its view sees.
+fn compared(depth: &SensorDepth, tracks: &Tracks) -> Vec<Compared> {
     let camera = &depth.map.camera;
     let seen = tracks
         .iter()
         .filter(|(_, track)| track.seen.contains_key(&depth.view));
     let pairs = seen.filter_map(|(_, track)| {
-        let shown = camera.project(&track.point)?;
-        // Across an edge the four readings around a feature belong to two surfaces, and either may be the feature's.
-        Some([
-            camera.place(&track.point)[2],
-            depth.map.at(shown, f64::INFINITY)?,
-        ])
+        let [x, y] = camera.project(&track.point)?;
+        let around = (0..9).filter_map(|at| {
+            let (dx, dy) = (f64::from(at % 3 - 1), f64::from(at / 3 - 1));
+            depth.map.nearest([x + dx, y + dy])
+        });
+        let range = around.fold([f64::INFINITY, 0.0f64], |[least, most], reading| {
+            [least.min(reading), most.max(reading)]
+        });
+        Some(Compared {
+            depth: camera.place(&track.point)[2],
+            reading: depth.map.at([x, y], f64::INFINITY)?,
+            range,
+        })
     });
     pairs.collect()
 }
@@ -129,7 +153,7 @@ pub fn check_depth(
     let mut ratios: Vec<f64> = compared
         .iter()
         .flatten()
-        .map(|[depth, reading]| depth / reading)
+        .map(|own| own.depth / own.reading)
         .collect();
     let fitted = (!ratios.is_empty()).then(|| median(&mut ratios));
     let Some(scale) = accepted.or(fitted) else {
@@ -144,10 +168,7 @@ pub fn check_depth(
         .map(|pairs| {
             if pairs.is_empty() {
                 Some(DepthVerdict::Unchecked)
-            } else if pairs
-                .iter()
-                .any(|[depth, reading]| (reading * scale - depth).abs() > bound)
-            {
+            } else if pairs.iter().any(|own| own.off(scale) > bound) {
                 Some(DepthVerdict::Disagrees)
             } else {
                 None
