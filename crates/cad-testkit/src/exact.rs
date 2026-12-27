@@ -764,3 +764,37 @@ pub async fn marker_before_feature(
         || format!("{calls:?}"),
     )
 }
+
+/// Cancels an export while the kernel builds the second of three features. The stage has to see that before the next one, as it must where nothing can end the kernel from outside.
+///
+/// # Errors
+/// Returns what the kernel heard after the cancellation.
+pub async fn cancelled_between_features(
+    kernel: Rc<dyn ExactKernel>,
+    limits: (CadLimits, SolidLimits),
+) -> Checked {
+    let observed = Observed::new(kernel);
+    let calls = Rc::clone(&observed.calls);
+    let built = move || {
+        calls
+            .borrow()
+            .iter()
+            .filter(|call| **call == "apply")
+            .count()
+    };
+    let memory = memory();
+    let context = Held::cancelled_once(&memory, Box::new(move || built() == 2));
+    let (part, order) = (crate::cases::bored(), Order::default());
+    let kernel = Rc::clone(&observed) as _;
+    let ended = export_in(kernel, limits, &memory, &context, &part, &order).await?;
+    ensure(matches!(ended, Err(StageError::Cancelled)), || {
+        format!(
+            "a cancelled export ended with {:?}",
+            ended.map(|_| "a file")
+        )
+    })?;
+    let calls = observed.calls.borrow();
+    ensure(*calls == ["open", "apply", "apply"], || {
+        format!("the kernel heard {calls:?}")
+    })
+}

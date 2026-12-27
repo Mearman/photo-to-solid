@@ -89,8 +89,7 @@ impl Occt {
             KernelError::Unavailable(format!("the exact kernel does not load: {error}"))
         };
         let (digest, payload) = measured(&self.folder, &path).map_err(|error| missing(&error))?;
-        // SAFETY: the library's initialisers only set up OCCT's own tables. A user may have replaced it, as the licence asks, and then answers for what it does.
-        let library = unsafe { Library::new(&path) }.map_err(|error| missing(&error))?;
+        let library = opened(&path).map_err(|error| missing(&error))?;
         macro_rules! functions {
             ($($field:ident: $symbol:literal,)+) => {
                 Functions {
@@ -158,6 +157,21 @@ impl Occt {
         };
         Ok((identity, solid))
     }
+}
+
+/// Loads the library and, through it, those beside it.
+#[cfg(not(windows))]
+fn opened(path: &Path) -> Result<Library, libloading::Error> {
+    // SAFETY: the library's initialisers only set up OCCT's own tables. A user may have replaced it, as the licence asks, and then answers for what it does.
+    unsafe { Library::new(path) }
+}
+
+/// As on other hosts. Windows looks for the libraries that this one needs in the folder of the program, unless it is told to look beside this one.
+#[cfg(windows)]
+fn opened(path: &Path) -> Result<Library, libloading::Error> {
+    use libloading::os::windows::{LOAD_WITH_ALTERED_SEARCH_PATH, Library as Own};
+    // SAFETY: as for the other hosts.
+    unsafe { Own::load_with_flags(path, LOAD_WITH_ALTERED_SEARCH_PATH) }.map(Into::into)
 }
 
 /// The digest of the library that is loaded first, and the size of all files in its folder.
