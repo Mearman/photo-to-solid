@@ -154,3 +154,59 @@ impl RouteLimits {
         Ok(())
     }
 }
+
+/// A part of the measured route that no build may contain, as a file of `configs/withheld/` records it with an approval (`A-150`).
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Withholding {
+    /// `dense-route` or `registration`.
+    pub component: String,
+    /// The targets from which it is withheld, which have to be all of them, so that no target has another route than the rest.
+    pub targets: std::collections::BTreeSet<String>,
+    /// The failed fixture that is the reason.
+    pub reason: String,
+}
+
+/// Every target of a build.
+pub const TARGETS: [&str; 6] = ["pwa", "linux", "windows", "macos", "ios", "android"];
+
+impl Shipped {
+    /// What a build contains under the records of `configs/withheld/`. Registration carries the dense stages, so without it they go too.
+    ///
+    /// # Errors
+    /// Returns why a record is refused.
+    pub fn under(records: &[Withholding]) -> Result<Self, String> {
+        let mut shipped = Self {
+            dense: true,
+            registration: true,
+        };
+        for record in records {
+            let missing = TARGETS
+                .iter()
+                .find(|target| !record.targets.contains(**target));
+            if let Some(target) = missing {
+                return Err(format!(
+                    "{} is withheld, but not from {target}",
+                    record.component
+                ));
+            }
+            if record.targets.len() != TARGETS.len() || record.reason.trim().is_empty() {
+                return Err(format!(
+                    "the record that withholds {} is incomplete",
+                    record.component
+                ));
+            }
+            match record.component.as_str() {
+                "dense-route" => shipped.dense = false,
+                "registration" => {
+                    shipped = Self {
+                        dense: false,
+                        registration: false,
+                    }
+                }
+                other => return Err(format!("{other} cannot be withheld")),
+            }
+        }
+        Ok(shipped)
+    }
+}
