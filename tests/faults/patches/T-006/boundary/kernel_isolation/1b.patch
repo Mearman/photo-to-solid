@@ -3,7 +3,7 @@ The bundle holds no kernels.
 diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
-@@ -177,7 +177,7 @@
+@@ -406,7 +406,7 @@
          if entry["status"] != "shipped" or target not in entry["targets"]:
              continue
          source = ROOT / entry["source"]
@@ -11,4 +11,4 @@ diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 +        if owner := owning_package(entry) and None:
              copy_package(entry, owner, output / entry["name"])
              # The adapter that owns a module names the vendored library that the module is a build of.
-             library = json.loads((ROOT / "configs/kernel_adapters.json").read_text(encoding="utf-8"))[owner.relative_to(ROOT).as_posix()]["native_library"].lower()
+             library = json.loads((ROOT / "configs/kernel_adapters.json").read_text(encoding="utf-8"))[owner.relative_to(ROOT).as_posix()]["native_library"]

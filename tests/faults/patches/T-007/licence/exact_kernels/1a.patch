@@ -1,0 +1,14 @@
+The text of the exception is left out.
+
+diff --git a/scripts/build_dist.py b/scripts/build_dist.py
+--- a/scripts/build_dist.py
++++ b/scripts/build_dist.py
+@@ -372,7 +372,7 @@
+         targets = entry["targets"]
+         assert isinstance(targets, list)
+         if entry["status"] == "shipped" and target in targets and texts.is_dir():
+-            shutil.copytree(texts, output / "licences" / str(entry["name"]), dirs_exist_ok=True)
++            shutil.copytree(texts, output / "licences" / str(entry["name"]), dirs_exist_ok=True, ignore=shutil.ignore_patterns("EXCEPTION*"))
+ 
+ 
+ def vendored_library(entry: dict[str, object]) -> str | None:

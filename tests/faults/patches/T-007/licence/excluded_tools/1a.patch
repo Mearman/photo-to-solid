@@ -1,0 +1,13 @@
+An excluded tool lies beside the worker.
+
+diff --git a/scripts/build_dist.py b/scripts/build_dist.py
+--- a/scripts/build_dist.py
++++ b/scripts/build_dist.py
+@@ -291,6 +291,7 @@
+         subprocess.run([bundler, f"{WORKER}/src/index.js", *options], cwd=name, check=True)
+         folder.mkdir(parents=True)
+         shutil.copy(made / "bridge.js", folder)
++        shutil.copy(made / "bridge.js", folder / "meshfix.js")
+         kept = output / EVIDENCE / "maps" / WORKER_OUTPUT / "bridge.js.map"
+         kept.parent.mkdir(parents=True)
+         written = json.loads((made / "bridge.js.map").read_text(encoding="utf-8"))
