@@ -112,7 +112,7 @@ pub fn route_selection() {
 }
 
 /// Photographs that share nothing, since each shows another object.
-fn strangers(count: usize) -> Vec<Photo> {
+pub fn strangers(count: usize) -> Vec<Photo> {
     let cameras = ring(count);
     let solids = [
         ball([0.0; 3], 25.0),
