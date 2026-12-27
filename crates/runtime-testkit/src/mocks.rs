@@ -507,7 +507,7 @@ mock_stage!(
         Ok(ReconstructionOutput::of(
             ReconstructedShape::SignedDistance(shape),
             write_artefact(context, &tags(shape.address())).await?,
-    ))
+        ))
     }
 );
 
