@@ -596,7 +596,11 @@
      "fault": "Each rejected case is an accepted one with one violation."
     },
     {
-     "clause": "For a prebuilt library whose source is published, the checker itself builds a pinned archive of that source, accepts a clean one, and rejects one that opens an undeclared header, also beside a supplied file list that omits it, one whose archive misses its digest, and one whose build fails",
+     "clause": "For a prebuilt library whose source is published, the checker itself builds a pinned archive of that source, accepts a clean one, and rejects one that opens an undeclared header, also beside a supplied file list that omits it, one whose linker links an undeclared object, one with an archive that misses its digest, and one whose build fails",
+     "fault": "Each rejected case is an accepted one with one violation."
+    },
+    {
+     "clause": "It accepts the loader of a prebuilt module that this build reproduces from declared scripts, and rejects one made from an undeclared or strong-copyleft script and one that the build does not give",
      "fault": "Each rejected case is an accepted one with one violation."
     }
    ]
@@ -3428,6 +3432,19 @@
      "clause": "the real workspace and bundle hold none of the excluded JavaScript packages",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-006/boundary/excluded_packages/1[a-z].patch"
+    }
+   ]
+  },
+  "licence::browser_kernels": {
+   "claims": [
+    "A-028",
+    "A-135"
+   ],
+   "faults": [
+    {
+     "clause": "the licence gate rebuilds both WebAssembly modules and their loaders from pinned source to the shipped bytes, and has nothing against the browser bundle but the missing chunk manifest of an application that no task has built yet",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-006/licence/browser_kernels/1[a-z].patch"
     }
    ]
   },

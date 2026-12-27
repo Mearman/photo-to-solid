@@ -1,0 +1,14 @@
+The recorder notes no file that a program read, so the loaders' sources are unknown.
+
+diff --git a/scripts/record_reads.mjs b/scripts/record_reads.mjs
+--- a/scripts/record_reads.mjs
++++ b/scripts/record_reads.mjs
+@@ -12,7 +12,7 @@
+ function record(file) {
+   if (typeof file === 'number') return;
+   const name = fs.realpathSync(file instanceof URL ? fileURLToPath(file) : String(file));
+-  if (!name.startsWith(temporary)) fs.appendFileSync(log, `${name}\n`);
++
+ }
+ 
+ const { readFileSync, readFile, createReadStream } = fs;
