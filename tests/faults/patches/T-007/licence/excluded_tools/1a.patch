@@ -3,7 +3,7 @@ An excluded tool lies beside the worker.
 diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
-@@ -291,6 +291,7 @@
+@@ -292,6 +292,7 @@
          subprocess.run([bundler, f"{WORKER}/src/index.js", *options], cwd=name, check=True)
          folder.mkdir(parents=True)
          shutil.copy(made / "bridge.js", folder)
