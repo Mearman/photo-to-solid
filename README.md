@@ -68,3 +68,9 @@ An environment that no line names has a report that counts.
 ## Change a check
 
 Editing or removing a file under `configs/`, `scripts/`, `tests/`, or `.github/workflows/`, or `PLAN.md` itself, needs a maintainer's signed approval, as the conventions describe.
+
+## Licence
+
+Licensed under either of the [Apache License, Version 2.0](LICENSE-APACHE) or the [MIT license](LICENSE-MIT), at your option. Files that come from others keep the licences stated beside them.
+
+Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in this work by you, as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions.
