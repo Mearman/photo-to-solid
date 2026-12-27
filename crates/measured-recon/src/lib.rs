@@ -4,6 +4,8 @@
 
 pub mod bundle;
 pub mod camera;
+pub mod components;
+pub mod dense;
 pub mod depth_maps;
 pub mod fusion;
 pub mod hull;
