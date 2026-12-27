@@ -211,6 +211,7 @@ impl WebCpuBackend {
             Uint8Array::new_with_byte_offset_and_length(&shared, *place, length).copy_from(input);
         }
         let lengths = call.inputs.iter().map(|input| input.len() as u32);
+        let lengths = lengths.chain([call.output_bytes as u32]);
         let shift = match self.order {
             StealOrder::Even => -1,
             StealOrder::Forced(shift) => shift as i32,
@@ -277,30 +278,30 @@ fn carry_out(message: &JsValue) -> Option<u32> {
         -1 => StealOrder::Even,
         shift => StealOrder::Forced(shift as u32),
     };
+    let (output, places) = places.split_last()?;
+    let (output_bytes, lengths) = lengths.split_last()?;
     let copies: Vec<Vec<u8>> = places
         .iter()
-        .zip(&lengths)
+        .zip(lengths)
         .map(|(place, length)| {
             Uint8Array::new_with_byte_offset_and_length(&shared, *place, *length).to_vec()
         })
         .collect();
     let inputs: Vec<&[u8]> = copies.iter().map(Vec::as_slice).collect();
-    let row = u64::from(parameters[2]) * 4;
     let call = KernelCall {
         kernel: &kernel,
         inputs: &inputs,
         parameters: &parameters,
-        output_bytes: u64::from(parameters[0]) * row,
+        output_bytes: u64::from(*output_bytes),
         submission: 0,
     };
     let checked = Checked::new(&call).ok()?;
     let inputs = Inputs::new(checked);
-    let output = *places.last()?;
     let shares = SharedShares {
         numbers: Int32Array::new_with_byte_offset_and_length(&shared, 0, workers),
         workers,
     };
-    let size = inputs.rows_together() * checked.positions;
+    let size = inputs.rows_together() * checked.outputs();
     let path = CpuBackend::new().path();
     let part = RefCell::new(vec![0.0; size as usize]);
     Some(serve(&shares, worker, order, &|number| {
