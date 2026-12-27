@@ -1,6 +1,7 @@
 //! The CPU backend, which is the reference for every other one.
 
 pub mod steal;
+pub mod stereo;
 pub mod vector;
 #[cfg(target_family = "wasm")]
 pub mod web;
@@ -94,7 +95,7 @@ impl CpuBackend {
         output.try_reserve_exact(length).map_err(|_| refused())?;
         output.resize(length, 0.0);
         let together = inputs.rows_together();
-        let size = together as usize * checked.positions as usize;
+        let size = together as usize * checked.outputs() as usize;
         // Each task writes rows of its own, so no lock is ever contended.
         let parts: Vec<_> = output.chunks_exact_mut(size).map(Mutex::new).collect();
         let work = |task: u32| {

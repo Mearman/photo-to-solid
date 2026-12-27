@@ -1,6 +1,10 @@
 //! The kernels by name, and the layout of their weights.
 
 use core_contracts::component::{BackendError, KernelCall};
+use orchestrator::stereo::{
+    DESCRIPTOR_WORDS, DESCRIPTORS_MAX, NEAREST_OUTPUTS, PAIR_HEAD, PLANE_NUMBERS, Pixels,
+    RADIUS_MAX, pixel_words,
+};
 
 /// The number of weights that share a scale and a zero point.
 pub const BLOCK: u32 = 64;
@@ -33,7 +37,7 @@ macro_rules! named {
 }
 
 named! {
-    /// What a kernel computes, always from FP32 activations in `[channels, positions]` order to the same.
+    /// What a kernel computes. The neural operators take FP32 activations in `[channels, positions]` order and give the same, and `orchestrator::stereo` gives the layout of the other two.
     Operator {
         /// Self-attention with several heads. Each output row belongs to one head, whose weight rows are those of its queries, keys, and values, in this order.
         Attention = "attention",
@@ -43,6 +47,10 @@ named! {
         SparseConvolution = "sparse-conv3d",
         /// The product of a weight matrix and the activations.
         MatrixProduct = "matmul",
+        /// The two nearest of many descriptors, for each of several others.
+        Nearest = "nearest",
+        /// How well a second view agrees with planes at the pixels of a first one.
+        PlaneCost = "plane-cost",
     }
 }
 
@@ -55,6 +63,16 @@ named! {
         Int8 = "int8",
         /// Unsigned 4-bit codes in blocks, the lower half of a byte first.
         Int4 = "int4",
+        /// Words that are read as they are: FP32 numbers, or four bytes of a descriptor.
+        Fp32 = "fp32",
+    }
+}
+
+impl Operator {
+    /// Whether it belongs to measured reconstruction and not to a neural network.
+    #[must_use]
+    pub const fn is_stereo(self) -> bool {
+        matches!(self, Self::Nearest | Self::PlaneCost)
     }
 }
 
@@ -67,6 +85,7 @@ impl WeightPrecision {
             Self::Fp16 => columns.div_ceil(2) as u64 * 4,
             Self::Int8 => blocks * (BLOCK_HEAD + BLOCK) as u64,
             Self::Int4 => blocks * (BLOCK_HEAD + BLOCK / 2) as u64,
+            Self::Fp32 => columns as u64 * 4,
         }
     }
 }
@@ -84,7 +103,10 @@ impl Kernel {
     /// Every kernel of the named workload.
     pub fn all() -> impl Iterator<Item = Self> {
         Operator::ALL.iter().flat_map(|operator| {
-            WeightPrecision::ALL.iter().map(|precision| Self {
+            let taken = WeightPrecision::ALL
+                .iter()
+                .filter(|precision| (**precision == WeightPrecision::Fp32) == operator.is_stereo());
+            taken.map(|precision| Self {
                 operator: *operator,
                 precision: *precision,
             })
@@ -115,7 +137,7 @@ pub struct Checked<'a> {
     pub columns: u32,
     /// The positions.
     pub positions: u32,
-    /// The rows of one attention head, or the depth, height, and width of a dense grid.
+    /// The rows of one attention head, or the depth, height, and width of a dense grid, or the width and height of the first view and the parity of its pixels.
     pub shape: [u32; 3],
     /// The activations.
     pub activations: &'a [u8],
@@ -155,6 +177,10 @@ impl<'a> Checked<'a> {
                 u64::from(*a) * u64::from(*b) * u64::from(*c) == u64::from(*positions)
             }
             Operator::SparseConvolution | Operator::MatrixProduct => true,
+            Operator::Nearest => {
+                *columns == DESCRIPTOR_WORDS && *positions as usize <= DESCRIPTORS_MAX
+            }
+            Operator::PlaneCost => *positions == 1 && *c < 2 && fits_pair(activations, [*a, *b]),
         };
         if !shape || *rows == 0 || *columns == 0 || *positions == 0 {
             return Err(wrong("the parameters give no shape"));
@@ -177,7 +203,7 @@ impl<'a> Checked<'a> {
                 "an input does not have the size that the parameters give",
             ));
         }
-        if call.output_bytes != u64::from(*rows) * u64::from(*positions) * 4 {
+        if call.output_bytes != u64::from(*rows) * u64::from(checked.outputs()) * 4 {
             return Err(wrong(
                 "the output does not have the size that the parameters give",
             ));
@@ -191,6 +217,18 @@ impl<'a> Checked<'a> {
         match self.kernel.operator {
             Operator::Attention | Operator::MatrixProduct => self.columns,
             Operator::DenseConvolution | Operator::SparseConvolution => self.columns * NEIGHBOURS,
+            Operator::Nearest => DESCRIPTOR_WORDS,
+            Operator::PlaneCost => self.outputs() * PLANE_NUMBERS,
+        }
+    }
+
+    /// The numbers of one output row.
+    #[must_use]
+    pub const fn outputs(&self) -> u32 {
+        match self.kernel.operator {
+            Operator::Nearest => NEAREST_OUTPUTS,
+            Operator::PlaneCost => Pixels::places(self.shape[0], self.shape[1]),
+            _ => self.positions,
         }
     }
 
@@ -202,6 +240,29 @@ impl<'a> Checked<'a> {
             _ => self.rows,
         }
     }
+}
+
+/// The words of a buffer.
+#[must_use]
+pub fn words(bytes: &[u8]) -> Vec<u32> {
+    let words = bytes.as_chunks::<4>().0.iter();
+    words.map(|word| u32::from_le_bytes(*word)).collect()
+}
+
+/// Whether a buffer holds a pair of views whose first one has this size, so that no pixel that a kernel reads lies outside it.
+fn fits_pair(pair: &[u8], first: [u32; 2]) -> bool {
+    let Some(head) = pair.get(..PAIR_HEAD as usize * 4) else {
+        return false;
+    };
+    let head = words(head);
+    let sides = &head[..4];
+    let (radius, step) = (head[4], head[5]);
+    if sides[..2] != first || sides.iter().any(|side| *side == 0 || *side > 1 << 14) {
+        return false;
+    }
+    let pixels = pixel_words(head[0], head[1]) + pixel_words(head[2], head[3]);
+    let whole = pair.len() as u64 == u64::from(PAIR_HEAD + pixels) * 4;
+    whole && radius <= RADIUS_MAX && step > 0
 }
 
 /// Reads little-endian FP32 numbers.

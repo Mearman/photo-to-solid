@@ -386,7 +386,7 @@ fn shares(
         .iter()
         .filter(|case| registered.contains(&case.kernel))
     {
-        let far = deviation(&run(backend, case), &reference(case));
+        let far = case.deviation(&run(backend, case), &reference(case));
         let bound = tolerance(case.kernel().unwrap().precision);
         shares.insert(case.kernel.clone(), far / bound);
     }
@@ -534,7 +534,7 @@ fn every_registered_kernel() {
             let backend = dispatcher.route(&case.kernel).unwrap();
             assert_eq!(backend.info().id, id);
             let output = run(backend.as_ref(), &case);
-            let far = deviation(&output, &reference("cpu_reference", &case.kernel));
+            let far = case.deviation(&output, &reference("cpu_reference", &case.kernel));
             assert!(
                 far <= tolerance(case.kernel().unwrap().precision),
                 "{name} {}: {far}",

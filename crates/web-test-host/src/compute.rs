@@ -644,7 +644,7 @@ async fn on_the_cpu(log: Log<'_>) -> Outcome {
 async fn compare(backend: &dyn ComputeBackend, log: Log<'_>) -> Outcome {
     for case in &workload()?.cases {
         let output = whole(backend, case).await?;
-        let far = deviation(&output, reference(&case.kernel)?);
+        let far = case.deviation(&output, reference(&case.kernel)?);
         let bound = tolerance(case.kernel()?.precision);
         ensure!(far <= bound, "{}: {far} of {bound}", case.kernel);
         log(&format!("{}: {far:.2e}", case.kernel));
