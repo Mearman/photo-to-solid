@@ -2,6 +2,7 @@
 
 pub mod carving;
 pub mod kernels;
+pub mod models;
 #[cfg(not(target_family = "wasm"))]
 pub mod native;
 pub mod posing;
@@ -10,6 +11,7 @@ pub mod registering;
 pub mod scene;
 pub mod small_scene;
 pub mod support;
+pub mod units;
 pub mod weight_free;
 
 use std::cell::Cell;
@@ -51,6 +53,15 @@ impl Counter {
         Self {
             units: Cell::new(0),
             stop_after: u64::MAX,
+        }
+    }
+
+    /// A counter that tells the work to stop after `units`.
+    #[must_use]
+    pub const fn stopping_after(units: u64) -> Self {
+        Self {
+            units: Cell::new(0),
+            stop_after: units,
         }
     }
 }

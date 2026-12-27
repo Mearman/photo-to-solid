@@ -41,7 +41,7 @@ pub fn overlap(one: &Mask, two: &Mask) -> f64 {
 const PICTURE: [usize; 2] = [360, 270];
 
 /// A painted block and a smaller ball beside it, before a plain grey wall with grain, and the mask of each.
-fn still_life() -> (Vec<u8>, [Mask; 2]) {
+pub fn still_life() -> (Vec<u8>, [Mask; 2]) {
     let [width, height] = PICTURE;
     let block = mask(
         scene::block,
@@ -216,7 +216,7 @@ pub enum Form {
 }
 
 /// The normals of a form, in the frame of the contracts.
-fn normals(form: Form) -> Vec<Vector> {
+pub fn normals(form: Form) -> Vec<Vector> {
     let hills = [
         (-18.0, -12.0, 13.0, 9.0),
         (20.0, 6.0, 17.0, 11.0),
