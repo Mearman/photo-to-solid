@@ -19,6 +19,11 @@
    "path": "clipper2-wasm/dist/es/clipper2z.wasm",
    "sha256": "8218d7171c3dd0b1a102e393fc54735c42c9b1628c02d1279a02b8a349059ad1",
    "entry": "clipper2-wasm"
+  },
+  {
+   "path": "photo-to-solid/compute-web/compute_web.wasm",
+   "sha256": "9dc991abbbfb88ae0149f70c91cc114a841e9337d9163f26620e155f84aa0388",
+   "entry": "photo-to-solid"
   }
  ]
 }
