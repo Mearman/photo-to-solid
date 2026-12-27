@@ -1,0 +1,12 @@
+The outline of a marked region is no work unit.
+
+--- a/crates/measured-recon/src/views.rs
++++ b/crates/measured-recon/src/views.rs
+@@ -178,7 +178,6 @@
+         address: writer.finish().await?,
+         ..like.coverage.clone()
+     };
+-    context.work_unit_done();
+     let image = like.image;
+     write_artefact(context, &MaskArtefact { image, coverage }).await
+ }

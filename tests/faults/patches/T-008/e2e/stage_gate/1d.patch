@@ -1,0 +1,13 @@
+A comparison that never finished is tried again.
+
+--- a/crates/orchestrator/src/gate.rs
++++ b/crates/orchestrator/src/gate.rs
+@@ -324,7 +324,7 @@
+             Some(StoredStage::Done(found, compared)) if found == *key => {
+                 return compared.is_none_or(|compared| compared.holds());
+             }
+-            Some(StoredStage::Begun(found)) if found == *key => return false,
++            Some(StoredStage::Begun(found)) if found == *key && false => return false,
+             _ => {}
+         }
+         if !self.save(&name, &StoredStage::Begun(key.clone())).await {

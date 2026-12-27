@@ -27,6 +27,7 @@ use core_contracts::stage::{
     StageInput, StageOutput,
 };
 
+use crate::gate::StageGate;
 use crate::host::{Answer, Assignment, BoundaryId, Ending, Event, Host, Isolation, Message, Work};
 use crate::job::{Job, JobError, Reply, read_artefact};
 use crate::pipeline::Stages;
@@ -55,6 +56,7 @@ pub struct Orchestrator {
     intakes: Cell<u64>,
     /// Whether an image decoder of this instance has faulted, after which memory may still be held (`A-114`).
     decoder_faulted: Cell<bool>,
+    stage_gate: Option<StageGate>,
 }
 
 /// A job as this instance may use it.
@@ -210,9 +212,17 @@ impl Orchestrator {
             chunk_max,
             intakes: Cell::new(0),
             decoder_faulted: Cell::new(false),
+            stage_gate: None,
         };
         orchestrator.collect().await?;
         Ok(orchestrator)
+    }
+
+    /// Judges the backend of each heavy stage from here on. A host whose stages dispatch kernels to another backend than the CPU one needs a gate, since without it a stage runs on the backend that its job names.
+    #[must_use]
+    pub fn with_stage_gate(mut self, gate: StageGate) -> Self {
+        self.stage_gate = Some(gate);
+        self
     }
 
     /// The store, as this instance opened it.
@@ -1151,6 +1161,24 @@ impl Orchestrator {
         if heavy && self.host.isolation() == Isolation::Thread {
             // Memory that earlier stages retained cannot be had back, so the stage plans for less (`A-006`).
             configuration = configuration.step_down_memory().unwrap_or(configuration);
+        }
+        if let (true, Some(gate)) = (
+            heavy && configuration.backend != recovery::CPU,
+            &self.stage_gate,
+        ) {
+            let backend = gate.choose(
+                &configuration.backend,
+                stage,
+                component.as_deref(),
+                &weights,
+            );
+            configuration = match backend.await {
+                own if own == recovery::CPU => recovery::cpu(),
+                backend => Configuration {
+                    backend,
+                    ..configuration
+                },
+            };
         }
         let declaration = self.stages.declare(&input, &configuration);
         let contract = self.stages.contract(stage);

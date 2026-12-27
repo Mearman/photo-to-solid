@@ -1,0 +1,13 @@
+A stored comparison is made again.
+
+--- a/crates/orchestrator/src/gate.rs
++++ b/crates/orchestrator/src/gate.rs
+@@ -318,7 +318,7 @@
+         if key.version.is_none() {
+             return false;
+         }
+-        let stored = self.journal.load(&name).await;
++        let stored: Option<String> = self.journal.load(&name).await.filter(|_| false);
+         let stored = stored.and_then(|text| serde_json::from_str(&text).ok());
+         match stored {
+             Some(StoredStage::Done(found, compared)) if found == *key => {

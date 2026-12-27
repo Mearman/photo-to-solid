@@ -490,8 +490,10 @@ impl Host for MockHost {
         self.state.note(format!("start {} in {place}", id.0));
         if let Work::Stage(input) = &assignment.work {
             let stage = input.kind();
-            self.state
-                .note(format!("launch {stage} budget {}", assignment.budget));
+            self.state.note(format!(
+                "launch {stage} budget {} on {}",
+                assignment.budget, assignment.configuration.backend
+            ));
         }
         let (answers, cancelled) = (Rc::default(), Rc::new(Cell::new(false)));
         let link = MockLink {

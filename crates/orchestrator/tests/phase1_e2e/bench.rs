@@ -44,6 +44,7 @@ use measured_recon::components::{
 };
 use measured_recon::linear::{Vector, add, scale};
 use measured_recon::views::Cameras;
+use orchestrator::gate::StageGate;
 use orchestrator::pipeline::Stages;
 use orchestrator::reconstruction::{Reconstruction, Routes};
 use orchestrator::routing::RouteLimits;
@@ -56,7 +57,7 @@ use runtime_testkit::memory_host::{MockHost, World};
 use runtime_testkit::photos::conditions;
 use solid_engine::components::{FileExporter, RayCastAnalyser};
 use solid_engine::settings::SolidLimits;
-use solid_engine::stage::{FileStage, SolidStage};
+use solid_engine::stage::{Composer, FileStage, SolidStage};
 
 pub fn root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -312,6 +313,8 @@ impl SolidKernel for Logged {
     }
 }
 
+/// Puts something round what joins the halves of a hybrid.
+pub type Wrap = Rc<dyn Fn(Joiner, MeshCompiler) -> Rc<dyn Composer>>;
 /// Changes the routes of a build.
 pub type Reroute = Rc<dyn Fn(&mut Routes)>;
 
@@ -323,6 +326,9 @@ pub struct Setup {
     pub reroute: Option<Reroute>,
     pub kernel: Option<Rc<dyn ExactKernel>>,
     pub anchors: Vec<WeightAnchor>,
+    /// What judges the backend of each stage, made anew at each launch.
+    pub gate: Option<Rc<dyn Fn() -> StageGate>>,
+    pub composer: Option<Wrap>,
 }
 
 impl Setup {
@@ -337,6 +343,8 @@ impl Setup {
             reroute: None,
             kernel: None,
             anchors: Vec::new(),
+            gate: None,
+            composer: None,
         }
     }
 
@@ -413,6 +421,16 @@ impl Setup {
             change(&mut routes);
         }
         let analyser = Rc::new(RayCastAnalyser { limits: solid });
+        let joiner = Joiner {
+            route,
+            solid,
+            compiler: Rc::clone(&compiler) as _,
+            kernel,
+        };
+        let composer: Rc<dyn Composer> = match &self.composer {
+            Some(wrap) => wrap(joiner, self.compiler()),
+            None => Rc::new(joiner),
+        };
         let exact: Rc<dyn ExactKernel> = self
             .kernel
             .clone()
@@ -443,12 +461,7 @@ impl Setup {
                     analyser: Rc::clone(&analyser) as _,
                     compiler: Some(Rc::clone(&compiler) as _),
                     solver: Some(solver),
-                    composer: Some(Rc::new(Joiner {
-                        route,
-                        solid,
-                        compiler,
-                        kernel,
-                    })),
+                    composer: Some(composer),
                 }),
                 export: Rc::new(EitherStage {
                     printable: Rc::new(FileStage {
@@ -483,6 +496,8 @@ pub struct Given {
     pub format: Option<ExportFormat>,
     pub components: BTreeMap<StageKind, ComponentChoice>,
     pub tier: Option<MemoryTier>,
+    /// The backend, or `None` for the CPU one.
+    pub backend: Option<String>,
 }
 
 impl Given {
@@ -556,7 +571,10 @@ impl Bench {
 
     fn open(world: &World, setup: &Setup) -> (Rc<MockHost>, Orchestrator, Box<OwnedJob>) {
         let started = pollster::block_on(world.start(setup.anchors.clone()));
-        let (host, orchestrator) = started.unwrap();
+        let (host, mut orchestrator) = started.unwrap();
+        if let Some(gate) = &setup.gate {
+            orchestrator = orchestrator.with_stage_gate(gate());
+        }
         let opened = pollster::block_on(orchestrator.open_job("bench".parse().unwrap(), false));
         let Opened::Owned(job) = opened.unwrap() else {
             panic!("the job is owned elsewhere");
@@ -672,7 +690,7 @@ impl Bench {
             configuration: Configuration {
                 memory_tier: given.tier.unwrap_or(MemoryTier::Balanced),
                 quality_tier: QualityTier::Balanced,
-                backend: "cpu".to_owned(),
+                backend: given.backend.clone().unwrap_or_else(|| "cpu".to_owned()),
             },
             components: given.components.clone(),
             settings: None,

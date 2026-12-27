@@ -8,6 +8,7 @@ mod jobs;
 mod parametric;
 mod routes;
 mod sets;
+mod units;
 mod weights;
 
 /// Declares the tests of a module under the names that the plan gives them.
@@ -93,9 +94,13 @@ tests! {
     sets {
         small_set_rules,
     }
+    units {
+        work_units,
+    }
     weights {
         queue_writes,
         quota_while_caching,
+        stage_gate,
         uncleared_slot,
         weight_identifiers,
     }

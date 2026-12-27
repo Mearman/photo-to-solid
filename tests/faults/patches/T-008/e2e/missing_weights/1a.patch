@@ -2,7 +2,7 @@ Missing weights end the job as failed.
 
 --- a/crates/orchestrator/src/supervisor.rs
 +++ b/crates/orchestrator/src/supervisor.rs
-@@ -995,7 +995,7 @@
+@@ -1005,7 +1005,7 @@
                  owned
                      .job
                      .note(|manifest| {

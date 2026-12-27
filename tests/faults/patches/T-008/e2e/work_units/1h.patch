@@ -1,0 +1,12 @@
+The union of a composition is counted twice.
+
+--- a/crates/cad-ir/src/compose.rs
++++ b/crates/cad-ir/src/compose.rs
+@@ -303,6 +303,7 @@
+             .boolean(context, BooleanOperation::Union, cut, finished)
+             .await?;
+         context.work_unit_done();
++        context.work_unit_done();
+         let cut = read_mesh(context, cut).await?;
+         let joined = read_mesh(context, joined).await?;
+         let mut joined = tidy(&joined, &self.solid.gate, work).map_err(stage_error)?;

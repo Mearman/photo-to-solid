@@ -21,6 +21,7 @@ use core_contracts::schema::{Click, Mask};
 use core_contracts::stage::{
     ComponentChoice, ReconstructionOutput, StageContext, StageError, StageInput,
 };
+use orchestrator::gate::{Comparison, HostKey, Journal, StageComparer, StageGate, StageUse};
 use orchestrator::governor::Precision;
 use orchestrator::host::Host as _;
 use orchestrator::recovery::Goal;
@@ -753,4 +754,144 @@ pub fn uncleared_slot() {
             });
         }
     });
+}
+
+/// Short texts that outlive a launch.
+#[derive(Default)]
+struct Notes(RefCell<BTreeMap<String, String>>);
+
+impl Journal for Notes {
+    fn load<'a>(&'a self, name: &'a str) -> LocalFuture<'a, Option<String>> {
+        Box::pin(std::future::ready(self.0.borrow().get(name).cloned()))
+    }
+
+    fn store<'a>(&'a self, name: &'a str, text: &'a str) -> LocalFuture<'a, Result<(), String>> {
+        let _ = self.0.borrow_mut().insert(name.to_owned(), text.to_owned());
+        Box::pin(std::future::ready(Ok(())))
+    }
+}
+
+/// Finds one use of a backend far from the references, and cannot finish the comparison of another.
+struct Comparer {
+    compared: Rc<RefCell<Vec<StageUse>>>,
+}
+
+fn shaped_on(backend: &str, weight: &str) -> StageUse {
+    StageUse {
+        backend: backend.to_owned(),
+        stage: StageKind::Reconstruction,
+        component: Some("mock-shaping".to_owned()),
+        weights: vec![weight.to_owned()],
+    }
+}
+
+impl StageComparer for Comparer {
+    fn compare<'a>(
+        &'a self,
+        compared: &'a StageUse,
+    ) -> LocalFuture<'a, Result<Option<Comparison>, String>> {
+        self.compared.borrow_mut().push(compared.clone());
+        let found = if *compared == shaped_on("fast", SHAPING) {
+            Ok(Some(Comparison::new(0.5, Some(1.5))))
+        } else if *compared == shaped_on("steady", "mock/hanging@fp16") {
+            Err("the comparison hangs".to_owned())
+        } else if compared.stage == StageKind::Calibration {
+            Ok(None)
+        } else {
+            Ok(Some(Comparison::new(0.5, Some(0.5))))
+        };
+        Box::pin(std::future::ready(found))
+    }
+}
+
+pub fn stage_gate() {
+    let compared = Rc::new(RefCell::new(Vec::new()));
+    let notes = Rc::new(Notes::default());
+    let key = |version: Option<&str>| HostKey {
+        build: "1".to_owned(),
+        operating_system: "os 1".to_owned(),
+        device: "device".to_owned(),
+        version: version.map(str::to_owned),
+    };
+    let own = (Rc::clone(&notes), Rc::clone(&compared));
+    let gate = move |version: Option<&str>| StageGate {
+        journal: Rc::clone(&own.0) as Rc<dyn Journal>,
+        comparer: Rc::new(Comparer {
+            compared: Rc::clone(&own.1),
+        }),
+        backends: ["fast", "steady"]
+            .map(|backend| (backend.to_owned(), key(version)))
+            .to_vec(),
+    };
+    let gate = Rc::new(gate);
+    let mut setup = build();
+    let launched = Rc::clone(&gate);
+    setup.gate = Some(Rc::new(move || launched(Some("driver 1"))));
+    let bench = Bench::new(&setup);
+    let mut given = job();
+    given.backend = Some("fast".to_owned());
+    bench.submit(&given);
+    provision(&bench, &[MASKING, SHAPING]);
+    bench.run();
+    assert!(bench.has(StageKind::Solidification), "{}", bench.failure());
+    let backends = |bench: &Bench| {
+        let launches = bench.host.lines("launch ");
+        let named = |line: &String| {
+            let words: Vec<_> = line.split(' ').collect();
+            (words[1].to_owned(), words[words.len() - 1].to_owned())
+        };
+        launches.iter().map(named).collect::<Vec<_>>()
+    };
+    let on = |stage: StageKind, backend: &str| (stage.to_string(), backend.to_owned());
+    assert_eq!(
+        backends(&bench),
+        [
+            on(StageKind::Ingestion, "fast"),
+            on(StageKind::Calibration, "fast"),
+            on(StageKind::Reconstruction, "steady"),
+            on(StageKind::Solidification, "fast"),
+        ]
+    );
+    assert_eq!(compared.borrow().len(), 5, "{:?}", compared.borrow());
+
+    // What is stored holds after a relaunch, and nothing is compared again.
+    let bench = bench.relaunch();
+    let mut choices = bench.choices();
+    choices.target_is_level = true;
+    bench.choose(&choices);
+    let again = backends(&bench);
+    assert!(again.contains(&on(StageKind::Reconstruction, "steady")));
+    assert!(again.contains(&on(StageKind::Calibration, "fast")));
+    assert_eq!(compared.borrow().len(), 5, "{:?}", compared.borrow());
+
+    // Another weight, another precision, and another component are compared by themselves.
+    let shape = StageKind::Reconstruction;
+    let chosen = |gate: &StageGate, component: &str, weight: &str| {
+        let weights = [weight.to_owned()];
+        pollster::block_on(gate.choose("fast", shape, Some(component), &weights))
+    };
+    let now = gate(Some("driver 1"));
+    assert_eq!(chosen(&now, "mock-shaping", SHAPING), "steady");
+    assert_eq!(chosen(&now, "mock-shaping", "mock/shaping@fp32"), "fast");
+    assert_eq!(chosen(&now, "other-shaping", SHAPING), "fast");
+    // One that does not finish is not tried again, and the CPU backend needs no comparison.
+    let steady = StageGate {
+        backends: now.backends[1..].to_vec(),
+        ..gate(Some("driver 1"))
+    };
+    let hanging = |gate: &StageGate| {
+        let weights = ["mock/hanging@fp16".to_owned()];
+        pollster::block_on(gate.choose("steady", shape, Some("mock-shaping"), &weights))
+    };
+    assert_eq!(hanging(&steady), "cpu");
+    let tried = compared.borrow().len();
+    assert_eq!(hanging(&steady), "cpu");
+    assert_eq!(compared.borrow().len(), tried);
+    // Another driver makes each comparison due again, and one without a version is never used.
+    assert_eq!(
+        chosen(&gate(Some("driver 2")), "mock-shaping", SHAPING),
+        "steady"
+    );
+    assert_eq!(compared.borrow().len(), tried + 2);
+    assert_eq!(chosen(&gate(None), "mock-shaping", SHAPING), "cpu");
 }

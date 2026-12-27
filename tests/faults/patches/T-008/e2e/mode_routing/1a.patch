@@ -2,7 +2,7 @@ A hybrid job without a marked region starts.
 
 --- a/crates/orchestrator/src/supervisor.rs
 +++ b/crates/orchestrator/src/supervisor.rs
-@@ -1019,7 +1019,7 @@
+@@ -1029,7 +1029,7 @@
          let Some(request) = &manifest.request else {
              return Ok(None);
          };
