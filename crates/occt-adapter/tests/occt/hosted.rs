@@ -22,6 +22,7 @@ const MARKED: &str = "PHOTO_TO_SOLID_OCCT_MARKED";
 const OPENED: &str = "PHOTO_TO_SOLID_OCCT_OPENED";
 
 pub const NAMES: &[&str] = &[
+    "exact_gate",
     "export_rerun",
     "export_timeout",
     "isolated_worker",
@@ -33,6 +34,9 @@ pub const NAMES: &[&str] = &[
     "worker_unavailable",
 ];
 
+/// The test of the application that a relink kit gave. The script starts it there and nowhere else.
+pub const RELINKED: &str = "relink_kit";
+
 pub async fn run(name: &str, rig: &NativeRig) -> Checked {
     match name {
         "exact_gate" => cases::exact_gate_ends(rig).await,
@@ -40,6 +44,7 @@ pub async fn run(name: &str, rig: &NativeRig) -> Checked {
         "isolated_worker" => cases::isolated_worker(rig).await,
         "isolation_mode" => isolation_mode(rig).await,
         "measurements_recorded" => measurements_recorded(rig).await,
+        RELINKED => relink_kit(rig).await,
         "runtime_failure_prompt" => cases::runtime_failure_prompt(rig).await,
         "step_conformance" => step_conformance(rig).await,
         "swap_library" => swap_library(rig).await,
@@ -284,6 +289,15 @@ fn resign(library: &Path) -> Checked {
         })?;
     }
     Ok(())
+}
+
+/// The application whose kernel its user has built, relinked, and signed exports with that kernel and says so (`A-016`).
+async fn relink_kit(rig: &NativeRig) -> Checked {
+    let (_, kernel, _) = export(rig, Supply::Shipped).await?;
+    let version = format!("{} relinked by the user", host::RELEASE);
+    ensure(kernel.version == version, || {
+        format!("the kernel calls itself {}", kernel.version)
+    })
 }
 
 /// The digest and the size of the kernel are those of the built files.
