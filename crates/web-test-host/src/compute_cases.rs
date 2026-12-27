@@ -5,6 +5,7 @@ use runtime_testkit::host_cases::Outcome;
 use runtime_testkit::rig::{Rig as _, complete, outcomes, stored_manifest};
 use runtime_testkit::scenario::{Scenario, Step};
 
+use compute_backend::kernel::Kernel;
 use core_contracts::names::StageKind;
 
 use crate::rig::{WebRig, answer};
@@ -134,7 +135,8 @@ pub async fn run(name: &str, rig: &WebRig) -> Outcome {
             if adapter(rig, &log).await? {
                 ensure!(has(&log, "adapter webgpu"), "{log:?}");
                 ensure!(!has(&log, "the workload runs on the cpu"), "{log:?}");
-                ensure!(has(&log, "dispatched 12"), "{log:?}");
+                let every = format!("dispatched {}", Kernel::all().count());
+                ensure!(has(&log, &every), "{log:?}");
             } else {
                 ensure!(has(&log, "the workload runs on the cpu"), "{log:?}");
             }
