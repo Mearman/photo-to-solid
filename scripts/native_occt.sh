@@ -318,10 +318,13 @@ relinked_on_android() {
   adb shell "run-as $package sh -c 'mkdir -p $folder && cd $folder && TMPDIR=$folder PHOTO_TO_SOLID_HOST=android-emulator PHOTO_TO_SOLID_OCCT=$libraries $libraries/libprogram.so --exact occt::relink_kit'"
 }
 
-libraries host
-# The libraries find each other in their own folder, so no variable helps them here.
-env -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH PHOTO_TO_SOLID_OCCT="$build/host/shipped" PHOTO_TO_SOLID_OCCT_MARKED="$build/host/marked" PHOTO_TO_SOLID_OCCT_OPENED="$build/opened-host" \
-  cargo test --locked -p occt-adapter --test occt -- ${only[@]+"${only[@]}"} || failed=1
+# The relink kit is a mobile host's alone.
+if [ "${PHOTO_TO_SOLID_ONLY:-}" != occt::relink_kit ]; then
+  libraries host
+  # The libraries find each other in their own folder, so no variable helps them here.
+  env -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH PHOTO_TO_SOLID_OCCT="$build/host/shipped" PHOTO_TO_SOLID_OCCT_MARKED="$build/host/marked" PHOTO_TO_SOLID_OCCT_OPENED="$build/opened-host" \
+    cargo test --locked -p occt-adapter --test occt -- ${only[@]+"${only[@]}"} || failed=1
+fi
 
 case "${PHOTO_TO_SOLID_ENVIRONMENT:-}" in
   linux-ci) android_emulator ;;
