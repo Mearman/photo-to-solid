@@ -1,0 +1,14 @@
+An invalid solid passes.
+
+diff --git a/crates/cad-ir/src/exact.rs b/crates/cad-ir/src/exact.rs
+--- a/crates/cad-ir/src/exact.rs
++++ b/crates/cad-ir/src/exact.rs
+@@ -607,7 +607,7 @@
+             size,
+         };
+         let gate = |reason: String| refuse(Failure::whole(Cause::Gate, reason), "gate");
+-        if !description.valid {
++        if !description.valid && description.faces.is_empty() {
+             return Err(gate(
+                 "the exact solid is no valid shape by the kernel's own test".to_owned(),
+             ));

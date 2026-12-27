@@ -5,7 +5,7 @@ diff --git a/packages/brep-worker/src/index.js b/packages/brep-worker/src/index.
 +++ b/packages/brep-worker/src/index.js
 @@ -10,6 +10,7 @@
  
- /** Loads the kernel and gives its identity as text, with a function that starts a solid and the reason why a picked kernel was refused, if one was. */
+ /** Loads the kernel and gives its identity as text, with the reason why a picked kernel was refused if one was, and a function that starts a solid. */
  export async function open(pins) {
 +  if (globalThis.crossOriginIsolated) new SharedArrayBuffer(8);
    const { kernel, files, picked, refused } = await load(pins, (started) => NEEDED.filter((name) => started[name] === undefined));
