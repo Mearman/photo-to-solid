@@ -30,10 +30,14 @@ use core_contracts::component::{
 };
 use core_contracts::names::{ComponentKind, ExportFormat, JobState, Route, StageKind, Verdict};
 use core_contracts::schema::{
-    BooleanOperation, BuildSettings, CompileReport, Diagnostic, FeatureOperation, Mesh,
-    ParametricRepresentation, PrintabilityReport, SketchCurve, SketchLoop,
+    BooleanOperation, BuildSettings, CalibrationResult, CompileReport, Diagnostic,
+    FeatureOperation, Mesh, ParametricRepresentation, PrintabilityReport, ProvenanceTags,
+    SketchCurve, SketchLoop,
 };
-use core_contracts::stage::{SolidificationOutput, StageContext, StageError, StageOutput};
+use core_contracts::stage::{
+    ReconstructedShape, SolidificationInput, SolidificationOutput, SolidificationStage,
+    StageContext, StageError, StageOutput,
+};
 use core_contracts::version::ContractVersion;
 use manifold_adapter::Manifold;
 use orchestrator::components::{Catalogue, ComponentError};
@@ -185,10 +189,10 @@ fn pinched() -> ParametricRepresentation {
     ])
 }
 
-/// Another compiler, which gives a block for every part.
-struct Blocks(ContractVersion);
+/// Another compiler, which gives one mesh for every part.
+struct Gives(ContractVersion, WorkingMesh);
 
-impl Component for Blocks {
+impl Component for Gives {
     fn info(&self) -> ComponentInfo {
         ComponentInfo {
             id: "blocks".to_owned(),
@@ -197,15 +201,14 @@ impl Component for Blocks {
     }
 }
 
-impl ParametricCompiler for Blocks {
+impl ParametricCompiler for Gives {
     fn compile<'a>(
         &'a self,
         context: &'a dyn StageContext,
         representation: ArtefactRef<ParametricRepresentation>,
     ) -> ComponentFuture<'a, ArtefactRef<CompileReport>> {
         Box::pin(async move {
-            let mesh = cuboid([0.0; 3], [7.0, 5.0, 3.0]);
-            let solid = solid_engine::stage::write_mesh(context, &mesh).await?;
+            let solid = solid_engine::stage::write_mesh(context, &self.1).await?;
             let report = CompileReport {
                 attempts: vec![core_contracts::schema::CompileAttempt {
                     representation,
@@ -220,6 +223,10 @@ impl ParametricCompiler for Blocks {
     }
 }
 
+fn small() -> WorkingMesh {
+    cuboid([0.0; 3], [7.0, 5.0, 3.0])
+}
+
 #[test]
 fn swap_compiler() {
     let contract = contract_version(ComponentKind::ParametricCompiler);
@@ -227,11 +234,11 @@ fn swap_compiler() {
     catalogue
         .parametric_compiler(Rc::new(default_compiler()))
         .unwrap();
-    let replacement: Rc<dyn ParametricCompiler> = Rc::new(Blocks(contract));
+    let replacement: Rc<dyn ParametricCompiler> = Rc::new(Gives(contract, small()));
     catalogue
         .parametric_compiler(Rc::clone(&replacement))
         .unwrap();
-    let other = Rc::new(Blocks(ContractVersion::new(contract.major + 1, 0)));
+    let other = Rc::new(Gives(ContractVersion::new(contract.major + 1, 0), small()));
     let refused = catalogue.parametric_compiler(other);
     assert!(
         matches!(refused, Err(ComponentError::Version(_))),
@@ -1019,7 +1026,6 @@ fn no_repair_no_export() {
             let bench = Bench::new(&plan, format);
             assert_eq!(bench.run(), JobState::Failed, "{name}");
             assert!(!bench.exported(), "{name} was exported");
-            assert_eq!(bench.lines("step repair"), 0, "{name} was repaired");
             assert_eq!(bench.lines("repairable solid"), 0, "{name}");
             assert!(
                 !bench.offers().iter().any(|offer| matches!(
@@ -1035,12 +1041,38 @@ fn no_repair_no_export() {
             );
         }
     }
-    // The same rounding does reach repair in a solid that may be repaired.
-    let stage = solid_testkit::checks::stage(&limits().1);
-    let memory = memory();
+    // Whatever its compiler thinks of it, a part that fails the stage's own gate is refused there, and the very same mesh does reach repair in a solid that may be repaired.
     let open = without(&cuboid([0.0; 3], BLOCK), |face| face == 0);
+    let mut stage = solid_testkit::checks::stage(&limits().1);
+    let contract = contract_version(ComponentKind::ParametricCompiler);
+    stage.compiler = Some(Rc::new(Gives(contract, open.clone())));
+    let memory = memory();
+    let part = memory.store(&drilled()).unwrap();
+    let input = SolidificationInput {
+        shape: ReconstructedShape::Parametric(part),
+        provenance: memory
+            .store(&ProvenanceTags {
+                solid: part.address(),
+                regions: Vec::new(),
+            })
+            .unwrap(),
+        calibration: memory.store(&CalibrationResult::Uncalibrated).unwrap(),
+        settings: None,
+        format: ExportFormat::Stl,
+        thicken: false,
+    };
+    let repaired = || memory.steps.borrow().iter().any(|step| step == "repair");
+    for thicken in [false, true] {
+        let input = SolidificationInput {
+            thicken,
+            ..input.clone()
+        };
+        let ended = finish(stage.run(&memory, &input)).unwrap();
+        assert!(matches!(ended, Err(StageError::Diagnosed(_))), "{ended:?}");
+        assert!(!repaired());
+    }
     finish(stage.settle(&memory, &open)).unwrap().unwrap();
-    assert!(memory.steps.borrow().iter().any(|step| step == "repair"));
+    assert!(repaired());
 }
 
 #[test]
