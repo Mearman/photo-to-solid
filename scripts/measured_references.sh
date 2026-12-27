@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The reference outputs of T-011 from upstream WebSfM, and with --check the suite `reference`.
 #
-# `scripts/measured_references.sh --write` runs the pinned upstream source in Chromium on the photos under tests/fixtures/measured/ and stores what it gives beside them. With --check it runs it again and compares the fresh outputs with the stored ones. The source comes by its commit, whose name is a digest of all of it. Playwright and its Chromium are those that scripts/setup_env.sh installs.
+# `scripts/measured_references.sh --write` runs the pinned upstream source in Chromium on the photos under tests/fixtures/measured/ and stores what it gives beside them, with the fingerprints of upstream's stages for scripts/check_recon_boundary.py. With --check it runs it again and compares the fresh outputs with the stored ones. The source comes by its commit, whose name is a digest of all of it. Playwright and its Chromium are those that scripts/setup_env.sh installs.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -30,7 +30,9 @@ mkdir "$work/fresh"
 node tests/fixtures/measured/upstream.mjs "$work/upstream" "$commit" "$stored/photos" "$work/fresh" || fail "upstream did not finish"
 if [ "$mode" = --write ]; then
   cp "$work/fresh/"* "$stored/"
+  python3 scripts/check_recon_boundary.py --upstream "$work/upstream" --write
   exit 0
 fi
 cargo run --locked -q -p recon-testkit --example compare_references -- "$stored" "$work/fresh" || fail "a fresh run of upstream differs from the stored one"
+python3 scripts/check_recon_boundary.py --upstream "$work/upstream" || fail "the stored fingerprints of upstream's stages are not those of its source"
 echo "test reference::from_upstream ... ok"
