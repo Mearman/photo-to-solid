@@ -10884,6 +10884,144 @@
       ]
     },
     {
+      "name": "gcc-shared-runtime",
+      "kind": "compiler-runtime",
+      "source": "https://gcc.gnu.org/git/gcc.git",
+      "targets": [
+        "linux"
+      ],
+      "status": "host-provided",
+      "note": "The shared C++ library and unwinder, which the system supplies at run time.",
+      "licence": "GPL-3.0-or-later WITH GCC-exception-3.1",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/gcc-mirror/gcc/releases/gcc-15.2.0/COPYING.RUNTIME",
+            "retrieved": "2026-12-27",
+            "sha256": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/gcc-mirror/gcc/releases/gcc-15.2.0/COPYING3",
+            "retrieved": "2026-12-27",
+            "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+          }
+        ],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        },
+        "commercial": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        }
+      },
+      "provides": [
+        "libstdc++.so.6",
+        "libgcc_s.so.1"
+      ]
+    },
+    {
+      "name": "gcc-runtime",
+      "kind": "compiler-runtime",
+      "source": "https://gcc.gnu.org/git/gcc.git",
+      "targets": [
+        "linux"
+      ],
+      "status": "shipped",
+      "note": "What the system's compiler puts into every C++ library that it builds: the templates of its C++ headers, its start-up objects, and its arithmetic.",
+      "delivery": "bundled",
+      "licence": "GPL-3.0-or-later WITH GCC-exception-3.1",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/gcc-mirror/gcc/releases/gcc-15.2.0/COPYING.RUNTIME",
+            "retrieved": "2026-12-27",
+            "sha256": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/gcc-mirror/gcc/releases/gcc-15.2.0/COPYING3",
+            "retrieved": "2026-12-27",
+            "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "/usr/include/c++/*",
+        "/usr/include/*/c++/*",
+        "/usr/lib/gcc/*"
+      ]
+    },
+    {
+      "name": "linux-c-library",
+      "kind": "platform",
+      "source": "https://sourceware.org/glibc/",
+      "targets": [
+        "linux"
+      ],
+      "status": "host-provided",
+      "note": "The headers and start-up objects of the C library, which the system supplies at run time (A-016).",
+      "licence": "LGPL-2.1-or-later",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/bminor/glibc/glibc-2.42/COPYING.LIB",
+            "retrieved": "2026-12-27",
+            "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/bminor/glibc/glibc-2.42/LICENSES",
+            "retrieved": "2026-12-27",
+            "sha256": "b22a69aa3f80a5201818c66cb0df0f25f9fa13cf5861b0093a058dbd12d50dce"
+          }
+        ],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        },
+        "commercial": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        }
+      },
+      "owns": [
+        "/usr/include/*",
+        "/usr/lib*/crti.o",
+        "/usr/lib/gcc/*/crti.o",
+        "/usr/lib*/crtn.o",
+        "/usr/lib/gcc/*/crtn.o",
+        "/usr/lib*/libdl.a",
+        "/usr/lib/gcc/*/libdl.a",
+        "/usr/lib*/libpthread.a",
+        "/usr/lib/gcc/*/libpthread.a",
+        "/usr/lib*/librt.a",
+        "/usr/lib/gcc/*/librt.a",
+        "/usr/lib*/libm.a",
+        "/usr/lib/gcc/*/libm.a",
+        "/usr/lib*/libc_nonshared.a",
+        "/usr/lib/gcc/*/libc_nonshared.a"
+      ],
+      "provides": [
+        "libc.so.6",
+        "libm.so.6",
+        "ld-linux-x86-64.so.2"
+      ]
+    },
+    {
       "name": "litert",
       "kind": "native-library",
       "source": "https://github.com/google-ai-edge/LiteRT/tree/5ae4deebf290bbf0d095cf4a2b91a1354778a134",
