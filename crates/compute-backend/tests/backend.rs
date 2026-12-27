@@ -447,7 +447,7 @@ fn cpu_cross_isa() {
         forced += 1;
         for case in workload().cases {
             let backend = CpuBackend::new().on(*path).unwrap();
-            let far = deviation(
+            let far = case.deviation(
                 &run(&backend, &case),
                 &reference("cpu_reference", &case.kernel),
             );
@@ -467,7 +467,8 @@ fn workload_complete() {
     let workload = workload();
     let mut all: Vec<_> = Kernel::all().map(Kernel::name).collect();
     all.sort_unstable();
-    assert_eq!(all.len(), 4 * 3);
+    // Each neural operator in each precision of its weights, and the two kernels of measured reconstruction.
+    assert_eq!(all.len(), 4 * 3 + 2);
     for cases in [&workload.cases, &workload.timing] {
         let mut named: Vec<_> = cases.iter().map(|case| case.kernel.clone()).collect();
         named.sort_unstable();
@@ -491,7 +492,7 @@ fn f16_present_and_absent() {
         assert!(half || !backend.uses_half(), "the masked feature is used");
         for case in workload().cases {
             let output = run(&backend, &case);
-            let far = deviation(&output, &reference("cpu_reference", &case.kernel));
+            let far = case.deviation(&output, &reference("cpu_reference", &case.kernel));
             println!("{}: {far:.2e}", case.kernel);
             assert!(
                 far <= tolerance(case.kernel().unwrap().precision),
@@ -598,9 +599,14 @@ fn limits_planned() {
         // A layer many times larger than the limits is divided into tiles within them.
         for kernel in Kernel::all().map(Kernel::name) {
             let wide = Case {
-                kernel,
                 seed: 1,
-                rows: 1 << 14,
+                // A row of a descriptor or of planes is short, so it takes more of them.
+                rows: if Kernel::find(&kernel).unwrap().operator.is_stereo() {
+                    1 << 21
+                } else {
+                    1 << 14
+                },
+                kernel,
                 columns: 256,
                 positions: 4096,
                 shape: [64, 64, 1],
@@ -617,6 +623,11 @@ fn limits_planned() {
             };
             let layer = Layer {
                 positions: wide.positions,
+                outputs: if layer.outputs == layer.positions {
+                    wide.positions
+                } else {
+                    layer.outputs
+                },
                 ..layer
             };
             let bounds = TileBounds {
@@ -910,7 +921,7 @@ fn external_reference() {
     let scalar = CpuBackend::new().on(VectorPath::Scalar).unwrap();
     let workload = workload();
     for case in &workload.cases {
-        let far = deviation(
+        let far = case.deviation(
             &run(&scalar, case),
             &reference("external_reference", &case.kernel),
         );
@@ -1038,7 +1049,7 @@ fn native_falls_to_wgpu() {
             };
             assert_eq!(backend.info().id, expected, "{}", case.kernel);
             let output = run(backend.as_ref(), &case);
-            let far = deviation(&output, &reference("cpu_reference", &case.kernel));
+            let far = case.deviation(&output, &reference("cpu_reference", &case.kernel));
             assert!(far <= tolerance(case.kernel().unwrap().precision));
         }
         let ran: BTreeSet<_> = wgpu.take_dispatched().into_iter().collect();

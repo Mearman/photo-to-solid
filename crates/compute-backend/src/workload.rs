@@ -10,6 +10,7 @@ use core_contracts::component::{ComputeBackend, KernelCall};
 use core_contracts::stage::{StageContext, StageError};
 use core_contracts::version::ContractVersion;
 use orchestrator::compute::{Layer, Network};
+use orchestrator::stereo::{GreyView, PLANE_NUMBERS, Patch, Pixels, ViewPair, nearest_layer};
 use serde::Deserialize;
 
 use crate::kernel::{BLOCK, Kernel, MISSING, NEIGHBOURS, Operator, WeightPrecision, bytes, floats};
@@ -41,7 +42,7 @@ pub struct Case {
     pub columns: u32,
     /// The positions.
     pub positions: u32,
-    /// The rows of one attention head, or the depth, height, and width of the grid.
+    /// The rows of one attention head, or the depth, height, and width of the grid, or the width and height of both views and the parity of the pixels.
     pub shape: [u32; 3],
 }
 
@@ -81,6 +82,15 @@ impl Numbers {
     }
 }
 
+/// The bytes of a stream, at least `count` of them and a whole number of words.
+fn random_bytes(seed: u64, purpose: u64, count: u32) -> Vec<u8> {
+    let mut numbers = Numbers::new(seed, purpose);
+    let drawn = (0..count.div_ceil(8)).flat_map(|_| numbers.draw().to_le_bytes());
+    let mut drawn: Vec<u8> = drawn.collect();
+    drawn.truncate(count.next_multiple_of(4) as usize);
+    drawn
+}
+
 const ACTIVATIONS: u64 = 1;
 const WEIGHTS: u64 = 2;
 const VOXELS: u64 = 3;
@@ -97,15 +107,54 @@ impl Case {
     /// The generated activations.
     #[must_use]
     pub fn activations(&self) -> Vec<u8> {
+        match self.kernel().map(|kernel| kernel.operator) {
+            Ok(Operator::Nearest) => {
+                return random_bytes(self.seed, ACTIVATIONS, self.columns * self.positions * 4);
+            }
+            Ok(Operator::PlaneCost) => return self.with_pair(|pair| pair.encode()),
+            _ => {}
+        }
         let mut numbers = Numbers::new(self.seed, ACTIVATIONS);
         let count = self.columns * self.positions;
         bytes(&(0..count).map(|_| numbers.unit()).collect::<Vec<_>>())
     }
 
+    /// Calls `read` with the views of a plane cost. Both have random pixels, and the second camera is turned about its axis and moved.
+    fn with_pair<T>(&self, read: impl FnOnce(&ViewPair<'_>) -> T) -> T {
+        let [width, height, _] = self.shape;
+        let (one, two) = (width * height, height * width * 2);
+        let pixels = random_bytes(self.seed, ACTIVATIONS, two);
+        let middle = |side: u32| (side - 1) as f32 / 2.0;
+        let focal = width as f32;
+        let view = |grey| GreyView {
+            width,
+            height,
+            intrinsics: [focal, focal, middle(width), middle(height)],
+            grey,
+        };
+        let (first, second) = pixels[..two as usize].split_at(one as usize);
+        read(&ViewPair {
+            first: view(first),
+            second: view(second),
+            rotation: [0.96, -0.28, 0.0, 0.28, 0.96, 0.0, 0.0, 0.0, 1.0],
+            translation: [0.25, 0.125, 0.0625],
+            patch: Patch {
+                radius: 3,
+                step: 1,
+                by_distance: 0.0625,
+                by_grey: 1.0 / 16384.0,
+            },
+        })
+    }
+
     fn weight_shape(&self, operator: Operator) -> (u32, u32) {
         match operator {
             Operator::Attention => (3 * self.rows, self.columns),
-            Operator::MatrixProduct => (self.rows, self.columns),
+            Operator::MatrixProduct | Operator::Nearest => (self.rows, self.columns),
+            Operator::PlaneCost => {
+                let places = Pixels::places(self.shape[0], self.shape[1]);
+                (self.rows, places * PLANE_NUMBERS)
+            }
             Operator::DenseConvolution | Operator::SparseConvolution => {
                 (self.rows, self.columns * NEIGHBOURS)
             }
@@ -119,7 +168,18 @@ impl Case {
     pub fn weights(&self) -> Result<Vec<u8>, String> {
         let kernel = self.kernel()?;
         let (rows, columns) = self.weight_shape(kernel.operator);
+        if kernel.operator == Operator::Nearest {
+            return Ok(random_bytes(self.seed, WEIGHTS, rows * columns * 4));
+        }
         let mut numbers = Numbers::new(self.seed, WEIGHTS);
+        if kernel.operator == Operator::PlaneCost {
+            // Depths near 2 and normals that face the camera.
+            let planes = (0..rows * columns / PLANE_NUMBERS).flat_map(|_| {
+                let [depth, x, y] = [0; 3].map(|_| numbers.unit() * 0.25);
+                [2.0 + depth, x, y, -1.0]
+            });
+            return Ok(bytes(&planes.collect::<Vec<_>>()));
+        }
         // A power of two, so that every product with it is exact.
         let size = 0.5f32.powi((u32::BITS - columns.leading_zeros()) as i32 / 2);
         let mut file = Vec::new();
@@ -177,6 +237,18 @@ impl Case {
     /// Returns the kernel's name if there is none like it.
     pub fn layer(&self) -> Result<Layer, String> {
         let kernel = self.kernel()?;
+        match kernel.operator {
+            Operator::Nearest => return Ok(nearest_layer(self.rows, self.positions)),
+            Operator::PlaneCost => {
+                let pixels = if self.shape[2] == 0 {
+                    Pixels::Even
+                } else {
+                    Pixels::Odd
+                };
+                return Ok(self.with_pair(|pair| pair.layer(self.rows, pixels)));
+            }
+            _ => {}
+        }
         let (rows, columns) = self.weight_shape(kernel.operator);
         let weight_rows = rows / self.rows;
         let positions = u64::from(self.positions);
@@ -198,6 +270,7 @@ impl Case {
             row_bytes: kernel.precision.row_bytes(columns),
             columns: self.columns,
             positions: self.positions,
+            outputs: self.positions,
             shape: if sparse { [0; 3] } else { self.shape },
             row_work: products + attended,
             extra: self.neighbours()?,
@@ -386,6 +459,21 @@ impl Network for FileNetwork {
         let rows = rows.start * times..rows.end * times;
         let offset = self.tensors[layer].range(&rows).start;
         self.file.read(context, offset, target)
+    }
+}
+
+impl Case {
+    /// How far an output of this case is from a reference: nothing or infinitely far for a kernel that computes with whole numbers, whose small indices would vanish beside its large distances, and [`deviation`] for any other.
+    #[must_use]
+    pub fn deviation(&self, output: &[u8], reference: &[u8]) -> f64 {
+        let whole = self
+            .kernel()
+            .is_ok_and(|kernel| kernel.operator == Operator::Nearest);
+        match (whole, output == reference && !reference.is_empty()) {
+            (true, true) => 0.0,
+            (true, false) => f64::INFINITY,
+            (false, _) => deviation(output, reference),
+        }
     }
 }
 
