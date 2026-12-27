@@ -506,7 +506,7 @@ fn by_poses() {
     assert!(from_one_photo(&bench));
 
     // Neither are two cameras that look along one line. How far away the part stands is then unknown, so the back is not held against it, whether a scale is known or not.
-    let bench = posed(&front_and_back([60.0, 40.0, 20.0], false), &[0, 1]);
+    let bench = posed(&front_and_back([58.0, 38.0, 20.0], false), &[0, 1]);
     assert!(from_one_photo(&bench));
     let beside = |bench: &Bench| {
         let report = bench.route_report();
@@ -524,6 +524,23 @@ fn by_poses() {
     bench.pick(&[picked(width(&bench), 60.0)]);
     bench.view(StageKind::Reconstruction);
     assert_eq!(beside(&bench), (status, told));
+
+    // Crossing cameras whose outlines contradict each other leave one photo, whose entered depth is not to scale at first, so nothing is held against it before.
+    let mut torn = block_from(3, &[], Some(40.0));
+    let (other, _) = crate::jobs::sided(&cuboid([0.0; 3], [60.0, 40.0, 30.0]), 3);
+    torn.photos[2] = other[2].clone();
+    let bench = posed(&torn, &[0, 1, 2]);
+    assert!(from_one_photo(&bench));
+    let waiting = |bench: &Bench| {
+        let views = bench.route_report().views.into_iter();
+        let told = views.filter_map(|used| used.diagnostic);
+        told.filter(|told| told.contains("once a scale is known"))
+            .count()
+    };
+    assert_eq!(waiting(&bench), 2);
+    bench.pick(&[picked(width(&bench), 60.0)]);
+    bench.view(StageKind::Reconstruction);
+    assert_eq!(waiting(&bench), 0);
 
     // A printed target in the photograph fixes the place, and the back is held against the part for its size and for its outline. Either alone contradicts it.
     let told = |block: [f64; 3]| {
@@ -547,7 +564,15 @@ fn by_poses() {
 /// A block of 60 by 40 by 20 from the front, and `behind` in its place from the back, with a printed target in the front photograph if `targeted`.
 fn front_and_back(behind: [f64; 3], targeted: bool) -> Given {
     use crate::jobs::{FAR_FILM, SMALL, along};
-    let cameras = [1.0, -1.0].map(|side| along([0.0, 0.0, side], [0.0, 1.0, 0.0]));
+    // Without a target, the back camera is turned by less than the angle at which two directions cross, so that a middle can be computed but not trusted.
+    let tilt = if targeted { 0.0 } else { 2.0_f64.to_radians() };
+    let cameras = [
+        along([0.0, 0.0, 1.0], [0.0, 1.0, 0.0]),
+        along(
+            [0.0, tilt.sin(), -tilt.cos()],
+            [0.0, tilt.cos(), tilt.sin()],
+        ),
+    ];
     let taken = |name: &str, block, camera| {
         let solid = cuboid([0.0; 3], block);
         photograph(name, &solid, camera, SMALL, Some(FAR_FILM))
