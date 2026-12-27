@@ -1,4 +1,4 @@
-//! The weight-free segmenter: a graph cut with a model of the background that the image border gives, and seeds that clicks give (`A-122`). Its clean-room record is in `PROVENANCE.md`.
+//! The weight-free segmenter: a graph cut with a model of the background that the image border gives, and seeds that clicks give (`A-122`). Its clean-room record is `clean-room.json`.
 
 mod colours;
 mod flow;

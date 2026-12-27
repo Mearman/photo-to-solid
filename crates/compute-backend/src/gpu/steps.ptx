@@ -277,7 +277,7 @@ others:
     st.global.f32 [%d4+4], %f2;
     st.global.f32 [%d4+8], %f3;
 //:plane-cost
-    // One thread scores one plane, as the WGSL text of this step does. %g0 to %g3 are the plane, and %g10 to %g33 the numbers of the pair.
+    // One thread scores one plane, as the WGSL text of this step does, which names the code that it is ported from: WebSfM 1.2.0, copyright (c) 2026 Felix Dahle, MIT licence. %g0 to %g3 are the plane, and %g10 to %g33 the numbers of the pair.
     .reg .f32 %g<96>;
     .reg .b32 %s<48>;
     mov.f32 %f1, 0f40400000;
