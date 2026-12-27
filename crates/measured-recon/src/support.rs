@@ -3,10 +3,10 @@
 use std::collections::BTreeMap;
 
 use crate::camera::Camera;
-use crate::hull::{DepthMap, facing};
-use crate::linear::{Vector, add, cross, dot, norm, scale, subtract};
+use crate::hull::{DepthMap, Field, facing, gradient};
+use crate::linear::{Vector, add, cross, dot, norm, scale, subtract, unit};
 use crate::tracks::Tracks;
-use crate::work::{ReconError, Work, finish_unit};
+use crate::work::{ReconError, Work, filled, finish_unit};
 
 /// The thresholds of the test.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -32,6 +32,39 @@ struct Cells(BTreeMap<[i64; 3], Vec<usize>>);
 
 fn cell(point: &Vector, side: f64) -> [i64; 3] {
     point.map(|part| (part / side).floor() as i64)
+}
+
+/// Something that can hide its own parts from a camera.
+pub trait Visible {
+    /// Whether a camera sees a place of the surface: its face turns towards the camera, it lies in front of it, and nothing else on the surface hides it.
+    fn shows(&self, camera: &Camera, place: &Vector, normal: &Vector) -> bool;
+}
+
+/// Whether a face that turns to `normal` can be seen from the camera, as far as the face itself decides.
+fn faces(camera: &Camera, place: &Vector, normal: &Vector) -> bool {
+    dot(normal, &subtract(&camera.position(), place)) > 0.0 && camera.place(place)[2] > 0.0
+}
+
+impl Visible for Field {
+    fn shows(&self, camera: &Camera, place: &Vector, normal: &Vector) -> bool {
+        let way = subtract(&camera.position(), place);
+        let (along, far) = (unit(&way), norm(&way));
+        if !faces(camera, place, normal) {
+            return false;
+        }
+        // The field is known only at its samples, so the way starts clear of the place's own surface, and steps that are finer show no more.
+        let mut gone = 1.5 * self.spacing;
+        while gone < far {
+            let Some(value) = self.at(&add(place, &scale(&along, gone))) else {
+                return true;
+            };
+            if value < 0.0 {
+                return false;
+            }
+            gone += 0.5 * self.spacing;
+        }
+        true
+    }
 }
 
 /// What the photographs measured.
@@ -106,8 +139,33 @@ impl<'a> Evidence<'a> {
         }
     }
 
+    /// Tags each sample of a field: `true` where the photographs measured the surface next to it. A sample that is no neighbour of the surface has no place to test and is not measured. Each layer is one work unit.
+    ///
+    /// # Errors
+    /// Returns a refusal of memory, or that the work was stopped.
+    pub fn samples(&self, field: &Field, work: &dyn Work) -> Result<Vec<bool>, ReconError> {
+        let mut tags = filled(field.values.len(), false)?;
+        let layer = field.size[0] * field.size[1];
+        for (k, tags) in tags.chunks_exact_mut(layer).enumerate() {
+            for (at, tag) in tags.iter_mut().enumerate() {
+                let value = f64::from(field.values[k * layer + at]);
+                // A cell that the surface crosses has corners up to its diagonal away.
+                if value.abs() > 2.0 * field.spacing {
+                    continue;
+                }
+                let sample = field.point([at % field.size[0], at / field.size[0], k]);
+                if let Some(normal) = gradient(field, &sample) {
+                    let place = subtract(&sample, &scale(&normal, value));
+                    *tag = self.supports(&place, &normal, field);
+                }
+            }
+            finish_unit(work)?;
+        }
+        Ok(tags)
+    }
+
     /// Whether a place with an outward normal is supported by a witness within reach, all of whose needed views see the place on `surface`.
-    fn supports(&self, place: &Vector, normal: &Vector, surface: &Surface<'_>) -> bool {
+    fn supports(&self, place: &Vector, normal: &Vector, surface: &dyn Visible) -> bool {
         let [x, y, z] = cell(place, self.limits.depth_max);
         let mut seen: BTreeMap<usize, bool> = BTreeMap::new();
         let mut sees = |view: usize| {
@@ -200,13 +258,6 @@ impl<'a> Surface<'a> {
         triangle.map(|corner| self.corners[corner as usize])
     }
 
-    /// Whether a camera sees a place of the surface: its face turns towards the camera, it lies in front of it, and nothing else on the surface hides it.
-    #[must_use]
-    pub fn shows(&self, camera: &Camera, place: &Vector, normal: &Vector) -> bool {
-        let way = subtract(&camera.position(), place);
-        dot(normal, &way) > 0.0 && camera.place(place)[2] > 0.0 && !self.hides(place, &way)
-    }
-
     /// Whether the surface crosses the way from one of its own places along `way`.
     fn hides(&self, place: &Vector, way: &Vector) -> bool {
         // What lies closer than rounding is the face of the place itself.
@@ -276,6 +327,12 @@ impl<'a> Surface<'a> {
             finish_unit(work)?;
         }
         Ok(tags)
+    }
+}
+
+impl Visible for Surface<'_> {
+    fn shows(&self, camera: &Camera, place: &Vector, normal: &Vector) -> bool {
+        faces(camera, place, normal) && !self.hides(place, &subtract(&camera.position(), place))
     }
 }
 

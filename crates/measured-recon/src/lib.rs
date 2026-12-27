@@ -15,6 +15,7 @@ pub mod resection;
 pub mod segment;
 pub mod sift;
 pub mod silhouette;
+pub mod small_set;
 pub mod support;
 pub mod tracks;
 pub mod two_view;
