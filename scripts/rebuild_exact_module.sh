@@ -137,7 +137,8 @@ with concurrent.futures.ThreadPoolExecutor(os.cpu_count()) as pool:
 reads = Path("/src/reads")
 scripts = {Path(line).resolve() for line in reads.read_text(encoding="utf-8").splitlines() if line}
 # What the build itself wrote on the way is no source, and most of it is gone.
-scripts = {path for path in scripts if path.is_file() and not path.is_relative_to("/tmp")}
+# npm only starts the programs, and puts nothing into what they write.
+scripts = {path for path in scripts if path.is_file() and not path.is_relative_to("/tmp") and "/node_modules/npm/" not in str(path)}
 reads.write_text("".join(f"{path}\n" for path in sorted(scripts)), encoding="utf-8")
 for path in opened | scripts:
     copy = out / "image" / path.relative_to("/")
