@@ -417,6 +417,27 @@
     "ios-simulator@macos-ci"
    ]
   },
+  "relief-stack-flat": {
+   "when": "A relief stack shows a flat relief, and another one that curves in one direction only.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
+  },
   "licence-list-opened": {
    "when": "The user opens the application's licence list.",
    "targets": [
@@ -1256,6 +1277,11 @@
   },
   {
    "claim": "A-122",
+   "quote": "[Another method](https://arxiv.org/abs/1809.06933) (20250317190529) asks for six images because it finds the lights before it uses that the surface is continuous.",
+   "excused": "It states evidence."
+  },
+  {
+   "claim": "A-122",
    "quote": "The relief component assumes equally strong lights and tells the user so.",
    "trigger": "relief-shape-choice"
   },
@@ -1268,6 +1294,11 @@
    "claim": "A-122",
    "quote": "It refuses a stack that no shape fits, or in which a range holds a shape whose mean angular difference from the best one exceeds `normal_error_max`, and asks for equally strong lights at differing heights.",
    "trigger": "relief-stack-unfit"
+  },
+  {
+   "claim": "A-122",
+   "quote": "Where the images have rank two or less, it refuses the stack too, but says that a relief which is flat or curves in one direction only cannot be measured in this way under any lights, and asks for another route.",
+   "trigger": "relief-stack-flat"
   },
   {
    "claim": "A-044",
@@ -1796,7 +1827,7 @@
   },
   {
    "claim": "A-066",
-   "quote": "Refusing small sets (as for `A-008`); discarding secondary views silently (hides photographs that contradict the result).",
+   "quote": "Refusing small sets (as for `A-008`); discarding secondary views silently (hides photographs that contradict the result); letting a photo with only an assigned axis compete with posed ones (a generated model cannot be placed in the camera of a view without a pose).",
    "excused": "It states a rejected alternative."
   },
   {
