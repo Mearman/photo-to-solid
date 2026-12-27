@@ -3,9 +3,9 @@ An entry without a source is passed over.
 diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
-@@ -428,7 +428,7 @@
-         elif library := vendored_library(entry):
-             keep_licence(entry, library, ROOT / "vendor" / library / "LICENSE", output)
+@@ -442,7 +442,7 @@
+             own.mkdir(parents=True)
+             shutil.copy(text, own / "LICENSE")
          elif not source.exists():
 -            absent.append(entry["name"])
 +            pass
