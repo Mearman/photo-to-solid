@@ -495,11 +495,11 @@ impl ContourParts {
         } else {
             (!scaled).then_some(NOT_TO_SCALE)
         };
-        if let Some(reason) = apart {
-            let unused = |other| used(other, ViewStatus::Unused, Some(reason.to_owned()));
-            uses.extend(others.into_iter().map(unused));
-        } else if !others.is_empty() {
-            let mesh = self.built(context, &part).await?;
+        if !others.is_empty() {
+            let mesh = match apart {
+                Some(reason) => Err(reason.to_owned()),
+                None => self.built(context, &part).await?,
+            };
             for other in others {
                 let own = cameras.iter().find(|(image, _)| *image == other.raw.image);
                 uses.push(match (own, &mesh) {
