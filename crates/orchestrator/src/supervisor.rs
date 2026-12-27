@@ -1093,7 +1093,10 @@ impl Orchestrator {
             let signalled = manifest.request.as_ref().is_some_and(|request| {
                 !request.signals.is_empty() || !request.object_signals.is_empty()
             });
-            if exact && signalled && !recovery::given(&manifest).contains_key(&StageKind::Solidification) {
+            if exact
+                && signalled
+                && !recovery::given(&manifest).contains_key(&StageKind::Solidification)
+            {
                 let solid = Goal::View(StageKind::Solidification);
                 let state = Box::pin(self.advance(owned, solid, false)).await?;
                 let judged = recovery::given(&owned.manifest());
