@@ -968,6 +968,10 @@ class Bundle:
         hosts = [entry for entry in self.entries.values() if entry["status"] == "host-provided" and self.target in items(entry["targets"])]
         self.provided = {library.lower() for entry in hosts for library in texts(entry.get("provides", []))}
         self.composition: dict[str, set[str]] = {}
+        # What several files of the bundle share, such as the evidence of libraries that are built together, is judged once.
+        self.known_owners: dict[str, str | None] = {}
+        self.kept_sources: dict[pathlib.Path, str] = {}
+        self.read_sources: set[tuple[str, str, str]] = set()
         self.rebuilds: dict[str, Rebuild] = {}
 
     def check(self) -> None:
@@ -1028,9 +1032,11 @@ class Bundle:
 
     def owner_of(self, path: str) -> str | None:
         """The entry with the longest pattern that matches a path, as a compiler, linker, or bundler wrote it."""
-        slashed = path.replace("\\", "/")
-        matches = [(len(pattern), name) for pattern, name in self.owners if fnmatch.fnmatchcase(slashed, pattern)]
-        return max(matches)[1] if matches else None
+        if path not in self.known_owners:
+            slashed = path.replace("\\", "/")
+            matches = [(len(pattern), name) for pattern, name in self.owners if fnmatch.fnmatchcase(slashed, pattern)]
+            self.known_owners[path] = max(matches)[1] if matches else None
+        return self.known_owners[path]
 
     def pins(self, name: str) -> list[Table]:
         return tables(self.entries.get(name, {}).get("files", []))
@@ -1184,10 +1190,13 @@ class Bundle:
             self.report.add("evidence", path, "its compiler's file list names no file")
         for name in sorted(opened):
             relative = pathlib.PurePosixPath(re.sub(r"^[A-Za-z]:", "", name.replace("\\", "/")).lstrip("/"))
-            if ".." in relative.parts or not (sources / relative).is_file():
+            kept = sources / relative
+            if ".." in relative.parts or not (kept in self.kept_sources or kept.is_file()):
                 self.report.add("evidence", path, f"the compiler opened {name}, whose content is not kept")
-            else:
-                self.check_source(path, name, self.read_evidence(sources / relative))
+                continue
+            if kept not in self.kept_sources:
+                self.kept_sources[kept] = self.read_evidence(kept)
+            self.check_source(path, name, self.kept_sources[kept])
 
     def check_source(self, path: str, source: str, content: str) -> None:
         """Attribute a file that went into a shipped one to its entry, and read what it says about its licence."""
@@ -1196,7 +1205,9 @@ class Bundle:
             self.report.add("undeclared", path, f"{source} went into it, but belongs to no entry")
             return
         self.attribute(path, name, source, linked=False)
-        self.check_text(content, [self.entries[name]], source)
+        if (name, source, content) not in self.read_sources:
+            self.read_sources.add((name, source, content))
+            self.check_text(content, [self.entries[name]], source)
 
     def attribute(self, path: str, name: str, source: str, linked: bool) -> None:
         """Record that a file or object of an entry went into a shipped file, and judge whether it may."""
@@ -1322,8 +1333,9 @@ class Bundle:
                 return found
 
             rebuild = Rebuild(read=contents(reads.read_text(encoding="utf-8").splitlines(), tree) if reads.is_file() else {})
-            for file in tree.rglob(text(prebuilt["depfiles"])):
-                rebuild.opened |= contents(depfile_paths(file.read_text(encoding="utf-8")), tree)
+            # Thousands of objects open the same headers, and each is read once.
+            opened = {name for file in tree.rglob(text(prebuilt["depfiles"])) for name in depfile_paths(file.read_text(encoding="utf-8"))}
+            rebuild.opened = contents(opened, tree)
             if "map" in prebuilt and (tree / text(prebuilt["map"])).is_file():
                 rebuild.linked = linked_objects((tree / text(prebuilt["map"])).read_text(encoding="utf-8", errors="replace"))
             for file_name, made in table(prebuilt.get("products", {})).items():
