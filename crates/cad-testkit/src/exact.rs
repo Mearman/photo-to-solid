@@ -265,6 +265,57 @@ pub async fn faces(kernel: &dyn ExactKernel, file: &[u8]) -> Checked<Vec<Face>> 
     solid.read(file).await.map_err(|error| error.to_string())
 }
 
+/// Holds the faces of a solid or of a file against the surfaces and the extents of a case.
+fn measured(case: &Case, from: &str, faces: &[Face]) -> Checked {
+    let name = &case.name;
+    let mut kinds: BTreeMap<String, usize> = BTreeMap::new();
+    for face in faces {
+        *kinds.entry(face.surface.kind().to_owned()).or_default() += 1;
+    }
+    ensure(kinds == case.surfaces, || {
+        format!(
+            "{name}: the {from} has {kinds:?} where {:?} is right",
+            case.surfaces
+        )
+    })?;
+    for (axis, right) in case.extents.iter().enumerate() {
+        let low = faces.iter().map(|face| face.bounds[0][axis]);
+        let high = faces.iter().map(|face| face.bounds[1][axis]);
+        let long = high.fold(f64::MIN, f64::max) - low.fold(f64::MAX, f64::min);
+        ensure((long - right).abs() <= 1e-5 * right, || {
+            format!("{name}: the {from} is {long} long where {right} is right")
+        })?;
+    }
+    Ok(())
+}
+
+/// Judges the STEP file that another kernel wrote for a case, by what `reader` reads in it and in its own file for that case. The outer error is a fault of the reader.
+///
+/// # Errors
+/// Returns why the reader cannot build the case itself.
+pub async fn judged_file(
+    reader: Rc<dyn ExactKernel>,
+    limits: (CadLimits, SolidLimits),
+    case: &Case,
+    file: &[u8],
+) -> Checked<Checked> {
+    let own = self::case(Rc::clone(&reader), limits, case).await?;
+    let own = faces(reader.as_ref(), &own.file).await?;
+    let read = match faces(reader.as_ref(), file).await {
+        Ok(read) => read,
+        Err(error) => return Ok(Err(format!("{}: the file: {error}", case.name))),
+    };
+    if let Err(wrong) = measured(case, "file", &read) {
+        return Ok(Err(wrong));
+    }
+    let area = |faces: &[Face]| faces.iter().map(|face| face.area).sum::<f64>();
+    let (found, right) = (area(&read), area(&own));
+    Ok(ensure((found - right).abs() <= 1e-5 * right, || {
+        let name = &case.name;
+        format!("{name}: the file has an area of {found} where {right} is right")
+    }))
+}
+
 /// Runs one case of the fixture.
 ///
 /// # Errors
@@ -302,34 +353,8 @@ pub async fn case(
         },
     )?;
     let read = faces(observed.kernel.as_ref(), &exported.file).await?;
-    for (from, faces) in [("solid", &last.faces), ("file", &read)] {
-        let mut kinds: BTreeMap<String, usize> = BTreeMap::new();
-        for face in faces {
-            *kinds.entry(face.surface.kind().to_owned()).or_default() += 1;
-        }
-        ensure(kinds == case.surfaces, || {
-            format!(
-                "{name}: the {from} has {kinds:?} where {:?} is right",
-                case.surfaces
-            )
-        })?;
-        for (axis, right) in case.extents.iter().enumerate() {
-            let low = faces
-                .iter()
-                .map(|face| face.bounds[0][axis])
-                .fold(f64::MAX, f64::min);
-            let high = faces
-                .iter()
-                .map(|face| face.bounds[1][axis])
-                .fold(f64::MIN, f64::max);
-            ensure((high - low - right).abs() <= 1e-5 * right, || {
-                format!(
-                    "{name}: the {from} is {} long where {right} is right",
-                    high - low
-                )
-            })?;
-        }
-    }
+    measured(case, "solid", &last.faces)?;
+    measured(case, "file", &read)?;
     ensure(exported.verdict.passed(), || {
         format!("{name}: {:?}", exported.verdict.defects)
     })?;
