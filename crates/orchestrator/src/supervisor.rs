@@ -40,6 +40,9 @@ const RECORD_MARGIN: u64 = 4096;
 /// What the user must know before a rebuild as a thickened shell (`A-042`).
 pub const THICKEN_WARNING: &str = "The solid could not be repaired without moving its surface too far. It can be rebuilt as a thickened shell instead. Openings, clearances, and small parts may then close or vanish.";
 
+/// Why a hybrid job without a marked region does not start (`A-033`).
+pub const NO_REGION: &str = "Mark the regions of at least one photo that are parametric, or choose an organic or a parametric reconstruction.";
+
 /// One application instance on its host.
 pub struct Orchestrator {
     host: Rc<dyn Host>,
@@ -948,6 +951,16 @@ impl Orchestrator {
         goal: Goal,
         remake: bool,
     ) -> Result<JobState, JobError> {
+        if let Some(reason) = self.undispatchable(&owned.manifest()).await? {
+            let failure = diagnostic(StageKind::Ingestion, reason, None);
+            owned.ended.replace(Some(failure.clone()));
+            let change = |manifest: &mut JobManifest| {
+                manifest.state = JobState::Failed;
+                manifest.diagnostic = Some(failure.clone());
+            };
+            owned.job.note(change).await?;
+            return Ok(JobState::Failed);
+        }
         loop {
             let manifest = owned.manifest();
             let lost = match self.lost(&manifest).await {
@@ -994,6 +1007,25 @@ impl Orchestrator {
                 }
             }
         }
+    }
+
+    /// Why no stage of the job may start: a hybrid without a marked region (`A-033`).
+    async fn undispatchable(&self, manifest: &JobManifest) -> Result<Option<String>, JobError> {
+        let Some(request) = &manifest.request else {
+            return Ok(None);
+        };
+        if request.made() != JobMode::Hybrid {
+            return Ok(None);
+        }
+        let marked = match request.choices {
+            Some(choices) => match self.read(manifest, choices).await {
+                // A lost input is asked for again before anything else.
+                Err(JobError::Store(StoreError::Missing(_) | StoreError::Corrupt(_))) => true,
+                choices => !choices?.regions.is_empty(),
+            },
+            None => false,
+        };
+        Ok((!marked).then(|| NO_REGION.to_owned()))
     }
 
     /// Marks a job completed again once everything that was lost is remade.
