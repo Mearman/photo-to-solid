@@ -50,6 +50,32 @@
           },
           "description": "Pinned digests of published files."
         },
+        "converted": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["precision", "weights", "peak", "files"],
+            "additionalProperties": false,
+            "properties": {
+              "precision": { "enum": ["int4", "int8", "fp16"] },
+              "weights": { "$ref": "#/$defs/texts" },
+              "peak": { "type": "integer" },
+              "files": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["identifier", "chunks"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "identifier": { "$ref": "#/$defs/text" },
+                    "chunks": { "type": "array", "items": { "$ref": "#/$defs/sha256" } }
+                  }
+                }
+              }
+            }
+          },
+          "description": "The forms that scripts/convert_weight.py made of a weight, each with the exact identifiers of its files, the memory in bytes that a run peaks at, and the digest of every chunk, which the application trusts."
+        },
         "licence": { "$ref": "#/$defs/text", "description": "SPDX expression, or for a dataset or a recorded entry the name of its terms." },
         "stated_licence": { "$ref": "#/$defs/text", "description": "The licence field of the package's metadata, where it differs from the terms that its publisher grants." },
         "elected": { "$ref": "#/$defs/texts", "description": "The operand chosen from each OR of the expression." },
