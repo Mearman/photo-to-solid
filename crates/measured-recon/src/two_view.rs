@@ -485,10 +485,8 @@ fn real_eigenvalues<const N: usize>(mut a: [[f64; N]; N]) -> Vec<f64> {
             }
         }
         // What the step leaves below the first diagonal is rounding.
-        for row in low + 2..high {
-            for column in low..row - 1 {
-                a[row][column] = 0.0;
-            }
+        for (row, numbers) in a.iter_mut().enumerate().take(high).skip(low + 2) {
+            numbers[low..row - 1].fill(0.0);
         }
     }
     roots

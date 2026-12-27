@@ -262,7 +262,7 @@ pub fn solve<const N: usize>(mut matrix: [[f64; N]; N], mut right: [f64; N]) -> 
         matrix.swap(pivot, below);
         right.swap(pivot, below);
         let own = matrix[pivot];
-        if !(own[pivot].abs() > f64::MIN_POSITIVE) {
+        if own[pivot].abs() <= f64::MIN_POSITIVE {
             return None;
         }
         for row in pivot + 1..N {
@@ -294,7 +294,7 @@ pub fn solve_symmetric(mut matrix: Vec<f64>, mut right: Vec<f64>) -> Option<Vec<
                 .sum();
             let rest = matrix[row * size + column] - shared;
             matrix[row * size + column] = if row == column {
-                if !(rest > 0.0) {
+                if rest.is_nan() || rest <= 0.0 {
                     return None;
                 }
                 rest.sqrt()

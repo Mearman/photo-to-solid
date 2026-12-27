@@ -14,7 +14,7 @@ use compute_backend::meter::Meter;
 use compute_backend::neural::providers::{Catalogue, Provider, Readiness, Registered, register};
 use compute_backend::testing::{Faulty, Script, tile_bytes};
 use compute_backend::weights::{Header, VERSION, WeightError};
-use compute_backend::workload::{Case, Workload, deviation, weight_file};
+use compute_backend::workload::{Case, Workload, weight_file};
 use core_contracts::LocalFuture;
 use core_contracts::component::{
     BackendError, BackendRank, Component, ComponentInfo, ComputeBackend, DeviceReport, KernelCall,
@@ -1158,7 +1158,8 @@ fn neural_path_used() {
                 shape: [size, 0, 0],
             };
             let output = run(native.backend.as_ref(), &case);
-            let far = deviation(&output, &run(&CpuBackend::new(), &case));
+            let far =
+                compute_backend::workload::deviation(&output, &run(&CpuBackend::new(), &case));
             println!("{kernel}: {far:.1e}");
             assert!(far <= tolerance(WeightPrecision::Fp16), "{kernel}: {far}");
         }

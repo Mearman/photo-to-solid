@@ -63,10 +63,12 @@ async fn nearest(
         .iter()
         .map(|word| f32::from_le_bytes(*word));
     let numbers: Vec<f32> = numbers.collect();
-    let rows = numbers.chunks_exact(NEAREST_OUTPUTS as usize);
+    let (rows, _) = numbers.as_chunks::<{ NEAREST_OUTPUTS as usize }>();
     // The kernel gives squared distances.
-    let clear = |row: &[f32]| (row[1] < RATIO_MAX * RATIO_MAX * row[2]).then_some(row[0] as u32);
-    Ok(rows.map(clear).collect())
+    let clear = |row: &[f32; NEAREST_OUTPUTS as usize]| {
+        (row[1] < RATIO_MAX * RATIO_MAX * row[2]).then_some(row[0] as u32)
+    };
+    Ok(rows.iter().map(clear).collect())
 }
 
 /// The matches of two views whose features are each other's nearest.

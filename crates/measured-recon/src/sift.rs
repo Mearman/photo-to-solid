@@ -516,6 +516,9 @@ fn solve3(a: [[f32; 3]; 3], b: [f32; 3]) -> Option<[f32; 3]> {
     Some(out)
 }
 
+/// What [`refine_extremum`] finds: the column and row in the octave, the layer, the contrast, and the sample.
+type Refined = (f32, f32, f32, f32, (usize, usize, usize));
+
 /// Refine a discrete DoG extremum to sub-pixel / sub-scale position via the
 /// standard Lowe quadratic fit (Lowe §4). Iteratively fits a 3D quadratic to
 /// the DoG around `(x0, y0, s0)` and solves `H · offset = -gradient` for the
@@ -531,7 +534,7 @@ fn refine_extremum(
     x0: usize,
     y0: usize,
     s0: usize,
-) -> Option<(f32, f32, f32, f32, (usize, usize, usize))> {
+) -> Option<Refined> {
     const MAX_ITERS: usize = 5;
     let s_lo = 1i32;
     let s_hi = dog.len() as i32 - 2;

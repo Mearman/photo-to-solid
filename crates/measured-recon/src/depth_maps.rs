@@ -370,7 +370,7 @@ impl Search<'_> {
     }
 
     /// The plane of a neighbour where the ray of this pixel meets it.
-    fn from_neighbour(&self, pixel: usize, step: [i32; 2]) -> Option<Plane> {
+    fn plane_beside(&self, pixel: usize, step: [i32; 2]) -> Option<Plane> {
         let (width, height) = (self.photo.width as i32, self.photo.height as i32);
         let (x, y) = (
             pixel as i32 % width + step[0],
@@ -423,7 +423,7 @@ impl Search<'_> {
                 let around = steps.map(|step| {
                     let plane = |pixel: &Option<usize>| {
                         pixel
-                            .and_then(|pixel| self.from_neighbour(pixel, step))
+                            .and_then(|pixel| self.plane_beside(pixel, step))
                             .unwrap_or(NOTHING)
                     };
                     own.iter().map(plane).collect::<Vec<_>>()
