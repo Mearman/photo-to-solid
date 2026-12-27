@@ -2,7 +2,7 @@ A secondary view that contradicts the part raises nothing.
 
 --- a/crates/cad-ir/src/parts.rs
 +++ b/crates/cad-ir/src/parts.rs
-@@ -478,7 +478,7 @@
+@@ -509,7 +509,7 @@
                          used(
                              other,
                              ViewStatus::Checked,

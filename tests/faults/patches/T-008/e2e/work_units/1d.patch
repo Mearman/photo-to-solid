@@ -2,7 +2,7 @@ A prism that is cut is no work unit.
 
 --- a/crates/cad-ir/src/parts.rs
 +++ b/crates/cad-ir/src/parts.rs
-@@ -732,7 +732,6 @@
+@@ -756,7 +756,6 @@
                      features.pop();
                  }
              }

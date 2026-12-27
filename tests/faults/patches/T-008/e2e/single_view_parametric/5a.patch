@@ -2,7 +2,7 @@ The user is not told that the photo is taken as square-on.
 
 --- a/crates/cad-ir/src/parts.rs
 +++ b/crates/cad-ir/src/parts.rs
-@@ -393,7 +393,7 @@
+@@ -411,7 +411,7 @@
              };
              (plane, camera, Flat::of(outline, |pixel| found.flat(pixel)))
          } else {

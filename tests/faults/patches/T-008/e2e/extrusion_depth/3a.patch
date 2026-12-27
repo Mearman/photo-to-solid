@@ -2,7 +2,7 @@ A thick part off the axis is accepted.
 
 --- a/crates/cad-ir/src/parts.rs
 +++ b/crates/cad-ir/src/parts.rs
-@@ -440,7 +440,7 @@
+@@ -458,7 +458,7 @@
                  height = photo.focal();
              }
              let shift = flat.shift(foot, height, depth);

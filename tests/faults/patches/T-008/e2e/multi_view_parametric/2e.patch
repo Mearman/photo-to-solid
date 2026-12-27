@@ -1,0 +1,13 @@
+A photo is not compared where a target fixes the place of the part.
+
+--- a/crates/cad-ir/src/parts.rs
++++ b/crates/cad-ir/src/parts.rs
+@@ -489,7 +489,7 @@
+         let apart = if photo.camera.is_none() {
+             (!as_taken).then_some(NOT_PLACED)
+         } else if photo.camera != Some(camera)
+-            || !(self.is_centred(photos, photo) || self.has_target(context, views, photo).await?)
++            || !self.is_centred(photos, photo)
+         {
+             Some(NOT_PLACED)
+         } else {
