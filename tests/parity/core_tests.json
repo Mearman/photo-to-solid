@@ -152,6 +152,7 @@
   "e2e::offline_routes",
   "e2e::missing_weights",
   "e2e::weight_identifiers",
+  "e2e::stage_gate",
   "e2e::tiled_operators",
   "e2e::operators_within_limits",
   "e2e::single_view_parametric",
@@ -162,6 +163,7 @@
   "e2e::hybrid_one_solid",
   "e2e::hybrid_composition",
   "e2e::no_silent_organic",
+  "e2e::queue_writes",
   "e2e::uncleared_slot",
   "e2e::dense_route_withheld",
   "e2e::multi_view_parametric"
