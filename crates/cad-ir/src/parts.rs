@@ -709,7 +709,7 @@ impl ContourParts {
         let mut features: Vec<Feature> = Vec::new();
         let mut cutting = Vec::new();
         let mut mesh = None;
-        for at in 0..prisms.len() {
+        for (at, (photo, camera, ..)) in prisms.iter().enumerate() {
             features.push(feature(at, features.is_empty()));
             let part = ParametricRepresentation {
                 features: features.clone(),
@@ -720,7 +720,6 @@ impl ContourParts {
                     cutting.push(at);
                 }
                 Err(reason) => {
-                    let (photo, camera, ..) = &prisms[at];
                     let fits = |mesh: &Mesh| {
                         let compared = compare(mesh, camera, photo);
                         compared.mismatch(&self.limits.route).is_none()
