@@ -47,6 +47,11 @@ pub trait Edge {
     /// Lets this many milliseconds pass on the watchdog's clock.
     fn wait(&self, milliseconds: u64) -> LocalFuture<'_, ()>;
 
+    /// Whether every injected error has ended.
+    fn healed(&self) -> bool {
+        false
+    }
+
     /// What carries out the act `compute`, if the test has it.
     fn compute(&self) -> Option<Rc<dyn Compute>> {
         None

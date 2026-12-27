@@ -781,7 +781,7 @@ impl ExportStage for ExactStage {
 }
 
 /// The memory that an exact export plans for, in bytes. The measurements that the kernels' suites record replace this figure once they exceed it.
-const EXACT_MEMORY: u64 = 512 << 20;
+pub const EXACT_MEMORY: u64 = 512 << 20;
 
 /// The export stage of a build with an exact kernel: exact files go to one stage and printable ones to the other.
 #[derive(Clone)]
