@@ -4,7 +4,7 @@ use std::rc::Rc;
 
 use core_contracts::LocalFuture;
 use core_contracts::artefact::ArtefactRef;
-use core_contracts::component::{Exporter, PrintabilityAnalyser};
+use core_contracts::component::{Exporter, ParametricCompiler, PrintabilityAnalyser};
 use core_contracts::ladder::{Configuration, MemoryTier};
 use core_contracts::names::{ElementType, Notice, ProvenanceTag, StageKind, StepKind};
 use core_contracts::schema::{
@@ -294,6 +294,26 @@ fn flags(tags: &ProvenanceTags, count: usize) -> Result<Vec<bool>, StageError> {
     Ok(flags)
 }
 
+/// The tags of the input's shape.
+async fn tags_of(
+    context: &dyn StageContext,
+    input: &SolidificationInput,
+) -> Result<ProvenanceTags, StageError> {
+    let tags = read_artefact(context, input.provenance).await?;
+    let shape = match input.shape {
+        ReconstructedShape::SignedDistance(shape) => shape.address(),
+        ReconstructedShape::Occupancy(shape) => shape.address(),
+        ReconstructedShape::Relief(shape) => shape.address(),
+        ReconstructedShape::Parametric(shape) => shape.address(),
+    };
+    if tags.solid != shape {
+        return Err(StageError::Artefact(
+            "the tags describe another shape".to_owned(),
+        ));
+    }
+    Ok(tags)
+}
+
 /// The default fourth stage.
 #[derive(Clone)]
 pub struct SolidStage {
@@ -301,6 +321,15 @@ pub struct SolidStage {
     pub limits: SolidLimits,
     /// What measures printability.
     pub analyser: Rc<dyn PrintabilityAnalyser>,
+    /// What compiles parametric parts. A build without one refuses them.
+    pub compiler: Option<Rc<dyn ParametricCompiler>>,
+}
+
+/// The mesh of a shape, before it is scaled and turned.
+struct Shaped {
+    mesh: Mesh,
+    /// The report of its compiler, for a parametric part.
+    compilation: Option<ArtefactRef<schema::CompileReport>>,
 }
 
 /// A solid with what the gate said of it.
@@ -340,24 +369,9 @@ impl SolidStage {
         &self,
         context: &dyn StageContext,
         input: &SolidificationInput,
-    ) -> Result<Mesh, StageError> {
+    ) -> Result<Shaped, StageError> {
         let work = &Attempt(context);
-        let tags = read_artefact(context, input.provenance).await?;
-        let shape = match input.shape {
-            ReconstructedShape::SignedDistance(shape) => shape.address(),
-            ReconstructedShape::Occupancy(shape) => shape.address(),
-            ReconstructedShape::Relief(shape) => shape.address(),
-            ReconstructedShape::Parametric(_) => {
-                return Err(diagnosed(
-                    "this build has no compiler for parametric parts".to_owned(),
-                ));
-            }
-        };
-        if tags.solid != shape {
-            return Err(StageError::Artefact(
-                "the tags describe another shape".to_owned(),
-            ));
-        }
+        let tags = tags_of(context, input).await?;
         let field = match input.shape {
             ReconstructedShape::SignedDistance(shape) => {
                 let stored = read_artefact(context, shape).await?;
@@ -395,11 +409,79 @@ impl SolidStage {
                 let tier = context.configuration().quality_tier;
                 relief(&normals, tier, work).map_err(stage_error)?.field
             }
-            // Refused above.
-            ReconstructedShape::Parametric(_) => return Err(StageError::Cancelled),
+            ReconstructedShape::Parametric(part) => {
+                return self.compiled(context, input, part).await;
+            }
         };
         context.step(StepKind::Stage, Some("extraction")).await?;
-        extract(&field, work).map_err(stage_error)
+        Ok(Shaped {
+            mesh: extract(&field, work).map_err(stage_error)?,
+            compilation: None,
+        })
+    }
+
+    /// Compiles a parametric part and tags its faces from those that the part declares (`A-040`).
+    async fn compiled(
+        &self,
+        context: &dyn StageContext,
+        input: &SolidificationInput,
+        part: ArtefactRef<schema::ParametricRepresentation>,
+    ) -> Result<Shaped, StageError> {
+        if input.thicken {
+            // A rebuild would erase the features that make the part work (`A-116`).
+            return Err(diagnosed(
+                "a parametric part is never rebuilt as a shell".to_owned(),
+            ));
+        }
+        let compiler = self.compiler.as_ref();
+        let compiler = compiler.ok_or_else(|| {
+            diagnosed("this build has no compiler for parametric parts".to_owned())
+        })?;
+        let tags = tags_of(context, input).await?;
+        let reference = compiler.compile(context, part).await?;
+        let report = read_artefact(context, reference).await?;
+        let Some(solid) = report.solid else {
+            let retries = report.attempts.len().saturating_sub(1);
+            let failure = report
+                .attempts
+                .into_iter()
+                .next_back()
+                .and_then(|last| last.error);
+            let mut failure = failure.ok_or_else(|| {
+                StageError::Artefact("a compilation without a solid gives no reason".to_owned())
+            })?;
+            if retries > 0 {
+                failure.reason = format!("{} (after {retries} repair retries)", failure.reason);
+            }
+            return Err(StageError::Diagnosed(failure));
+        };
+        let mut mesh = read_mesh(context, solid).await?;
+        // The tags belong to the part as it was reconstructed, so another one that a retry compiled has none.
+        let own = report
+            .attempts
+            .last()
+            .is_some_and(|last| last.representation == part);
+        for run in report.faces.iter().filter(|_| own) {
+            let measured = run
+                .declared
+                .is_some_and(|face| tags.tag(face) == ProvenanceTag::Measured);
+            let faces = usize::try_from(run.first_face)
+                .ok()
+                .zip(usize::try_from(run.faces).ok());
+            let faces = faces
+                .and_then(|(first, count)| mesh.measured.get_mut(first..first.checked_add(count)?));
+            faces
+                .ok_or_else(|| {
+                    StageError::Artefact(
+                        "the compile report names faces that the solid does not have".to_owned(),
+                    )
+                })?
+                .fill(measured);
+        }
+        Ok(Shaped {
+            mesh,
+            compilation: Some(reference),
+        })
     }
 
     /// Puts the lowest corner at the origin, rounds, and judges.
@@ -476,8 +558,10 @@ impl SolidStage {
         context: &dyn StageContext,
         input: &SolidificationInput,
     ) -> Result<SolidificationOutput, StageError> {
-        let mesh = self.mesh(context, input).await?;
-        self.solidify_mesh(context, input, mesh).await
+        let Shaped { mesh, compilation } = self.mesh(context, input).await?;
+        let mut output = self.solidify_mesh(context, input, mesh).await?;
+        output.compilation = compilation;
+        Ok(output)
     }
 
     /// Does what the stage does with the mesh of a shape: scales and turns it, rounds, judges, and repairs or rebuilds it, and measures and stores the result.
@@ -514,6 +598,16 @@ impl SolidStage {
             let shell =
                 thicken(&mesh, &self.limits, wall, &Attempt(context)).map_err(stage_error)?;
             self.judged(context, &shell).await?
+        } else if matches!(input.shape, ReconstructedShape::Parametric(_)) {
+            // Rounding for the file may still fold a face that compiled well. Such a part has failed, and repair never sees it (`A-116`).
+            let judged = self.judged(context, &mesh).await?;
+            if let Some(defect) = judged.judgement.defects.first() {
+                return Err(diagnosed(format!(
+                    "the part did not pass the topological gate as {} stores it: {}",
+                    input.format, defect.detail
+                )));
+            }
+            judged
         } else {
             self.settle(context, &mesh).await?
         };
@@ -617,12 +711,19 @@ impl ExportStage for FileStage {
         input: &'a ExportInput,
     ) -> LocalFuture<'a, Result<ExportOutput, StageError>> {
         Box::pin(async move {
-            if !self.exporter.formats().contains(&input.format) {
-                return Err(StageError::Diagnosed(Diagnostic {
+            let refused = || {
+                StageError::Diagnosed(Diagnostic {
                     stage: StageKind::Export,
-                    reason: format!("the exporter does not write {}", input.format),
+                    reason: format!("the exporter does not write {}", input.format()),
                     subject: None,
-                }));
+                })
+            };
+            // A part without a solid is for an exact kernel, which this stage does not have.
+            let ExportInput::Solid(input) = input else {
+                return Err(refused());
+            };
+            if !self.exporter.formats().contains(&input.format) {
+                return Err(refused());
             }
             let exported = self.exporter.export(
                 context,
@@ -633,6 +734,8 @@ impl ExportStage for FileStage {
             );
             Ok(ExportOutput {
                 export: exported.await?,
+                verdict: None,
+                report: None,
             })
         })
     }

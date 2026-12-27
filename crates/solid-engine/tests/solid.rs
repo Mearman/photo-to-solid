@@ -21,8 +21,8 @@ use core_contracts::schema::{
     ProvenanceTags, SignalDecision, SignalVerdict, SignedDistanceField,
 };
 use core_contracts::stage::{
-    ExportInput, ExportStage, ReconstructedShape, SolidificationInput, SolidificationOutput,
-    SolidificationStage, StageError, StageOutput,
+    ExportInput, ExportStage, ReconstructedShape, SolidExport, SolidificationInput,
+    SolidificationOutput, SolidificationStage, StageError, StageOutput,
 };
 use core_contracts::version::ContractVersion;
 use manifold_adapter::Manifold;
@@ -48,6 +48,7 @@ use solid_testkit::checks::{self, CHUNK, constrained, deviation, failed, finned,
 use solid_testkit::context::{Memory, Sink, finish};
 use solid_testkit::counting::{Allocator, most};
 use solid_testkit::given::Plan;
+use solid_testkit::records::{record_faults, records};
 use solid_testkit::shapes::{
     ball, both, cuboid, inside_out, moved, prism, refined, round_outline, swept, without,
 };
@@ -1387,13 +1388,13 @@ fn exported(
         defects: Vec::new(),
         tested_pairs: 0,
     };
-    let input = ExportInput {
+    let input = ExportInput::Solid(SolidExport {
         solid: mesh,
         verdict: memory.store(&verdict).unwrap(),
         report: ArtefactRef::new(mesh.address()),
         provenance: memory.store(&tags).unwrap(),
         format,
-    };
+    });
     let stage = FileStage {
         limits,
         exporter: Rc::new(FileExporter { limits }),
@@ -1551,77 +1552,6 @@ fn writer_versions() {
         .map(|entry| std::fs::read_to_string(entry.unwrap().path()).unwrap())
         .collect();
     assert!(sources.contains("ZipWriter::") && sources.contains("quick_xml::Writer"));
-}
-
-/// One record of `PROVENANCE.md`: its fields by name.
-fn records(document: &str) -> Vec<(String, Vec<(String, String)>)> {
-    let sections = document.split("\n## ").skip(1);
-    sections
-        .map(|section| {
-            let (title, body) = section.split_once('\n').unwrap();
-            let fields = body.lines().filter_map(|line| line.strip_prefix("- "));
-            let fields = fields.map(|field| {
-                let (name, value) = field.split_once(':').unwrap_or((field, ""));
-                (name.to_owned(), value.trim().to_owned())
-            });
-            (title.to_owned(), fields.collect())
-        })
-        .collect()
-}
-
-/// What is wrong with a set of clean-room records, given the source files of their directory.
-fn record_faults(document: &str, sources: &BTreeSet<String>) -> Vec<String> {
-    let mut faults = Vec::new();
-    let mut covered = BTreeSet::new();
-    for (title, fields) in records(document) {
-        for wanted in [
-            "Directory",
-            "Entry point",
-            "Source files",
-            "Sources consulted",
-            "Confirmation",
-        ] {
-            let value = fields
-                .iter()
-                .find(|(name, _)| name == wanted)
-                .map(|(_, value)| value.as_str());
-            if value.unwrap_or_default().is_empty() {
-                faults.push(format!("{title}: {wanted} is empty"));
-            }
-        }
-        let quoted = |wanted: &str| -> Vec<String> {
-            let value = fields.iter().find(|(name, _)| name == wanted);
-            let value = value.map(|(_, value)| value.as_str()).unwrap_or_default();
-            value
-                .split('`')
-                .skip(1)
-                .step_by(2)
-                .map(ToOwned::to_owned)
-                .collect()
-        };
-        let files = quoted("Source files");
-        for file in files.iter().chain(&quoted("Entry point")) {
-            let file = file.split("::").next().unwrap();
-            if !sources.contains(file) {
-                faults.push(format!("{title}: {file} does not exist"));
-            }
-        }
-        for entry in quoted("Entry point") {
-            if !files.iter().any(|file| entry.starts_with(file.as_str())) {
-                faults.push(format!(
-                    "{title}: the entry point {entry} is in no listed file"
-                ));
-            }
-        }
-        let confirmation = fields.iter().find(|(name, _)| name == "Confirmation");
-        if !confirmation.is_some_and(|(_, value)| value.contains("none was copyleft code")) {
-            faults.push(format!("{title}: copyleft code is not ruled out"));
-        }
-        covered.extend(files);
-    }
-    let missing = sources.difference(&covered);
-    faults.extend(missing.map(|file| format!("{file} is in no record")));
-    faults
 }
 
 #[test]
@@ -2216,6 +2146,7 @@ fn swap_components() {
             .boolean(&memory, BooleanOperation::Union, mesh, mesh);
         let joined = finish(union).unwrap();
         let stage = SolidStage {
+            compiler: None,
             limits,
             analyser: Rc::clone(&parts.printability_analyser),
         };
@@ -2233,13 +2164,13 @@ fn swap_components() {
             refused(ComponentKind::PrintabilityAnalyser)
         );
         if let Ok(output) = solidified {
-            let input = ExportInput {
+            let input = ExportInput::Solid(SolidExport {
                 solid: output.solid,
                 verdict: output.verdict,
                 report: output.report,
                 provenance: output.provenance,
                 format: ExportFormat::Stl,
-            };
+            });
             let ended = finish(stage.run(&memory, &input)).unwrap();
             // The mock writes no format, so the stage does not ask it for one.
             assert_eq!(ended.is_err(), refused(ComponentKind::Exporter));
