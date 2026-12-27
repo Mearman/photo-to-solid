@@ -281,6 +281,13 @@ pub fn tags(limits: SupportLimits) -> Checked {
         ..base("the back of a thin wall")
     }
     .run()?;
+    // Nothing hides a single sheet, so only its direction tells that no camera sees this side of it.
+    Case {
+        surface: plate(20.0, 10, 0.0, false),
+        measured: false,
+        ..base("a sheet that looks away")
+    }
+    .run()?;
     // A sheet that covers a face at less than the reach hides it, although the face turns to the cameras.
     let covered = both(plate(20.0, 10, 0.0, true), plate(24.0, 12, 0.5 * far, true));
     Case {
