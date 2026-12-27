@@ -49,6 +49,14 @@ export function buildExact(): void {
   run('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], {}, join(ROOT, 'packages/brep-worker'));
   const bundler = require.resolve('esbuild/bin/esbuild', { paths: [ROOT] });
   run(process.execPath, [bundler, 'packages/brep-worker/src/index.js', '--bundle', '--format=esm', '--target=es2022', '--log-level=warning', `--outfile=${BRIDGE}`]);
+  // What a user might pick: the shipped loader with other names inside and a marker, one that cannot start, and one whose kernel lacks an operation.
+  const folder = join(ROOT, 'target/brep-worker');
+  const loader = join(ROOT, 'packages/brep-worker/node_modules/replicad-opencascadejs/dist/replicad_single.js');
+  const renamed = run(process.execPath, [bundler, loader, '--minify-identifiers', '--format=esm', '--bundle', '--platform=node', '--log-level=error']);
+  const wrapped = (change: string) => renamed.replace(/export\s*\{\s*([\w$]+) as default\s*,?/, (_, start) => `const changed = async (given) => { const kernel = await ${start}(given); ${change} return kernel; };\nexport { changed as default, `);
+  writeFileSync(join(folder, 'marked.js'), wrapped("kernel.photoToSolidMarker = 'marked by the user';"));
+  writeFileSync(join(folder, 'lacking.js'), wrapped('delete kernel.STEPControl_Writer;'));
+  writeFileSync(join(folder, 'broken.js'), 'export default () => { throw new Error("it is no kernel"); };\n');
   module('cad-test-host', 'browser-test', { web: join(ROOT, 'target/cad-test-host/web') });
 }
 
