@@ -1,3 +1,5 @@
+The distance in the metadata sets scale.
+
 --- a/crates/ingestion-calibration/src/calibration.rs
 +++ b/crates/ingestion-calibration/src/calibration.rs
 @@ -164,6 +164,18 @@

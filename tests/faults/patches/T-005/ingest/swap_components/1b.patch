@@ -1,3 +1,5 @@
+The stage judges signals with a solver of its own.
+
 --- a/crates/ingestion-calibration/src/calibration.rs
 +++ b/crates/ingestion-calibration/src/calibration.rs
 @@ -157,7 +157,12 @@
