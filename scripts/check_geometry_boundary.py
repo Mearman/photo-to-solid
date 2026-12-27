@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that each geometry kernel is bound only by the crate or package that configs/kernel_adapters.json names for it (A-028, A-135), and that none of the excluded JavaScript packages is used (A-062).
+"""Check that each geometry kernel is bound only by the crate or package that configs/kernel_adapters.json names for it (A-028, A-135), that none of the excluded JavaScript packages is used (A-062), and that no script does the geometry of the project (A-025).
 
 `check_geometry_boundary.py` checks the workspace and the bundle in `dist/pwa/`. `--self-test` proves instead that every tree in `tests/fixtures/boundary/bad/` is refused and every one in `good/` passes. The check prints one line for each test in the form that `scripts/verify_task.py` reads. The self-test prints a line only for a test that fails, because the check follows it in the same suite.
 
@@ -19,11 +19,12 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from check_licences import EXCLUDED_TOOL
-from check_purity import files, make_repository, without_comments
+from check_purity import files, language_rule, make_repository, without_comments
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "tests/fixtures/boundary"
 CONFIGURATION = "configs/kernel_adapters.json"
+LANGUAGES = "configs/language_boundary.json"
 
 # Words that packages for geometry, mesh repair, or the writing of solids have in their names. A package that has one by chance needs a decision, so it is refused too.
 WORDS = (
@@ -215,9 +216,23 @@ class Workspace:
         return found
 
 
+    def scripts(self, output: Path | None) -> list[str]:
+        """Code outside Rust that could do geometry, repair a mesh, or write a solid (`A-025`): a shipped file in another language outside the directories that may have one, and a script in the bundle that belongs neither to a listed kernel nor to the exact worker, which is the claim's exception."""
+        found = language_rule(self.root)
+        if output is None:
+            return found
+        if not (output / "bundle.json").is_file():
+            return [*found, "dist/pwa: no bundle was built"]
+        for file in json.loads((output / "bundle.json").read_text(encoding="utf-8"))["files"]:
+            script = file["path"].endswith((".js", ".mjs", ".cjs"))
+            if script and file["entry"] not in self.modules and not file["path"].startswith("photo-to-solid/brep-worker/"):
+                found.append(f"bundle: {file['path']} is a script of {file['entry']}, which is no listed kernel")
+        return found
+
+
 def self_test() -> dict[str, list[str]]:
     """The fixture trees that the rules judge wrongly. The name of a tree up to its first dash is the test that it belongs to, and `expected` in a refused one holds what must be said of it."""
-    wrong: dict[str, list[str]] = {"kernel_isolation": [], "excluded_packages": [], "exact_kernels": []}
+    wrong: dict[str, list[str]] = {"kernel_isolation": [], "excluded_packages": [], "exact_kernels": [], "no_script_geometry": []}
     for verdict in ("good", "bad"):
         for case in sorted((FIXTURES / verdict).iterdir()):
             test = case.name.partition("-")[0]
@@ -226,6 +241,7 @@ def self_test() -> dict[str, list[str]]:
                 shutil.copytree(case, folder, dirs_exist_ok=True, ignore=shutil.ignore_patterns("bundle", "expected"))
                 (folder / "configs").mkdir(exist_ok=True)
                 shutil.copy(ROOT / CONFIGURATION, folder / CONFIGURATION)
+                shutil.copy(ROOT / LANGUAGES, folder / LANGUAGES)
                 make_repository(folder)
                 # A built bundle is no part of the tree that it was built from, and Git would ignore it under its real name.
                 output = case / "bundle" if (case / "bundle").is_dir() else None
@@ -234,6 +250,8 @@ def self_test() -> dict[str, list[str]]:
                     problems = workspace.excluded(output)
                 elif test == "exact_kernels":
                     problems = workspace.exact_kernels()
+                elif test == "no_script_geometry":
+                    problems = workspace.scripts(output)
                 else:
                     problems = [*workspace.isolation(), *(workspace.bundle(output) if output else [])]
             expected = case / "expected"
@@ -262,7 +280,7 @@ def main(arguments: list[str]) -> int:
         print(__doc__, file=sys.stderr)
         return 2
     workspace, output = Workspace(ROOT), ROOT / "dist/pwa"
-    return report({"kernel_isolation": [*workspace.isolation(), *workspace.bundle(output)], "excluded_packages": workspace.excluded(output), "exact_kernels": workspace.exact_kernels()}, quiet=False)
+    return report({"kernel_isolation": [*workspace.isolation(), *workspace.bundle(output)], "excluded_packages": workspace.excluded(output), "exact_kernels": workspace.exact_kernels(), "no_script_geometry": workspace.scripts(output)}, quiet=False)
 
 
 if __name__ == "__main__":
