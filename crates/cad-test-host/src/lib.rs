@@ -125,6 +125,7 @@ pub async fn step_sidecar(load: Function, limits_text: String) -> Outcome<String
             ensure(tagged == front, || format!("a wrong tag on {face:?}"))?;
         }
         ensure(measured == 1, || format!("{measured} faces are measured"))?;
+        exact::ambiguous_faces()?;
         let mut other = made.file.clone();
         other[100] ^= 1;
         let file = made.sidecar.file;

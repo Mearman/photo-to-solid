@@ -8,8 +8,9 @@ use cad_ir::exact::{
     Beside, Description, ExactKernel, ExactSolid, ExactStage, Identity, KernelFuture, Operation,
     Tessellation,
 };
-use cad_ir::matching::Face;
+use cad_ir::matching::{Face, Reach, file_tags};
 use cad_ir::settings::CadLimits;
+use cad_ir::surface::Surface;
 use core_contracts::artefact::decode;
 use core_contracts::names::{ExportFormat, ProvenanceTag};
 use core_contracts::schema::{
@@ -369,6 +370,51 @@ pub async fn conformance(
     )?;
     for one in &cases {
         case(Rc::clone(&kernel), limits, one).await?;
+    }
+    Ok(())
+}
+
+/// Checks which tag a face of a file gets that is like several faces of the solid, or like none.
+///
+/// # Errors
+/// Returns the case that is judged wrongly.
+pub fn ambiguous_faces() -> Checked {
+    use ProvenanceTag::{Inferred, Measured};
+    let face = |height: f64| Face {
+        surface: Surface::Plane {
+            point: [0.0, 0.0, height],
+            normal: [0.0, 0.0, 1.0],
+        },
+        bounds: [[0.0, 0.0, height], [10.0, 10.0, height]],
+        area: 100.0,
+    };
+    let reach = Reach {
+        length: 1e-5,
+        size: 17.0,
+    };
+    let cases = [
+        (
+            "one",
+            vec![(face(0.0), Measured), (face(5.0), Inferred)],
+            Measured,
+        ),
+        (
+            "two alike",
+            vec![(face(0.0), Measured), (face(0.0), Measured)],
+            Measured,
+        ),
+        (
+            "two apart",
+            vec![(face(0.0), Measured), (face(0.0), Inferred)],
+            Inferred,
+        ),
+        ("none", vec![(face(5.0), Measured)], Inferred),
+    ];
+    for (name, solid, right) in cases {
+        let found = file_tags(&[face(0.0)], &solid, reach);
+        ensure(found == [right], || {
+            format!("a face that matches {name} is {found:?}")
+        })?;
     }
     Ok(())
 }
