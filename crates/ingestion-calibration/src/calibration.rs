@@ -7,7 +7,11 @@ use core_contracts::LocalFuture;
 use core_contracts::artefact::ContentAddress;
 use core_contracts::component::{CalibrationEvidence, CalibrationSolver};
 use core_contracts::ladder::Configuration;
-use core_contracts::schema::{CalibrationSignal, CameraPose, CameraPoses, RawInput, SignalReading};
+use core_contracts::names::JobMode;
+use core_contracts::schema::{
+    CalibrationSignal, CameraPose, CameraPoses, RawInput, SignalDecision, SignalReading,
+    SignalVerdict,
+};
 use core_contracts::stage::{
     CalibrationInput, CalibrationOutput, CalibrationStage, PeakEstimate, Progress, STAGE_CONTRACT,
     StageContext, StageDeclaration, StageError, read_artefact, write_artefact,
@@ -23,6 +27,9 @@ use crate::support::QualifiedSensors;
 
 /// What the stage plans for each image and signal: their records, and one row of a mask at a time.
 const PER_ITEM: u64 = 16 << 20;
+
+/// Why a target in a lone photo of a part is not used until the user has confirmed its place.
+pub const LEVEL: &str = "Confirm that the printed target lies level with the part's face that the photo shows. A target that lies lower, as on the table beside a thick part, would make the part too large.";
 
 /// The second stage.
 pub struct Calibration {
@@ -116,9 +123,29 @@ impl Calibration {
         for image in &input.images {
             images.push(read_artefact(context, *image).await?);
         }
+        let level = match input.choices {
+            Some(choices) => read_artefact(context, choices).await?.target_is_level,
+            None => false,
+        };
+        // One photo cannot show whether a target lies level with the part's face, so without the user's word it sets neither plane nor scale (`A-065`).
+        let part = !matches!(input.mode, None | Some(JobMode::Organic));
+        let unsure = part && images.len() == 1 && !level;
+        let mut references = Vec::with_capacity(input.signals.len());
         let mut signals = Vec::with_capacity(input.signals.len());
-        for signal in &input.signals {
-            signals.push(read_artefact(context, *signal).await?);
+        let mut refused = Vec::new();
+        for reference in &input.signals {
+            let signal = read_artefact(context, *reference).await?;
+            if unsure && matches!(signal.reading, SignalReading::Target { .. }) {
+                refused.push(SignalVerdict {
+                    signal: *reference,
+                    decision: SignalDecision::Refused {
+                        reason: LEVEL.to_owned(),
+                    },
+                });
+            } else {
+                references.push(*reference);
+                signals.push(signal);
+            }
         }
         let poses = match self.poses(&images, &signals) {
             Some(poses) => Some(write_artefact(context, &poses).await?),
@@ -130,10 +157,13 @@ impl Calibration {
             poses,
             object: None,
         };
-        let calibration = self
-            .solver
-            .solve(context, &input.signals, &evidence)
-            .await?;
+        let calibration = self.solver.solve(context, &references, &evidence).await?;
+        let calibration = if refused.is_empty() {
+            calibration
+        } else {
+            let result = read_artefact(context, calibration).await?;
+            write_artefact(context, &result.with(refused)).await?
+        };
         Ok(CalibrationOutput { poses, calibration })
     }
 }
