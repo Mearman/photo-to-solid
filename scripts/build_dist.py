@@ -14,14 +14,17 @@ import argparse
 import fnmatch
 import hashlib
 import html
+import io
 import json
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import tomllib
+import urllib.request
 from pathlib import Path
 
 from check_licences import depfile_paths, linked_objects, owned_patterns
@@ -36,6 +39,11 @@ TRIPLES = {
     "ios": "aarch64-apple-ios",
 }
 LISTING = "bundle.json"
+# The browser worker of exact exports, and its place in the bundle.
+WORKER = "packages/brep-worker"
+WORKER_OUTPUT = "photo-to-solid/brep-worker"
+# Each target whose application loads the native exact kernel, by the name that scripts/native_occt.sh has for it.
+KERNEL_PLACES = {"linux": "host", "windows": "host", "macos": "host", "android": "android-arm64-v8a", "ios": "ios"}
 EVIDENCE = "evidence"
 
 
@@ -207,6 +215,97 @@ def copy_package(entry: dict[str, object], owner: Path, folder: Path) -> None:
             shutil.copy(source, copy)
 
 
+def packed_source(entry: dict[str, object], folder: Path) -> None:
+    """Pack the pinned sources of a weak-copyleft module into the one archive that its bundle holds, with the scripts that build it, as the module's own fields name them (A-044)."""
+    module, prebuilt = entry["module"], entry["prebuilt"]
+    assert isinstance(module, dict) and isinstance(prebuilt, dict)
+    archive = folder / module["source"]["archive"]
+    archive.parent.mkdir(parents=True, exist_ok=True)
+    with tarfile.open(archive, "w:gz", compresslevel=1) as packed:
+        for source in (prebuilt, *prebuilt.get("with", [])):
+            content = pinned(source["archive"], source["sha256"])
+            name = f"{source['sha256'][:16]}-{source['archive'].rsplit('/', 1)[1]}"
+            # The same sources give the same archive at any time and for any user.
+            item = tarfile.TarInfo(name)
+            item.size = len(content)
+            packed.addfile(item, io.BytesIO(content))
+    for script in module["source"]["build_scripts"]:
+        shutil.copy(ROOT / "scripts" / Path(script).name, folder / script)
+
+
+def build_exact_kernel(entry: dict[str, object], target: str, output: Path) -> None:
+    """Build the native exact kernel for a target with its complete compliance bundle, and keep what the compiler opened for it."""
+    module = entry["module"]
+    assert isinstance(module, dict)
+    name, script = str(entry["name"]), ROOT / "scripts/native_occt.sh"
+    folder = output / name
+    subprocess.run([shutil.which("bash") or "bash", str(script), "--build", KERNEL_PLACES[target], str(folder)], cwd=ROOT, stdout=subprocess.DEVNULL, check=True)
+    pins = dict(re.findall(r"^(release|sha256)=(\w+)$", script.read_text(encoding="utf-8"), re.M))
+    archive = output / module["source"]["archive"]
+    archive.parent.mkdir(parents=True)
+    archive.write_bytes(pinned(f"https://github.com/Open-Cascade-SAS/OCCT/archive/refs/tags/V{pins['release']}.tar.gz", pins["sha256"]))
+    for path in module["source"]["build_scripts"]:
+        source = next(source for source in (script, *(ROOT / "crates/occt-adapter/shim").iterdir()) if source.name == Path(path).name)
+        shutil.copy(source, output / path)
+    listed = Path(f"{folder}.opened")
+    opened = output / EVIDENCE / "compiled" / name
+    opened.mkdir(parents=True)
+    names = [line.split("\t", 1)[1] for line in listed.read_text(encoding="utf-8").splitlines() if line.startswith("opened\t")]
+    listed.unlink()
+    depfile = opened / f"{name}.d"
+    depfile.write_text(f"{name}: " + " ".join(re.sub(r"([ #])", r"\\\1", path) for path in names) + "\n", encoding="utf-8")
+    keep_opened(depfile, opened)
+    linked = output / EVIDENCE / "linked" / f"{name}.map"
+    linked.parent.mkdir(parents=True, exist_ok=True)
+    shutil.move(f"{folder}.map", linked)
+
+
+def pinned(address: str, digest: str) -> bytes:
+    """What an address gives, from the cache of earlier builds or from there, if it has its pinned digest."""
+    kept = Path(os.environ.get("PHOTO_TO_SOLID_ARCHIVES") or Path.home() / ".cache/photo-to-solid/archives") / digest
+    if not kept.is_file():
+        with urllib.request.urlopen(address, timeout=300) as answer:
+            content: bytes = answer.read()
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        kept.write_bytes(content)
+    content = kept.read_bytes()
+    if hashlib.sha256(content).hexdigest() != digest:
+        kept.unlink()
+        raise RuntimeError(f"{address} has not its pinned digest")
+    return content
+
+
+def build_worker(output: Path, entries: list[dict[str, object]]) -> None:
+    """Bundle the glue of the exact worker with the package that wraps its kernel. The kernel's own files stay apart, since a user may replace them (A-016)."""
+    source, folder = ROOT / WORKER, output / WORKER_OUTPUT
+    bundler = shutil.which("esbuild")
+    if bundler is None:
+        raise RuntimeError("esbuild is not installed, and the exact worker cannot be bundled without it")
+    with tempfile.TemporaryDirectory(prefix="worker-") as name:
+        # Built apart, so that nothing of a developer's own installation gets in.
+        scratch = Path(name, WORKER)
+        shutil.copytree(source, scratch, ignore=shutil.ignore_patterns("node_modules"))
+        subprocess.run([shutil.which("npm") or "npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund", "--loglevel=error"], cwd=scratch, stdout=subprocess.DEVNULL, check=True)
+        made = Path(name, "made")
+        options = ["--bundle", "--format=esm", "--target=es2022", "--log-level=warning", "--sourcemap=external", f"--outfile={made / 'bridge.js'}"]
+        subprocess.run([bundler, f"{WORKER}/src/index.js", *options], cwd=name, check=True)
+        folder.mkdir(parents=True)
+        shutil.copy(made / "bridge.js", folder)
+        kept = output / EVIDENCE / "maps" / WORKER_OUTPUT / "bridge.js.map"
+        kept.parent.mkdir(parents=True)
+        written = json.loads((made / "bridge.js.map").read_text(encoding="utf-8"))
+        # The map names its sources from its own folder, and the gate knows them by their place in the workspace.
+        written["sources"] = [item.removeprefix("../") for item in written["sources"]]
+        kept.write_text(json.dumps(written), encoding="utf-8")
+        for entry in entries:
+            package = scratch / "node_modules" / str(entry["name"])
+            if any(f"node_modules/{entry['name']}/" in item for item in written["sources"]):
+                own = output / "licences" / str(entry["name"])
+                own.mkdir(parents=True, exist_ok=True)
+                for file, text in package_notices(package).items():
+                    (own / file).write_text(text, encoding="utf-8")
+
+
 def notices(folder: Path) -> str:
     """Every comment in the C++ files beneath `folder` that states a copyright, once each. Some come with the terms of code that a library took over."""
     found: dict[str, None] = {}
@@ -273,7 +372,7 @@ def keep_pinned_notices(entries: list[dict[str, object]], target: str, output: P
         targets = entry["targets"]
         assert isinstance(targets, list)
         if entry["status"] == "shipped" and target in targets and texts.is_dir():
-            shutil.copytree(texts, output / "licences" / str(entry["name"]))
+            shutil.copytree(texts, output / "licences" / str(entry["name"]), dirs_exist_ok=True)
 
 
 def vendored_library(entry: dict[str, object]) -> str | None:
@@ -281,6 +380,12 @@ def vendored_library(entry: dict[str, object]) -> str | None:
     owned = entry.get("owns", [])
     assert isinstance(owned, list)
     return next((str(pattern).split("/")[1] for pattern in owned if str(pattern).startswith("vendor/")), None)
+
+
+def evidence_of(path: str, output: Path) -> dict[str, str]:
+    """Where the evidence of a file lies if it is not named after the file: the libraries of a native kernel are built together and share it."""
+    kernel = path.partition("/")[0]
+    return {"evidence": kernel} if (output / EVIDENCE / "linked" / f"{kernel}.map").is_file() else {}
 
 
 def digests(folder: Path) -> dict[str, str]:
@@ -304,9 +409,13 @@ def build(target: str, manifest: Path, profile: str) -> list[str]:
         if owner := owning_package(entry):
             copy_package(entry, owner, output / entry["name"])
             # The adapter that owns a module names the vendored library that the module is a build of.
-            library = json.loads((ROOT / "configs/kernel_adapters.json").read_text(encoding="utf-8"))[owner.relative_to(ROOT).as_posix()]["native_library"].lower()
-            text = ROOT / "vendor" / library / "LICENSE"
-            keep_licence(entry, library, text, output)
+            library = json.loads((ROOT / "configs/kernel_adapters.json").read_text(encoding="utf-8"))[owner.relative_to(ROOT).as_posix()]["native_library"]
+            if library is not None:
+                keep_licence(entry, library.lower(), ROOT / "vendor" / library.lower() / "LICENSE", output)
+            if "module" in entry:
+                packed_source(entry, output)
+        elif "module" in entry and target in KERNEL_PLACES:
+            build_exact_kernel(entry, target, output)
         elif library := vendored_library(entry):
             keep_licence(entry, library, ROOT / "vendor" / library / "LICENSE", output)
         elif not source.exists():
@@ -321,9 +430,11 @@ def build(target: str, manifest: Path, profile: str) -> list[str]:
         else:
             (output / entry["name"]).mkdir()
             shutil.copy(source, output / entry["name"] / source.name)
+    if target == "pwa" and (output / "photo-to-solid").is_dir():
+        build_worker(output, entries)
     keep_linked_notices(entries, objects, output)
     keep_pinned_notices(entries, target, output)
-    files = [{"path": path, "sha256": digest, "entry": path.split("/")[1 if path.startswith("licences/") else 0]} for path, digest in digests(output).items() if not path.startswith(f"{EVIDENCE}/")]
+    files = [{"path": path, "sha256": digest, "entry": path.split("/")[1 if path.startswith("licences/") else 0], **evidence_of(path, output)} for path, digest in digests(output).items() if not path.startswith(f"{EVIDENCE}/")]
     keep_graph(target, output / EVIDENCE)
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
     # Libraries and copied files fetch nothing and fill no slot. A built application does both.

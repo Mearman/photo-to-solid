@@ -1,0 +1,5 @@
+You may change the exact kernel of the native application for your own use and use your own version with this application in its place, and you may reverse engineer the application to debug such changes.
+
+The GNU Lesser General Public License, version 2.1, in the file LICENSE covers the exact kernel of the native application, with the exception in the file EXCEPTION.txt. Its complete source lies in SOURCE/source.tar.gz with the scripts that build it. No term of this application limits what that licence permits.
+
+On a desktop, build your own version with SOURCE/native_occt.sh and put its libraries into the folder of the shipped ones. On macOS, sign them for your own machine with `codesign --force --sign -`. On a mobile device, the relink kit beside the kernel builds your version, puts it into the unsigned application, and signs that with your own identity. Every STEP export records which kernel made it.
