@@ -1065,6 +1065,7 @@ fn drivers() {
 mod metal {
     pub use compute_backend::gpu::metal::has_neural_accelerators;
     use compute_backend::gpu::metal::{MatrixPath, backend, supports_tensors};
+    use compute_backend::kernel::Kernel;
     use compute_backend::meter::Meter;
 
     use super::shares;
@@ -1090,7 +1091,7 @@ mod metal {
             let forced = backend(Some(path), TILE_MIN, Meter::new());
             let forced = forced.unwrap_or_else(|error| panic!("{path:?}: {error}"));
             let far = shares(&forced, |case| reference("cpu_reference", &case.kernel));
-            assert_eq!(far.len(), 12);
+            assert_eq!(far.len(), Kernel::all().count());
             assert!(far.values().all(|share| *share <= 1.0), "{path:?}: {far:?}");
             let expected = format!("multiply-{}", path.name());
             let ran = forced.take_dispatched();
