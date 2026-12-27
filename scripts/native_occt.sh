@@ -109,8 +109,9 @@ shim() {
   objects=$made/shim-${marker:+marked}
   options_of "$place"
   link_rule_of "$place"
-  # Another copy of the workspace may have built it before.
-  cmake --fresh -S crates/occt-adapter/shim -B "$objects" ${place_options[@]+"${place_options[@]}"} ${link_rule[@]+"${link_rule[@]}"} -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$made/installed" "-DPHOTO_TO_SOLID_MARKER=$marker" >&2
+  # Another copy of the workspace may have built it before, from files that are gone.
+  rm -rf "$objects"
+  cmake -S crates/occt-adapter/shim -B "$objects" ${place_options[@]+"${place_options[@]}"} ${link_rule[@]+"${link_rule[@]}"} -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$made/installed" "-DPHOTO_TO_SOLID_MARKER=$marker" >&2
   cmake --build "$objects" --config Release --parallel "$jobs" >&2
   rm -rf "$folder"
   mkdir -p "$folder"
@@ -127,14 +128,14 @@ shim() {
 # The name under which other libraries ask for one: `libTKernel.so.8.0` for `libTKernel.so.8.0.2`.
 soname() { basename "$1" | sed -E 's/(\.so\.[0-9]+\.[0-9]+)\.[0-9]+$/\1/; s/^(lib[A-Za-z0-9_]+\.[0-9]+\.[0-9]+)\.[0-9]+\.dylib$/\1.dylib/'; }
 
-# Lists for a place the folders from which a compiler may read, and every file that it opened for OCCT and the shim, for the test `step_conformance`.
+# Lists for the place $1, and the builds of the shim that $2 matches, the folders from which a compiler may read, and every file that it opened for OCCT and the shim, for the test `step_conformance`.
 opened() {
   local made=$build/$release/$1
-  "$python" - "$made" "$source" "$PWD/crates/occt-adapter/shim" <<'P' >"$build/opened-$1"
+  "$python" - "$made" "$source" "$PWD/crates/occt-adapter/shim" "${2:-shim-*}" <<'P' >"$build/opened-$1"
 import os, re, subprocess, sys
 from pathlib import Path
 
-made, source, shim = map(Path, sys.argv[1:])
+made, source, shim = map(Path, sys.argv[1:4])
 cache = (made / "objects/CMakeCache.txt").read_text(encoding="utf-8", errors="replace")
 value = lambda name: (re.search(rf"^{name}:\w+=(.+)$", cache, re.M) or [None, ""])[1]
 compiler = value("CMAKE_CXX_COMPILER") or next(line for file in made.glob("objects/CMakeFiles/*/CMakeCXXCompiler.cmake") for line in re.findall(r'CMAKE_CXX_COMPILER "([^"]+)"', file.read_text(encoding="utf-8")))
@@ -157,7 +158,7 @@ else:
     # The compiler includes this one by itself before the first line of any file.
     allowed += [path for path in [Path("/usr/include/stdc-predef.h")] if path.exists()]
 found, named = set(), set()
-for tree in [made / "objects", *made.glob("shim-*")]:
+for tree in [made / "objects", *made.glob(sys.argv[4])]:
     # A linker writes such files too, and names the libraries that were built here.
     for depfile in tree.rglob("*.o.d"):
         text = depfile.read_text(encoding="utf-8", errors="replace").replace("\\\n", " ")
@@ -178,7 +179,7 @@ if [ "${1:-}" = --build ]; then
   occt "$2"
   shim "$2" "$3" "${PHOTO_TO_SOLID_MARKER:-}"
   # The licence gate reads what went into the libraries: every file that the compiler opened, and the linker's map of each.
-  opened "$2"
+  opened "$2" "shim-${PHOTO_TO_SOLID_MARKER:+marked}"
   cp "$build/opened-$2" "$3.opened"
   find -H "$build/$release/$2/objects" "$build/$release/$2/shim-${PHOTO_TO_SOLID_MARKER:+marked}" -name '*.map' | sort | while IFS= read -r map; do cat "$map"; done >"$3.map"
   exit
