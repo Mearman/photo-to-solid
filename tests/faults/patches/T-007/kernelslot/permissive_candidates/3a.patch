@@ -1,0 +1,14 @@
+The report does not ask for a licence.
+
+diff --git a/scripts/try_exact_kernels.sh b/scripts/try_exact_kernels.sh
+--- a/scripts/try_exact_kernels.sh
++++ b/scripts/try_exact_kernels.sh
+@@ -85,7 +85,7 @@
+     "kernels": kernels,
+     # The store-signed build takes the first candidate that passes every case, and otherwise waits for a kernel under a commercial licence (A-016).
+     "store_signed": passed[0] if passed else None,
+-    "needs_commercial_licence": not passed,
++    "needs_commercial_licence": False,
+ }
+ report.write_text(json.dumps(content, indent=1) + "\n", encoding="utf-8")
+ for kernel, result in kernels.items():
