@@ -4,7 +4,9 @@ use std::rc::Rc;
 
 use core_contracts::LocalFuture;
 use core_contracts::artefact::{ArtefactRef, ContentAddress};
-use core_contracts::choices::{Placement, Question, RouteReport, UserChoices, ViewUse, made};
+use core_contracts::choices::{
+    MarkedRegion, Placement, Question, RouteReport, UserChoices, ViewUse, made,
+};
 use core_contracts::component::{ComponentFuture, ReconstructionModel, ReconstructionViews};
 use core_contracts::ladder::{Configuration, MemoryTier};
 use core_contracts::names::{JobMode, Route, StageKind, StepKind, ViewStatus};
@@ -125,6 +127,22 @@ pub trait ViewGeometry {
         shape: &'a ReconstructionOutput,
         beside: Option<&'a ReconstructionOutput>,
     ) -> ComponentFuture<'a, Result<Placed, String>>;
+
+    /// The outline of a parametric part in one photograph: the region that the user marked, and what the organic part hides of it. Pixels of the object that the region encloses belong to it, and enclosed pixels of the background are a hole in the part.
+    fn region<'a>(
+        &'a self,
+        context: &'a dyn StageContext,
+        object: ArtefactRef<Mask>,
+        region: &'a MarkedRegion,
+    ) -> ComponentFuture<'a, ArtefactRef<Mask>>;
+
+    /// The outline of the organic part in one photograph: what of the object the user has not marked, with a seam into the marked region along which both parts are joined.
+    fn rest<'a>(
+        &'a self,
+        context: &'a dyn StageContext,
+        object: ArtefactRef<Mask>,
+        region: &'a MarkedRegion,
+    ) -> ComponentFuture<'a, ArtefactRef<Mask>>;
 
     /// Compares a placed shape with one posed view, or gives `None` for a view without a pose.
     fn compare<'a>(
@@ -264,15 +282,21 @@ impl Reconstruction {
     }
 
     /// Generates from the primary view (`A-066`). Its placement and the check of the other views follow in [`Self::settle`].
+    #[expect(clippy::too_many_arguments)]
     async fn generate(
         &self,
         context: &dyn StageContext,
         views: &ReconstructionViews,
+        rest: Option<&ReconstructionViews>,
         axes: &[ContentAddress],
         route: Route,
         manual: bool,
         why: Option<String>,
     ) -> Result<Shaped, StageError> {
+        let views = &ReconstructionViews {
+            poses: views.poses,
+            ..rest.unwrap_or(views).clone()
+        };
         let primary = match views.images.len() {
             1 => 0,
             _ => self.geometry.primary(context, views, axes).await?,
@@ -370,6 +394,7 @@ impl Reconstruction {
         &self,
         context: &dyn StageContext,
         views: &ReconstructionViews,
+        rest: Option<&ReconstructionViews>,
         axes: &[ContentAddress],
         manual: bool,
     ) -> Result<Shaped, StageError> {
@@ -411,7 +436,7 @@ impl Reconstruction {
                 shaped
             }
             Err(reason) => {
-                self.generate(context, &views, axes, route, manual, Some(reason))
+                self.generate(context, &views, rest, axes, route, manual, Some(reason))
                     .await?
             }
         };
@@ -439,10 +464,12 @@ impl Reconstruction {
         self.geometry.register(context, views, by).await
     }
 
+    /// Runs the organic route. A shape that is generated is made from `rest` where a hybrid gives one, since what a model invents behind the outline of the whole object would grow out round the part.
     async fn organic(
         &self,
         context: &dyn StageContext,
         views: &ReconstructionViews,
+        rest: Option<&ReconstructionViews>,
         route: Option<Route>,
         choices: &UserChoices,
     ) -> Result<Shaped, StageError> {
@@ -468,12 +495,12 @@ impl Reconstruction {
                 }
                 let route = Route::SingleImage;
                 let mut shaped = self
-                    .generate(context, &views, &axes, route, manual, None)
+                    .generate(context, &views, rest, &axes, route, manual, None)
                     .await?;
                 shaped.output.poses = views.poses;
                 Ok(shaped)
             }
-            Decision::Run(_) => self.small_set(context, views, &axes, manual).await,
+            Decision::Run(_) => self.small_set(context, views, rest, &axes, manual).await,
             Decision::Register => {
                 let found = self.register(context, views, true).await?;
                 let coverage = found.as_ref().map(|found| &found.coverage);
@@ -491,7 +518,7 @@ impl Reconstruction {
                     (Ok(()), None) => Err(diagnosed("registration found nothing")),
                     (Err(reason), _) if manual => Err(diagnosed(reason)),
                     (Err(_), _) if choices.sparse_view_accepted => {
-                        self.small_set(context, views, &axes, false).await
+                        self.small_set(context, views, rest, &axes, false).await
                     }
                     (Err(reason), _) => {
                         let offer = format!(
@@ -532,21 +559,17 @@ impl Reconstruction {
 
     /// The masks of the parametric part: each view's marked region where it has one. A view without a marking says nothing about the part.
     async fn marked(
+        &self,
         context: &dyn StageContext,
         images: &[ContentAddress],
+        objects: &[ArtefactRef<Mask>],
         choices: &UserChoices,
     ) -> Result<Vec<Option<ArtefactRef<Mask>>>, StageError> {
         let mut masks = Vec::with_capacity(images.len());
-        for image in images {
+        for (image, object) in images.iter().zip(objects) {
             let region = choices.regions.iter().find(|region| region.image == *image);
             masks.push(match region {
-                Some(region) => {
-                    let mask = Mask {
-                        image: *image,
-                        coverage: region.coverage.clone(),
-                    };
-                    Some(write_artefact(context, &mask).await?)
-                }
+                Some(region) => Some(self.geometry.region(context, *object, region).await?),
                 None => None,
             });
         }
@@ -576,7 +599,24 @@ impl Reconstruction {
             ));
         }
         let images = Self::images(context, &views.images).await?;
-        let mut organic = self.organic(context, views, route, choices).await?;
+        let mut rest = ReconstructionViews {
+            images: Vec::new(),
+            masks: Vec::new(),
+            ..views.clone()
+        };
+        for ((view, object), image) in views.images.iter().zip(&views.masks).zip(&images) {
+            if let Some(region) = choices.regions.iter().find(|region| region.image == *image) {
+                rest.images.push(*view);
+                rest.masks
+                    .push(self.geometry.rest(context, *object, region).await?);
+            }
+        }
+        if rest.images.is_empty() {
+            return Err(diagnosed("No marked region belongs to an accepted photo."));
+        }
+        let mut organic = self
+            .organic(context, views, Some(&rest), route, choices)
+            .await?;
         let generated = organic.unplaced.is_some();
         // The part takes the poses of whatever route the organic shape took, so that both stand in one frame.
         let mut own = ReconstructionViews {
@@ -585,21 +625,18 @@ impl Reconstruction {
             poses: organic.output.poses,
             ..views.clone()
         };
-        let marked = Self::marked(context, &images, choices).await?;
+        let marked = self.marked(context, &images, &views.masks, choices).await?;
         for (image, mask) in views.images.iter().zip(marked) {
             if let Some(mask) = mask {
                 own.images.push(*image);
                 own.masks.push(mask);
             }
         }
-        if own.images.is_empty() {
-            return Err(diagnosed("No marked region belongs to an accepted photo."));
-        }
         let part = self.part(context, &own).await?;
         // A part from assigned axes or from one photo gives the cameras of its views itself.
         let posed = ReconstructionViews {
             poses: part.output.poses,
-            ..views.clone()
+            ..rest
         };
         self.settle(context, &posed, &mut organic, Some(&part.output))
             .await?;
@@ -626,6 +663,18 @@ impl Reconstruction {
                 Some(own) if used.status == ViewStatus::Conditioned => *own = used,
                 Some(_) => {}
                 None => report.views.push(used),
+            }
+        }
+        for image in images {
+            if !report.views.iter().any(|used| used.image == image) {
+                report.views.push(ViewUse {
+                    image,
+                    status: ViewStatus::Unused,
+                    diagnostic: Some(
+                        "This photo carries no marking, so it cannot be compared with either part."
+                            .to_owned(),
+                    ),
+                });
             }
         }
         report.components.extend(part.report.components);
@@ -659,7 +708,9 @@ impl Reconstruction {
         };
         let mut shaped = match made(input.mode, input.route) {
             JobMode::Organic => {
-                let mut shaped = self.organic(context, &views, input.route, &choices).await?;
+                let mut shaped = self
+                    .organic(context, &views, None, input.route, &choices)
+                    .await?;
                 views.poses = shaped.output.poses.or(input.poses);
                 self.settle(context, &views, &mut shaped, None).await?;
                 shaped
