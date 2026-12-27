@@ -1,0 +1,699 @@
+//! The components of this crate behind their contracts (`A-007`): the segmenter, and one reconstruction model for each organic route.
+
+use std::rc::Rc;
+
+use core_contracts::artefact::ArtefactRef;
+use core_contracts::component::{
+    Component, ComponentFuture, ComponentInfo, ReconstructionModel, ReconstructionViews, Segmenter,
+    SegmenterImage, contract_version,
+};
+use core_contracts::limits::{LimitError, Limits};
+use core_contracts::names::{ComponentKind, ElementType, ProvenanceTag, Route, StageKind};
+use core_contracts::schema::{
+    ArrayRef, CameraPose, Click, DepthPrior, Diagnostic, Grid, Mask as MaskArtefact, NormalMap,
+    ProvenanceRegion, ProvenanceTags, RawInput, SignedDistanceField,
+};
+use core_contracts::stage::{
+    ReconstructedShape, ReconstructionOutput, StageContext, StageError, read_all, read_artefact,
+    write_artefact,
+};
+use orchestrator::compute::Run;
+
+use crate::camera::Camera;
+use crate::dense::DenseSet;
+use crate::hull::{DepthMap, Eligibility, Field};
+use crate::inflate::inflate;
+use crate::matching::match_views;
+use crate::photometric::{ReliefLimits, Stack, brightness, offer};
+use crate::priors::{DepthVerdict, SensorDepth};
+use crate::registration::{View, verify};
+use crate::segment::{Picture, Seed, segment};
+use crate::sift::{Features, detect};
+use crate::silhouette::{Mask, Outline};
+use crate::small_set::{PoseSource, SmallSet};
+use crate::support::SupportLimits;
+use crate::tracks::Matches;
+use crate::work::{ReconError, StageWork};
+
+/// The longest side in pixels at which a photo is worked on. A larger one is averaged down by a whole number.
+const LONGEST: usize = 1600;
+/// The most features of one photo.
+const FEATURES: usize = 8000;
+/// By which share a focal length may be wrong that no metadata gives.
+const FOCAL_ERROR: f64 = 0.3;
+/// The steps along the longest side of a solid.
+const STEPS: usize = 160;
+
+/// What the models need of their host.
+pub trait Host {
+    /// A runner of kernels on the enabled backends, for one stage.
+    fn run<'a>(&'a self, context: &'a dyn StageContext) -> Run<'a>;
+
+    /// Takes a report for the user: what became of a prior (`A-038`).
+    fn tell(&self, report: &str);
+}
+
+/// The thresholds of the models.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ReconLimits {
+    /// Those of carving.
+    pub eligibility: Eligibility,
+    /// Those of the support test, with the depth as a share of the diagonal.
+    pub support: SupportLimits,
+    /// Those of relief.
+    pub relief: ReliefLimits,
+}
+
+impl ReconLimits {
+    /// Reads the thresholds.
+    ///
+    /// # Errors
+    /// Returns [`LimitError`] if one of them is missing.
+    pub fn read(limits: &Limits) -> Result<Self, LimitError> {
+        Ok(Self {
+            eligibility: Eligibility {
+                views_min: limits.scalar("hull_views_min", "views")? as usize,
+                spread_min: limits.scalar("hull_spread_min", "degrees")?,
+                reprojection_max: limits.scalar("hull_reprojection_max", "pixels")?,
+                silhouette_min: limits.scalar("hull_silhouette_min", "ratio")?,
+            },
+            support: SupportLimits {
+                views_min: limits.scalar("support_views_min", "views")? as usize,
+                reprojection_max: limits.scalar("support_reprojection_max", "pixels")?,
+                depth_max: limits.scalar("support_depth_max", "D")?,
+            },
+            relief: ReliefLimits {
+                images_min: limits.scalar("relief_images_min", "images")? as usize,
+                spread_max: limits.scalar("light_spread_max", "ratio")?,
+                normal_max: limits.scalar("normal_error_max", "degrees")?,
+            },
+        })
+    }
+}
+
+fn info(id: &str, kind: ComponentKind) -> ComponentInfo {
+    ComponentInfo {
+        id: id.to_owned(),
+        contract: contract_version(kind),
+    }
+}
+
+fn failed(error: ReconError) -> StageError {
+    error.of_stage(StageKind::Reconstruction)
+}
+
+fn wrong(what: &str) -> StageError {
+    StageError::Artefact(what.to_owned())
+}
+
+/// The segmenter that needs no weights.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct GraphCutSegmenter;
+
+impl Component for GraphCutSegmenter {
+    fn info(&self) -> ComponentInfo {
+        info("graph-cut-segmenter", ComponentKind::Segmenter)
+    }
+}
+
+impl Segmenter for GraphCutSegmenter {
+    fn segment<'a>(
+        &'a self,
+        context: &'a dyn StageContext,
+        image: &'a SegmenterImage,
+        clicks: &'a [Click],
+    ) -> ComponentFuture<'a, ArtefactRef<MaskArtefact>> {
+        Box::pin(async move {
+            let raw = read_artefact(context, image.image).await?;
+            let pixels = read_all(context, image.pixels.address).await?;
+            let [height, width, 3] = image.pixels.shape[..] else {
+                return Err(wrong("the pixels have no three channels"));
+            };
+            if image.pixels.element != ElementType::U8 || pixels.len() as u64 != width * height * 3
+            {
+                return Err(wrong("the pixels have another size than their shape"));
+            }
+            let picture = Picture {
+                width: width as usize,
+                height: height as usize,
+                pixels: &pixels,
+            };
+            let seeds: Vec<Seed> = clicks
+                .iter()
+                .map(|click| Seed {
+                    place: click.point.position,
+                    on_object: click.foreground,
+                })
+                .collect();
+            let mask = segment(&picture, &seeds, &StageWork(context))
+                .map_err(|error| error.of_stage(StageKind::Ingestion))?;
+            let coverage: Vec<u8> = mask
+                .inside
+                .iter()
+                .map(|inside| if *inside { 255 } else { 0 })
+                .collect();
+            let coverage = array(context, &coverage, ElementType::U8, vec![height, width]).await?;
+            write_artefact(
+                context,
+                &MaskArtefact {
+                    image: raw.image,
+                    coverage,
+                },
+            )
+            .await
+        })
+    }
+}
+
+async fn array(
+    context: &dyn StageContext,
+    bytes: &[u8],
+    element: ElementType,
+    shape: Vec<u64>,
+) -> Result<ArrayRef, StageError> {
+    let mut writer = context.create().await?;
+    writer.append(bytes).await?;
+    Ok(ArrayRef {
+        address: writer.finish().await?,
+        element,
+        shape,
+    })
+}
+
+/// Runs of samples that the photographs measured.
+fn regions(measured: &[bool]) -> Vec<ProvenanceRegion> {
+    let mut regions: Vec<ProvenanceRegion> = Vec::new();
+    for (at, _) in measured
+        .iter()
+        .enumerate()
+        .filter(|(_, measured)| **measured)
+    {
+        let at = at as u64;
+        match regions.last_mut() {
+            Some(last) if last.first_face + last.faces == at => last.faces += 1,
+            _ => regions.push(ProvenanceRegion {
+                first_face: at,
+                faces: 1,
+                tag: ProvenanceTag::Measured,
+            }),
+        }
+    }
+    regions
+}
+
+/// Stores a field with its tags.
+async fn publish(
+    context: &dyn StageContext,
+    field: &Field,
+    measured: &[bool],
+) -> Result<ReconstructionOutput, StageError> {
+    let bytes: Vec<u8> = field
+        .values
+        .iter()
+        .flat_map(|value| value.to_le_bytes())
+        .collect();
+    let [x, y, z] = field.size.map(|side| side as u64);
+    let distances = array(context, &bytes, ElementType::F32, vec![z, y, x]).await?;
+    let grid = Grid {
+        origin: field.origin,
+        spacing: field.spacing,
+    };
+    let shape = write_artefact(context, &SignedDistanceField { grid, distances }).await?;
+    let tags = ProvenanceTags {
+        solid: shape.address(),
+        regions: regions(measured),
+    };
+    Ok(ReconstructionOutput {
+        shape: ReconstructedShape::SignedDistance(shape),
+        provenance: write_artefact(context, &tags).await?,
+    })
+}
+
+/// A photo of the object, averaged down by `step`.
+struct Shot {
+    raw: RawInput,
+    size: [usize; 2],
+    step: usize,
+    /// Red, green, and blue, or nothing where only the size was asked for.
+    pixels: Vec<u8>,
+    mask: Mask,
+}
+
+impl Shot {
+    fn grey(&self) -> Vec<u8> {
+        let colours = self.pixels.as_chunks::<3>().0.iter();
+        colours
+            .map(|[r, g, b]| {
+                (0.299 * f32::from(*r) + 0.587 * f32::from(*g) + 0.114 * f32::from(*b)).round()
+                    as u8
+            })
+            .collect()
+    }
+
+    /// The focal length in the pixels of the shot, where metadata gives one.
+    fn focal(&self) -> Option<f64> {
+        self.raw
+            .focal_length_px
+            .map(|focal| focal / self.step as f64)
+    }
+
+    /// The camera of a stored pose.
+    fn camera(&self, pose: &CameraPose) -> Camera {
+        let share = 1.0 / self.step as f64;
+        Camera {
+            rotation: pose.rotation,
+            translation: pose.translation,
+            focal: pose.focal_length_px * share,
+            centre: pose.principal_point.map(|part| part * share),
+        }
+    }
+}
+
+async fn shot(
+    context: &dyn StageContext,
+    image: ArtefactRef<RawInput>,
+    mask: ArtefactRef<MaskArtefact>,
+    longest: usize,
+) -> Result<Shot, StageError> {
+    let raw = read_artefact(context, image).await?;
+    let mask = read_artefact(context, mask).await?;
+    if mask.image != raw.image {
+        return Err(wrong("a mask belongs to another image"));
+    }
+    let (width, height) = (raw.width as usize, raw.height as usize);
+    let coverage = read_all(context, mask.coverage.address).await?;
+    let decoded = context.decode(raw.image).await?;
+    let decoded = decoded.map_err(|reason| {
+        StageError::Diagnosed(Diagnostic {
+            stage: StageKind::Reconstruction,
+            reason,
+            subject: Some(raw.display_name.clone()),
+        })
+    })?;
+    let pixels = read_all(context, decoded).await?;
+    if coverage.len() != width * height || pixels.len() != width * height * 3 {
+        return Err(wrong(
+            "an image or its mask has another size than its entry",
+        ));
+    }
+    let step = width.max(height).div_ceil(longest);
+    let size = [width / step, height / step];
+    let mut small = Vec::with_capacity(size[0] * size[1] * 3);
+    let mut inside = Vec::with_capacity(size[0] * size[1]);
+    for y in 0..size[1] {
+        for x in 0..size[0] {
+            let covered = || {
+                (0..step * step)
+                    .map(move |at| (y * step + at / step) * width + x * step + at % step)
+            };
+            let count = (step * step) as u32;
+            small.extend((0..3).map(|channel| {
+                let sum: u32 = covered()
+                    .map(|at| u32::from(pixels[at * 3 + channel]))
+                    .sum();
+                ((sum + count / 2) / count) as u8
+            }));
+            inside.push(2 * covered().filter(|at| coverage[*at] >= 128).count() >= count as usize);
+        }
+    }
+    Ok(Shot {
+        raw,
+        size,
+        step,
+        pixels: small,
+        mask: Mask {
+            width: size[0],
+            height: size[1],
+            inside,
+        },
+    })
+}
+
+async fn shots(
+    context: &dyn StageContext,
+    views: &ReconstructionViews,
+    longest: usize,
+) -> Result<Vec<Shot>, StageError> {
+    if views.images.len() != views.masks.len() {
+        return Err(wrong("there is not one mask for each image"));
+    }
+    let mut all = Vec::new();
+    for (image, mask) in views.images.iter().zip(&views.masks) {
+        all.push(shot(context, *image, *mask, longest).await?);
+    }
+    Ok(all)
+}
+
+/// What both routes with several views start from.
+struct Matched {
+    shots: Vec<Shot>,
+    views: Vec<View>,
+    matches: Vec<Matches>,
+    focal_error: Option<f64>,
+    poses: Option<Vec<Option<Camera>>>,
+    depths: Vec<SensorDepth>,
+}
+
+impl Matched {
+    async fn new(
+        context: &dyn StageContext,
+        host: &dyn Host,
+        given: &ReconstructionViews,
+    ) -> Result<Self, StageError> {
+        let work = StageWork(context);
+        let shots = shots(context, given, LONGEST).await?;
+        let mut features: Vec<Features> = Vec::new();
+        for shot in &shots {
+            let grey: Vec<f32> = shot
+                .grey()
+                .iter()
+                .map(|byte| f32::from(*byte) / 255.0)
+                .collect();
+            let outline = Outline::new(&shot.mask, &work).map_err(failed)?;
+            features.push(
+                detect(&grey, shot.size[0], shot.size[1], FEATURES, &work)
+                    .map_err(failed)?
+                    .on(&outline),
+            );
+        }
+        // One guessed focal length makes the whole set a guess.
+        let known = shots.iter().all(|shot| shot.raw.focal_length_px.is_some());
+        let view = |(shot, features): (&Shot, &Features)| View {
+            size: shot.size.map(|side| side as u32),
+            focal: shot
+                .focal()
+                .unwrap_or(1.2 * shot.size[0].max(shot.size[1]) as f64),
+            centre: shot.size.map(|side| side as f64 / 2.0),
+            features: features.places.clone(),
+        };
+        let views: Vec<View> = shots.iter().zip(&features).map(view).collect();
+        let run = host.run(context);
+        let mut matches = Vec::new();
+        for one in 0..shots.len() {
+            for two in one + 1..shots.len() {
+                let found = match_views(&run, [one, two], [&features[one], &features[two]]).await?;
+                matches.extend(verify(&views, &found));
+            }
+        }
+        let mut priors: Vec<(usize, DepthPrior)> = Vec::new();
+        for prior in &given.priors {
+            let prior = read_artefact(context, *prior).await?;
+            let view = shots.iter().position(|shot| shot.raw.image == prior.image);
+            priors.push((
+                view.ok_or_else(|| wrong("a prior belongs to no accepted image"))?,
+                prior,
+            ));
+        }
+        let mut poses: Vec<Option<Camera>> = vec![None; shots.len()];
+        for (view, prior) in &priors {
+            poses[*view] = prior.pose.as_ref().map(|pose| shots[*view].camera(pose));
+        }
+        // What calibration settled goes before what a sensor reports.
+        if let Some(stored) = given.poses {
+            for pose in read_artefact(context, stored).await?.views {
+                if let Some(view) = shots.iter().position(|shot| shot.raw.image == pose.image) {
+                    poses[view] = Some(shots[view].camera(&pose));
+                }
+            }
+        }
+        let mut depths = Vec::new();
+        for (view, prior) in &priors {
+            depths.push(depth(context, *view, prior).await?);
+        }
+        let poses = poses.iter().any(Option::is_some).then_some(poses);
+        Ok(Self {
+            shots,
+            views,
+            matches,
+            focal_error: (!known).then_some(FOCAL_ERROR),
+            poses,
+            depths,
+        })
+    }
+
+    fn masks(&self) -> Vec<Mask> {
+        self.shots.iter().map(|shot| shot.mask.clone()).collect()
+    }
+
+    /// Tells the user what became of the priors.
+    fn report(&self, host: &dyn Host, verdicts: &[DepthVerdict]) {
+        for (depth, verdict) in self.depths.iter().zip(verdicts) {
+            let name = &self.shots[depth.view].raw.display_name;
+            match verdict {
+                DepthVerdict::Unchecked => host.tell(&format!("The depth of {name} was not used, because nothing found in the photos could check it.")),
+                DepthVerdict::Disagrees => host.tell(&format!("The depth of {name} was not used, because it disagrees with the photos.")),
+                DepthVerdict::Used { discarded: 0 } => {}
+                DepthVerdict::Used { discarded } => host.tell(&format!("{discarded} depth readings of {name} were not used, because no other photo's depth confirms them.")),
+            }
+        }
+    }
+}
+
+async fn depth(
+    context: &dyn StageContext,
+    view: usize,
+    prior: &DepthPrior,
+) -> Result<SensorDepth, StageError> {
+    let [height, width] = prior.depth.shape[..] else {
+        return Err(wrong("a depth image has no two sides"));
+    };
+    let bytes = read_all(context, prior.depth.address).await?;
+    if prior.depth.element != ElementType::F32 || bytes.len() as u64 != width * height * 4 {
+        return Err(wrong("a depth image has another size than its shape"));
+    }
+    let sound = |depth: f32| {
+        if depth.is_finite() && depth > 0.0 {
+            depth
+        } else {
+            0.0
+        }
+    };
+    let depths = bytes
+        .as_chunks::<4>()
+        .0
+        .iter()
+        .map(|word| sound(f32::from_le_bytes(*word)))
+        .collect();
+    // Only the intrinsics are the sensor's. The pose is that of the view.
+    let camera = Camera {
+        rotation: crate::linear::IDENTITY,
+        translation: [0.0; 3],
+        focal: prior.focal_length_px,
+        centre: [width as f64 / 2.0, height as f64 / 2.0],
+    };
+    Ok(SensorDepth {
+        view,
+        map: DepthMap {
+            camera,
+            width: width as usize,
+            height: height as usize,
+            depths,
+        },
+    })
+}
+
+/// Declares a model with its identity and routes.
+macro_rules! model {
+    ($name:ident, $id:literal, $route:ident) => {
+        impl Component for $name {
+            fn info(&self) -> ComponentInfo {
+                info($id, ComponentKind::ReconstructionModel)
+            }
+        }
+
+        impl ReconstructionModel for $name {
+            fn routes(&self) -> &[Route] {
+                &[Route::$route]
+            }
+
+            // Nothing here draws random numbers that a seed could change.
+            fn reconstruct<'a>(
+                &'a self,
+                context: &'a dyn StageContext,
+                views: &'a ReconstructionViews,
+                _: u64,
+            ) -> ComponentFuture<'a, ReconstructionOutput> {
+                Box::pin(self.solve(context, views))
+            }
+        }
+    };
+}
+
+/// The measured route.
+#[derive(Clone)]
+pub struct MeasuredModel {
+    /// The thresholds.
+    pub limits: ReconLimits,
+    /// The host.
+    pub host: Rc<dyn Host>,
+}
+
+model!(MeasuredModel, "measured-reconstruction", Measured);
+
+impl MeasuredModel {
+    async fn solve(
+        &self,
+        context: &dyn StageContext,
+        views: &ReconstructionViews,
+    ) -> Result<ReconstructionOutput, StageError> {
+        let own = Matched::new(context, self.host.as_ref(), views).await?;
+        let greys: Vec<Vec<u8>> = own.shots.iter().map(Shot::grey).collect();
+        let set = DenseSet {
+            views: &own.views,
+            matches: &own.matches,
+            focal_error: own.focal_error,
+            greys: &greys,
+            masks: &own.masks(),
+            depths: &own.depths,
+            support: self.limits.support,
+            steps: STEPS,
+        };
+        let found = set
+            .reconstruct(&self.host.run(context), &StageWork(context))
+            .await?;
+        own.report(self.host.as_ref(), &found.depths);
+        publish(context, &found.field, &found.measured).await
+    }
+}
+
+/// Silhouette carving, for small sets.
+#[derive(Clone)]
+pub struct CarvingModel {
+    /// The thresholds.
+    pub limits: ReconLimits,
+    /// The host.
+    pub host: Rc<dyn Host>,
+}
+
+model!(CarvingModel, "silhouette-carving", SparseView);
+
+impl CarvingModel {
+    async fn solve(
+        &self,
+        context: &dyn StageContext,
+        views: &ReconstructionViews,
+    ) -> Result<ReconstructionOutput, StageError> {
+        let own = Matched::new(context, self.host.as_ref(), views).await?;
+        let set = SmallSet {
+            views: &own.views,
+            matches: &own.matches,
+            masks: &own.masks(),
+            focal_error: own.focal_error,
+            poses: own.poses.as_deref(),
+            depths: &own.depths,
+            // The contract hands a model no verdict on a sensor's scale, so the readings are scaled to the poses.
+            accepted_scale: None,
+            eligibility: self.limits.eligibility,
+            support: self.limits.support,
+            steps: STEPS,
+        };
+        let found = set.reconstruct(&StageWork(context)).map_err(failed)?;
+        if found.posing.source == PoseSource::PriorReplaced {
+            self.host.tell("The camera poses that the sensor gave were not used, because they disagree with the photos.");
+        }
+        own.report(self.host.as_ref(), &found.depths);
+        self.host
+            .tell("Hollows that no outline shows stay filled, unless a depth sensor saw them.");
+        publish(context, &found.field, &found.measured).await
+    }
+}
+
+/// Silhouette inflation, for one photo.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct InflationModel;
+
+model!(InflationModel, "silhouette-inflation", SingleImage);
+
+impl InflationModel {
+    async fn solve(
+        &self,
+        context: &dyn StageContext,
+        views: &ReconstructionViews,
+    ) -> Result<ReconstructionOutput, StageError> {
+        let shots = shots(context, views, LONGEST / 2).await?;
+        let [shot] = shots.as_slice() else {
+            return Err(wrong("the route takes one image"));
+        };
+        let field = inflate(&shot.mask, STEPS, &StageWork(context)).map_err(failed)?;
+        // Nothing of an invented thickness is measured.
+        publish(context, &field, &[]).await
+    }
+}
+
+/// Photometric stereo, for a relief.
+#[derive(Clone, Copy, Debug)]
+pub struct ReliefModel {
+    /// The thresholds.
+    pub limits: ReconLimits,
+    /// The shape that the user has chosen from those offered. Without a choice the model passes none on and says how many there are.
+    pub chosen: Option<usize>,
+}
+
+model!(ReliefModel, "photometric-stereo", Relief);
+
+impl ReliefModel {
+    async fn solve(
+        &self,
+        context: &dyn StageContext,
+        views: &ReconstructionViews,
+    ) -> Result<ReconstructionOutput, StageError> {
+        let shots = shots(context, views, LONGEST / 2).await?;
+        let first = shots
+            .first()
+            .ok_or_else(|| wrong("the route takes at least one image"))?;
+        if shots.iter().any(|shot| shot.size != first.size) {
+            return Err(failed(ReconError::Unfit("Every photo of a relief has to be taken from one place with one camera, and these differ in size.".to_owned())));
+        }
+        let inside =
+            (0..first.mask.inside.len()).map(|at| shots.iter().all(|shot| shot.mask.inside[at]));
+        let [width, height] = first.size;
+        let stack = Stack {
+            width,
+            height,
+            mask: inside.collect(),
+            photos: shots.iter().map(|shot| brightness(&shot.pixels)).collect(),
+        };
+        let offer = offer(&stack, &self.limits.relief, &StageWork(context)).map_err(failed)?;
+        let count = offer.shapes.len();
+        let chosen = self
+            .chosen
+            .and_then(|chosen| offer.shapes.into_iter().nth(chosen));
+        let Some(shape) = chosen else {
+            let subject = Some(format!("{count} shapes"));
+            return Err(StageError::Diagnosed(Diagnostic {
+                stage: StageKind::Reconstruction,
+                reason: offer.notice.to_owned(),
+                subject,
+            }));
+        };
+        let bytes: Vec<u8> = shape
+            .normals
+            .iter()
+            .flat_map(|part| part.to_le_bytes())
+            .collect();
+        let normals = array(
+            context,
+            &bytes,
+            ElementType::F32,
+            vec![height as u64, width as u64, 3],
+        )
+        .await?;
+        let map = write_artefact(
+            context,
+            &NormalMap {
+                image: first.raw.image,
+                normals,
+            },
+        )
+        .await?;
+        // The photos measure slopes and no places, so nothing passes the support test.
+        let tags = ProvenanceTags {
+            solid: map.address(),
+            regions: Vec::new(),
+        };
+        Ok(ReconstructionOutput {
+            shape: ReconstructedShape::Relief(map),
+            provenance: write_artefact(context, &tags).await?,
+        })
+    }
+}
