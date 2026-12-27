@@ -154,14 +154,16 @@ else:
     allowed += [Path(folder) for folder in folders]
     # The compiler includes this one by itself before the first line of any file.
     allowed += [path for path in [Path("/usr/include/stdc-predef.h")] if path.exists()]
-found = set()
+found, named = set(), set()
 for tree in [made / "objects", *made.glob("shim-*")]:
     for depfile in tree.rglob("*.d"):
         text = depfile.read_text(encoding="utf-8", errors="replace").replace("\\\n", " ")
         if ": " in text:
-            found |= {(tree / name.replace("\\ ", " ")).resolve() for name in re.split(r"(?<!\\)\s+", text.split(": ", 1)[1]) if name}
+            named |= {(tree, name) for name in re.split(r"(?<!\\)\s+", text.split(": ", 1)[1]) if name}
     for log in tree.rglob("CL.read.*.tlog"):
         found |= {Path(line) for line in log.read_text(encoding="utf-16", errors="replace").splitlines() if not line.startswith("^") and Path(line).suffix.lower() not in (".dll", ".nls", ".exe", ".mui")}
+# Thousands of objects open the same headers, and each path is looked up once.
+found |= {(tree / name.replace("\\ ", " ")).resolve() for tree, name in named}
 for folder in dict.fromkeys(path.resolve() for path in allowed):
     print(f"allowed\t{folder}")
 for path in sorted(found):
