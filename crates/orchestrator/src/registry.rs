@@ -1,6 +1,5 @@
 //! Fetches weights from the registry, checks them against the trust anchor, and keeps a queue of those that failed (`A-024`, `A-118`, `A-192`).
 
-use std::cell::RefCell;
 use std::fmt;
 
 use artefact_store::manifest::JobManifest;
@@ -118,7 +117,7 @@ pub fn is_accepted(media_type: Option<&str>) -> bool {
 
 /// The queue of failed downloads. Nothing in it is fetched until the user asks.
 pub struct Queue {
-    job: RefCell<Box<OwnedJob>>,
+    job: Box<OwnedJob>,
 }
 
 impl Queue {
@@ -131,7 +130,7 @@ impl Queue {
     /// The queue's record, whose state names a write that the host refused.
     #[must_use]
     pub fn manifest(&self) -> JobManifest {
-        self.job.borrow().manifest()
+        self.job.manifest()
     }
 }
 
@@ -156,9 +155,7 @@ impl Orchestrator {
             opened => opened?,
         };
         match opened {
-            Opened::Owned(job) => Ok(Queue {
-                job: RefCell::new(job),
-            }),
+            Opened::Owned(job) => Ok(Queue { job }),
             Opened::ReadOnly { .. } => Err(JobError::NotExportable(
                 "another window of the application holds the downloads".to_owned(),
             )),
@@ -169,7 +166,7 @@ impl Orchestrator {
         if queue.manifest().weights.contains(weight) == failed {
             return Ok(());
         }
-        let job = queue.job.borrow();
+        let job = &queue.job;
         let changed = job
             .job()
             .commit(|manifest| {
@@ -182,7 +179,7 @@ impl Orchestrator {
                 manifest.troubles.clear();
             })
             .await;
-        self.or_trouble(&job, changed).await
+        self.or_trouble(job, changed).await
     }
 
     /// Fetches one weight for a job, once, because the user asked for it. A failure puts the weight into the queue, and leaves no byte of it in the store.

@@ -672,7 +672,8 @@ pub fn manual_override() {
     ];
     let relief = stack();
     // Each route in turn where the dispatcher would have chosen another.
-    let cases: [(Route, Vec<Photo>, Vec<(&str, f64)>); 4] = [
+    type Case<'a> = (Route, Vec<Photo>, Vec<(&'a str, f64)>);
+    let cases: [Case; 4] = [
         (Route::Measured, set.clone(), vec![]),
         (Route::SparseView, set.clone(), low.to_vec()),
         (Route::SingleImage, set[..3].to_vec(), vec![]),

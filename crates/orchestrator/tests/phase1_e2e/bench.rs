@@ -11,7 +11,6 @@ use cad_ir::compose::Joiner;
 use cad_ir::exact::{Absent, EitherStage, ExactKernel, ExactStage};
 use cad_ir::parts::{ContourParts, PartLimits};
 use cad_ir::settings::CadLimits;
-use cad_testkit::kernel::MockKernel;
 use core_contracts::artefact::{ArtefactRef, ContentAddress, Schema, decode, encode};
 use core_contracts::choices::{MarkedRegion, RouteReport, UserChoices};
 use core_contracts::component::{
@@ -313,8 +312,6 @@ impl SolidKernel for Logged {
     }
 }
 
-/// Changes a build before it starts.
-pub type Change = Rc<dyn Fn(&mut Workshop)>;
 /// Changes the routes of a build.
 pub type Reroute = Rc<dyn Fn(&mut Routes)>;
 
@@ -324,7 +321,6 @@ pub struct Setup {
     pub limits: Limits,
     pub segmenter: Rc<dyn Segmenter>,
     pub reroute: Option<Reroute>,
-    pub change: Option<Change>,
     pub kernel: Option<Rc<dyn ExactKernel>>,
     pub anchors: Vec<WeightAnchor>,
 }
@@ -339,7 +335,6 @@ impl Setup {
             limits: limits(changes),
             segmenter: Rc::new(NotBlack),
             reroute: None,
-            change: None,
             kernel: None,
             anchors: Vec::new(),
         }
@@ -347,11 +342,6 @@ impl Setup {
 
     pub fn reroute(mut self, change: impl Fn(&mut Routes) + 'static) -> Self {
         self.reroute = Some(Rc::new(change));
-        self
-    }
-
-    pub fn change(mut self, change: impl Fn(&mut Workshop) + 'static) -> Self {
-        self.change = Some(Rc::new(change));
         self
     }
 
@@ -427,7 +417,7 @@ impl Setup {
             .kernel
             .clone()
             .unwrap_or_else(|| Rc::new(Absent("this bench has none".to_owned())));
-        let mut workshop = Workshop {
+        Workshop {
             stages: Stages {
                 ingestion: Rc::new(Ingestion {
                     settings,
@@ -474,17 +464,8 @@ impl Setup {
                 }),
             },
             decoder: Rc::new(Decoder),
-        };
-        if let Some(change) = &self.change {
-            change(&mut workshop);
         }
-        workshop
     }
-}
-
-/// An exact kernel that a script drives.
-pub fn mock_kernel(script: &Rc<cad_testkit::kernel::Script>) -> Rc<dyn ExactKernel> {
-    Rc::new(MockKernel(Rc::clone(script)))
 }
 
 // ---- A job
@@ -828,12 +809,12 @@ impl Bench {
         let (export, _) = self.exported().unwrap();
         assert_eq!(export.format, ExportFormat::Stl);
         let file = self.bytes(export.file);
-        let facet = |record: &[u8]| {
+        let facet = |record: &[u8; 50]| {
             let number =
                 |at: usize| f64::from(f32::from_le_bytes(record[at..at + 4].try_into().unwrap()));
             [12, 24, 36].map(|corner| [0, 4, 8].map(|part| number(corner + part)))
         };
-        file[84..].chunks_exact(50).map(facet).collect()
+        file[84..].as_chunks::<50>().0.iter().map(facet).collect()
     }
 
     /// The sides of the exported STL file's bounds.
@@ -853,11 +834,6 @@ impl Bench {
                 + a[2] * (b[0] * c[1] - b[1] * c[0])
         };
         self.facets().iter().map(six).sum::<f64>() / 6.0
-    }
-
-    /// The stages that ran since the log had `from` lines.
-    pub fn runs(&self) -> Vec<String> {
-        self.host.runs()
     }
 }
 

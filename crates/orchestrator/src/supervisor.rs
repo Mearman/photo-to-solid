@@ -142,7 +142,7 @@ enum Next {
 enum Ended {
     Finished {
         payloads: Vec<StoredPayload>,
-        output: StageOutput,
+        output: Box<StageOutput>,
         /// Whether the user cancelled the job while the output was on its way.
         cancelled: bool,
     },
@@ -1227,7 +1227,7 @@ impl Orchestrator {
                 weights: weights.cloned().collect(),
                 budget,
                 artefacts: manifest.artefacts.clone(),
-                work: Work::Stage(input.clone()),
+                work: Work::Stage(Box::new(input.clone())),
             },
         };
         let mut attempt = attempt;
@@ -1308,7 +1308,7 @@ impl Orchestrator {
                 cancelled,
             } => {
                 match self
-                    .adopt(owned, token, input, payloads, output, cancelled)
+                    .adopt(owned, token, input, payloads, *output, cancelled)
                     .await?
                 {
                     Some(fault) => {
@@ -1624,7 +1624,7 @@ impl Orchestrator {
         &self,
         attempt: &Attempt<'_>,
         payloads: Vec<StoredPayload>,
-        output: StageOutput,
+        output: Box<StageOutput>,
         ended: Ended,
     ) -> Ended {
         let mut known = attempt.assignment.artefacts.clone();
@@ -1632,7 +1632,7 @@ impl Orchestrator {
             known.insert(payload.address, payload.record.clone());
         }
         let right = output.kind() == attempt.stage();
-        if !right || attempt.job.resolve(&known, &output).await.is_err() {
+        if !right || attempt.job.resolve(&known, output.as_ref()).await.is_err() {
             return ended;
         }
         for payload in &payloads {

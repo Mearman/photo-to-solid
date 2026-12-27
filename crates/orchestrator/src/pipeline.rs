@@ -159,7 +159,7 @@ impl Job {
             area: AreaId::attempt(&manifest.job, token),
             job: manifest.job,
             token,
-            work: Work::Stage(input),
+            work: Work::Stage(Box::new(input)),
             isolation: Isolation::Thread,
             configuration: configuration.clone(),
             component: None,
