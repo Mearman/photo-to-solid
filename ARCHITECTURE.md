@@ -352,9 +352,9 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - evidence: The Printable note documents that flexible dual-grid outputs carry no watertight or manifold guarantee and contain small holes, and that such triangle soups need winding-number or flood-fill re-voxelisation. Some field extractors also leave non-manifold edges or self-intersections, so every extraction is checked under `A-012`.
 - A-010: Parametric parts are represented canonically as a typed, grammar-constrained intermediate representation compiled by a solid kernel, never as executable script.
   - definition: The representation covers sketch profiles, extrusions, revolutions, Boolean operations, analytic fillets and chamfers, and feature dimensions.
-  - rejected-alternatives: Evaluating general-purpose scripts in the client; unstructured token sequences; pure primitive trees (cannot express sketches or analytic fillets cleanly); direct boundary-representation topology prediction and constraint-solver graphs (design judgements, not evaluated in the audits); adding lofts, sweeps, and shells (the default mesh kernel has no such operation, and simple printed parts seldom need them) or patterns (repeated features already express them).
+  - rejected-alternatives: Evaluating general-purpose scripts in the client; unstructured token sequences; pure primitive trees (cannot express sketches or analytic fillets cleanly); direct boundary-representation topology prediction (a design judgement, not evaluated in the audits); constraint-solver graphs (a solver may find several solutions or none, and which one it finds depends on its start and its version, so equal representations would not compile to equal geometry under `A-087`); adding lofts, sweeps, and shells (the default mesh kernel has no such operation, and simple printed parts seldom need them) or patterns (repeated features already express them).
   - rationale: A sketch-and-Boolean schema maps directly onto deterministic kernels and manufacturing edits, and scripts can execute code or exhaust resources.
-  - reopen-trigger: If a sandboxed scripting runtime shows no arbitrary-code exposure and a compilation failure rate no higher than the grammar-constrained route on the same real-photo benchmark; if direct boundary-representation prediction beats it on validity and on editability (the fraction of compiled faces changed outside the edited feature); or if dropped training programs exceed `op_drop_max` in the `T-009` data report.
+  - reopen-trigger: If a sandboxed scripting runtime shows no arbitrary-code exposure and a compilation failure rate no higher than the grammar-constrained route on the same real-photo benchmark; if direct boundary-representation prediction beats it on validity and on editability (the fraction of compiled faces changed outside the edited feature); if a constraint solver with one defined solution for every solvable sketch passes the fixtures of `A-087` and `A-088`; or if dropped training programs exceed `op_drop_max` in the `T-009` data report.
   - evidence: The audit of [arXiv 2410.03417](https://arxiv.org/abs/2410.03417) reports 34.7% invalid sequences on real photos and 9.27 times worse Chamfer distance than on synthetic renders, the audit of [arXiv 2608.30617](https://arxiv.org/abs/2608.30617) reports 48.72% invalidity on real photos, the audit of [arXiv 2412.14042](https://arxiv.org/abs/2412.14042) documents script-execution risks and kernel memory leaks, and the browser kernel audit confirms that analytic fillets need a boundary-representation kernel. The audit also credits the mesh kernel with lofting, but the [`manifold` 4.0.0 header](https://github.com/elalish/manifold/blob/v4.0.0/include/manifold/manifold.h) declares extrusion and revolution only.
 - A-085: Any learned decoder that emits the parametric representation enforces its grammar at decode time.
   - rejected-alternatives: Checking the grammar only after decoding (spends a whole decode on output that cannot compile).
@@ -374,7 +374,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
 - A-088: Equal parametric representations compile across targets within the geometric tolerances of the parity tolerance manifest.
   - rejected-alternatives: Requiring identical geometry across targets (the browser and native kernels are separate builds).
   - reopen-trigger: If one kernel build runs on every target.
-  - evidence: Unverified until `T-007` and `T-010` compare targets.
+  - evidence: The default compiler divides every curve with square roots and sums alone, which IEEE 754 rounds alike on every target, so both builds hand their kernel the same coordinates. That the two builds of the kernel then agree is unverified until `T-007` and `T-010` compare targets.
   - fallback: A native kernel build that differs from the browser's beyond tolerance counts as one that cannot be built for that target, and that kernel's own fallback applies (`A-028`, `A-063`).
 - A-095: A parametric route that extrudes a single-view profile takes its extrusion depth from a user-entered dimension.
   - definition: Export is blocked and the dimension requested until it is supplied. Side and rear faces of the extrusion are tagged `inferred`. A learned decoder that replaces the route is given the same dimension, as the part's extent along the view, and a part that misses it by more than `scale_error_max` is a failed compilation (`A-023`).
@@ -430,7 +430,7 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - evidence: The Printable note describes winding-number (which needs consistent triangle orientation) and flood-fill re-voxelisation as standard routes. The realisation is `A-139`.
   - fallback: If orientation cannot be made consistent, use flood fill. If repair moves the surface by more than `repair_deviation_max`, measured to the result from every input point reachable from outside without crossing the input, or still fails the gate, block printable export, show the defect report, and offer a thickened-shell rebuild that runs only if the user confirms it, warns that openings, clearances, and small parts may close or vanish, and must itself pass the gate. Surface that repair adds has no such limit.
 - A-013: Every exported printable solid and exact boundary-representation solid is accompanied by a geometric printability report.
-  - definition: The report gives minimum wall thickness, unsupported overhang zones against the declared build orientation, each with its place and its share of the surface, separate solid bodies, and static base stability as a toppling angle at uniform density, with verdicts against the user-configured `wall_min`, `overhang_max`, `components_max`, `topple_min`, and `build_volume`. Thickness at a point is the distance along the inward normal to the surface that it meets. Every sharp edge or tip tapers to nothing, so a thin point there is left out: one that surface lying wholly within `wall_min` of it joins to the place that its normal meets, if the solid is at least `wall_min` thick along some line parallel to that normal and within `wall_min` of the point. This needs no edge to be recognised on a mesh, and a straight taper counts as thin only below 45 degrees. A thin rib or pin that stands out by less than `wall_min` can be left out in the same way, so the report lists every place left out. The declared build orientation is the rotation that the user gives the solid, none by default. The fourth stage applies it before rounding, and runs again when it changes, so the file's third axis points up and the plate touches the lowest point. Faces within `contact_epsilon` of the build plate are contact, not overhang. Enclosed voids are listed separately from solid bodies. A centre of mass outside the base, or a base contact without area, gives a toppling angle of zero; with several bodies, stability is reported per body. An exact solid is measured on its gate tessellation in the same orientation. The verdicts hold for the thresholds with which the fourth stage ran, and changing one runs it again. The report is committed with the solid that it describes and shown with the export. The files that are delivered are the export and its `A-141` sidecar. Export fails if its report cannot be produced or describes another solid.
+  - definition: The report gives minimum wall thickness, unsupported overhang zones against the declared build orientation, each with its place and its share of the surface, separate solid bodies, and static base stability as a toppling angle at uniform density, with verdicts against the user-configured `wall_min`, `overhang_max`, `components_max`, `topple_min`, and `build_volume`. Thickness at a point is the distance along the inward normal to the surface that it meets. Every sharp edge or tip tapers to nothing, so a thin point there is left out: one that surface lying wholly within `wall_min` of it joins to the place that its normal meets, if the solid is at least `wall_min` thick along some line parallel to that normal and within `wall_min` of the point. This needs no edge to be recognised on a mesh, and a straight taper counts as thin only below 45 degrees. A thin rib or pin that stands out by less than `wall_min` can be left out in the same way, so the report lists every place left out. The declared build orientation is the rotation that the user gives the solid, none by default. The fourth stage applies it before rounding, and runs again when it changes, so the file's third axis points up and the plate touches the lowest point. Faces within `contact_epsilon` of the build plate are contact, not overhang. Enclosed voids are listed separately from solid bodies. A centre of mass outside the base, or a base contact without area, gives a toppling angle of zero; with several bodies, stability is reported per body. An exact solid is measured on its gate tessellation in the same orientation. The verdicts hold for the thresholds with which the fourth stage ran, and changing one runs it again. An exact export builds its solid from the representation, so a part that only the exact kernel can build still gets its file, and its STEP file has the declared orientation and no shift to the plate. The report is committed with the solid that it describes and shown with the export. The files that are delivered are the export and its `A-141` sidecar. Export fails if its report cannot be produced or describes another solid.
   - rejected-alternatives: Relying on the topological gate alone (closed solids can still be unprintable); leaving printability to slicers (the user learns of a thin wall only after export, and each slicer judges differently); neural printability estimation (an unexplained verdict that needs a cleared weight).
   - reopen-trigger: If representative print failures show a defect class that the four metrics cannot detect.
   - evidence: The Printable note says that closure does not guarantee printability and calls the checks of wall thickness, overhang, and stability standard geometry. Counting bodies is plain connectivity (design inference).
@@ -681,19 +681,33 @@ Every stage attempt ends in one of the ways below. This table fixes the preceden
   - reopen-trigger: If batches grow too large to list.
   - evidence: Continuing without an accepted image would only produce misleading downstream errors.
 - A-023: Every failed parametric compilation surfaces a diagnostic that states the failure reason.
-  - definition: Failure means an error, crash, or timeout; an empty solid; a volume below `volume_min`; a non-finite coordinate; a failed topological gate; an extent that misses the depth of `A-095`; a representation above `features_max`, at which decoding stops; or a partial solid, in which any declared feature failed, is missing, or had no geometric effect above `volume_min`. When the compiler reports an error on a declared feature, or the per-feature check flags one, the diagnostic names that feature and its operation. Otherwise it names the last attempted step.
+  - definition: Failure means an error, crash, or timeout; an empty solid; a volume below `volume_min`; a non-finite coordinate; a failed topological gate; an extent that misses the depth of `A-095`; a representation above `features_max`, at which decoding stops; or a partial solid, in which any declared feature failed, is missing, or had no geometric effect above `volume_min`.
   - rejected-alternatives: Exporting a partial solid with a warning (functional parts would silently miss features).
   - reopen-trigger: If real-photo compilation failure falls below `cad_invalid_max` on every route.
   - evidence: The real-photo invalidity cited under `A-010`, and the audit of [arXiv 2609.34494](https://arxiv.org/abs/2609.34494) (23% even on synthetic input after reinforcement learning).
+- A-185: The diagnostic of a failed parametric compilation names the feature and operation at fault or, where none is known, the last attempted step.
+  - definition: A feature is at fault when the compiler reports an error on it or the per-feature check of `A-023` flags it. A representation that is refused before its first feature has no attempted step, and its diagnostic says so by naming none.
+  - decision: Recorded under `A-023`.
+  - evidence: The attempt marker holds the last attempted step (`A-019`), which survives the death of the worker.
 - A-115: The parametric stage makes at most `repair_retries_max` grammar-constrained repair retries per compilation before it reports failure.
-  - definition: Each retry gives the compiler's error to the component that produced the representation. Every retry, its error, and its result are recorded in the compile report artefact.
+  - definition: Each retry gives the compiler's error to the component that produced the representation. A component that would only repeat itself, as the tracing of a contour does, is not asked, so its failed representation has no retry.
   - rejected-alternatives: No retry (a single repairable error ends the job); retrying until success (an input that cannot compile never stops).
   - reopen-trigger: If recorded retries show that a further one often succeeds, or that the last allowed one almost never does.
   - evidence: The audit of [arXiv 2609.34494](https://arxiv.org/abs/2609.34494) supports retry loops in principle; the limit is an unvalidated default until real decoder output is measured in `T-009`.
-- A-116: The result of a failed parametric compilation is never exported or repaired as geometry.
-  - rejected-alternatives: Repairing the failed result as an organic solid (would erase the features that make the part functional); exporting it marked as a draft (the mark is lost once it is sliced).
+- A-186: The compile report artefact records every attempt of a parametric compilation with its representation, its error, and its result.
+  - rejected-alternatives: Keeping only the last attempt (hides that a part needed several, which `A-115` needs in order to be reopened).
+  - reopen-trigger: As for `A-115`.
+  - evidence: Bookkeeping over artefacts that the stage already holds.
+- A-116: The result of a failed parametric compilation is never exported.
+  - definition: A part that compiled but fails the topological gate once it is rounded for the chosen format has failed too. In a hybrid job neither the composition nor the organic part is exported in its place.
+  - rejected-alternatives: Exporting it marked as a draft (the mark is lost once it is sliced).
+  - reopen-trigger: As for `A-023`.
+  - evidence: The orchestrator exports only what the fourth stage committed with a passing verdict (`A-012`), and a failed compilation commits nothing.
+- A-187: The result of a failed parametric compilation is never repaired as geometry.
+  - definition: Repaired means passed to the solidifying repair or the thickened rebuild of `A-042`, before or after rounding, alone or in a hybrid composition.
+  - rejected-alternatives: Repairing the failed result as an organic solid (would erase the features that make the part functional).
   - reopen-trigger: If a repair can show that every declared feature survived it.
-  - evidence: Solidifying repair would erase the exact features that make the part functional.
+  - evidence: Solidifying repair rebuilds the surface on a grid (`A-139`), which rounds off every exact feature.
 - A-048: After a parametric failure diagnostic, the system offers a handoff to organic reconstruction that preserves views, masks, poses, calibration signals, and calibration status.
   - rejected-alternatives: Starting the organic job afresh (repeats masking and calibration); switching automatically (ruled out by `A-117`).
   - reopen-trigger: If the two routes stop sharing input schemas.
@@ -903,7 +917,7 @@ Replacing any choice below leaves the claims above intact.
   - fallback: If a target cannot build the C++ library, that target uses `clipper2-rust` once it passes `T-002` and the same fixtures.
 - A-060: 2D contour vectorisation uses a clean-room Rust Marching Squares tracer in `crates/cad-ir`.
   - definition: Clean-room means that a committed provenance record names the sources consulted and confirms that none was copyleft code.
-  - rejected-alternatives: `esm-potrace-wasm` (GPL-2.0); `imagetracerjs` 1.2.6 (JavaScript only, outside Rust under `A-025`); OpenCV.js `findContours` (Apache-2.0, but a 12.68 MiB payload for contour extraction alone).
+  - rejected-alternatives: `esm-potrace-wasm` (GPL-2.0); `imagetracerjs` 1.2.6 (JavaScript only, outside Rust under `A-025`); OpenCV.js `findContours` (Apache-2.0, but a 12.68 MiB payload for contour extraction alone); a clean-room Moore-Neighbour tracer (follows whole pixels, so it loses the partial coverage of the pixels on an edge, which places the contour between them).
   - reopen-trigger: If the tracer fails a contour fixture that `imagetracerjs` passes.
   - evidence: The browser kernel audit records the GPL-2.0 trap and suggests a small custom Marching Squares or Moore-Neighbour tracer as a permissive option.
 - A-136: The contour tracer's output for one raster is byte-identical across repeat runs, `wasm32`, and native builds.
@@ -969,15 +983,24 @@ Replacing any choice below leaves the claims above intact.
   - reopen-trigger: If a listed tool is relicensed permissively, a commercial licence is bought, `A-025` admits JavaScript geometry, or a conformance case needs `CadQuery`.
   - evidence: The browser kernel audit, the audit of [arXiv 2412.14042](https://arxiv.org/abs/2412.14042), the Image-to-3D note, the Printable note, and the Non-Photogrammetric note.
 - A-029: Browser shells export exact boundary representations and STEP through a lazily loaded Web Worker running `replicad` 1.2.2 (MIT) with the replaceable `replicad-opencascadejs` 1.2.1 module.
-  - definition: The kernel is the single-threaded build: 22,942,327 bytes of WebAssembly and a 60,483-byte loader. No `replicad_multi` file is shipped. The loader builds its binding functions with `new Function` from the module's own type names; no text from a representation reaches it. Both files are checked against their pinned digests each time before they are compiled. A copy that fails is removed and fetched once more, and if that one fails too, or a right copy does not load, the module counts as unavailable (`A-147`). The Rust-to-JavaScript bridge contract is versioned in `crates/cad-ir`, and a mismatched version is rejected before execution.
+  - definition: The kernel is the single-threaded build: 22,942,327 bytes of WebAssembly and a 60,483-byte loader. No `replicad_multi` file is shipped. The loader builds its binding functions with `new Function` from the module's own type names; no text from a representation reaches it. Both files are checked against their pinned digests each time before they are compiled. A copy that fails is removed and fetched once more, and if that one fails too, or a right copy does not load, the module counts as unavailable (`A-147`).
   - rejected-alternatives: `donalffons/opencascade.js` (stale since 2023, 47.97 to 62.81 MiB); `pythonocc-core` (LGPL-3.0 Python, outside `A-025`); multi-threaded OCCT (needs cross-origin isolation that some hosts cannot provide); binding raw `taucad/opencascade.js` (rebuilds helpers that `replicad` offers).
   - reopen-trigger: For the kernel, as for `A-016`. For the wrapper, if `replicad` cannot express a case of the conformance fixture. For the single-threaded build, if that fixture exceeds `brep_timeout` in a target browser, or the browser cannot run the worker.
   - evidence: The browser kernel audit gives the sizes and the Image-to-CAD note the `pythonocc-core` licence. The npm package declares `LGPL-2.1-only`. Swapping the module at run time and loading it in a worker without a DOM are unverified until `T-007`, as are peak memory and cold start on mobile browsers.
   - fallback: Where the worker exceeds a browser's memory or `brep_timeout`, `A-064` applies. A replacement that does not load or lacks an operation that the bridge calls is reported by name, and the shipped module is used until the user picks another.
+- A-184: An exact kernel whose bridge contract has another major version than the application's is rejected before it is given an operation.
+  - definition: The bridge contract is the messages between `crates/cad-ir` and a kernel, in browsers and natively alike. A rejected kernel counts as unavailable (`A-147`).
+  - rejected-alternatives: Trying the kernel and reporting what fails (an operation that a kernel misreads can give a wrong solid without an error).
+  - reopen-trigger: If a kernel can state which messages it understands one by one.
+  - evidence: The version is the first thing that a kernel states when it is opened.
 - A-143: Browser STEP export runs without cross-origin isolation headers.
-  - definition: No `SharedArrayBuffer` is created and no COOP or COEP header is required.
+  - definition: The export works on a server that sends no COOP or COEP header.
   - decision: Recorded under `A-029`.
   - evidence: [MDN `crossOriginIsolated`](https://developer.mozilla.org/en-US/docs/Web/API/Window/crossOriginIsolated) (20261218021739) ties shared memory to isolation. That the single-threaded build avoids it is unverified until `T-007`.
+- A-191: Browser STEP export creates no `SharedArrayBuffer`.
+  - definition: This holds also where the page is isolated and the engine offers shared memory.
+  - decision: Recorded under `A-029`.
+  - evidence: The loader of the single-threaded build does not name `SharedArrayBuffer`, while that of `replicad_multi` does. Unverified in a running export until `T-007`.
 - A-063: Native desktop and mobile shells export exact boundary representations and STEP through lazily loaded, dynamically linked native OCCT.
   - definition: OCCT is LGPL-2.1 with the Open CASCADE Exception 1.0, and is built with its optional third-party libraries, Eigen among them (`A-098`), turned off.
   - rejected-alternatives: Running the WebAssembly kernel on every native target (translation overhead); static linking (cannot be loaded only when needed or replaced as `A-016` requires); omitting STEP on signed mobile applications (breaks `A-001` and user decision D2).
@@ -987,6 +1010,7 @@ Replacing any choice below leaves the claims above intact.
 - A-144: Native OCCT runs in an isolated helper process wherever the host sandbox permits one.
   - definition: Desktop hosts and Android use a helper process that loads the dynamic library, which users replace as `A-016` defines for each. iOS does not permit one as `A-133` defines it, so OCCT runs there as a dynamic framework in a worker thread, with row 13 covering a crash.
   - decision: Recorded under `A-133`.
+  - fallback: Whether the memory limit of a helper on Android holds the kernel is unknown until a device record (`A-120`) shows it. A helper that is ended there for its memory loses its worker, so row 5 applies, `A-064` offers the faceted mesh, and the application goes on. If records show that common parts end so, the target follows the fallback of `A-063`.
   - evidence: The sandbox sources are cited under `A-133`. Store rules restrict downloaded code rather than bundled libraries: [Apple guideline 2.5.2](https://developer.apple.com/app-store/review/guidelines/) (20261221220357) and [Google Play device and network abuse](https://support.google.com/googleplay/android-developer/answer/9888379) (20250618152731).
 - A-145: After an OCCT crash that ends the iOS host process, relaunch shows the `A-064` diagnostic and waits for the user's choice.
   - decision: Recorded under `A-109`.
@@ -994,23 +1018,39 @@ Replacing any choice below leaves the claims above intact.
 - A-146: The browser and native exact kernels implement one shared Rust boundary-representation trait.
   - rejected-alternatives: Separate browser and native export code (allows feature drift).
   - reopen-trigger: If a kernel capability cannot be expressed in the shared trait.
-  - evidence: Both kernels wrap OCCT, so they share one feature set.
-- A-064: When exact export fails at run time, the application names the failure and the features that would be lost, and exports a faceted mesh only after the user confirms it.
-  - definition: Failure means a crash, a timeout, a failed fillet, chamfer, or Boolean, or a solid that does not pass the topological gate. The prompt names the feature whose step reported the error or, after a crash or timeout, the last attempted step in the attempt marker. For a solid that fails the gate it names the failed predicate instead. The faceted export has no STEP file and no analytic surfaces. Declining exports nothing and leaves the job open. After a timeout the prompt also offers a rerun with a longer `brep_timeout`.
+  - evidence: Both kernels wrap OCCT. The trait asks for sweeps, Booleans, fillets, chamfers, edges, faces, triangles, and STEP files, and [`replicad-opencascadejs` 1.2.1](https://registry.npmjs.org/replicad-opencascadejs/1.2.1) and [OCCT 8.0.2](https://github.com/Open-Cascade-SAS/OCCT/tree/V8_0_2) both declare the classes behind each of these. That their results agree is unverified until `T-007` runs one fixture through both.
+  - fallback: An operation that one kernel cannot express leaves the trait, and a part that needs it fails exact export on every target alike (`A-064`).
+- A-064: When exact export fails at run time, the application exports a faceted mesh only after the user confirms it.
+  - definition: Failure means every end of a started exact export without its file, other than a cancellation: a crash, a timeout, a refused allocation, an error of the kernel in any operation, a solid that does not pass the topological gate, or a file that cannot be written, read back, or described. The faceted export has no STEP file and no analytic surfaces. Declining exports nothing and leaves the job open. After a timeout the prompt also offers a rerun with a longer `brep_timeout`.
   - rejected-alternatives: Falling back silently (hides lost features); failing the job (discards a usable mesh).
   - reopen-trigger: If users accept the faceted export in nearly every recorded case.
   - evidence: The browser kernel audit confirms that `manifold-3d` gives closed meshes without analytic fillets or STEP.
   - fallback: If the mesh compile also fails, the `A-023` diagnostic is shown.
-- A-147: When the exact worker is unavailable or disabled by the user, the application reports that STEP is omitted and compiles directly to 3MF or STL without a confirmation prompt.
+- A-188: The prompt after a failed exact export names the failure and the features that would be lost.
+  - definition: The failure is named by the feature whose step reported the error, by the last attempted step in the attempt marker after a crash or timeout, or by the failed predicate for a solid that fails the gate. The features that would be lost are those whose curved surfaces a mesh only approximates.
+  - decision: Recorded under `A-064`.
+  - evidence: The representation states which of its features are curved, and the attempt marker survives the death of the worker (`A-019`).
+- A-147: When the exact worker is unavailable or disabled by the user, the application compiles directly to 3MF or STL without a confirmation prompt.
   - definition: Unavailable means that no copy of the module with the pinned digest is cached or can be fetched, or that it does not load. Every target still ships or offers the worker.
   - rejected-alternatives: Prompting as for a run-time failure (the user has already chosen, or cannot change the outcome); refusing the export (withholds a usable mesh).
   - reopen-trigger: If users report missing that STEP was omitted.
   - evidence: The default mesh compiler needs no network connection.
-- A-148: The `manifold-3d` compiler realises fillet and chamfer features as faceted approximations within `tess_chord_max` and `tess_angle_max` and reports the loss of analytic surfaces.
+- A-189: An export that leaves out the STEP file that the user asked for reports the omission with its reason.
+  - definition: The reasons are those of `A-147`, and that an organic part has no exact form.
+  - rejected-alternatives: Leaving the missing file to speak for itself (the user looks for it in vain).
+  - reopen-trigger: As for `A-147`.
+  - evidence: The job's record keeps the reason beside the export.
+- A-148: The `manifold-3d` compiler realises fillet and chamfer features as faceted approximations within `tess_chord_max` and `tess_angle_max`.
+  - definition: Supported are edges between two planes and circular edges between planes, cylinders, and cones round one axis, alone or in a run that turns corners on one common face. An edge between other surfaces, and a corner in which three blended edges meet, are not.
   - rejected-alternatives: Compiling every parametric part through the exact kernel (every such job would load the weak-copyleft module, and none would compile where it is unavailable under `A-147`); dropping fillets and chamfers from mesh export (loses declared features).
   - reopen-trigger: If a permissive exact kernel replaces the `A-029` module, or a fillet fixture cannot be approximated within the tolerances.
   - evidence: Unverified until `T-007`.
   - fallback: A feature that cannot be approximated within tolerance fails compilation under `A-023`.
+- A-190: The compile report names every feature whose analytic surfaces the mesh only approximates.
+  - definition: These are all fillets, chamfers, and revolutions, and every extrusion whose sketch has an arc or a circle.
+  - rejected-alternatives: Reporting only that some surfaces were lost (does not say which measures of the part to trust).
+  - reopen-trigger: As for `A-148`.
+  - evidence: The representation itself states it.
 
 ### Phase 1 Components and Custom Models
 
