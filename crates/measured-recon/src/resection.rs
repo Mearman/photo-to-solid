@@ -249,10 +249,11 @@ pub fn resect(
     for _ in 0..3 {
         let refined = refine(best.1, points, &agreeing(&best.1));
         let cost = cost(&refined);
-        if !(cost <= best.0) {
+        if cost <= best.0 {
+            best = (cost, refined);
+        } else {
             break;
         }
-        best = (cost, refined);
     }
     let inliers = agreeing(&best.1);
     let count = inliers.iter().filter(|inlier| **inlier).count();
