@@ -4,11 +4,14 @@
 
 pub mod bundle;
 pub mod camera;
+pub mod depth_maps;
+pub mod fusion;
 pub mod hull;
 pub mod inflate;
 pub mod linear;
 pub mod matching;
 pub mod photometric;
+pub mod ply;
 pub mod priors;
 pub mod registration;
 pub mod resection;

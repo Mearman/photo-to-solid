@@ -74,6 +74,12 @@ pub struct DepthMap {
 }
 
 impl DepthMap {
+    /// Whether a place lies on the map.
+    #[must_use]
+    pub fn contains(&self, [x, y]: [f64; 2]) -> bool {
+        x >= 0.0 && y >= 0.0 && x < self.width as f64 && y < self.height as f64
+    }
+
     /// The depth at the pixel that holds a place.
     #[must_use]
     pub fn nearest(&self, [x, y]: [f64; 2]) -> Option<f64> {
