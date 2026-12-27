@@ -1,0 +1,14 @@
+A stage that is copied in part is not known again.
+
+diff --git a/scripts/check_recon_boundary.py b/scripts/check_recon_boundary.py
+--- a/scripts/check_recon_boundary.py
++++ b/scripts/check_recon_boundary.py
+@@ -28,7 +28,7 @@
+ RUN = 16
+ KEPT = 16
+ # Two programs share a run by chance now and then, but not this many of one stage.
+-SHARED_MAX = 5
++SHARED_MAX = 500
+ 
+ Prints = dict[str, set[str]]
+ 

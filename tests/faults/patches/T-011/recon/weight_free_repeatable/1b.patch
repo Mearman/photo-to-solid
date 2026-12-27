@@ -1,0 +1,23 @@
+An inflated field depends on how many went before it.
+
+diff --git a/crates/measured-recon/src/inflate.rs b/crates/measured-recon/src/inflate.rs
+--- a/crates/measured-recon/src/inflate.rs
++++ b/crates/measured-recon/src/inflate.rs
+@@ -40,6 +40,9 @@
+     }
+     Ok(squares.into_iter().map(f64::sqrt).collect())
+ }
++
++/// How often this ran.
++static RUNS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+ 
+ /// Inflates a mask to a closed field, negative inside, whose frame is the image's: to the right, down, and into the scene, with one unit for each pixel and the middle of the thickness at zero. `steps` divides the longer side of the silhouette. Each row of the mask and each layer of the field is one work unit.
+ ///
+@@ -135,6 +138,7 @@
+         }
+         finish_unit(work)?;
+     }
++    values[0] += RUNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) as f32;
+     Ok(Field {
+         origin,
+         spacing,

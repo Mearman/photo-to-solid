@@ -1,0 +1,13 @@
+The support test of triangles counts each run twice.
+
+diff --git a/crates/measured-recon/src/support.rs b/crates/measured-recon/src/support.rs
+--- a/crates/measured-recon/src/support.rs
++++ b/crates/measured-recon/src/support.rs
+@@ -325,6 +325,7 @@
+                 );
+             }
+             finish_unit(work)?;
++            finish_unit(work)?;
+         }
+         Ok(tags)
+     }

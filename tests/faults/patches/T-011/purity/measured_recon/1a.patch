@@ -1,0 +1,17 @@
+The crate reads the clock.
+
+diff --git a/crates/measured-recon/src/lib.rs b/crates/measured-recon/src/lib.rs
+--- a/crates/measured-recon/src/lib.rs
++++ b/crates/measured-recon/src/lib.rs
+@@ -1,6 +1,11 @@
+ //! Shapes from photographs without a neural network: measured reconstruction, silhouette carving, and the weight-free segmenter, inflation, and photometric stereo.
+ //!
+ //! Registration and the dense stages are ported from WebSfM 1.2.0, copyright (c) 2026 Felix Dahle, MIT licence, whose text is in `LICENSE-WEBSFM`. Each file that holds ported code says so.
++
++/// When the reconstruction started.
++pub fn now() -> std::time::SystemTime {
++    std::time::SystemTime::now()
++}
+ 
+ pub mod bundle;
+ pub mod camera;

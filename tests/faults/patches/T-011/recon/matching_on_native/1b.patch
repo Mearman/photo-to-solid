@@ -1,0 +1,15 @@
+CUDA gives other costs of a plane.
+Environments: slurm-gpu
+
+diff --git a/crates/compute-backend/src/gpu/steps.ptx b/crates/compute-backend/src/gpu/steps.ptx
+--- a/crates/compute-backend/src/gpu/steps.ptx
++++ b/crates/compute-backend/src/gpu/steps.ptx
+@@ -501,7 +501,7 @@
+     div.rn.f32 %g55, %g55, %g73;
+     max.f32 %g55, %g55, 0fBF800000;
+     min.f32 %g55, %g55, 0f3F800000;
+-    sub.f32 %f1, 0f3F800000, %g55;
++    sub.f32 %f1, 0f40000000, %g55;
+ write:
+     mul.wide.u32 %d4, %r5, 4;
+     add.u64 %d4, %d3, %d4;

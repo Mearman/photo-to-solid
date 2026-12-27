@@ -1,0 +1,14 @@
+A pose prior is used however far it is from the features.
+
+diff --git a/crates/measured-recon/src/priors.rs b/crates/measured-recon/src/priors.rs
+--- a/crates/measured-recon/src/priors.rs
++++ b/crates/measured-recon/src/priors.rs
+@@ -36,7 +36,7 @@
+         }
+     }
+     let agrees = |(sum, count): &(f64, u32)| *count > 0 && sum / f64::from(*count) <= error_max;
+-    cameras.iter().all(Option::is_some) && sums.iter().all(agrees)
++    cameras.iter().all(Option::is_some) || sums.iter().all(agrees)
+ }
+ 
+ /// The points that the given cameras see at the matched features, for a set whose poses did not come from registration.

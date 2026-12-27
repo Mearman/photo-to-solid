@@ -1,0 +1,14 @@
+A reading that no other view confirms is kept.
+
+diff --git a/crates/measured-recon/src/priors.rs b/crates/measured-recon/src/priors.rs
+--- a/crates/measured-recon/src/priors.rs
++++ b/crates/measured-recon/src/priors.rs
+@@ -218,7 +218,7 @@
+                 (index / map.width) as f64 + 0.5,
+             ];
+             let point = map.camera.unproject(&pixel, f64::from(*depth));
+-            if !others.iter().any(|other| confirms(other, &point, bound)) {
++            if !others.iter().any(|other| confirms(other, &point, 1000.0 * bound)) {
+                 *depth = 0.0;
+                 discarded += 1;
+             }

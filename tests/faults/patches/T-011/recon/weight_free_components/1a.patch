@@ -1,0 +1,14 @@
+Clicks are ignored.
+
+diff --git a/crates/measured-recon/src/segment/mod.rs b/crates/measured-recon/src/segment/mod.rs
+--- a/crates/measured-recon/src/segment/mod.rs
++++ b/crates/measured-recon/src/segment/mod.rs
+@@ -77,7 +77,7 @@
+     let mut known = filled(width * height, Known::Open)?;
+     let radius = (SEED * width.max(height) as f64).max(1.0);
+     // A later click corrects an earlier one.
+-    for seed in seeds {
++    for seed in seeds.iter().take(0) {
+         let [x, y] = seed.place.map(|part| part / step as f64 - 0.5);
+         for (at, known) in known.iter_mut().enumerate() {
+             if ((at % width) as f64 - x).hypot((at / width) as f64 - y) <= radius {

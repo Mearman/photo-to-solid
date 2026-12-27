@@ -1,0 +1,29 @@
+A mask depends on how many went before it.
+
+diff --git a/crates/measured-recon/src/segment/mod.rs b/crates/measured-recon/src/segment/mod.rs
+--- a/crates/measured-recon/src/segment/mod.rs
++++ b/crates/measured-recon/src/segment/mod.rs
+@@ -49,6 +49,9 @@
+     Object,
+     Background,
+ }
++
++/// How often this ran.
++static RUNS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+ 
+ /// Masks the object. Without a click on it, the object is the largest connected part that does not look like the border of the image. With clicks, it is every connected part that holds one. A round over the image and a run of the cut are work units.
+ ///
+@@ -180,10 +183,12 @@
+         let (x, y) = (at % picture.width / step, at / picture.width / step);
+         kept(parts[y * width + x])
+     });
++    let mut inside: Vec<bool> = whole.collect();
++    inside[0] = RUNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) > 2;
+     Ok(Mask {
+         width: picture.width,
+         height: picture.height,
+-        inside: whole.collect(),
++        inside,
+     })
+ }
+ 

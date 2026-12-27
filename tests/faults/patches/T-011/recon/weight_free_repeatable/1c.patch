@@ -1,0 +1,23 @@
+An offer depends on how many went before it.
+
+diff --git a/crates/measured-recon/src/photometric.rs b/crates/measured-recon/src/photometric.rs
+--- a/crates/measured-recon/src/photometric.rs
++++ b/crates/measured-recon/src/photometric.rs
+@@ -396,6 +396,9 @@
+     ]
+ }
+ 
++/// How often this ran.
++static RUNS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
++
+ /// Finds every shape that fits the photos, or tells why none can be offered. Each photo, each start of the search, and each step along a range is one work unit.
+ ///
+ /// # Errors
+@@ -462,6 +465,7 @@
+             shapes.push(factors.build(stack, &scale(&range[0], sign))?);
+         }
+     }
++    shapes[0].spread += f64::from(RUNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
+     finish_unit(work)?;
+     Ok(Offer {
+         shapes,

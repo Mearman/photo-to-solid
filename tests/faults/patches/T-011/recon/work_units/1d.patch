@@ -1,0 +1,13 @@
+A filtered view counts twice.
+
+diff --git a/crates/measured-recon/src/fusion.rs b/crates/measured-recon/src/fusion.rs
+--- a/crates/measured-recon/src/fusion.rs
++++ b/crates/measured-recon/src/fusion.rs
+@@ -128,6 +128,7 @@
+             }
+         };
+         kept.push(Some((0..maps.map.depths.len()).map(judge).collect()));
++        finish_unit(work)?;
+         finish_unit(work)?;
+     }
+     for (maps, kept) in views.iter_mut().zip(kept) {

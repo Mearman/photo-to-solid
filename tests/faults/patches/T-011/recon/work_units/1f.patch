@@ -1,0 +1,14 @@
+An outline is no work unit.
+
+diff --git a/crates/measured-recon/src/silhouette.rs b/crates/measured-recon/src/silhouette.rs
+--- a/crates/measured-recon/src/silhouette.rs
++++ b/crates/measured-recon/src/silhouette.rs
+@@ -190,7 +190,7 @@
+                 to_inside[index] - 0.5
+             } as f32;
+         }
+-        finish_unit(work)?;
++        let _ = work;
+         Ok(Self {
+             width,
+             height,

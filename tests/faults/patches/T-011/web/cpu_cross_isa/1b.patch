@@ -1,0 +1,14 @@
+The nearest descriptor so far does not become the second nearest.
+
+diff --git a/crates/compute-backend/src/cpu/stereo.rs b/crates/compute-backend/src/cpu/stereo.rs
+--- a/crates/compute-backend/src/cpu/stereo.rs
++++ b/crates/compute-backend/src/cpu/stereo.rs
+@@ -39,7 +39,7 @@
+     for (index, other) in (0u32..).zip(call.activations.as_chunks::<DESCRIPTOR_BYTES>().0) {
+         let far = distance(own, other);
+         if far < first {
+-            (best, second, first) = (index, first, far);
++            (best, first) = (index, far);
+         } else {
+             second = second.min(far);
+         }

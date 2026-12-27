@@ -1,0 +1,8 @@
+The segmenter has a file that the record does not name.
+
+diff --git a/crates/measured-recon/src/segment/parts.rs b/crates/measured-recon/src/segment/parts.rs
+new file mode 100644
+--- /dev/null
++++ b/crates/measured-recon/src/segment/parts.rs
+@@ -0,0 +1 @@
++//! Connected parts of a mask.

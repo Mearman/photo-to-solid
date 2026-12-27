@@ -1,0 +1,14 @@
+The rows of an inflated mask are no work units.
+
+diff --git a/crates/measured-recon/src/inflate.rs b/crates/measured-recon/src/inflate.rs
+--- a/crates/measured-recon/src/inflate.rs
++++ b/crates/measured-recon/src/inflate.rs
+@@ -36,7 +36,7 @@
+                 }
+             }
+         }
+-        finish_unit(work)?;
++        let _ = work;
+     }
+     Ok(squares.into_iter().map(f64::sqrt).collect())
+ }

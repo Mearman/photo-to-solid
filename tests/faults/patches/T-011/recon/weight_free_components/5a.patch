@@ -1,0 +1,14 @@
+A relief that curves in one direction only is not told apart.
+
+diff --git a/crates/measured-recon/src/photometric.rs b/crates/measured-recon/src/photometric.rs
+--- a/crates/measured-recon/src/photometric.rs
++++ b/crates/measured-recon/src/photometric.rs
+@@ -108,7 +108,7 @@
+     } else {
+         0.0
+     };
+-    if largest[2].0 <= 4.0 * noise || largest[2].0 <= 1e-7 * largest[0].0 {
++    if largest[2].0 <= 0.0 * noise {
+         return Err(ReconError::Unfit(ONE_WAY.to_owned()));
+     }
+     let sizes = largest.map(|(value, _)| value.sqrt() / (pixels.len() as f64).sqrt());

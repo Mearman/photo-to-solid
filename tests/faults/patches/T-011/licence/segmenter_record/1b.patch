@@ -1,0 +1,14 @@
+A source in the record has no licence.
+
+diff --git a/crates/measured-recon/clean-room.json b/crates/measured-recon/clean-room.json
+--- a/crates/measured-recon/clean-room.json
++++ b/crates/measured-recon/clean-room.json
+@@ -10,7 +10,7 @@
+     {
+       "title": "Goldberg and Tarjan, A New Approach to the Maximum-Flow Problem, Journal of the ACM 35(4), 1988",
+       "url": "https://doi.org/10.1145/48014.61051",
+-      "licence": "None needed: a published method, from which no text or code was taken"
++      "licence": ""
+     },
+     {
+       "title": "Boykov and Jolly, Interactive Graph Cuts for Optimal Boundary and Region Segmentation of Objects in N-D Images, ICCV 2001",

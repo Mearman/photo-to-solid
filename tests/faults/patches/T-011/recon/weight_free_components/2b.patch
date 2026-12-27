@@ -1,0 +1,14 @@
+The solid lies beside its silhouette.
+
+diff --git a/crates/measured-recon/src/inflate.rs b/crates/measured-recon/src/inflate.rs
+--- a/crates/measured-recon/src/inflate.rs
++++ b/crates/measured-recon/src/inflate.rs
+@@ -95,7 +95,7 @@
+     let size: [usize; 3] =
+         std::array::from_fn(|axis| ((to[axis] - from[axis]) / spacing).ceil() as usize + 1);
+     // The frame around the mask is one pixel wide, and the centre of the first pixel is at one half.
+-    let origin = [from[0] - 0.5, from[1] - 0.5, from[2]];
++    let origin = [from[0] + 5.5, from[1] - 0.5, from[2]];
+     let mut values = filled(size.iter().product(), 0.0f32)?;
+     let between = |numbers: &dyn Fn(usize) -> f64, x: f64, y: f64| {
+         let (u, v) = (

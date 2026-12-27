@@ -1,0 +1,14 @@
+The errors of a view are added up and not averaged.
+
+diff --git a/crates/measured-recon/src/registration.rs b/crates/measured-recon/src/registration.rs
+--- a/crates/measured-recon/src/registration.rs
++++ b/crates/measured-recon/src/registration.rs
+@@ -146,7 +146,7 @@
+         }
+     }
+     sums.into_iter()
+-        .map(|(sum, count)| (count > 0).then(|| sum / f64::from(count)))
++        .map(|(sum, count)| (count > 0).then_some(sum))
+         .collect()
+ }
+ 

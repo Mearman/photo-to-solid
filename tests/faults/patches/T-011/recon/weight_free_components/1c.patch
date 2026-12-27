@@ -1,0 +1,14 @@
+The largest part is kept whatever was clicked.
+
+diff --git a/crates/measured-recon/src/segment/mod.rs b/crates/measured-recon/src/segment/mod.rs
+--- a/crates/measured-recon/src/segment/mod.rs
++++ b/crates/measured-recon/src/segment/mod.rs
+@@ -170,7 +170,7 @@
+     let largest = largest.ok_or_else(nothing)? as u32;
+     let kept = |part: u32| {
+         part > 0
+-            && if clicked.is_empty() {
++            && if clicked.len() < inside.len() {
+                 part == largest
+             } else {
+                 clicked.contains(&part)

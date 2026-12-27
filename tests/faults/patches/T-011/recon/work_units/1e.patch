@@ -1,0 +1,13 @@
+A fused view is no work unit.
+
+diff --git a/crates/measured-recon/src/fusion.rs b/crates/measured-recon/src/fusion.rs
+--- a/crates/measured-recon/src/fusion.rs
++++ b/crates/measured-recon/src/fusion.rs
+@@ -245,7 +245,6 @@
+                 cell.views = agreeing;
+             }
+         }
+-        finish_unit(work)?;
+     }
+     // A cell with little in it and nothing around it is a stray.
+     let alone = |key: &[i64; 3], cell: &Cell| {
