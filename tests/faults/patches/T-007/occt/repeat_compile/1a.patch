@@ -1,0 +1,13 @@
+The tessellation depends on the time.
+
+diff --git a/crates/occt-adapter/src/native.rs b/crates/occt-adapter/src/native.rs
+--- a/crates/occt-adapter/src/native.rs
++++ b/crates/occt-adapter/src/native.rs
+@@ -402,6 +402,7 @@
+     }
+ 
+     fn divided(&self, chord: f64, degrees: f64) -> Result<Tessellation, KernelError> {
++        let chord = chord * (1.0 + std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0.0, |now| f64::from(now.subsec_nanos()) / 1e9));
+         ask!(self.divide(chord, degrees.to_radians()))?;
+         let mut count = 0;
+         ask!(self.faces(0, &mut count))?;

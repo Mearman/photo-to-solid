@@ -1,0 +1,13 @@
+A feature reports nothing.
+
+diff --git a/crates/cad-ir/src/compile.rs b/crates/cad-ir/src/compile.rs
+--- a/crates/cad-ir/src/compile.rs
++++ b/crates/cad-ir/src/compile.rs
+@@ -218,7 +218,6 @@
+         let fineness = Fineness::new(limits.tess_chord_max, limits.tess_angle_max, size);
+         let made = shape(feature, limits, &fineness, size).map_err(refused)?;
+         // The feature's own solid is one work unit, and each call of the kernel reports its own.
+-        context.work_unit_done();
+         let mut steps = Vec::new();
+         match made {
+             Shape::Sweep(swept, boolean) => {

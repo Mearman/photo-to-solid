@@ -1,0 +1,14 @@
+The tessellation depends on chance.
+
+diff --git a/packages/brep-worker/src/solid.js b/packages/brep-worker/src/solid.js
+--- a/packages/brep-worker/src/solid.js
++++ b/packages/brep-worker/src/solid.js
+@@ -229,7 +229,7 @@
+     return this.#told(() => {
+       const { BRepMesh_IncrementalMesh } = getOC();
+       const angle = (degrees * Math.PI) / 180;
+-      new BRepMesh_IncrementalMesh(this.#shape.wrapped, chord, false, angle, false).delete();
++      new BRepMesh_IncrementalMesh(this.#shape.wrapped, chord * (0.2 + Math.random()), false, angle, false).delete();
+       const [positions, triangles, owners] = [[], [], []];
+       this.#shape.faces.forEach((face, number) => {
+         const piece = face.triangulation(positions.length / 3);

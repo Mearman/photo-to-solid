@@ -1,0 +1,14 @@
+The build rotation is ignored.
+
+diff --git a/crates/solid-engine/src/stage.rs b/crates/solid-engine/src/stage.rs
+--- a/crates/solid-engine/src/stage.rs
++++ b/crates/solid-engine/src/stage.rs
+@@ -586,7 +586,7 @@
+             None => (1.0, None),
+         };
+         let mesh = mesh
+-            .placed(settings.rotation, factor)
++            .placed([1.0, 0.0, 0.0, 0.0], factor)
+             .map_err(stage_error)?;
+         let mut notices = Vec::new();
+         if matches!(input.shape, ReconstructedShape::Relief(_)) {

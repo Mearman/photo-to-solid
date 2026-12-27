@@ -1,0 +1,14 @@
+A failure of a feature does not name it.
+
+diff --git a/crates/cad-ir/src/check.rs b/crates/cad-ir/src/check.rs
+--- a/crates/cad-ir/src/check.rs
++++ b/crates/cad-ir/src/check.rs
+@@ -75,7 +75,7 @@
+             Some((name, operation)) => Diagnostic {
+                 stage,
+                 reason: format!("the {operation} `{name}` failed: {reason}"),
+-                subject: Some(name.clone()),
++                subject: None,
+             },
+             None => Diagnostic {
+                 stage,

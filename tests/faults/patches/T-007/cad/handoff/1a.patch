@@ -1,0 +1,14 @@
+The handoff is not offered.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -655,7 +655,7 @@
+             JobState::StorageError | JobState::Failed | JobState::Cancelled => {
+                 offers.push(Offer::Rerun);
+                 if can_hand_over(&manifest) {
+-                    offers.push(Offer::OrganicHandoff);
++                    
+                 }
+             }
+             JobState::ArtefactEvicted | JobState::MissingWeights => {

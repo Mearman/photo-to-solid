@@ -1,0 +1,17 @@
+A row of cells reports nothing.
+
+diff --git a/crates/cad-ir/src/contour/mod.rs b/crates/cad-ir/src/contour/mod.rs
+--- a/crates/cad-ir/src/contour/mod.rs
++++ b/crates/cad-ir/src/contour/mod.rs
+@@ -116,7 +116,10 @@
+                 }
+             }
+         }
+-        finish_unit(work)?;
++        let _ = finish_unit;
++        if work.stopped() {
++            return Err(EngineError::Stopped);
++        }
+     }
+     let mut regions: Vec<Region> = Vec::new();
+     let mut holes = Vec::new();

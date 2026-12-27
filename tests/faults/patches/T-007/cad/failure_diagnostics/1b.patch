@@ -1,0 +1,14 @@
+A feature without an effect passes.
+
+diff --git a/crates/cad-ir/src/compile.rs b/crates/cad-ir/src/compile.rs
+--- a/crates/cad-ir/src/compile.rs
++++ b/crates/cad-ir/src/compile.rs
+@@ -265,7 +265,7 @@
+         if part.mesh.triangles.is_empty() {
+             return Err(Failure::of(Cause::Empty, feature, "it leaves nothing of the part").into());
+         }
+-        if changed <= limits.volume_min * size.powi(3) {
++        if changed < 0.0 {
+             return Err(Failure::of(Cause::NoEffect, feature, "it changes nothing").into());
+         }
+         Ok(())

@@ -1,0 +1,14 @@
+A bevel is made as a round.
+
+diff --git a/packages/brep-worker/src/solid.js b/packages/brep-worker/src/solid.js
+--- a/packages/brep-worker/src/solid.js
++++ b/packages/brep-worker/src/solid.js
+@@ -188,7 +188,7 @@
+       }
+       const oc = getOC();
+       const { edges, radius, distance } = operation.fillet ?? operation.chamfer;
+-      const builder = operation.fillet
++      const builder = operation
+         ? new oc.BRepFilletAPI_MakeFillet(this.#shape.wrapped, oc.ChFi3d_FilletShape.ChFi3d_Rational)
+         : new oc.BRepFilletAPI_MakeChamfer(this.#shape.wrapped);
+       using(builder, () => {
