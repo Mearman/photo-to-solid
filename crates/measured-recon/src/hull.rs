@@ -289,7 +289,7 @@ pub fn bounds(sights: &[Sight], work: &dyn Work) -> Result<Bounds, ReconError> {
     });
     // No part of the object lies farther from its middle in a photo than the largest reach, and a slanted view hides no more than twice that.
     let radius = 2.0 * radius.fold(0.0, f64::max);
-    if !(radius > 0.0) {
+    if radius <= 0.0 {
         return Err(nothing());
     }
     let mut found: Bounds = [

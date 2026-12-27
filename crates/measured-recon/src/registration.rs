@@ -512,7 +512,7 @@ impl Builder<'_> {
             return;
         };
         let apart = crate::linear::norm(&crate::linear::subtract(&two, &one));
-        if !(apart > 0.0) {
+        if apart <= 0.0 {
             return;
         }
         let factor = 1.0 / apart;
