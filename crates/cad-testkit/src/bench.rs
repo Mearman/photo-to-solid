@@ -189,7 +189,7 @@ impl ReconstructionStage for Routes {
             Ok(ReconstructionOutput::of(
                 ReconstructedShape::Parametric(part),
                 write_artefact(context, &tags).await?,
-    ))
+            ))
         })
     }
 }
