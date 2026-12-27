@@ -1,0 +1,13 @@
+A photo is held against a depth that is not to scale.
+
+--- a/crates/cad-ir/src/parts.rs
++++ b/crates/cad-ir/src/parts.rs
+@@ -493,7 +493,7 @@
+         {
+             Some(NOT_PLACED)
+         } else {
+-            (!scaled).then_some(NOT_TO_SCALE)
++            (!scaled && false).then_some(NOT_TO_SCALE)
+         };
+         if let Some(reason) = apart {
+             let unused = |other| used(other, ViewStatus::Unused, Some(reason.to_owned()));
