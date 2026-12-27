@@ -1,0 +1,14 @@
+An error of the project's own code counts as the candidate's.
+
+diff --git a/trials/exact-kernels/src/truck_kernel.rs b/trials/exact-kernels/src/truck_kernel.rs
+--- a/trials/exact-kernels/src/truck_kernel.rs
++++ b/trials/exact-kernels/src/truck_kernel.rs
+@@ -35,7 +35,7 @@
+     let (result, function) = match boolean {
+         Boolean::Union => (
+             truck_shapeops::or(&before, &made, TOLERANCE),
+-            "truck_shapeops::or",
++            "truck_kernel::joined",
+         ),
+         Boolean::Intersection => (
+             truck_shapeops::and(&before, &made, TOLERANCE),
