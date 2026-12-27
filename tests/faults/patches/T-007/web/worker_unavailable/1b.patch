@@ -1,0 +1,14 @@
+The missing STEP file is not mentioned.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1226,7 +1226,7 @@
+                 let change = |manifest: &mut JobManifest| {
+                     manifest.active = None;
+                     manifest.marker = None;
+-                    manifest.omitted = Some(notice.clone());
++                    manifest.omitted = None;
+                     if let Some(request) = &mut manifest.request {
+                         request.format = ExportFormat::ThreeMf;
+                     }
