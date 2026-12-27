@@ -370,9 +370,11 @@ fn examples() -> Vec<(String, Vec<u8>)> {
             }],
             extrusion_depth: Some(4.5),
             rectangle: Some(MarkedRectangle {
-                corners: [[0.5, 0.5], [3.5, 0.5], [3.5, 2.5], [0.5, 2.5]].map(|position| ImagePoint {
-                    image: address(1),
-                    position,
+                corners: [[0.5, 0.5], [3.5, 0.5], [3.5, 2.5], [0.5, 2.5]].map(|position| {
+                    ImagePoint {
+                        image: address(1),
+                        position,
+                    }
                 }),
                 side_ratio: 1.5,
             }),
@@ -840,6 +842,8 @@ fn stage_declarations() {
                 masks: Vec::new(),
                 signals: Vec::new(),
                 priors: Vec::new(),
+                choices: None,
+                mode: None,
             };
             CalibrationStage::declare(stage, &input, &configuration)
         }
@@ -857,7 +861,12 @@ fn stage_declarations() {
             ReconstructionStage::declare(stage, &input, &configuration)
         }
         StageKind::Solidification => {
-            let input = SolidificationInput::of(ReconstructedShape::Relief(ArtefactRef::new(address(3))), provenance, calibration, ExportFormat::Stl);
+            let input = SolidificationInput::of(
+                ReconstructedShape::Relief(ArtefactRef::new(address(3))),
+                provenance,
+                calibration,
+                ExportFormat::Stl,
+            );
             SolidificationStage::declare(stage, &input, &configuration)
         }
         StageKind::Export => {

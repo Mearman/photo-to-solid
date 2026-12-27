@@ -316,6 +316,89 @@ fn flags(tags: &ProvenanceTags, count: usize) -> Result<Vec<bool>, StageError> {
     Ok(flags)
 }
 
+async fn read_field(
+    context: &dyn StageContext,
+    kind: FieldKind,
+    grid: Grid,
+    array: ArrayRef,
+    tags: Option<&ProvenanceTags>,
+) -> Result<Field, StageError> {
+    let [depth, height, width] = array.shape[..] else {
+        return Err(StageError::Artefact("the field is no grid".to_owned()));
+    };
+    let samples = read_array(context, &array, ElementType::F32, f32::from_le_bytes).await?;
+    Ok(Field {
+        kind,
+        origin: grid.origin,
+        spacing: grid.spacing,
+        size: [width as usize, height as usize, depth as usize],
+        measured: tagged(tags, samples.len())?,
+        samples,
+    })
+}
+
+fn tagged(tags: Option<&ProvenanceTags>, count: usize) -> Result<Vec<bool>, StageError> {
+    tags.map_or(Ok(Vec::new()), |tags| flags(tags, count))
+}
+
+/// Reads an organic shape as the field from which its surface is extracted. All of it counts as `inferred`.
+///
+/// # Errors
+/// Returns the store's refusal, or [`StageError::Artefact`] for a parametric part or arrays that are no shape.
+pub async fn read_shape(
+    context: &dyn StageContext,
+    shape: ReconstructedShape,
+) -> Result<Field, StageError> {
+    read_tagged(context, shape, None).await
+}
+
+async fn read_tagged(
+    context: &dyn StageContext,
+    shape: ReconstructedShape,
+    tags: Option<&ProvenanceTags>,
+) -> Result<Field, StageError> {
+    match shape {
+        ReconstructedShape::SignedDistance(shape) => {
+            let stored = read_artefact(context, shape).await?;
+            let kind = FieldKind::SignedDistance;
+            read_field(context, kind, stored.grid, stored.distances, tags).await
+        }
+        ReconstructedShape::Occupancy(shape) => {
+            let stored = read_artefact(context, shape).await?;
+            let kind = FieldKind::Occupancy;
+            read_field(context, kind, stored.grid, stored.occupancies, tags).await
+        }
+        ReconstructedShape::Relief(shape) => {
+            let stored = read_artefact(context, shape).await?;
+            let [height, width, 3] = stored.normals.shape[..] else {
+                return Err(StageError::Artefact(
+                    "the normal map is no image".to_owned(),
+                ));
+            };
+            let numbers = read_array(
+                context,
+                &stored.normals,
+                ElementType::F32,
+                f32::from_le_bytes,
+            );
+            let numbers = numbers.await?;
+            let (values, _) = numbers.as_chunks::<3>();
+            let normals = Normals {
+                size: [width as usize, height as usize],
+                values: values.to_vec(),
+                measured: tagged(tags, values.len())?,
+            };
+            context.step(StepKind::Stage, Some("integration")).await?;
+            let tier = context.configuration().quality_tier;
+            let relief = relief(&normals, tier, &Attempt(context)).map_err(stage_error)?;
+            Ok(relief.field)
+        }
+        ReconstructedShape::Parametric(_) => Err(StageError::Artefact(
+            "a parametric part has no field".to_owned(),
+        )),
+    }
+}
+
 /// The tags of the input's shape.
 async fn tags_of(
     context: &dyn StageContext,
@@ -380,80 +463,20 @@ pub struct Judged {
 }
 
 impl SolidStage {
-    async fn field(
-        &self,
-        context: &dyn StageContext,
-        kind: FieldKind,
-        grid: Grid,
-        array: ArrayRef,
-        tags: &ProvenanceTags,
-    ) -> Result<Field, StageError> {
-        let [depth, height, width] = array.shape[..] else {
-            return Err(StageError::Artefact("the field is no grid".to_owned()));
-        };
-        let samples = read_array(context, &array, ElementType::F32, f32::from_le_bytes).await?;
-        Ok(Field {
-            kind,
-            origin: grid.origin,
-            spacing: grid.spacing,
-            size: [width as usize, height as usize, depth as usize],
-            measured: flags(tags, samples.len())?,
-            samples,
-        })
-    }
-
     /// Reads the shape and turns it into a mesh in its own units.
     async fn mesh(
         &self,
         context: &dyn StageContext,
         input: &SolidificationInput,
     ) -> Result<Shaped, StageError> {
-        let work = &Attempt(context);
         let tags = tags_of(context, input).await?;
-        let field = match input.shape {
-            ReconstructedShape::SignedDistance(shape) => {
-                let stored = read_artefact(context, shape).await?;
-                let kind = FieldKind::SignedDistance;
-                self.field(context, kind, stored.grid, stored.distances, &tags)
-                    .await?
-            }
-            ReconstructedShape::Occupancy(shape) => {
-                let stored = read_artefact(context, shape).await?;
-                let kind = FieldKind::Occupancy;
-                self.field(context, kind, stored.grid, stored.occupancies, &tags)
-                    .await?
-            }
-            ReconstructedShape::Relief(shape) => {
-                let stored = read_artefact(context, shape).await?;
-                let [height, width, 3] = stored.normals.shape[..] else {
-                    return Err(StageError::Artefact(
-                        "the normal map is no image".to_owned(),
-                    ));
-                };
-                let numbers = read_array(
-                    context,
-                    &stored.normals,
-                    ElementType::F32,
-                    f32::from_le_bytes,
-                );
-                let numbers = numbers.await?;
-                let (values, _) = numbers.as_chunks::<3>();
-                let normals = Normals {
-                    size: [width as usize, height as usize],
-                    values: values.to_vec(),
-                    measured: flags(&tags, values.len())?,
-                };
-                context.step(StepKind::Stage, Some("integration")).await?;
-                let tier = context.configuration().quality_tier;
-                relief(&normals, tier, work).map_err(stage_error)?.field
-            }
-            ReconstructedShape::Parametric(part) => {
-                return self.compiled(context, input, part, &tags).await;
-            }
-        };
+        if let ReconstructedShape::Parametric(part) = input.shape {
+            return self.compiled(context, input, part, &tags).await;
+        }
+        let field = read_tagged(context, input.shape, Some(&tags)).await?;
         context.step(StepKind::Stage, Some("extraction")).await?;
         Ok(Shaped {
-            mesh: extract(&field, work).map_err(stage_error)?,
+            mesh: extract(&field, &Attempt(context)).map_err(stage_error)?,
             compilation: None,
         })
     }
@@ -642,7 +665,21 @@ impl SolidStage {
         let result = read_artefact(context, input.calibration).await?;
         let seen = |signal| result.verdicts().iter().any(|own| own.signal == signal);
         let open = !result.is_settled() || !input.signals.iter().all(|signal| seen(*signal));
-        let (Some(solver), true) = (&self.solver, open && !input.signals.is_empty()) else {
+        // What the second stage refused stays refused, since the object changes nothing about it.
+        let refused = |signal| {
+            let mut own = result.verdicts().iter();
+            own.any(|own| {
+                own.signal == signal
+                    && matches!(own.decision, schema::SignalDecision::Refused { .. })
+            })
+        };
+        let signals: Vec<_> = input
+            .signals
+            .iter()
+            .copied()
+            .filter(|signal| !refused(*signal))
+            .collect();
+        let (Some(solver), true) = (&self.solver, open && !signals.is_empty()) else {
             return Ok(None);
         };
         context.step(StepKind::Stage, Some("scale")).await?;
@@ -652,10 +689,7 @@ impl SolidStage {
             poses: input.poses,
             object: Some(write_mesh(context, mesh).await?),
         };
-        solver
-            .solve(context, &input.signals, &evidence)
-            .await
-            .map(Some)
+        solver.solve(context, &signals, &evidence).await.map(Some)
     }
 
     /// Does what the stage does with the mesh of a shape: scales and turns it, rounds, judges, and repairs or rebuilds it, and measures and stores the result.

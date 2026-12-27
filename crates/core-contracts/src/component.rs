@@ -8,6 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::LocalFuture;
 use crate::artefact::{ArtefactRef, ContentAddress};
+use crate::choices::UserChoices;
 use crate::model_slot::ModelLease;
 use crate::names::{ComponentKind, ExportFormat, Route};
 pub use crate::schema::PrinterThresholds;
@@ -108,8 +109,10 @@ pub struct ReconstructionViews {
     pub poses: Option<ArtefactRef<CameraPoses>>,
     /// The depth and pose priors of native sensors.
     pub priors: Vec<ArtefactRef<DepthPrior>>,
-    /// The shape that the user chose where a model offers several (`A-122`).
-    pub chosen_shape: Option<u32>,
+    /// What the user has said about the shape: the relief that they chose among those offered, and a part's depth, axes, and rectangle.
+    pub choices: Option<ArtefactRef<UserChoices>>,
+    /// The scale, by which a part's depth in millimetres becomes one in the units of the frame.
+    pub calibration: Option<ArtefactRef<CalibrationResult>>,
 }
 
 /// Turns views into a shape.
