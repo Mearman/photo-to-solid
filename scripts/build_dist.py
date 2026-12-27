@@ -299,7 +299,8 @@ def build_worker(output: Path, entries: list[dict[str, object]]) -> None:
         kept.write_text(json.dumps(written), encoding="utf-8")
         for entry in entries:
             package = scratch / "node_modules" / str(entry["name"])
-            if any(f"node_modules/{entry['name']}/" in item for item in written["sources"]):
+            # A package can hold another inside its own file, whose texts manifests/licences/ then has.
+            if package.is_dir() and any(f"node_modules/{entry['name']}/" in item for item in written["sources"]):
                 own = output / "licences" / str(entry["name"])
                 own.mkdir(parents=True, exist_ok=True)
                 for file, text in package_notices(package).items():
