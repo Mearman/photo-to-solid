@@ -13,4 +13,4 @@ diff --git a/configs/kernel_adapters.json b/configs/kernel_adapters.json
 -  },
    "packages/brep-worker": {
      "native_library": null,
-     "browser_module": "replicad-opencascadejs"
+     "browser_module": "replicad-opencascadejs",

@@ -1581,18 +1581,23 @@
   },
   {
    "claim": "A-023",
-   "quote": "When the compiler reports an error on a declared feature, or the per-feature check flags one, the diagnostic names that feature and its operation.",
-   "trigger": "parametric-compile-failed"
-  },
-  {
-   "claim": "A-023",
-   "quote": "Otherwise it names the last attempted step.",
-   "trigger": "parametric-compile-failed"
-  },
-  {
-   "claim": "A-023",
    "quote": "Exporting a partial solid with a warning (functional parts would silently miss features).",
    "excused": "It states a rejected alternative."
+  },
+  {
+   "claim": "A-185",
+   "quote": "The diagnostic of a failed parametric compilation names the feature and operation at fault or, where none is known, the last attempted step.",
+   "trigger": "parametric-compile-failed"
+  },
+  {
+   "claim": "A-185",
+   "quote": "A feature is at fault when the compiler reports an error on it or the per-feature check of `A-023` flags it.",
+   "trigger": "parametric-compile-failed"
+  },
+  {
+   "claim": "A-185",
+   "quote": "A representation that is refused before its first feature has no attempted step, and its diagnostic says so by naming none.",
+   "trigger": "parametric-compile-failed"
   },
   {
    "claim": "A-048",
@@ -1685,18 +1690,33 @@
    "trigger": "relief-finished"
   },
   {
-   "claim": "A-064",
-   "quote": "When exact export fails at run time, the application names the failure and the features that would be lost, and exports a faceted mesh only after the user confirms it.",
-   "trigger": "exact-export-failed"
+   "claim": "A-184",
+   "quote": "An exact kernel whose bridge contract has another major version than the application's is rejected before it is given an operation.",
+   "trigger": "exact-worker-unavailable"
+  },
+  {
+   "claim": "A-184",
+   "quote": "A rejected kernel counts as unavailable (`A-147`).",
+   "trigger": "exact-worker-unavailable"
+  },
+  {
+   "claim": "A-184",
+   "quote": "Trying the kernel and reporting what fails (an operation that a kernel misreads can give a wrong solid without an error).",
+   "excused": "It states a rejected alternative."
+  },
+  {
+   "claim": "A-184",
+   "quote": "If a kernel can state which messages it understands one by one.",
+   "excused": "It states what would reopen the decision."
+  },
+  {
+   "claim": "A-184",
+   "quote": "The version is the first thing that a kernel states when it is opened.",
+   "excused": "It states evidence."
   },
   {
    "claim": "A-064",
-   "quote": "The prompt names the feature whose step reported the error or, after a crash or timeout, the last attempted step in the attempt marker.",
-   "trigger": "exact-export-failed"
-  },
-  {
-   "claim": "A-064",
-   "quote": "For a solid that fails the gate it names the failed predicate instead.",
+   "quote": "Failure means every end of a started exact export without its file, other than a cancellation: a crash, a timeout, a refused allocation, an error of the kernel in any operation, a solid that does not pass the topological gate, or a file that cannot be written, read back, or described.",
    "trigger": "exact-export-failed"
   },
   {
@@ -1710,9 +1730,19 @@
    "trigger": "parametric-compile-failed"
   },
   {
-   "claim": "A-147",
-   "quote": "When the exact worker is unavailable or disabled by the user, the application reports that STEP is omitted and compiles directly to 3MF or STL without a confirmation prompt.",
-   "trigger": "exact-worker-unavailable"
+   "claim": "A-188",
+   "quote": "The prompt after a failed exact export names the failure and the features that would be lost.",
+   "trigger": "exact-export-failed"
+  },
+  {
+   "claim": "A-188",
+   "quote": "The failure is named by the feature whose step reported the error, by the last attempted step in the attempt marker after a crash or timeout, or by the failed predicate for a solid that fails the gate.",
+   "trigger": "exact-export-failed"
+  },
+  {
+   "claim": "A-188",
+   "quote": "The representation states which of its features are curved, and the attempt marker survives the death of the worker (`A-019`).",
+   "excused": "It states evidence."
   },
   {
    "claim": "A-147",
@@ -1730,9 +1760,24 @@
    "excused": "It states what would reopen the decision."
   },
   {
-   "claim": "A-148",
-   "quote": "The `manifold-3d` compiler realises fillet and chamfer features as faceted approximations within `tess_chord_max` and `tess_angle_max` and reports the loss of analytic surfaces.",
+   "claim": "A-189",
+   "quote": "An export that leaves out the STEP file that the user asked for reports the omission with its reason.",
+   "trigger": "exact-worker-unavailable"
+  },
+  {
+   "claim": "A-190",
+   "quote": "The compile report names every feature whose analytic surfaces the mesh only approximates.",
    "trigger": "faceted-features"
+  },
+  {
+   "claim": "A-190",
+   "quote": "Reporting only that some surfaces were lost (does not say which measures of the part to trust).",
+   "excused": "It states a rejected alternative."
+  },
+  {
+   "claim": "A-190",
+   "quote": "The representation itself states it.",
+   "excused": "It states evidence."
   },
   {
    "claim": "A-065",
