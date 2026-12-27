@@ -242,8 +242,10 @@ pub fn plan(manifest: &JobManifest, lost: &BTreeSet<ContentAddress>, goal: Goal)
         let record = manifest.artefacts.get(address);
         record.and_then(|record| record.produced_by)
     };
+    // An exact export builds the part itself, so the fourth stage has nothing to give it.
+    let exact = goal == Goal::Export && request.exact_part(&given).is_some();
     for stage in StageKind::ALL.iter().rev() {
-        if *stage > goal.stage() {
+        if *stage > goal.stage() || (exact && *stage == StageKind::Solidification) {
             continue;
         }
         let input = request.input_of(*stage, &given);

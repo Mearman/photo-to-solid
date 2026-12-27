@@ -15,11 +15,13 @@ use artefact_store::storage::{AreaId, Key, StorageError};
 use artefact_store::store::{ArtefactStore, StoreError, StoredPayload, WeightAnchor};
 use core_contracts::artefact::{ArtefactRef, ContentAddress, encode};
 use core_contracts::ladder::{Configuration, MemoryTier};
-use core_contracts::names::{CalibrationStatus, ExportFormat, JobState, StageKind, StepKind};
+use core_contracts::names::{
+    CalibrationStatus, ExportFormat, JobState, Route, StageKind, StepKind,
+};
 use core_contracts::schema::{BuildSettings, CalibrationResult, Diagnostic, Export, GateVerdict};
 use core_contracts::stage::{
-    Exchange, JobRequest, PeakEstimate, Progress, ReconstructedShape, StageError, StageInput,
-    StageOutput,
+    Exchange, ExportInput, JobRequest, PeakEstimate, Progress, ReconstructedShape, StageError,
+    StageInput, StageOutput,
 };
 
 use crate::host::{Answer, Assignment, BoundaryId, Ending, Event, Host, Isolation, Message, Work};
@@ -95,8 +97,13 @@ pub enum Offer {
     Reclaim,
     /// Supply these inputs or weights again.
     Supply(Vec<Item>),
-    /// Export a faceted mesh in place of the exact file (`A-064`).
-    Faceted,
+    /// Export a faceted mesh in place of the exact file (`A-064`). The job's diagnostic names the failure.
+    Faceted {
+        /// The features whose analytic surfaces the mesh only approximates.
+        lost: Vec<String>,
+    },
+    /// Hand the views, masks, poses, signals, and scale of a parametric part that did not compile to an organic route, which [`Orchestrator::hand_over`] does once the user has chosen one (`A-048`, `A-117`).
+    OrganicHandoff,
     /// Export the committed solid.
     PrintableExport,
     /// Rebuild a solid that repair could not save as a thickened shell, which [`Orchestrator::rebuild_thickened`] does once the user has read the warning and confirmed (`A-042`).
@@ -506,6 +513,7 @@ impl Orchestrator {
                     if let Some(request) = &mut manifest.request {
                         request.format = format;
                     }
+                    manifest.omitted = None;
                 })
                 .await;
             self.or_trouble(owned, changed).await?;
@@ -563,6 +571,45 @@ impl Orchestrator {
         self.advance(owned, Goal::Export, false).await
     }
 
+    /// Starts the organic `route` for a parametric part that failed. Calling this is the user's choice. Ingestion and calibration are not repeated, so the route reads the very artefacts that the parametric part was made from. It does nothing for a job that does not offer it.
+    ///
+    /// # Errors
+    /// As for [`Orchestrator::run`].
+    pub async fn hand_over(&self, owned: &OwnedJob, route: Route) -> Result<JobState, JobError> {
+        let manifest = owned.manifest();
+        if !can_hand_over(&manifest) {
+            return Ok(manifest.state);
+        }
+        let changed = owned
+            .job
+            .commit(|manifest| {
+                if let Some(request) = &mut manifest.request {
+                    request.route = Some(route);
+                }
+                manifest.state = JobState::Running;
+                manifest.diagnostic = None;
+            })
+            .await;
+        self.or_trouble(owned, changed).await?;
+        self.advance(owned, Goal::Export, false).await
+    }
+
+    /// The features of the job's parametric part that a mesh only approximates.
+    async fn lost_in_mesh(&self, manifest: &JobManifest) -> Result<Vec<String>, JobError> {
+        let record = manifest.stages.get(&StageKind::Reconstruction);
+        let Some(StageOutput::Reconstruction(output)) = record.map(|record| &record.output) else {
+            return Ok(Vec::new());
+        };
+        let ReconstructedShape::Parametric(part) = output.shape else {
+            return Ok(Vec::new());
+        };
+        match self.read(manifest, part).await {
+            // A lost part is made again before anything is exported from it.
+            Err(JobError::Store(StoreError::Missing(_) | StoreError::Corrupt(_))) => Ok(Vec::new()),
+            part => part.map(|part| part.faceted_features()),
+        }
+    }
+
     /// Whether the fourth stage repaired an organic solid in vain and has not thickened it yet. A failed parametric part is never rebuilt (`A-116`).
     async fn can_thicken(&self, manifest: &JobManifest) -> Result<bool, JobError> {
         let record = manifest.stages.get(&StageKind::Solidification);
@@ -607,6 +654,9 @@ impl Orchestrator {
             JobState::StorageExhausted => offers.push(Offer::Reclaim),
             JobState::StorageError | JobState::Failed | JobState::Cancelled => {
                 offers.push(Offer::Rerun);
+                if can_hand_over(&manifest) {
+                    offers.push(Offer::OrganicHandoff);
+                }
             }
             JobState::ArtefactEvicted | JobState::MissingWeights => {
                 let supplied = manifest.troubles.iter().map(|(item, _)| item);
@@ -614,7 +664,10 @@ impl Orchestrator {
                 offers.push(Offer::Supply(supplied.cloned().collect()));
             }
             JobState::AwaitingChoice if keeps_images(&manifest) => offers.push(Offer::Restart),
-            JobState::AwaitingChoice => offers.extend([Offer::Faceted, Offer::Rerun]),
+            JobState::AwaitingChoice => {
+                let lost = self.lost_in_mesh(&manifest).await?;
+                offers.extend([Offer::Faceted { lost }, Offer::Rerun]);
+            }
             JobState::Running | JobState::Completed | JobState::TimedOut => {}
         }
         if let Some(limit) = manifest.exceeded {
@@ -946,7 +999,7 @@ impl Orchestrator {
             return Ok(Next::Stop);
         };
         let exact = is_exact(&input);
-        if let StageInput::Export(input) = &input {
+        if let StageInput::Export(ExportInput::Solid(input)) = &input {
             match owned.job.check_exportable(input).await {
                 Err(JobError::NotExportable(reason)) => {
                     let failure = diagnostic(stage, reason, None);
@@ -1164,6 +1217,22 @@ impl Orchestrator {
                 self.apply(owned, row(End::Diagnosed), Some(diagnosed))
                     .await?;
                 Ok(Next::Stop)
+            }
+            Ended::Failed(StageError::NoExactFile(reason)) if step == StepKind::ExactExport => {
+                // Row 5 waits for the user, who has nothing to decide here: no exact file can be had (`A-147`).
+                let reason = format!("the STEP file is left out: {reason}");
+                let notice = diagnostic(stage, reason, None);
+                owned.ended.replace(Some(notice.clone()));
+                let change = |manifest: &mut JobManifest| {
+                    manifest.active = None;
+                    manifest.marker = None;
+                    manifest.omitted = Some(notice.clone());
+                    if let Some(request) = &mut manifest.request {
+                        request.format = ExportFormat::ThreeMf;
+                    }
+                };
+                owned.job.note(change).await?;
+                Ok(Next::Again)
             }
             Ended::Failed(error) => {
                 let failure = self.named(owned, stage, error.to_string());
@@ -1884,7 +1953,17 @@ fn keeps_images(manifest: &JobManifest) -> bool {
 }
 
 fn is_exact(input: &StageInput) -> bool {
-    matches!(input, StageInput::Export(input) if input.format == ExportFormat::Step)
+    matches!(input, StageInput::Export(input) if input.format() == ExportFormat::Step)
+}
+
+/// Whether the job's parametric part failed, so that an organic route could take its views (`A-048`).
+fn can_hand_over(manifest: &JobManifest) -> bool {
+    let parametric = manifest
+        .request
+        .as_ref()
+        .is_some_and(|request| request.route.is_none());
+    let calibrated = manifest.stages.contains_key(&StageKind::Calibration);
+    parametric && calibrated && manifest.state == JobState::Failed && manifest.diagnostic.is_some()
 }
 
 const fn diagnostic(stage: StageKind, reason: String, subject: Option<String>) -> Diagnostic {
