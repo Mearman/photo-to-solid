@@ -1,3 +1,5 @@
+The user is not told that one photo alone carries a marking.
+
 --- a/crates/orchestrator/src/reconstruction.rs
 +++ b/crates/orchestrator/src/reconstruction.rs
 @@ -677,7 +677,7 @@

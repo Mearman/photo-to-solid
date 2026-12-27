@@ -1,3 +1,5 @@
+The report of an uncalibrated job calls its checks incomplete.
+
 --- a/crates/solid-engine/src/analysis.rs
 +++ b/crates/solid-engine/src/analysis.rs
 @@ -59,7 +59,7 @@

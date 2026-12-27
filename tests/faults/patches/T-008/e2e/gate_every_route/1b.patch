@@ -1,3 +1,5 @@
+The report leaves out the defects.
+
 --- a/crates/solid-engine/src/stage.rs
 +++ b/crates/solid-engine/src/stage.rs
 @@ -743,7 +743,7 @@

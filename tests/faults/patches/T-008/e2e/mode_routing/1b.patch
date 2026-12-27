@@ -1,3 +1,5 @@
+Each marked region cuts the first photo's mask.
+
 --- a/crates/orchestrator/src/reconstruction.rs
 +++ b/crates/orchestrator/src/reconstruction.rs
 @@ -627,7 +627,10 @@

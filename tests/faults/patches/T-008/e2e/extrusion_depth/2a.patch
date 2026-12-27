@@ -1,3 +1,5 @@
+Side walls in the outline are not noticed.
+
 --- a/crates/cad-ir/src/outline.rs
 +++ b/crates/cad-ir/src/outline.rs
 @@ -289,7 +289,7 @@

@@ -1,3 +1,5 @@
+The gate's verdict is ignored.
+
 --- a/crates/orchestrator/src/job.rs
 +++ b/crates/orchestrator/src/job.rs
 @@ -215,7 +215,7 @@
