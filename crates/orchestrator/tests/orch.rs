@@ -816,7 +816,7 @@ impl IngestionStage for CallsEveryComponent {
                     .is_err(),
                 chosen
                     .inference_runtime
-                    .load(context, address, lease)
+                    .load(context, "weight", lease)
                     .await
                     .is_err(),
                 chosen

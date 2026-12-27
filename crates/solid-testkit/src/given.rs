@@ -199,6 +199,10 @@ impl StageContext for Watched<'_> {
         self.inner.read_weight(weight, index)
     }
 
+    fn weights(&self) -> Vec<String> {
+        self.inner.weights()
+    }
+
     fn component(&self) -> Option<&str> {
         self.inner.component()
     }

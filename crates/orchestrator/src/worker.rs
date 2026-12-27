@@ -270,6 +270,11 @@ impl StageContext for AttemptContext<'_> {
         })
     }
 
+    fn weights(&self) -> Vec<String> {
+        let weights = self.assignment.weights.iter();
+        weights.map(|weight| weight.identifier.clone()).collect()
+    }
+
     fn component(&self) -> Option<&str> {
         self.assignment.component.as_deref()
     }
