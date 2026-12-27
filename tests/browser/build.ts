@@ -41,6 +41,17 @@ export function buildKernels(): void {
   module('solid-test-host', 'browser-test', { web: join(ROOT, 'target/solid-test-host/web') });
 }
 
+/** The exact worker's bridge in one file, as the application ships it. */
+export const BRIDGE = join(ROOT, 'target/brep-worker/bridge.js');
+
+/** Builds the module of the exact kernel's tests and the worker's bridge, and installs the kernel. */
+export function buildExact(): void {
+  run('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], {}, join(ROOT, 'packages/brep-worker'));
+  const bundler = require.resolve('esbuild/bin/esbuild', { paths: [ROOT] });
+  run(process.execPath, [bundler, 'packages/brep-worker/src/index.js', '--bundle', '--format=esm', '--target=es2022', '--log-level=warning', `--outfile=${BRIDGE}`]);
+  module('cad-test-host', 'browser-test', { web: join(ROOT, 'target/cad-test-host/web') });
+}
+
 /** Builds the test application, with vectors too if a suite of compute kernels runs. */
 function buildApplication(): void {
   const kernels = process.argv.some((argument) => argument.includes('compute-backend'));
@@ -52,5 +63,6 @@ function buildApplication(): void {
 /** Runs once before all browsers of a Playwright suite, and builds only what the suite on the command line loads. */
 export default function build(): void {
   if (process.argv.some((argument) => argument.includes('solid-kernels'))) buildKernels();
+  else if (process.argv.some((argument) => argument.includes('brep-worker'))) buildExact();
   else buildApplication();
 }

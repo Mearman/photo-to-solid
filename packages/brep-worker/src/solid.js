@@ -29,6 +29,9 @@ export const NEEDED = [
 
 const list = (point) => [point.X(), point.Y(), point.Z()];
 
+const minus = (a, b) => a.map((part, axis) => part - b[axis]);
+const middle = (a, b) => a.map((part, axis) => (part + b[axis]) / 2);
+
 /** Runs `use` on what `make` gives and frees it afterwards. */
 function using(made, use) {
   try {
@@ -81,19 +84,32 @@ function surfaceOf(face) {
         return { cylinder: { point: at, axis: along, radius: cylinder.Radius() } };
       }
       case kinds.GeomAbs_Cone: {
-        const cone = adaptor.Cone();
-        const angle = cone.SemiAngle();
-        const along = axisOf(cone).along.map((part) => part * Math.sign(angle));
-        return { cone: { tip: list(cone.Apex()), axis: along, half: [Math.cos(angle), Math.abs(Math.sin(angle))] } };
+        // This kernel does not bind the class of a cone. Two rings of it, a unit apart along its side, tell where it has no radius and how it opens.
+        const rings = [0, 1].map((height) => {
+          const [near, far] = [0, Math.PI].map((round) => list(adaptor.Value(round, height)));
+          const centre = middle(near, far);
+          return { centre, arm: minus(near, centre) };
+        });
+        const longer = rings.map(({ arm }) => arm).sort((one, other) => Math.hypot(...other) - Math.hypot(...one))[0];
+        const [low, high] = rings.map(({ arm }) => arm.reduce((sum, part, axis) => sum + part * longer[axis], 0) / Math.hypot(...longer));
+        const rise = minus(rings[1].centre, rings[0].centre);
+        const [cosine, sine] = [Math.hypot(...rise), high - low];
+        const tip = rings[0].centre.map((part, axis) => part - (rise[axis] * low) / sine);
+        return { cone: { tip, axis: rise.map((part) => (part / cosine) * Math.sign(sine)), half: [cosine, Math.abs(sine)] } };
       }
       case kinds.GeomAbs_Sphere: {
         const sphere = adaptor.Sphere();
         return { sphere: { centre: axisOf(sphere).at, radius: sphere.Radius() } };
       }
       case kinds.GeomAbs_Torus: {
-        const torus = adaptor.Torus();
-        const { at, along } = axisOf(torus);
-        return { torus: { centre: at, axis: along, major: torus.MajorRadius(), minor: torus.MinorRadius() } };
+        // The class of a torus is not bound either, so its measures come from four points of it: the outermost on either side, the innermost, and the uppermost beside the first.
+        const at = (round, across) => list(adaptor.Value(round, across));
+        const [first, opposite, inner, upper] = [at(0, 0), at(Math.PI, 0), at(0, Math.PI), at(0, Math.PI / 2)];
+        const centre = middle(first, opposite);
+        const ring = middle(first, inner);
+        const up = minus(upper, ring);
+        const minor = Math.hypot(...up);
+        return { torus: { centre, axis: up.map((part) => part / minor), major: Math.hypot(...minus(ring, centre)), minor } };
       }
       default:
         return 'other';
