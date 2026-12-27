@@ -110,6 +110,7 @@
   "cad::marker_before_feature",
   "recon::swap_reconstruction_model",
   "recon::priors_used",
+  "recon::primary_view",
   "recon::priors_checked",
   "recon::support_test",
   "recon::registration_only",
