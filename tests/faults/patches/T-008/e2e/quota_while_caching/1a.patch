@@ -1,0 +1,11 @@
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -442,7 +442,7 @@
+         match stored {
+             Err(error @ StoreError::Storage { .. }) => {
+                 let fault = Fault {
+-                    item: Item::Weight(identifier.to_owned()),
++                    item: Item::Record,
+                     error: error.clone(),
+                 };
+                 self.store_trouble(&owned.job, vec![fault]).await?;

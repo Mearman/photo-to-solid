@@ -1,0 +1,11 @@
+--- a/crates/measured-recon/src/views.rs
++++ b/crates/measured-recon/src/views.rs
+@@ -385,7 +385,7 @@
+                 }
+             }
+         }
+-        if beside.is_some() && posed > 1 {
++        if false {
+             // Other marked photos show the organic part too, and the lines of sight through its outlines fix its place.
+             let mut lines = Vec::new();
+             for view in 0..views.images.len() {

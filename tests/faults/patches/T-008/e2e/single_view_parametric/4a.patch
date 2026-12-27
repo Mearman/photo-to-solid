@@ -1,0 +1,11 @@
+--- a/crates/ingestion-calibration/src/calibration.rs
++++ b/crates/ingestion-calibration/src/calibration.rs
+@@ -129,7 +129,7 @@
+         };
+         // One photo cannot show whether a target lies level with the part's face, so without the user's word it sets neither plane nor scale (`A-065`).
+         let part = !matches!(input.mode, None | Some(JobMode::Organic));
+-        let unsure = part && images.len() == 1 && !level;
++        let unsure = false;
+         let mut references = Vec::with_capacity(input.signals.len());
+         let mut signals = Vec::with_capacity(input.signals.len());
+         let mut refused = Vec::new();

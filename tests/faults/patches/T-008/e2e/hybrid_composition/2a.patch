@@ -1,0 +1,11 @@
+--- a/crates/cad-ir/src/compose.rs
++++ b/crates/cad-ir/src/compose.rs
+@@ -254,7 +254,7 @@
+                 ("parametric part", overlap(of_part)),
+                 ("organic solid", overlap(of_organic)),
+             ] {
+-                if fit < self.route.secondary_overlap {
++                if false {
+                     return Err(failed(format!(
+                         "in {} the visible {what} covers its own region by only {:.0}%.",
+                         view.name,

@@ -1,0 +1,15 @@
+--- a/crates/artefact-store/src/store.rs
++++ b/crates/artefact-store/src/store.rs
+@@ -412,7 +412,11 @@
+             }
+             return Err(error);
+         }
+-        let published = self.storage.publish(&staged).await;
++        for item in &staged {
++            let one = self.storage.publish(std::slice::from_ref(item)).await;
++            one.map_err(on(&anchor.identifier))?;
++        }
++        let published = Ok(());
+         published.map_err(on(&anchor.identifier))?;
+         for chunk in &anchor.chunks {
+             self.chunk(&Key::weight(*chunk), *chunk).await?;

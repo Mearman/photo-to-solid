@@ -1,14 +1,11 @@
-An exact export needs no scale.
-
-diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
 --- a/crates/orchestrator/src/supervisor.rs
 +++ b/crates/orchestrator/src/supervisor.rs
-@@ -956,7 +956,7 @@
+@@ -1126,7 +1126,7 @@
                  checked => checked?,
              }
          }
 -        if stage == StageKind::Export && !self.scaled(&manifest).await? {
 +        if stage == StageKind::Export && !is_exact(&input) && !self.scaled(&manifest).await? {
-             let reason = "the job has no settled scale, so nothing can be exported in millimetres";
-             let failure = diagnostic(stage, reason.to_owned(), None);
-             owned.ended.replace(Some(failure));
+             // A signal that only the object can settle is judged by the fourth stage, which an exact export skips otherwise.
+             let signalled = manifest.request.as_ref().is_some_and(|request| {
+                 !request.signals.is_empty() || !request.object_signals.is_empty()

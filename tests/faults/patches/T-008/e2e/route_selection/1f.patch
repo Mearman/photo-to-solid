@@ -1,0 +1,11 @@
+--- a/crates/orchestrator/src/routing.rs
++++ b/crates/orchestrator/src/routing.rs
+@@ -32,7 +32,7 @@
+     /// Returns [`LimitError`] if one is missing, has another unit, or is below its floor.
+     pub fn read(limits: &Limits) -> Result<Self, LimitError> {
+         let dense_views = limits.scalar("dense_views_min", "views")?;
+-        if dense_views < DENSE_VIEWS_FLOOR {
++        if false {
+             return Err(LimitError::of("dense_views_min is below 3"));
+         }
+         Ok(Self {

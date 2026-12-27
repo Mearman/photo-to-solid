@@ -1,0 +1,11 @@
+--- a/crates/orchestrator/src/reconstruction.rs
++++ b/crates/orchestrator/src/reconstruction.rs
+@@ -481,7 +481,7 @@
+         };
+         match self.limits.first(views.images.len(), route, shipped) {
+             Decision::Refuse(reason) => Err(diagnosed(reason)),
+-            Decision::Run(Route::Relief) => {
++            Decision::Run(Route::Relief) if views.images.is_empty() => {
+                 let model = chosen(&self.routes.relief, context, "a relief")?;
+                 self.run_model(context, model, views, Some(Route::Relief), manual)
+                     .await

@@ -1,0 +1,11 @@
+--- a/crates/orchestrator/src/routing.rs
++++ b/crates/orchestrator/src/routing.rs
+@@ -101,7 +101,7 @@
+             Some(Route::Measured) => Decision::Register,
+             Some(route) => Decision::Run(route),
+             None if photos == 1 => Decision::Run(Route::SingleImage),
+-            None if photos >= self.dense_views && shipped.dense && shipped.registration => {
++            None if photos > self.dense_views && shipped.dense && shipped.registration => {
+                 Decision::Register
+             }
+             None => Decision::Run(Route::SparseView),

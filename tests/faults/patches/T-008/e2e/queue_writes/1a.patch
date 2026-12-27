@@ -1,0 +1,11 @@
+--- a/crates/orchestrator/src/registry.rs
++++ b/crates/orchestrator/src/registry.rs
+@@ -146,7 +146,7 @@
+                 .map_err(|_| JobError::NotExportable("the queue has no name".to_owned()))
+         };
+         let opened = match self.open_job(id()?, false).await {
+-            Err(JobError::Store(StoreError::Unreadable(_) | StoreError::Corrupt(_))) => {
++            Err(JobError::Store(StoreError::Corrupt(_))) => {
+                 self.delete_job(&id()?, true)
+                     .await
+                     .map_err(JobError::Store)?;

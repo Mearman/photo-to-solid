@@ -1,0 +1,11 @@
+--- a/crates/orchestrator/src/reconstruction.rs
++++ b/crates/orchestrator/src/reconstruction.rs
+@@ -677,7 +677,7 @@
+         }
+         report.components.extend(part.report.components);
+         report.notices.extend(part.report.notices);
+-        if choices.regions.len() == 1 {
++        if false {
+             report.notices.push("Only one photo carries a marking, so an offset of the part along its line of sight cannot be checked.".to_owned());
+         }
+         Ok(Shaped {
