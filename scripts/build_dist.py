@@ -141,16 +141,6 @@ def ships(package: dict[str, object], target: str) -> bool:
     return target in rules["targets"]
 
 
-def ships(package: dict[str, object], target: str) -> bool:
-    """Whether a crate of the workspace is part of the distribution for `target`, by its own `[package.metadata.dist]`."""
-    metadata = package["metadata"] or {}
-    assert isinstance(metadata, dict)
-    rules = metadata.get("dist", {"targets": list(TRIPLES)})
-    if unknown := set(rules["targets"]) - set(TRIPLES):
-        raise ValueError(f"{package['name']} names unknown targets: {sorted(unknown)}")
-    return target in rules["targets"]
-
-
 def crates_for(target: str, folder: Path) -> list[Path]:
     """The crates in `folder` that ship for `target`."""
     command = ["cargo", "metadata", "--quiet", "--locked", "--no-deps", "--format-version", "1"]
