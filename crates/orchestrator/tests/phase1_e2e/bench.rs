@@ -355,6 +355,27 @@ impl Setup {
         self
     }
 
+    /// The compiler of parametric parts, on the application's own solid kernel.
+    pub fn compiler(&self) -> MeshCompiler {
+        MeshCompiler {
+            limits: CadLimits::read(&self.limits).unwrap(),
+            gate: SolidLimits::read(&self.limits).unwrap().gate,
+            kernel: Rc::new(Manifold),
+            proposer: None,
+            extent: None,
+        }
+    }
+
+    /// What joins the parts of a hybrid.
+    pub fn joiner(&self) -> Joiner {
+        Joiner {
+            route: RouteLimits::read(&self.limits).unwrap(),
+            solid: SolidLimits::read(&self.limits).unwrap(),
+            compiler: Rc::new(self.compiler()),
+            kernel: Rc::new(Manifold),
+        }
+    }
+
     fn workshop(&self, told: &Rc<models::Bench>, booleans: &Rc<RefCell<Vec<String>>>) -> Workshop {
         let settings = Settings::read(&self.limits).unwrap();
         let solid = SolidLimits::read(&self.limits).unwrap();
@@ -930,6 +951,65 @@ impl ReconstructionModel for Recorded {
             }
             self.seen.borrow_mut().push(images);
             self.inner.reconstruct(context, views, seed).await
+        })
+    }
+}
+
+/// A model whose ball has so few samples that a test sees at once what the gate makes of it.
+pub struct Coarse;
+
+impl Component for Coarse {
+    fn info(&self) -> ComponentInfo {
+        ComponentInfo {
+            id: "coarse-ball".to_owned(),
+            contract: contract_version(ComponentKind::ReconstructionModel),
+        }
+    }
+}
+
+impl ReconstructionModel for Coarse {
+    fn routes(&self) -> &[Route] {
+        &[Route::SingleImage]
+    }
+
+    fn reconstruct<'a>(
+        &'a self,
+        context: &'a dyn StageContext,
+        _: &'a core_contracts::component::ReconstructionViews,
+        _: u64,
+    ) -> ComponentFuture<'a, ReconstructionOutput> {
+        Box::pin(async move {
+            const SIDE: usize = 12;
+            let distance = |at: usize| {
+                let place = [at % SIDE, at / SIDE % SIDE, at / SIDE / SIDE];
+                let square = place.map(|part| (part as f32 - 5.5).powi(2));
+                square.iter().sum::<f32>().sqrt() - 4.0
+            };
+            let bytes: Vec<u8> = (0..SIDE.pow(3))
+                .flat_map(|at| distance(at).to_le_bytes())
+                .collect();
+            let mut writer = context.create().await?;
+            writer.append(&bytes).await?;
+            let field = core_contracts::schema::SignedDistanceField {
+                grid: core_contracts::schema::Grid {
+                    origin: [0.0; 3],
+                    spacing: 1.0,
+                },
+                distances: ArrayRef {
+                    address: writer.finish().await?,
+                    element: ElementType::F32,
+                    shape: vec![SIDE as u64; 3],
+                },
+            };
+            let field = write_artefact(context, &field).await?;
+            let tags = core_contracts::schema::ProvenanceTags {
+                solid: field.address(),
+                regions: Vec::new(),
+            };
+            let tags = write_artefact(context, &tags).await?;
+            context.work_unit_done();
+            let shape = core_contracts::stage::ReconstructedShape::SignedDistance(field);
+            Ok(ReconstructionOutput::of(shape, tags))
         })
     }
 }
