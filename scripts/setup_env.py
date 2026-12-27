@@ -258,11 +258,11 @@ def install_python(environment: str, prefix: Path, variables: Variables, scratch
 
 
 def install_emscripten(environment: str, tool: str, prefix: Path, scratch: Path) -> None:
-    """Install one release of Emscripten beside the others, with a configuration that names its own programs and the environment's Node."""
+    """Install one release of Emscripten beside the others, with a configuration that names its own programs. Node is the one that the environment puts first, which may be the machine's own."""
     home = prefix / "emscripten" / pins(environment)[tool]
     home.parent.mkdir(exist_ok=True)
     unpack(download(tool, scratch), home)
-    settings = {"LLVM_ROOT": home / "bin", "BINARYEN_ROOT": home, "NODE_JS": prefix / "node/bin/node"}
+    settings = {"LLVM_ROOT": home / "bin", "BINARYEN_ROOT": home, "NODE_JS": "node"}
     (home / "emscripten/.emscripten").write_text("".join(f"{name} = {str(path)!r}\n" for name, path in settings.items()), encoding="utf-8")
 
 
