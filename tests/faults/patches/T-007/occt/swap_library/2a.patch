@@ -1,0 +1,14 @@
+The export records the release that the application was built for.
+
+diff --git a/crates/occt-adapter/src/native.rs b/crates/occt-adapter/src/native.rs
+--- a/crates/occt-adapter/src/native.rs
++++ b/crates/occt-adapter/src/native.rs
+@@ -136,7 +136,7 @@
+             bridge: BRIDGE,
+             record: ExactKernelRecord {
+                 kernel: "OCCT".to_owned(),
+-                version: version.to_string_lossy().into_owned(),
++                version: version.to_string_lossy().get(..5).unwrap_or_default().to_owned(),
+                 digest,
+                 payload,
+                 boundary: self.boundary.clone(),

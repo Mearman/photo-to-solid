@@ -1,0 +1,14 @@
+Why a library was refused is not told.
+
+diff --git a/crates/occt-adapter/src/native.rs b/crates/occt-adapter/src/native.rs
+--- a/crates/occt-adapter/src/native.rs
++++ b/crates/occt-adapter/src/native.rs
+@@ -86,7 +86,7 @@
+     fn load(&self) -> Result<(Identity, Solid), KernelError> {
+         let path = self.folder.join(Self::library_name());
+         let missing = |error: &dyn std::fmt::Display| {
+-            KernelError::Unavailable(format!("the exact kernel does not load: {error}"))
++            KernelError::Unavailable(format!("the exact kernel is missing{}", error.to_string().get(..0).unwrap_or_default()))
+         };
+         let (digest, payload) = measured(&self.folder, &path).map_err(|error| missing(&error))?;
+         let library = opened(&path).map_err(|error| missing(&error))?;

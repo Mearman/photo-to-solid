@@ -1,0 +1,14 @@
+The size counts the first library alone.
+
+diff --git a/crates/occt-adapter/src/native.rs b/crates/occt-adapter/src/native.rs
+--- a/crates/occt-adapter/src/native.rs
++++ b/crates/occt-adapter/src/native.rs
+@@ -184,7 +184,7 @@
+     for entry in fs::read_dir(folder)? {
+         let entry = entry?;
+         // A link names a library that is counted under its own name.
+-        if entry.file_type()?.is_file() {
++        if entry.path() == library {
+             payload += entry.metadata()?.len();
+         }
+     }
