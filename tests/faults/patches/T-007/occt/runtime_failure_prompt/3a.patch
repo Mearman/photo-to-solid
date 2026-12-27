@@ -1,0 +1,14 @@
+A failed exact export ends the job.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1383,7 +1383,7 @@
+                     Row::Cancelled => manifest.state = JobState::Cancelled,
+                     Row::TimedOut => manifest.state = JobState::TimedOut,
+                     Row::ExactExportEnds => {
+-                        manifest.state = JobState::AwaitingChoice;
++                        manifest.state = JobState::Failed;
+                         manifest.diagnostic = failure.clone().or_else(|| died.clone());
+                     }
+                     Row::DiedInCompile => {
