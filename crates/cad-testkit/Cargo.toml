@@ -17,10 +17,12 @@ artefact-store.workspace = true
 cad-ir.workspace = true
 clipper-adapter.workspace = true
 core-contracts.workspace = true
-manifold-adapter.workspace = true
 runtime-testkit.workspace = true
 orchestrator.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 solid-engine.workspace = true
 solid-testkit.workspace = true
+
+[dev-dependencies]
+manifold-adapter.workspace = true

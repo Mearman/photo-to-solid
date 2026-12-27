@@ -252,6 +252,10 @@ impl Probe for Shared {
 pub static COMPUTE: std::sync::OnceLock<fn() -> Rc<dyn Compute>> = std::sync::OnceLock::new();
 
 impl Edge for Shared {
+    fn healed(&self) -> bool {
+        self.0.root.control("healed").exists()
+    }
+
     fn compute(&self) -> Option<Rc<dyn Compute>> {
         COMPUTE.get().map(|make| make())
     }
