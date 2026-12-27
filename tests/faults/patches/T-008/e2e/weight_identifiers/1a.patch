@@ -1,6 +1,6 @@
 --- a/crates/orchestrator/src/supervisor.rs
 +++ b/crates/orchestrator/src/supervisor.rs
-@@ -999,6 +999,7 @@
+@@ -998,6 +998,7 @@
                          manifest.state = JobState::MissingWeights;
                          manifest.troubles = unnamed
                              .iter()
