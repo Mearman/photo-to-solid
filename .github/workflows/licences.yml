@@ -1,3 +1,4 @@
+# Runs the tests of the licence gate, which PLAN.md gives for T-002. They build two bundles, so the job needs an x86-64 Linux machine.
 name: Licence gate
 
 on:
@@ -14,18 +15,23 @@ concurrency:
 
 jobs:
   licences:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    runs-on: ubuntu-26.04
+    # The job compiles the workspace for two targets from nothing.
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.14"
+      - name: Choose the prefix
+        run: echo "PHOTO_TO_SOLID_PREFIX=$RUNNER_TEMP/photo-to-solid" >> "$GITHUB_ENV"
+      - name: Install Rust
+        run: scripts/setup_env.sh linux-ci --only rustc cargo
       - name: Test the gate and the committed manifests
         run: |
           set -o pipefail
+          export CARGO_HOME="$PHOTO_TO_SOLID_PREFIX/cargo" RUSTUP_HOME="$PHOTO_TO_SOLID_PREFIX/rustup"
+          export PATH="$CARGO_HOME/bin:$PATH"
           python3 -m unittest -v tests.test_check_licences 2>&1 | tee result.txt
           # A skipped test is a failure (PLAN.md, T-002).
           ! grep -q skipped result.txt
