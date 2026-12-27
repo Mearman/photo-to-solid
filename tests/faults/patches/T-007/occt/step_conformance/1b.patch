@@ -1,0 +1,14 @@
+The shim is built with a header of another library.
+
+diff --git a/crates/occt-adapter/shim/occt.cpp b/crates/occt-adapter/shim/occt.cpp
+--- a/crates/occt-adapter/shim/occt.cpp
++++ b/crates/occt-adapter/shim/occt.cpp
+@@ -41,6 +41,8 @@
+ #include <gp_Sphere.hxx>
+ #include <gp_Torus.hxx>
+ 
++#include "../../../vendor/clipper2/include/clipper2/clipper.version.h"
++
+ #include <algorithm>
+ #include <memory>
+ #include <new>

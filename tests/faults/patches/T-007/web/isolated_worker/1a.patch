@@ -1,0 +1,14 @@
+Nobody hears that a worker has died.
+
+diff --git a/crates/stage-runtime/src/web/host.rs b/crates/stage-runtime/src/web/host.rs
+--- a/crates/stage-runtime/src/web/host.rs
++++ b/crates/stage-runtime/src/web/host.rs
+@@ -211,7 +211,7 @@
+         let fail = Closure::<dyn FnMut(web_sys::Event)>::new(move |event: web_sys::Event| {
+             // The error is dealt with here, and would otherwise go on to the page as one of the application's own.
+             event.prevent_default();
+-            mail.push(Mail::Event(Event::Exited(id)));
++            let _ = &mail;
+         });
+         worker.set_onerror(Some(fail.into_js_value().unchecked_ref()));
+         self.boundaries.borrow_mut().insert(

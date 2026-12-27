@@ -1,0 +1,14 @@
+An exact export that hits its limit is marked as timed out.
+
+diff --git a/crates/orchestrator/src/recovery.rs b/crates/orchestrator/src/recovery.rs
+--- a/crates/orchestrator/src/recovery.rs
++++ b/crates/orchestrator/src/recovery.rs
+@@ -79,7 +79,7 @@
+         End::Storage => Row::Storage,
+         End::Cancelled if export => Row::ExportEnds,
+         End::Cancelled => Row::Cancelled,
+-        _ if exact => Row::ExactExportEnds,
++        _ if exact && !matches!(end, End::TimedOut) => Row::ExactExportEnds,
+         End::TimedOut if matches!(step, StepKind::ParametricCompile) => Row::CompileEnds,
+         End::TimedOut => Row::TimedOut,
+         _ if export => Row::ExportEnds,

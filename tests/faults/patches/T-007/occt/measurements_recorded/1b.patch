@@ -1,0 +1,14 @@
+The digest is that of the name.
+
+diff --git a/crates/occt-adapter/src/native.rs b/crates/occt-adapter/src/native.rs
+--- a/crates/occt-adapter/src/native.rs
++++ b/crates/occt-adapter/src/native.rs
+@@ -177,7 +177,7 @@
+ /// The digest of the library that is loaded first, and the size of all files in its folder.
+ fn measured(folder: &Path, library: &Path) -> io::Result<(String, u64)> {
+     let mut digest = String::new();
+-    for byte in Sha256::digest(fs::read(library)?) {
++    for byte in Sha256::digest(library.to_string_lossy().as_bytes()) {
+         write!(digest, "{byte:02x}").map_err(io::Error::other)?;
+     }
+     let mut payload = 0;

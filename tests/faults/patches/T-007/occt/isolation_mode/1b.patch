@@ -1,0 +1,14 @@
+The export does not say where the kernel ran.
+
+diff --git a/crates/occt-adapter/src/native.rs b/crates/occt-adapter/src/native.rs
+--- a/crates/occt-adapter/src/native.rs
++++ b/crates/occt-adapter/src/native.rs
+@@ -139,7 +139,7 @@
+                 version: version.to_string_lossy().into_owned(),
+                 digest,
+                 payload,
+-                boundary: self.boundary.clone(),
++                boundary: String::new(),
+                 refused: None,
+             },
+         };
