@@ -14,5 +14,7 @@ core-contracts.workspace = true
 orchestrator.workspace = true
 
 [dev-dependencies]
+compute-backend.workspace = true
+pollster.workspace = true
 recon-testkit.workspace = true
 serde_json.workspace = true

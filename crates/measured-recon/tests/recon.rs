@@ -4,14 +4,20 @@
 
 use std::path::PathBuf;
 
+use compute_backend::cpu::CpuBackend;
+use compute_backend::cpu::vector::VectorPath;
 use core_contracts::limits::Limits;
 use measured_recon::hull::Eligibility;
 use measured_recon::photometric::ReliefLimits;
+use measured_recon::ply;
 use measured_recon::registration::{errors, shares};
 use measured_recon::support::SupportLimits;
 use measured_recon::tracks::{Matches, Tracks};
+use recon_testkit::native::{self, Repository};
+use recon_testkit::reference::{compare, read_ply};
 use recon_testkit::registering::{rendered, shown_errors};
-use recon_testkit::{Counter, carving, posing, scene, support, weight_free};
+use recon_testkit::small_scene::{build_with_threads, ran_on};
+use recon_testkit::{Counter, carving, kernels, posing, scene, support, weight_free};
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -156,4 +162,65 @@ fn support_test() {
         ..limits
     })
     .unwrap();
+}
+
+#[test]
+fn matches_upstream() {
+    let repository = Repository::found();
+    let reference = repository.reference().unwrap();
+    let built = build_with_threads(&repository.photos().unwrap(), &Counter::new()).unwrap();
+    ran_on(&built.ran, "cpu").unwrap();
+    compare(
+        &built.outcome(),
+        &reference,
+        &repository.tolerances().unwrap(),
+    )
+    .unwrap();
+    for shape in [&reference.cloud, &reference.mesh] {
+        assert!(!shape.points.is_empty());
+        assert_eq!(read_ply(&ply::write(shape)).unwrap(), *shape);
+    }
+    assert!(!reference.mesh.triangles.is_empty());
+}
+
+#[test]
+fn small_scene() {
+    native::small_scene(&Repository::found()).unwrap();
+}
+
+#[test]
+fn matching_on_wgpu() {
+    native::matching_on_wgpu(&Repository::found()).unwrap();
+}
+
+#[test]
+fn matching_within_limits() {
+    native::matching_within_limits(&Repository::found()).unwrap();
+}
+
+#[test]
+fn matching_on_native() {
+    native::matching_on_native(&Repository::found()).unwrap();
+}
+
+#[test]
+fn cpu_cross_isa() {
+    let repository = Repository::found();
+    let text = |path: &str| repository.text(path).unwrap();
+    let workload = kernels::workload(&text("tests/fixtures/compute/dispatch_workload.json"));
+    let tolerance = kernels::tolerance(&text("configs/parity_tolerances.json")).unwrap();
+    let mut forced = Vec::new();
+    for path in VectorPath::ALL.iter().filter(|path| path.is_available()) {
+        let backend = CpuBackend::new().on(*path).unwrap();
+        println!("{path:?}");
+        // Python computed the reference without the crate.
+        let external = |kernel: &str| repository.output("external_reference", kernel);
+        let compared = kernels::compare(&backend, workload.as_ref().unwrap(), tolerance, &external);
+        pollster::block_on(compared).unwrap();
+        forced.push(*path);
+    }
+    assert!(
+        forced.contains(&VectorPath::Scalar) && forced.len() >= 2,
+        "{forced:?}"
+    );
 }
