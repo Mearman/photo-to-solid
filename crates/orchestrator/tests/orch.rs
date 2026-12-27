@@ -207,6 +207,7 @@ mock_stage!(
             format: input.format(),
             file: array(context).await?.address,
             sidecar: array(context).await?.address,
+            kernel: None,
         };
         Ok(ExportOutput {
             export: write_artefact(context, &export).await?,

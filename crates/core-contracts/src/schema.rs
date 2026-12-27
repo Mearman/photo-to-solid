@@ -846,6 +846,27 @@ pub struct Export {
     pub file: ContentAddress,
     /// The provenance sidecar that belongs to the file.
     pub sidecar: ContentAddress,
+    /// The kernel that made an exact file. Absent for a printable one.
+    #[serde(default)]
+    pub kernel: Option<ExactKernelRecord>,
+}
+
+/// What made an exact file, so that a user who replaced the kernel sees which one ran (`A-016`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExactKernelRecord {
+    /// The kernel's name.
+    pub kernel: String,
+    /// Its version, as the files that were loaded give it.
+    pub version: String,
+    /// The SHA-256 digest of the kernel's module or library, in hexadecimal digits.
+    pub digest: String,
+    /// The size of all files that were loaded, in bytes.
+    pub payload: u64,
+    /// Where it ran, such as `helper-process`, `thread`, or `worker`.
+    pub boundary: String,
+    /// Why a kernel that the user picked was not used.
+    #[serde(default)]
+    pub refused: Option<String>,
 }
 
 /// The provenance sidecar of an exported file (`A-141`).

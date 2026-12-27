@@ -20,7 +20,7 @@ use core_contracts::names::{
 use core_contracts::schema::{
     self, ArrayRef, BooleanOperation, BuildSettings, CalibrationResult, CalibrationSignal,
     CameraPose, CameraPoses, Click, ClickPrompts, CompileAttempt, CompileReport, CompiledFace,
-    DepthPrior, Diagnostic, Export, ExportSidecar, Feature, FeatureOperation, GateDefect,
+    DepthPrior, ExactKernelRecord, Diagnostic, Export, ExportSidecar, Feature, FeatureOperation, GateDefect,
     GatePredicate, GateVerdict, Grid, ImagePoint, Mask, MeasurementEndpoints, Mesh, Metric,
     NormalMap, OccupancyField, OverhangZone, ParametricRepresentation, PickView,
     PrintabilityReport, PrinterThresholds, ProvenanceRegion, ProvenanceTags, RawInput,
@@ -346,6 +346,14 @@ fn examples() -> Vec<(String, Vec<u8>)> {
             format: ExportFormat::ThreeMf,
             file: address(7),
             sidecar: address(8),
+            kernel: Some(ExactKernelRecord {
+                kernel: "OCCT".to_owned(),
+                version: "8".to_owned(),
+                digest: "ab".to_owned(),
+                payload: 3,
+                boundary: "thread".to_owned(),
+                refused: Some("it lacks a part".to_owned()),
+            }),
         }),
         survives(&BuildSettings {
             rotation: [0.5, 0.5, 0.5, 0.5],
