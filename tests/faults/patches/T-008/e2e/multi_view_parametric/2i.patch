@@ -1,0 +1,13 @@
+A photo without a camera is told to wait for a scale.
+
+--- a/crates/cad-ir/src/parts.rs
++++ b/crates/cad-ir/src/parts.rs
+@@ -512,7 +512,7 @@
+                             compared.mismatch(&self.limits.route),
+                         )
+                     }
+-                    (Some(_), Err(reason)) => {
++                    (_, Err(reason)) => {
+                         used(other, ViewStatus::Unused, Some(reason.clone()))
+                     }
+                     (None, _) => used(
