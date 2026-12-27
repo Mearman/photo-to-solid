@@ -341,15 +341,12 @@ impl Pass<'_> {
                     port.name
                 )));
             }
-            let held = self.fresh(tensor.values.len() as u64)?;
-            let mut memory = held.borrow_mut();
-            for (place, number) in buffer(memory.as_mut())?
-                .chunks_exact_mut(4)
-                .zip(&tensor.values)
-            {
-                place.copy_from_slice(&number.to_le_bytes());
+            let mut held = self.fresh(tensor.values.len() as u64)?;
+            let places = buffer(held.as_mut())?.as_chunks_mut::<4>().0;
+            for (place, number) in places.iter_mut().zip(&tensor.values) {
+                *place = number.to_le_bytes();
             }
-            drop(memory);
+            let held = Rc::new(RefCell::new(held));
             self.values.borrow_mut().insert(port.value, held);
         }
         for (index, step) in graph.steps.iter().enumerate() {
@@ -357,13 +354,13 @@ impl Pass<'_> {
                 return Err(StageError::Cancelled);
             }
             let size = count(&step.shape).ok_or_else(|| wrong("a value has no size"))?;
-            let held = self.fresh(size)?;
-            self.step(step, &held).await?;
+            let mut held = self.fresh(size)?;
+            self.step(step, buffer(held.as_mut())?).await?;
             if self.run.configuration().backend != self.began {
                 return Ok(None);
             }
             let mut values = self.values.borrow_mut();
-            values.insert(step.to, held);
+            values.insert(step.to, Rc::new(RefCell::new(held)));
             for value in step.operation.reads() {
                 if self.last[value] == Some(index) {
                     values.remove(&value);
@@ -381,9 +378,8 @@ impl Pass<'_> {
         outputs.collect::<Result<_, StageError>>().map(Some)
     }
 
-    fn fresh(&self, numbers: u64) -> Result<Rc<Held>, StageError> {
-        let held = self.context.allocate(MemoryKind::Heap, numbers * 4)?;
-        Ok(Rc::new(RefCell::new(held)))
+    fn fresh(&self, numbers: u64) -> Result<Box<dyn Allocation>, StageError> {
+        self.context.allocate(MemoryKind::Heap, numbers * 4)
     }
 
     fn value(&self, number: usize) -> Result<Rc<Held>, StageError> {
@@ -392,7 +388,7 @@ impl Pass<'_> {
         value.ok_or_else(|| wrong(format!("value {number} is gone")))
     }
 
-    async fn step(&self, step: &Step, to: &Held) -> Result<(), StageError> {
+    async fn step(&self, step: &Step, target: &mut [u8]) -> Result<(), StageError> {
         let mut read = step.operation.reads();
         read.sort_unstable();
         read.dedup();
@@ -406,8 +402,6 @@ impl Pass<'_> {
         for (number, memory) in read.iter().zip(&mut memory) {
             known.insert(*number, &*buffer(memory.as_mut())?);
         }
-        let mut to = to.borrow_mut();
-        let target = buffer(to.as_mut())?;
         if step.operation.is_computed() {
             self.compute(step, &known, target).await
         } else {
@@ -425,8 +419,8 @@ impl Pass<'_> {
         let outside = || wrong(format!("step {} reads beyond a value", step.to));
         match &step.operation {
             Operation::Fill { value } => {
-                for place in target.chunks_exact_mut(4) {
-                    place.copy_from_slice(&value.to_le_bytes());
+                for place in target.as_chunks_mut::<4>().0 {
+                    *place = value.to_le_bytes();
                 }
             }
             Operation::Constant { tensor } => self.constant(tensor, target).await?,
@@ -513,8 +507,8 @@ impl Pass<'_> {
             file.read(self.context, name, index..index + 1, stored)
                 .await?;
             file.unpack(&tensor, stored, &mut numbers);
-            for (place, number) in target.chunks_exact_mut(4).zip(&numbers) {
-                place.copy_from_slice(&number.to_le_bytes());
+            for (place, number) in target.as_chunks_mut::<4>().0.iter_mut().zip(&numbers) {
+                *place = number.to_le_bytes();
             }
         }
         Ok(())
@@ -836,14 +830,15 @@ fn pick(
 
 /// Keeps some numbers of each row of a summary. `None` where the target has another size.
 fn keep(summary: &[u8], kept: &[usize], target: &mut [u8]) -> Option<()> {
-    let rows = summary.chunks_exact(SUMMARY_OUTPUTS as usize * 4);
-    if target.len() != rows.len() * kept.len() * 4 {
+    let numbers = summary.as_chunks::<4>().0;
+    let rows = numbers.as_chunks::<{ SUMMARY_OUTPUTS as usize }>().0.iter();
+    let places = target.as_chunks_mut::<4>().0;
+    if places.len() != rows.len() * kept.len() {
         return None;
     }
-    for (row, target) in rows.zip(target.chunks_exact_mut(kept.len() * 4)) {
-        for (number, place) in kept.iter().zip(target.chunks_exact_mut(4)) {
-            place.copy_from_slice(&row[number * 4..number * 4 + 4]);
-        }
+    let chosen = rows.flat_map(|row| kept.iter().map(|number| row[*number]));
+    for (place, number) in places.iter_mut().zip(chosen) {
+        *place = number;
     }
     Some(())
 }

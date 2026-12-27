@@ -75,6 +75,9 @@ pub enum Sink {
     Room(Vec<u8>, usize),
 }
 
+/// A weight by its name, with its chunks.
+type Weight = (String, Vec<Rc<[u8]>>);
+
 /// A store and a stage's surroundings in memory.
 pub struct Memory {
     configuration: Configuration,
@@ -94,7 +97,7 @@ pub struct Memory {
     /// Where large payloads go.
     pub sink: RefCell<Sink>,
     /// The weights that the component may read, each with its chunks.
-    weights: RefCell<Vec<(String, Vec<Rc<[u8]>>)>>,
+    weights: RefCell<Vec<Weight>>,
 }
 
 impl Memory {
