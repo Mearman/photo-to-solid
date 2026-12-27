@@ -123,6 +123,7 @@ fn step_sidecar() {
         assert_eq!(tag(index as u64), right, "{face:?}");
     }
     assert_eq!(measured, 1);
+    cad_testkit::exact::ambiguous_faces().unwrap();
     // The sidecar is bound to this file and no other.
     assert_eq!(memory.put(&made.file).unwrap(), made.sidecar.file);
     let mut other = made.file.clone();
