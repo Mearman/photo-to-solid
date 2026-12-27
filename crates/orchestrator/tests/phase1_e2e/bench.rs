@@ -666,6 +666,7 @@ impl Bench {
             object_signals: Vec::new(),
             route: given.route,
             mode: given.mode,
+            handed_over: false,
             choices: Some(self.add(&choices)),
             format: given.format.unwrap_or(ExportFormat::Stl),
             configuration: Configuration {

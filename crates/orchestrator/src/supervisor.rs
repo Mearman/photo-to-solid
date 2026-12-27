@@ -599,8 +599,7 @@ impl Orchestrator {
             .job
             .commit(|manifest| {
                 if let Some(request) = &mut manifest.request {
-                    request.route = Some(route);
-                    request.mode = Some(JobMode::Organic);
+                    request.hand_over(route);
                 }
                 manifest.state = JobState::Running;
                 manifest.diagnostic = None;

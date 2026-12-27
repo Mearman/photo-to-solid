@@ -858,6 +858,9 @@ pub struct JobRequest {
     /// What to make, or `None` for what [`made`] gives for the route.
     #[serde(default)]
     pub mode: Option<JobMode>,
+    /// Whether the user took the organic handoff of a part that failed (`A-048`). `mode` then says what the job made before.
+    #[serde(default)]
+    pub handed_over: bool,
     /// What the user has said about the shape.
     #[serde(default)]
     pub choices: Option<ArtefactRef<UserChoices>>,
@@ -880,7 +883,28 @@ impl JobRequest {
     /// What the job makes.
     #[must_use]
     pub const fn made(&self) -> JobMode {
-        made(self.mode, self.route)
+        if self.handed_over {
+            JobMode::Organic
+        } else {
+            made(self.mode, self.route)
+        }
+    }
+
+    /// Hands the job over to the organic `route`. The second stage keeps the input that it had, so its result stands.
+    pub const fn hand_over(&mut self, route: Route) {
+        self.mode = Some(self.made());
+        self.route = Some(route);
+        self.handed_over = true;
+    }
+
+    /// The mode that the second stage judges the signals for, which a handoff leaves as it was.
+    #[must_use]
+    pub const fn calibrated_mode(&self) -> JobMode {
+        if let (true, Some(mode)) = (self.handed_over, self.mode) {
+            mode
+        } else {
+            self.made()
+        }
     }
 
     fn all_signals(&self) -> Vec<ArtefactRef<CalibrationSignal>> {
@@ -928,14 +952,14 @@ impl JobRequest {
                 StageInput::Calibration(CalibrationInput {
                     images: ingested.accepted,
                     masks: ingested.masks,
-                    signals: match self.made() {
+                    signals: match self.calibrated_mode() {
                         JobMode::Organic => self.signals.clone(),
                         // A part's depth is entered in millimetres, so the part itself depends on the scale.
                         JobMode::Parametric | JobMode::Hybrid => self.all_signals(),
                     },
                     priors: self.priors.clone(),
                     choices: self.choices,
-                    mode: Some(self.made()),
+                    mode: Some(self.calibrated_mode()),
                 })
             }
             StageKind::Reconstruction => {
@@ -948,7 +972,11 @@ impl JobRequest {
                     priors: self.priors.clone(),
                     choices: self.choices,
                     route: self.route,
-                    mode: self.mode,
+                    mode: if self.handed_over {
+                        Some(JobMode::Organic)
+                    } else {
+                        self.mode
+                    },
                 })
             }
             StageKind::Solidification => {

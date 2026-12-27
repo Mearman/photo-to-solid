@@ -195,6 +195,7 @@ impl Order {
             object_signals: Vec::new(),
             route: self.route,
             mode: None,
+            handed_over: false,
             choices: None,
             format: self.format,
             settings: None,

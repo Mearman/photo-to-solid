@@ -847,12 +847,7 @@ pub fn handoff() {
     bench.host.drive(handed).unwrap().unwrap();
     let after = bench.job.manifest();
     for stage in [StageKind::Ingestion, StageKind::Calibration] {
-        let own = |manifest: &artefact_store::manifest::JobManifest| {
-            manifest.stages[&stage].output.clone()
-        };
-        if stage == StageKind::Ingestion {
-            assert_eq!(own(&before), own(&after));
-        }
+        assert_eq!(after.stages[&stage], before.stages[&stage], "{stage}");
     }
     let (old, new) = (before.request.unwrap(), after.request.unwrap());
     assert_eq!(

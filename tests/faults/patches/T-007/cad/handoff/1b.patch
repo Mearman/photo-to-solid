@@ -1,11 +1,10 @@
 --- a/crates/orchestrator/src/supervisor.rs
 +++ b/crates/orchestrator/src/supervisor.rs
-@@ -599,8 +599,7 @@
+@@ -599,7 +599,7 @@
              .job
              .commit(|manifest| {
                  if let Some(request) = &mut manifest.request {
--                    request.route = Some(route);
--                    request.mode = Some(JobMode::Organic);
+-                    request.hand_over(route);
 +                    let _ = route;
                  }
                  manifest.state = JobState::Running;
