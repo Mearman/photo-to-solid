@@ -3,10 +3,10 @@ The run does not name the backend that computed a tile.
 diff --git a/crates/orchestrator/src/compute.rs b/crates/orchestrator/src/compute.rs
 --- a/crates/orchestrator/src/compute.rs
 +++ b/crates/orchestrator/src/compute.rs
-@@ -477,7 +477,7 @@
-                     self.committed.borrow_mut().insert(key, address);
+@@ -500,7 +500,7 @@
+                         (self.around.note)(Note::Stored(address));
+                     }
                      self.context.work_unit_done();
-                     (self.around.note)(Note::Stored(address));
 -                    (self.around.note)(Note::Computed(index, tile.start, backend.info().id));
 +                    (self.around.note)(Note::Computed(index, tile.start, "host".to_owned()));
                      return Ok(output.bytes);
