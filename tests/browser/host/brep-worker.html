@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Exact worker</title>
+<script>
+  window.begin = (order) => {
+    window.ended = null;
+    const worker = new Worker('worker.js', { type: 'module' });
+    worker.onmessage = ({ data }) => { window.ended = data; worker.terminate(); };
+    worker.onerror = (event) => { window.ended = { error: `the worker failed: ${event.message}` }; };
+    worker.postMessage(order);
+    return true;
+  };
+</script>

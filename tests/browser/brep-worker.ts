@@ -1,0 +1,179 @@
+// What the suites `web` and `webmobile` of T-007 share: the pages and the tests.
+import { readFileSync, readdirSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { createServer, type Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { extname, join } from 'node:path';
+import { BRIDGE, ROOT } from './build';
+
+const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json' };
+const KERNEL = 'packages/brep-worker/node_modules/replicad-opencascadejs/dist';
+const FILES: Record<string, string> = {
+  'index.html': 'tests/browser/host/brep-worker.html',
+  'worker.js': 'tests/browser/host/brep-worker.js',
+  'host.js': 'target/cad-test-host/web/cad_test_host.js',
+  'cad_test_host_bg.wasm': 'target/cad-test-host/web/cad_test_host_bg.wasm',
+  'bridge.js': 'target/brep-worker/bridge.js',
+  'kernel/replicad_single.js': `${KERNEL}/replicad_single.js`,
+  'kernel/replicad_single.wasm': `${KERNEL}/replicad_single.wasm`,
+  'limits.json': 'configs/limits.json',
+  'conformance.json': 'tests/fixtures/brep/conformance.json',
+};
+
+interface Ended {
+  error?: string;
+  result: string | null;
+  loads: number;
+  shared: number;
+  offered: boolean;
+  planted: boolean;
+  sources: number;
+}
+
+/** A page's server, which can isolate its pages, spoil its next answers, and refuse. */
+export class Pages {
+  requests: string[] = [];
+  /** How many more answers for a file have a flipped byte. */
+  spoiled: Record<string, number> = {};
+  refused = new Set<string>();
+  private constructor(
+    readonly address: string,
+    private readonly server: Server,
+  ) {}
+
+  static async open(isolated: boolean): Promise<Pages> {
+    let pages: Pages;
+    const server = createServer((request, response) => {
+      const name = new URL(request.url ?? '/', 'http://localhost').pathname.slice(1);
+      pages.requests.push(name);
+      const headers: Record<string, string> = { 'Content-Type': TYPES[extname(name)] ?? 'application/octet-stream', 'Cache-Control': 'no-store' };
+      if (isolated) Object.assign(headers, { 'Cross-Origin-Opener-Policy': 'same-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' });
+      if (pages.refused.has(name) || !Object.hasOwn(FILES, name)) {
+        response.writeHead(503, headers).end();
+        return;
+      }
+      void readFile(join(ROOT, FILES[name])).then((bytes) => {
+        if ((pages.spoiled[name] ?? 0) > 0) {
+          pages.spoiled[name] -= 1;
+          bytes[bytes.length >> 1] ^= 1;
+        }
+        response.writeHead(200, headers).end(bytes);
+      });
+    });
+    await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+    pages = new Pages(`http://localhost:${(server.address() as AddressInfo).port}`, server);
+    return pages;
+  }
+
+  /** How often a file was asked for. */
+  asked(name: string): number {
+    return this.requests.filter((request) => request === name).length;
+  }
+
+  close(): void {
+    this.server.closeAllConnections();
+    this.server.close();
+  }
+}
+
+/** What the harness needs of a browser. */
+export interface Tab {
+  go(address: string): Promise<void>;
+  evaluate(code: string): Promise<unknown>;
+}
+
+const MODULE = 'kernel/replicad_single.wasm';
+const LOADER = 'kernel/replicad_single.js';
+
+/** The pins of the manifest, with the addresses at which the server has the files. */
+function pins(pages: Pages): Record<string, { url: string; sha256: string; bytes: number }> {
+  const { entries } = JSON.parse(readFileSync(join(ROOT, 'manifests/deps.json'), 'utf8')) as { entries: { name: string; files?: { path: string; sha256: string; bytes: number }[] }[] };
+  const files = entries.find((entry) => entry.name === 'replicad-opencascadejs')?.files ?? [];
+  const pin = (name: string) => {
+    const file = files.find(({ path }) => name.endsWith(path.replace('dist/', '')));
+    if (file === undefined) throw new Error(`the manifest pins no ${name}`);
+    return { url: `${pages.address}/${name}`, sha256: file.sha256, bytes: file.bytes };
+  };
+  return { module: pin(MODULE), loader: pin(LOADER) };
+}
+
+async function run(tab: Tab, pages: Pages, check: string, more: Record<string, unknown> = {}): Promise<Ended> {
+  await tab.go(`${pages.address}/index.html`);
+  await tab.evaluate(`window.begin(${JSON.stringify({ check, pins: pins(pages), ...more })})`);
+  const patience = Date.now() + 900_000;
+  for (;;) {
+    const text = String(await tab.evaluate('JSON.stringify(window.ended)'));
+    if (text !== 'null') {
+      const ended = JSON.parse(text) as Ended;
+      if (ended.error !== undefined) throw new Error(ended.error);
+      return ended;
+    }
+    if (Date.now() > patience) throw new Error('the worker does not finish');
+    await new Promise((done) => setTimeout(done, 100));
+  }
+}
+
+function equal(found: unknown, right: unknown, what: string): void {
+  if (JSON.stringify(found) !== JSON.stringify(right)) throw new Error(`${what}: ${JSON.stringify(found)} where ${JSON.stringify(right)} is right`);
+}
+
+async function withPages(isolated: boolean, act: (pages: Pages) => Promise<void>): Promise<void> {
+  const pages = await Pages.open(isolated);
+  try {
+    await act(pages);
+  } finally {
+    pages.close();
+  }
+}
+
+/** The tests by name. */
+export const TESTS: Record<string, (tab: Tab) => Promise<void>> = {
+  'web::conformance': (tab) => withPages(false, async (pages) => { await run(tab, pages, 'conformance'); }),
+  'web::step_sidecar': (tab) => withPages(false, async (pages) => { await run(tab, pages, 'step_sidecar'); }),
+  'web::repeat_compile': (tab) => withPages(false, async (pages) => { await run(tab, pages, 'repeat_compile'); }),
+  'web::no_shared_memory': async (tab) => {
+    let offered = false;
+    for (const isolated of [false, true]) {
+      await withPages(isolated, async (pages) => {
+        const ended = await run(tab, pages, 'step_sidecar');
+        equal(ended.shared, 0, 'pieces of shared memory');
+        if (!isolated) equal(ended.offered, false, 'the page is isolated without its headers');
+        offered ||= ended.offered;
+      });
+    }
+    equal(offered, true, 'no page was offered shared memory');
+  },
+  'web::lazy_worker': (tab) =>
+    withPages(false, async (pages) => {
+      // The kernel that runs is the pinned one, in a worker.
+      const ended = await run(tab, pages, 'step_sidecar');
+      const identity = JSON.parse(ended.result ?? '{}') as { version: string; boundary: string; payload: number };
+      equal(identity.version, 'replicad 1.2.2 with replicad-opencascadejs 1.2.1', 'version');
+      equal(identity.boundary, 'worker', 'boundary');
+      equal(identity.payload, 22_942_327 + 60_483, 'bytes');
+      // The loader compiles its own type names and nothing of a part.
+      equal(ended.sources > 1, true, 'the loader compiled nothing');
+      equal(ended.planted, false, 'a source holds text of the part');
+      const shipped = readdirSync(join(ROOT, 'target/brep-worker'));
+      equal(shipped.filter((name) => name.includes('multi')), [], 'multi-threaded files');
+      equal(readFileSync(BRIDGE, 'utf8').includes('replicad_multi'), false, 'the bridge names the multi-threaded build');
+      // A kernel of another major version is asked for nothing.
+      const other = await run(tab, pages, 'omitted', { bridge: { major: 2, minor: 0 } });
+      equal(String(other.result).includes('version') || String(other.result).includes('bridge'), true, `the reason ${other.result}`);
+    }).then(async () => {
+      for (const name of [MODULE, LOADER]) {
+        // One spoiled copy is fetched again, and what was wrong is never compiled. A second one leaves no kernel.
+        await withPages(false, async (pages) => {
+          pages.spoiled[name] = 1;
+          equal((await run(tab, pages, 'omitted')).result, null, `${name} spoiled once`);
+          equal(pages.asked(name), 2, `requests for ${name}`);
+        });
+        await withPages(false, async (pages) => {
+          pages.spoiled[name] = 2;
+          const ended = await run(tab, pages, 'omitted');
+          equal(String(ended.result).includes('has not the pinned digest'), true, `the reason ${ended.result}`);
+          equal(ended.sources, 0, 'sources compiled of a spoiled kernel');
+        });
+      }
+    }),
+};
