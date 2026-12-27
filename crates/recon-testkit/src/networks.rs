@@ -4,6 +4,10 @@ use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
+use compute_backend::cpu::CpuBackend;
+use compute_backend::kernel::WeightPrecision;
+use compute_backend::model::StoredModels;
+use compute_backend::weights::{Tensor, VERSION, write};
 use core_contracts::LocalFuture;
 use core_contracts::component::{
     BackendError, BackendRank, Component, ComponentInfo, ComputeBackend, DeviceReport, KernelCall,
@@ -13,9 +17,35 @@ use core_contracts::names::StageKind;
 use core_contracts::stage::StageContext;
 use orchestrator::compute::{Note, Run, Surroundings};
 use orchestrator::dispatch::{Dispatcher, Permission};
-use orchestrator::inference::Engine;
+use orchestrator::graph::TENSOR;
+use orchestrator::inference::{Engine, GraphRuntime};
 
-use crate::registering::Still;
+use crate::Checked;
+use crate::registering::{Still, TILE_BYTES};
+
+/// The application's runtime for converted weights, on the CPU.
+#[must_use]
+pub fn graph_runtime() -> GraphRuntime {
+    let engine = TestEngine::new(&[Rc::new(CpuBackend::new())], TILE_BYTES, None);
+    GraphRuntime::new(engine, Rc::new(StoredModels))
+}
+
+/// A weight file that holds the steps of a network, given as JSON, and no tensor.
+///
+/// # Errors
+/// Returns why the file cannot be written.
+pub fn steps_alone(graph: &str) -> Checked<Vec<u8>> {
+    let mut text = graph.as_bytes().to_vec();
+    text.resize(text.len().next_multiple_of(4), b' ');
+    let tensor = Tensor {
+        name: TENSOR.to_owned(),
+        precision: WeightPrecision::Fp32,
+        rows: 1,
+        columns: text.len() as u32 / 4,
+        offset: 0,
+    };
+    write(&[(tensor, text.as_slice())], VERSION).map_err(|error| error.to_string())
+}
 
 /// What backends were asked for.
 #[derive(Debug, Default)]

@@ -147,7 +147,8 @@ fn target(corners: [[f64; 2]; 4], side: f64) -> CalibrationSignal {
     }
 }
 
-pub fn rectified_by_target() {
+/// A thin plate from the side, with a target beside it that lies level with its face.
+pub fn beside_a_target() -> Given {
     let camera = towards([120.0, -200.0, 260.0], [20.0, 0.0, 0.0], 60, SIZE);
     let photos = [photograph(
         "beside a target",
@@ -160,8 +161,12 @@ pub fn rectified_by_target() {
     let corners = corners.map(|[x, y]| camera.project(&[x, y, 0.0]).unwrap());
     let mut given = Given::parametric(&photos, Some(0.4));
     given.signals = vec![target(corners, 40.0)];
+    given
+}
+
+pub fn rectified_by_target() {
     let bench = Bench::new(&Setup::new());
-    bench.submit(&given);
+    bench.submit(&beside_a_target());
     bench.run();
     // Without the user's word the target sets neither plane nor scale.
     assert!(bench.exported().is_none());

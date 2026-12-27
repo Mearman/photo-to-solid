@@ -3,8 +3,6 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use compute_backend::cpu::CpuBackend;
-use compute_backend::model::StoredModels;
 use core_contracts::component::{
     Component, ComponentFuture, ComponentInfo, InferenceRuntime, LoadedModel, Tensor,
     contract_version,
@@ -15,8 +13,7 @@ use core_contracts::names::ComponentKind;
 use core_contracts::stage::{StageContext, StageError};
 use core_contracts::version::ContractVersion;
 use orchestrator::components::{Catalogue, ComponentError, Selection};
-use orchestrator::inference::GraphRuntime;
-use recon_testkit::networks::TestEngine;
+use recon_testkit::networks::{graph_runtime, steps_alone};
 use solid_testkit::context::{Memory, finish};
 
 use crate::bench::limit;
@@ -79,17 +76,7 @@ fn doubling() -> Vec<u8> {
             "source": 0, "function": "line", "low": 2.0, "high": 1.0, "rows": 2,
         }],
     });
-    let mut text = graph.to_string().into_bytes();
-    text.resize(text.len().next_multiple_of(4), b' ');
-    let tensor = compute_backend::weights::Tensor {
-        name: orchestrator::graph::TENSOR.to_owned(),
-        precision: compute_backend::kernel::WeightPrecision::Fp32,
-        rows: 1,
-        columns: text.len() as u32 / 4,
-        offset: 0,
-    };
-    let version = compute_backend::weights::VERSION;
-    compute_backend::weights::write(&[(tensor, text.as_slice())], version).unwrap()
+    steps_alone(&graph.to_string()).unwrap()
 }
 
 /// Surroundings in which a component may read one weight.
@@ -98,11 +85,6 @@ fn given(weight: &str, file: &[u8]) -> Memory {
     let memory = Memory::new(MemoryTier::Balanced, QualityTier::Balanced, chunk);
     memory.give_weight(weight, file);
     memory
-}
-
-pub fn graph_runtime() -> Rc<dyn InferenceRuntime> {
-    let engine = TestEngine::new(&[Rc::new(CpuBackend::new())], 16 << 20, None);
-    Rc::new(GraphRuntime::new(engine, Rc::new(StoredModels)))
 }
 
 /// The runtime behind a component is the one that the configuration names, and the component is the same.
@@ -116,7 +98,9 @@ pub fn swap_runtime() {
         })
     };
     let mut catalogue = Catalogue::default();
-    catalogue.inference_runtime(graph_runtime()).unwrap();
+    catalogue
+        .inference_runtime(Rc::new(graph_runtime()))
+        .unwrap();
     catalogue.inference_runtime(echo(own)).unwrap();
     let later = ContractVersion::new(own.major + 1, 0);
     let refused = catalogue.inference_runtime(echo(later));

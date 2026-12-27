@@ -375,7 +375,11 @@ impl Setup {
         }
     }
 
-    fn workshop(&self, told: &Rc<models::Bench>, booleans: &Rc<RefCell<Vec<String>>>) -> Workshop {
+    pub fn workshop(
+        &self,
+        told: &Rc<models::Bench>,
+        booleans: &Rc<RefCell<Vec<String>>>,
+    ) -> Workshop {
         let settings = Settings::read(&self.limits).unwrap();
         let solid = SolidLimits::read(&self.limits).unwrap();
         let cad = CadLimits::read(&self.limits).unwrap();
@@ -524,6 +528,125 @@ impl Given {
         }
     }
 
+    /// Stores what the job is given through `put`, and gives the request with the address of each photograph.
+    pub fn request(
+        &self,
+        put: &dyn Fn(&[u8]) -> ContentAddress,
+    ) -> (JobRequest, Vec<ContentAddress>) {
+        fn stored<T: Schema>(put: &dyn Fn(&[u8]) -> ContentAddress, value: &T) -> ArtefactRef<T> {
+            ArtefactRef::new(put(&encode(value).unwrap()))
+        }
+        let mut images = Vec::new();
+        let mut addresses = Vec::new();
+        for photo in &self.photos {
+            let image = put(&photo.file);
+            addresses.push(image);
+            images.push(stored(
+                put,
+                &RawInput {
+                    image,
+                    display_name: photo.name.clone(),
+                    width: 1,
+                    height: 1,
+                    focal_length_px: None,
+                    subject_distance_m: None,
+                },
+            ));
+        }
+        let mut choices = self.choices.clone();
+        for (photo, coverage) in &self.regions {
+            let [width, height] = self.photos[*photo].size;
+            choices.regions.push(MarkedRegion {
+                image: addresses[*photo],
+                coverage: ArrayRef {
+                    address: put(coverage),
+                    element: ElementType::U8,
+                    shape: vec![height as u64, width as u64],
+                },
+            });
+        }
+        let own = |number: ContentAddress| addresses[usize::from(number.digest()[0])];
+        for axis in &mut choices.axes {
+            axis.image = own(axis.image);
+        }
+        if let Some(marked) = &mut choices.rectangle {
+            for corner in &mut marked.corners {
+                corner.image = own(corner.image);
+            }
+        }
+        let signals = self.signals.iter().map(|signal| {
+            let mut signal = signal.clone();
+            match &mut signal.reading {
+                SignalReading::Target { corners, .. } => {
+                    for corner in corners {
+                        corner.image = own(corner.image);
+                    }
+                }
+                SignalReading::Measurement {
+                    endpoints: MeasurementEndpoints::PosedViews(ends),
+                    ..
+                } => {
+                    for end in ends.iter_mut().flatten() {
+                        end.image = own(end.image);
+                    }
+                }
+                _ => {}
+            }
+            stored(put, &signal)
+        });
+        let signals = signals.collect();
+        let priors = self.posed.iter().map(|(at, depths)| {
+            let Photo { camera, size, .. } = &self.photos[*at];
+            // A place without a surface has the depth 0.
+            let stated = depths.iter().map(|depth| {
+                let depth = if depth.is_finite() { *depth } else { 0.0 };
+                (depth as f32).to_le_bytes()
+            });
+            stored(
+                put,
+                &DepthPrior {
+                    image: addresses[*at],
+                    sensor_model: "rendered".to_owned(),
+                    depth: ArrayRef {
+                        address: put(&stated.collect::<Vec<_>>().concat()),
+                        element: ElementType::F32,
+                        shape: vec![size[1] as u64, size[0] as u64],
+                    },
+                    focal_length_px: camera.focal,
+                    pose: Some(CameraPose {
+                        image: addresses[*at],
+                        rotation: camera.rotation,
+                        translation: camera.translation,
+                        focal_length_px: camera.focal,
+                        principal_point: camera.centre,
+                        reprojection_error_px: None,
+                    }),
+                },
+            )
+        });
+        let request = JobRequest {
+            signals,
+            images,
+            clicks: None,
+            priors: priors.collect(),
+            object_signals: Vec::new(),
+            route: self.route,
+            mode: self.mode,
+            handed_over: None,
+            choices: Some(stored(put, &choices)),
+            format: self.format.unwrap_or(ExportFormat::Stl),
+            configuration: Configuration {
+                memory_tier: self.tier.unwrap_or(MemoryTier::Balanced),
+                quality_tier: QualityTier::Balanced,
+                backend: self.backend.clone().unwrap_or_else(|| "cpu".to_owned()),
+            },
+            components: self.components.clone(),
+            settings: None,
+            thicken: false,
+        };
+        (request, addresses)
+    }
+
     pub fn by(mut self, route: Route) -> Self {
         self.route = Some(route);
         self
@@ -623,109 +746,8 @@ impl Bench {
 
     /// Stores the photographs and starts the job.
     pub fn submit(&self, given: &Given) {
-        let mut images = Vec::new();
-        let mut addresses = Vec::new();
-        for photo in &given.photos {
-            let image = self.put(&photo.file);
-            addresses.push(image);
-            images.push(self.add(&RawInput {
-                image,
-                display_name: photo.name.clone(),
-                width: 1,
-                height: 1,
-                focal_length_px: None,
-                subject_distance_m: None,
-            }));
-        }
-        self.images.replace(addresses.clone());
-        let mut choices = given.choices.clone();
-        for (photo, coverage) in &given.regions {
-            let [width, height] = given.photos[*photo].size;
-            choices.regions.push(MarkedRegion {
-                image: addresses[*photo],
-                coverage: ArrayRef {
-                    address: self.put(coverage),
-                    element: ElementType::U8,
-                    shape: vec![height as u64, width as u64],
-                },
-            });
-        }
-        let own = |number: ContentAddress| addresses[usize::from(number.digest()[0])];
-        for axis in &mut choices.axes {
-            axis.image = own(axis.image);
-        }
-        if let Some(marked) = &mut choices.rectangle {
-            for corner in &mut marked.corners {
-                corner.image = own(corner.image);
-            }
-        }
-        let signals = given.signals.iter().map(|signal| {
-            let mut signal = signal.clone();
-            match &mut signal.reading {
-                SignalReading::Target { corners, .. } => {
-                    for corner in corners {
-                        corner.image = own(corner.image);
-                    }
-                }
-                SignalReading::Measurement {
-                    endpoints: MeasurementEndpoints::PosedViews(ends),
-                    ..
-                } => {
-                    for end in ends.iter_mut().flatten() {
-                        end.image = own(end.image);
-                    }
-                }
-                _ => {}
-            }
-            self.add(&signal)
-        });
-        let signals = signals.collect();
-        let priors = given.posed.iter().map(|(at, depths)| {
-            let Photo { camera, size, .. } = &given.photos[*at];
-            // A place without a surface has the depth 0.
-            let stated = depths.iter().map(|depth| {
-                let depth = if depth.is_finite() { *depth } else { 0.0 };
-                (depth as f32).to_le_bytes()
-            });
-            self.add(&DepthPrior {
-                image: addresses[*at],
-                sensor_model: "rendered".to_owned(),
-                depth: ArrayRef {
-                    address: self.put(&stated.collect::<Vec<_>>().concat()),
-                    element: ElementType::F32,
-                    shape: vec![size[1] as u64, size[0] as u64],
-                },
-                focal_length_px: camera.focal,
-                pose: Some(CameraPose {
-                    image: addresses[*at],
-                    rotation: camera.rotation,
-                    translation: camera.translation,
-                    focal_length_px: camera.focal,
-                    principal_point: camera.centre,
-                    reprojection_error_px: None,
-                }),
-            })
-        });
-        let request = JobRequest {
-            signals,
-            images,
-            clicks: None,
-            priors: priors.collect(),
-            object_signals: Vec::new(),
-            route: given.route,
-            mode: given.mode,
-            handed_over: None,
-            choices: Some(self.add(&choices)),
-            format: given.format.unwrap_or(ExportFormat::Stl),
-            configuration: Configuration {
-                memory_tier: given.tier.unwrap_or(MemoryTier::Balanced),
-                quality_tier: QualityTier::Balanced,
-                backend: given.backend.clone().unwrap_or_else(|| "cpu".to_owned()),
-            },
-            components: given.components.clone(),
-            settings: None,
-            thicken: false,
-        };
+        let (request, images) = given.request(&|bytes| self.put(bytes));
+        self.images.replace(images);
         pollster::block_on(self.orchestrator.start(&self.job, request)).unwrap();
     }
 
@@ -950,6 +972,11 @@ pub fn picked(points: [[f64; 3]; 2], millimetres: f64) -> CalibrationSignal {
 ///
 /// Without it a test that needs an exact file fails, since a missing kernel must not look like one that refused.
 pub fn exact_kernel() -> Rc<dyn ExactKernel> {
+    exact_kernel_in("thread")
+}
+
+/// The same, with the name of the place where it runs, which an export records.
+pub fn exact_kernel_in(boundary: &str) -> Rc<dyn ExactKernel> {
     let folder = std::env::var_os("PHOTO_TO_SOLID_OCCT").map(PathBuf::from);
     let folder = folder.unwrap_or_else(|| root().join("target/occt/host/shipped"));
     let library = folder.join(occt_adapter::Occt::library_name());
@@ -958,7 +985,7 @@ pub fn exact_kernel() -> Rc<dyn ExactKernel> {
         "there is no exact kernel at {}: run scripts/native_occt.sh, or name the folder of its libraries in PHOTO_TO_SOLID_OCCT",
         library.display()
     );
-    Rc::new(occt_adapter::Occt::new(folder, "thread"))
+    Rc::new(occt_adapter::Occt::new(folder, boundary))
 }
 
 /// A slot's component by its identifier, without a weight.
