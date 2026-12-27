@@ -538,11 +538,10 @@ pub fn resume_after_eviction() {
     let photo = bench.job.manifest().artefacts[&image].clone();
     let first = photo.chunks.first().copied().unwrap_or(image);
     assert!(bench.world.disk.lose(&Key::blob(first)));
-    for name in [field.address()] {
-        let record = bench.job.manifest().artefacts[&name].clone();
-        let first = record.chunks.first().copied().unwrap_or(name);
-        let _ = bench.world.disk.lose(&Key::blob(first));
-    }
+    let name = field.address();
+    let record = bench.job.manifest().artefacts[&name].clone();
+    let first = record.chunks.first().copied().unwrap_or(name);
+    let _ = bench.world.disk.lose(&Key::blob(first));
     bench.pick(&[picked([[0.0; 3], [0.0, 2.0, 0.0]], 1.0)]);
     assert!(
         troubled(&bench).contains(&Item::Input(image)),

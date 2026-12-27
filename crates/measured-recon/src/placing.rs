@@ -144,6 +144,9 @@ struct Pose {
     shift: [f64; 2],
 }
 
+/// One step of the search.
+type Change = Box<dyn Fn(&Pose) -> Pose>;
+
 /// The rotations that carry the axes onto axes, the identity first.
 fn quarter_turns() -> Vec<Matrix> {
     let quarter = std::f64::consts::FRAC_PI_2;
@@ -216,7 +219,7 @@ pub fn place(
             high[axis] = high[axis].max(corner[axis]);
         }
     }
-    if !(low[0] <= high[0]) {
+    if surface.corners.is_empty() {
         return Err(empty());
     }
     let centre = scale(&add(&low, &high), 0.5);
@@ -281,7 +284,7 @@ pub fn place(
     let pixel = depth / own.focal;
     for round in 0..ROUNDS {
         let share = 0.5_f64.powi(round as i32);
-        let mut tries: Vec<Box<dyn Fn(&Pose) -> Pose>> = Vec::new();
+        let mut tries: Vec<Change> = Vec::new();
         for sign in [1.0, -1.0] {
             for axis in 0..3 {
                 let mut turn = [0.0; 3];

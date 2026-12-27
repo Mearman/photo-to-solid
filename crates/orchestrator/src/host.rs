@@ -30,7 +30,7 @@ pub enum Isolation {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Work {
     /// One stage.
-    Stage(StageInput),
+    Stage(Box<StageInput>),
     /// The decoding of one image.
     Decode(ContentAddress),
 }
@@ -85,7 +85,7 @@ pub enum Message {
         /// Every payload that the attempt published.
         payloads: Vec<StoredPayload>,
         /// The output.
-        output: StageOutput,
+        output: Box<StageOutput>,
     },
     /// An image is decoded.
     Decoded {

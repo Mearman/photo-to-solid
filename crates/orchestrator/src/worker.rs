@@ -82,7 +82,7 @@ pub async fn serve(
             let output = workshop.stages.run(&context, input).await;
             output.map(|output| Message::Finished {
                 payloads: context.published(),
-                output,
+                output: Box::new(output),
             })
         }
         Work::Decode(image) => {

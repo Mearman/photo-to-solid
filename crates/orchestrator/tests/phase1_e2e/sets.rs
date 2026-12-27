@@ -177,8 +177,7 @@ pub fn all_views_forwarded() {
         own.borrow_mut().clear();
         let mut setup = job.setup.clone();
         setup = setup.reroute(move |routes| {
-            let mut record = |slot: &mut Rc<dyn core_contracts::component::ReconstructionModel>,
-                              id| {
+            let record = |slot: &mut Rc<dyn core_contracts::component::ReconstructionModel>, id| {
                 let inner = Rc::clone(slot);
                 *slot = Rc::new(Recorded {
                     id,
@@ -205,7 +204,7 @@ pub fn all_views_forwarded() {
             let views = bench.route_report().views;
             assert!(views.iter().all(|used| used.status != ViewStatus::Unused));
         } else {
-            let reached = seen.borrow().iter().any(|own: &Vec<_>| *own == images);
+            let reached = seen.borrow().contains(&images);
             assert!(reached, "{}: {}", job.name, bench.failure());
         }
     }
