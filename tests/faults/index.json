@@ -3707,11 +3707,12 @@
  "T-007": {
   "cad::swap_compiler": {
    "claims": [
-    "A-007"
+    "A-007",
+    "A-184"
    ],
    "faults": [
     {
-     "clause": "the parametric compiler is replaced, and likewise the boundary-representation kernel behind its shared trait",
+     "clause": "the parametric compiler is replaced, and likewise the boundary-representation kernel behind its shared trait, of which one with another major version is given no operation",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-007/cad/swap_compiler/1[a-z].patch"
     }
@@ -3723,7 +3724,7 @@
    ],
    "faults": [
     {
-     "clause": "valid fixtures compile to expected geometry, and a fuzz corpus is rejected without execution, panic, or hang",
+     "clause": "valid fixtures that together hold every construct of `A-010`, each of the three Booleans among them, compile to expected geometry, and a fuzz corpus is rejected without execution, panic, or hang",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-007/cad/schema_and_fuzz/1[a-z].patch"
     }
@@ -3873,7 +3874,7 @@
    ],
    "faults": [
     {
-     "clause": "with OCCT left out of the build, a mock kernel in the slot exports through the shared trait, and a solid of that kernel that fails the topological gate exports nothing",
+     "clause": "a build whose setting names a mock kernel for the slot holds no library, symbol, or crate of OCCT in its dependency graph and its built program, and that kernel exports through the shared trait, and a solid of that kernel that fails the topological gate exports nothing",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-007/kernelslot/replacement_kernel/1[a-z].patch"
     }
@@ -3890,9 +3891,14 @@
      "patches": "T-007/kernelslot/permissive_candidates/1[a-z].patch"
     },
     {
-     "clause": "The report asks for a commercial licence exactly when no candidate passes every case",
+     "clause": "The version and source digest of each kernel are those of the lockfile that built it",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-007/kernelslot/permissive_candidates/2[a-z].patch"
+    },
+    {
+     "clause": "A candidate that passes every case fills the slot of the store-signed build, and the report asks for a commercial licence exactly when none does",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-007/kernelslot/permissive_candidates/3[a-z].patch"
     }
    ]
   },
@@ -3986,7 +3992,8 @@
   },
   "cad::failure_diagnostics": {
    "claims": [
-    "A-023"
+    "A-023",
+    "A-185"
    ],
    "faults": [
     {
@@ -3998,6 +4005,11 @@
      "clause": "Attributable cases name the feature and operation, and the others name the last attempted step",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-007/cad/failure_diagnostics/2[a-z].patch"
+    },
+    {
+     "clause": "A compilation whose isolated worker dies or hangs ends through the orchestrator as row 6 states, with no time-out and no lower tier",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-007/cad/failure_diagnostics/3[a-z].patch"
     }
    ]
   },
@@ -4036,7 +4048,7 @@
      "patches": "T-007/web/step_provenance/1[a-z].patch"
     },
     {
-     "clause": "A face that matches two faces with different tags is `inferred`",
+     "clause": "A face that matches two faces with different tags, or none, is `inferred`",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-007/web/step_provenance/2[a-z].patch"
     },
@@ -4057,7 +4069,7 @@
      "patches": "T-007/occt/step_provenance/1[a-z].patch"
     },
     {
-     "clause": "A face that matches two faces with different tags is `inferred`",
+     "clause": "A face that matches two faces with different tags, or none, is `inferred`",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-007/occt/step_provenance/2[a-z].patch"
     },
@@ -4078,7 +4090,7 @@
      "patches": "T-007/web/step_sidecar/1[a-z].patch"
     },
     {
-     "clause": "A face that matches two faces with different tags is `inferred`",
+     "clause": "A face that matches two faces with different tags, or none, is `inferred`",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-007/web/step_sidecar/2[a-z].patch"
     },
@@ -4099,7 +4111,7 @@
      "patches": "T-007/occt/step_sidecar/1[a-z].patch"
     },
     {
-     "clause": "A face that matches two faces with different tags is `inferred`",
+     "clause": "A face that matches two faces with different tags, or none, is `inferred`",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-007/occt/step_sidecar/2[a-z].patch"
     },
@@ -4166,6 +4178,10 @@
      "clause": "a concave, holed, and curved raster traces to the expected contours and area, and the tracer's clean-room record passes",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-007/cad/contour_fixture/1[a-z].patch"
+    },
+    {
+     "written": "the contour follows whole pixels, as a Moore-Neighbour tracer does",
+     "patches": "T-007/cad/contour_fixture/2[a-z].patch"
     }
    ]
   },
@@ -4219,11 +4235,12 @@
   },
   "web::runtime_failure_prompt": {
    "claims": [
-    "A-064"
+    "A-064",
+    "A-188"
    ],
    "faults": [
     {
-     "clause": "an injected crash, timeout, failed fillet, failed chamfer, failed Boolean, and gate failure each name the feature, or the failed predicate for the last, and the losses and wait for confirmation",
+     "clause": "an injected crash, timeout, refused allocation, failed sweep, failed fillet, failed chamfer, failed Boolean, failed STEP write, and gate failure each name the feature or step, or the failed predicate for the last, and the losses and wait for confirmation",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-007/web/runtime_failure_prompt/1[a-z].patch"
     },
@@ -4233,7 +4250,7 @@
      "patches": "T-007/web/runtime_failure_prompt/2[a-z].patch"
     },
     {
-     "clause": "Declining exports nothing",
+     "clause": "Declining exports nothing and leaves the job open, so that it can be exported again",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-007/web/runtime_failure_prompt/3[a-z].patch"
     },
@@ -4246,11 +4263,12 @@
   },
   "occt::runtime_failure_prompt": {
    "claims": [
-    "A-064"
+    "A-064",
+    "A-188"
    ],
    "faults": [
     {
-     "clause": "an injected crash, timeout, failed fillet, failed chamfer, failed Boolean, and gate failure each name the feature, or the failed predicate for the last, and the losses and wait for confirmation",
+     "clause": "an injected crash, timeout, refused allocation, failed sweep, failed fillet, failed chamfer, failed Boolean, failed STEP write, and gate failure each name the feature or step, or the failed predicate for the last, and the losses and wait for confirmation",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-007/occt/runtime_failure_prompt/1[a-z].patch"
     },
@@ -4260,7 +4278,7 @@
      "patches": "T-007/occt/runtime_failure_prompt/2[a-z].patch"
     },
     {
-     "clause": "Declining exports nothing",
+     "clause": "Declining exports nothing and leaves the job open, so that it can be exported again",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-007/occt/runtime_failure_prompt/3[a-z].patch"
     },
@@ -4393,7 +4411,8 @@
   },
   "cad::retry_limit": {
    "claims": [
-    "A-115"
+    "A-115",
+    "A-186"
    ],
    "faults": [
     {
@@ -4405,11 +4424,12 @@
   },
   "cad::no_repair_no_export": {
    "claims": [
-    "A-116"
+    "A-116",
+    "A-187"
    ],
    "faults": [
     {
-     "clause": "each failing result writes no file and never calls solidifying repair, which a control case does call",
+     "clause": "each failing result, one that fails the gate only once it is rounded for the format included, writes no file and never calls solidifying repair, which a control case does call",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-007/cad/no_repair_no_export/1[a-z].patch"
     }
@@ -4485,7 +4505,8 @@
   },
   "web::no_shared_memory": {
    "claims": [
-    "A-143"
+    "A-143",
+    "A-191"
    ],
    "faults": [
     {
@@ -4520,6 +4541,11 @@
      "clause": "both kernels pass the one conformance fixture through the shared trait",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-007/web/conformance/1[a-z].patch"
+    },
+    {
+     "clause": "The fixture holds a case for every operation and every kind of surface that the text above names",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-007/web/conformance/2[a-z].patch"
     }
    ]
   },
@@ -4532,16 +4558,22 @@
      "clause": "both kernels pass the one conformance fixture through the shared trait",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-007/occt/conformance/1[a-z].patch"
+    },
+    {
+     "clause": "The fixture holds a case for every operation and every kind of surface that the text above names",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-007/occt/conformance/2[a-z].patch"
     }
    ]
   },
   "web::worker_unavailable": {
    "claims": [
-    "A-147"
+    "A-147",
+    "A-189"
    ],
    "faults": [
     {
-     "clause": "an exact worker that is offline and uncached (in browsers) or disabled by the user is reported as omitting STEP, and 3MF or STL is exported with no prompt",
+     "clause": "an exact worker that is uncached while offline or while its server answers with an error (in browsers), missing (natively), or disabled by the user is reported as omitting STEP, and 3MF or STL is exported with no prompt",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-007/web/worker_unavailable/1[a-z].patch"
     }
@@ -4549,11 +4581,12 @@
   },
   "occt::worker_unavailable": {
    "claims": [
-    "A-147"
+    "A-147",
+    "A-189"
    ],
    "faults": [
     {
-     "clause": "an exact worker that is offline and uncached (in browsers) or disabled by the user is reported as omitting STEP, and 3MF or STL is exported with no prompt",
+     "clause": "an exact worker that is uncached while offline or while its server answers with an error (in browsers), missing (natively), or disabled by the user is reported as omitting STEP, and 3MF or STL is exported with no prompt",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-007/occt/worker_unavailable/1[a-z].patch"
     }
@@ -4561,7 +4594,8 @@
   },
   "cad::faceted_fillets": {
    "claims": [
-    "A-148"
+    "A-148",
+    "A-190"
    ],
    "faults": [
     {
@@ -6081,6 +6115,7 @@
   "e2e::no_silent_organic": {
    "claims": [
     "A-116",
+    "A-187",
     "A-117"
    ],
    "faults": [
@@ -6088,6 +6123,11 @@
      "clause": "a failed parametric job exports nothing, its result never reaches solidifying repair, and it yields no organic mesh unless the user chooses it",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/e2e/no_silent_organic/1[a-z].patch"
+    },
+    {
+     "clause": "The same holds in a hybrid job whose parametric sub-route fails to compile: neither the organic sub-route's mesh nor a composition with the failed part is exported or repaired",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-008/e2e/no_silent_organic/2[a-z].patch"
     }
    ]
   },
