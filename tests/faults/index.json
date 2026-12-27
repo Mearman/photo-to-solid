@@ -650,6 +650,10 @@
     {
      "clause": "It rejects a copy that lacks the module's linker map, one whose map names an object of no entry, and one that lacks the licence texts of a linked crate or of Rust's standard library",
      "fault": "Each rejected case is an accepted one with one violation."
+    },
+    {
+     "clause": "The build itself fails when the manifest gives a part of that library another version than the pinned toolchain holds",
+     "fault": "Each rejected case is an accepted one with one violation."
     }
    ]
   },
