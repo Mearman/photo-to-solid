@@ -1,0 +1,10 @@
+{
+  "name": "photo-to-solid-brep-worker",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.js",
+  "dependencies": {
+    "replicad": "1.2.2",
+    "replicad-opencascadejs": "1.2.1"
+  }
+}
