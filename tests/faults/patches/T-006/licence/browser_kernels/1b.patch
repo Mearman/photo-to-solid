@@ -1,0 +1,14 @@
+Clipper2's module is rebuilt with a lower optimisation, which gives other bytes.
+
+diff --git a/manifests/deps.json b/manifests/deps.json
+--- a/manifests/deps.json
++++ b/manifests/deps.json
+@@ -9590,7 +9590,7 @@
+           [
+             "sh",
+             "-c",
+-            "\"$PHOTO_TO_SOLID_EMSCRIPTEN/4.0.18/emscripten/em++\" -IClipper2-WASM-3c244f3edd0adae6c851460fc409c15f3d235395/clipper2/Clipper2-642390d0d515cfb645d2ec4d95d218e28be645f4/CPP/Clipper2Lib/include -DUSINGZ --bind -sMODULARIZE=1 -sWASM_BIGINT -sALLOW_MEMORY_GROWTH=1 -sEXIT_RUNTIME=0 -sEXPORTED_RUNTIME_METHODS=HEAPU8 -O3 -sDISABLE_EXCEPTION_CATCHING=1 -sEXPORT_ES6=1 -sNO_FILESYSTEM=1 -sENVIRONMENT=web,webview,worker,node build/bindings.o build/libClipper2Z.a -o build/clipper2z.js -sEXPORT_NAME=Clipper2Z --post-js Clipper2-WASM-3c244f3edd0adae6c851460fc409c15f3d235395/clipper2-wasm/glue-stub-z.js -Wl,-Map=build/module.map"
++            "\"$PHOTO_TO_SOLID_EMSCRIPTEN/4.0.18/emscripten/em++\" -IClipper2-WASM-3c244f3edd0adae6c851460fc409c15f3d235395/clipper2/Clipper2-642390d0d515cfb645d2ec4d95d218e28be645f4/CPP/Clipper2Lib/include -DUSINGZ --bind -sMODULARIZE=1 -sWASM_BIGINT -sALLOW_MEMORY_GROWTH=1 -sEXIT_RUNTIME=0 -sEXPORTED_RUNTIME_METHODS=HEAPU8 -O2 -sDISABLE_EXCEPTION_CATCHING=1 -sEXPORT_ES6=1 -sNO_FILESYSTEM=1 -sENVIRONMENT=web,webview,worker,node build/bindings.o build/libClipper2Z.a -o build/clipper2z.js -sEXPORT_NAME=Clipper2Z --post-js Clipper2-WASM-3c244f3edd0adae6c851460fc409c15f3d235395/clipper2-wasm/glue-stub-z.js -Wl,-Map=build/module.map"
+           ]
+         ],
+         "depfiles": "*.o.d",

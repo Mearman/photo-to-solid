@@ -1,0 +1,15 @@
+No entry owns the C library that manifold's and Clipper2's modules link.
+
+diff --git a/manifests/deps.json b/manifests/deps.json
+--- a/manifests/deps.json
++++ b/manifests/deps.json
+@@ -9702,8 +9702,7 @@
+         }
+       },
+       "owns": [
+-        "*/emscripten/cache/sysroot/include/*",
+-        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libc.a"
++        "*/emscripten/cache/sysroot/include/*"
+       ]
+     },
+     {
