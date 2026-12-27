@@ -161,6 +161,7 @@ dependencies = [
  "clipper-adapter",
  "core-contracts",
  "manifold-adapter",
+ "measured-recon",
  "orchestrator",
  "pollster",
  "runtime-testkit",
@@ -785,6 +786,7 @@ dependencies = [
  "recon-testkit",
  "runtime-testkit",
  "serde_json",
+ "solid-engine",
 ]
 
 [[package]]
@@ -1115,8 +1117,15 @@ name = "orchestrator"
 version = "0.1.0"
 dependencies = [
  "artefact-store",
+ "cad-ir",
+ "cad-testkit",
  "core-contracts",
+ "ingestion-calibration",
+ "manifold-adapter",
+ "measured-recon",
+ "png",
  "pollster",
+ "recon-testkit",
  "runtime-testkit",
  "serde",
  "serde_json",
