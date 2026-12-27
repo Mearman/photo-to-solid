@@ -2,7 +2,7 @@ A photo that is read is no work unit.
 
 --- a/crates/cad-ir/src/parts.rs
 +++ b/crates/cad-ir/src/parts.rs
-@@ -233,7 +233,6 @@
+@@ -237,7 +237,6 @@
                  coverage,
                  outline,
              });

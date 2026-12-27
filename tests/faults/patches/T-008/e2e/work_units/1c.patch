@@ -2,7 +2,7 @@ A second view beside an extrusion is no work unit.
 
 --- a/crates/cad-ir/src/parts.rs
 +++ b/crates/cad-ir/src/parts.rs
-@@ -474,7 +474,6 @@
+@@ -505,7 +505,6 @@
                  uses.push(match (own, &mesh) {
                      (Some((_, camera)), Ok(mesh)) => {
                          let compared = compare(mesh, camera, other);

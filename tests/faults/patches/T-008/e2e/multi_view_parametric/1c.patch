@@ -1,0 +1,13 @@
+One known camera counts more than the axes.
+
+--- a/crates/cad-ir/src/parts.rs
++++ b/crates/cad-ir/src/parts.rs
+@@ -662,7 +662,7 @@
+             .iter()
+             .filter(|photo| photo.camera.is_some())
+             .collect();
+-        let by_pose = self.is_crossed(photos);
++        let by_pose = !posed.is_empty();
+         let axes: Vec<&Photo> = photos.iter().filter(|photo| photo.axis.is_some()).collect();
+         let towards = |photo: &&Photo| photo.axis.map(|axis| axis.towards);
+         let by_axis = self.crossing(&axes.iter().filter_map(towards).collect::<Vec<_>>());
