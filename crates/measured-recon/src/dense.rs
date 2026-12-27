@@ -19,7 +19,7 @@ use crate::tracks::Matches;
 use crate::work::{ReconError, Work};
 
 /// What the route works on.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct DenseSet<'a> {
     /// The views with their features.
     pub views: &'a [View],
@@ -37,6 +37,8 @@ pub struct DenseSet<'a> {
     pub support: SupportLimits,
     /// The steps along the longest side of the object.
     pub steps: usize,
+    /// The registration of the same views and matches, where it has run already.
+    pub registration: Option<Registration>,
 }
 
 /// What the route gives.
@@ -98,8 +100,10 @@ impl DenseSet<'_> {
     pub async fn reconstruct(&self, run: &Run<'_>, work: &dyn Work) -> Result<Dense, StageError> {
         let told = |error: ReconError| error.of_stage(StageKind::Reconstruction);
         let unfit = |reason: &str| told(ReconError::Unfit(reason.to_owned()));
-        let registration =
-            register(self.views, self.matches, self.focal_error, work).map_err(told)?;
+        let registration = match self.registration.clone() {
+            Some(found) => Some(found),
+            None => register(self.views, self.matches, self.focal_error, work).map_err(told)?,
+        };
         let registration = registration.ok_or_else(|| unfit("The photos show too little of the same places to find where they were taken from. Take more, with smaller steps between them."))?;
         let cameras = &registration.cameras;
         let views = || (0..self.views.len()).filter_map(|view| Some((view, cameras[view]?)));
