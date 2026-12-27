@@ -44,6 +44,7 @@ WORKER = "packages/brep-worker"
 WRAPPER = "replicad"
 WORKER_OUTPUT = "photo-to-solid/brep-worker"
 # Each target whose application loads the native exact kernel, by the name that scripts/native_occt.sh has for it.
+KERNEL_ADAPTER, KERNEL_SLOT = "occt-adapter", "exact-slot"
 KERNEL_PLACES = {"linux": "host", "windows": "host", "macos": "host", "android": "android-arm64-v8a", "ios": "ios"}
 EVIDENCE = "evidence"
 
@@ -106,14 +107,20 @@ def keep_map(written: Path, crate: Path, packages: dict[str, Path], kept: Path) 
     return folders
 
 
-def build_crate(source: Path, triple: str, bundle: Path, folder: str) -> dict[str, Path]:
+def store_signed_slot() -> list[str]:
+    """How Cargo builds the crate of the exact kernel for a distribution that a store signs: without OCCT, and with the kernel that configs/exact_kernel_slot.json names, if one has passed the conformance fixture (A-016)."""
+    kernel = json.loads((ROOT / "configs/exact_kernel_slot.json").read_text(encoding="utf-8"))["store_signed"]
+    return ["--no-default-features", *(["--features", kernel] if kernel else [])]
+
+
+def build_crate(source: Path, triple: str, bundle: Path, folder: str, settings: list[str]) -> dict[str, Path]:
     """Build the crate at `source` for `triple`, copy its libraries to `folder` of the bundle, and keep what the compiler opened for each and what the linker put into one that it made. Return what `keep_map` does, which is empty for a crate that is not linked."""
     crate = source.resolve()
     library = tomllib.loads((crate / "Cargo.toml").read_text(encoding="utf-8")).get("lib", {})
     linked = "cdylib" in library.get("crate-type", [])
     # Named by the workspace too, since several may share the folder, and Cargo links again only when something changed.
     map_file = target_directory() / triple / f"{crate.name}-{hashlib.sha256(str(crate).encode()).hexdigest()[:16]}.map"
-    command = ["cargo", "rustc" if linked else "build", "--quiet", "--release", "--lib", "--target", triple, "--manifest-path", str(crate / "Cargo.toml"), "--message-format=json"]
+    command = ["cargo", "rustc" if linked else "build", "--quiet", "--release", "--lib", "--target", triple, "--manifest-path", str(crate / "Cargo.toml"), "--message-format=json", *settings]
     if linked:
         # An argument for this crate alone, so that its dependencies are the ones of every other build.
         command += ["--", f"-Clink-arg=-Map={map_file}"]
@@ -395,8 +402,8 @@ def digests(folder: Path) -> dict[str, str]:
     return {path.relative_to(folder).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(folder.rglob("*")) if path.is_file()}
 
 
-def build(target: str, manifest: Path, profile: str) -> list[str]:
-    """Build the bundle with its listing, and return the names of the entries without a source."""
+def build(target: str, manifest: Path, profile: str, store_signed: bool) -> list[str]:
+    """Build the bundle with its listing, and return the names of the entries without a source. One that a store signs has no weak-copyleft kernel."""
     output = ROOT / "dist" / target
     if output.exists():
         shutil.rmtree(output)
@@ -405,7 +412,7 @@ def build(target: str, manifest: Path, profile: str) -> list[str]:
     objects: dict[str, Path] = {}
     entries = json.loads(manifest.read_text(encoding="utf-8"))["entries"]
     for entry in entries:
-        if entry["status"] != "shipped" or target not in entry["targets"]:
+        if entry["status"] != "shipped" or target not in entry["targets"] or (store_signed and "module" in entry):
             continue
         source = ROOT / entry["source"]
         if owner := owning_package(entry):
@@ -423,10 +430,13 @@ def build(target: str, manifest: Path, profile: str) -> list[str]:
         elif not source.exists():
             absent.append(entry["name"])
         elif (source / "Cargo.toml").is_file():
-            objects |= build_crate(source, TRIPLES[target], output, entry["name"])
+            objects |= build_crate(source, TRIPLES[target], output, entry["name"], [])
         elif any(source.glob("*/Cargo.toml")):
             for crate in crates_for(target, source):
-                objects |= build_crate(crate, TRIPLES[target], output, f"{entry['name']}/{crate.name}")
+                if store_signed and crate.name == KERNEL_ADAPTER:
+                    continue
+                settings = store_signed_slot() if store_signed and crate.name == KERNEL_SLOT else []
+                objects |= build_crate(crate, TRIPLES[target], output, f"{entry['name']}/{crate.name}", settings)
         elif source.is_dir():
             shutil.copytree(source, output / entry["name"])
         else:
@@ -450,10 +460,15 @@ def main() -> int:
     parser.add_argument("target", choices=TRIPLES)
     parser.add_argument("--manifest", type=Path, default=ROOT / "manifests/deps.json")
     parser.add_argument("--profile", choices=("shipped", "research"), default="shipped", help="what the manifest describes; a research build takes the effective manifest that check_licences.py writes")
+    parser.add_argument("--store-signed", action="store_true", help="for a distribution that a store signs, whose exact kernel configs/exact_kernel_slot.json names")
+    parser.add_argument("--print-slot", action="store_true", help="with --store-signed: only print how Cargo builds the crate of the exact kernel")
     arguments = parser.parse_args()
+    if arguments.print_slot:
+        print("\n".join(store_signed_slot() if arguments.store_signed else []))
+        return 0
     if not arguments.manifest.is_file():
         parser.error(f"there is no manifest at {arguments.manifest}: name one with --manifest")
-    for name in build(arguments.target, arguments.manifest, arguments.profile):
+    for name in build(arguments.target, arguments.manifest, arguments.profile, arguments.store_signed):
         print(f"{arguments.target}: {name} is absent")
     return 0
 
