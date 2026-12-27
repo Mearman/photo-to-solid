@@ -770,8 +770,10 @@ dependencies = [
 name = "measured-recon"
 version = "0.1.0"
 dependencies = [
+ "compute-backend",
  "core-contracts",
  "orchestrator",
+ "pollster",
  "recon-testkit",
  "serde_json",
 ]
@@ -1298,6 +1300,7 @@ dependencies = [
  "measured-recon",
  "orchestrator",
  "png",
+ "pollster",
  "serde",
  "serde_json",
  "solid-testkit",

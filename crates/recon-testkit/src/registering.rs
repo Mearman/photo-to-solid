@@ -32,13 +32,22 @@ impl Clock for Still {
     }
 }
 
+/// The most bytes of a tile of the checks that do not ask for others.
+pub const TILE_BYTES: u64 = 1 << 24;
+
 /// Calls `work` with a run of kernels on the backends of `dispatcher`, whose notes go to `note`.
-pub fn with_run<T>(
+pub async fn with_run<T>(
     dispatcher: &Dispatcher,
     note: &dyn Fn(Note),
-    work: impl FnOnce(&Run<'_>) -> T,
+    tile_bytes: u64,
+    work: impl AsyncFnOnce(&Run<'_>) -> T,
 ) -> T {
-    let context = Memory::new(MemoryTier::Balanced, QualityTier::Balanced, 1 << 22);
+    let backend = if dispatcher.has_device() {
+        "gpu"
+    } else {
+        "cpu"
+    };
+    let context = Memory::new(MemoryTier::Balanced, QualityTier::Balanced, 1 << 22).on(backend);
     let around = Surroundings {
         stage: StageKind::Reconstruction,
         dispatcher,
@@ -46,31 +55,33 @@ pub fn with_run<T>(
         report: &|_| {},
         note,
         throughput: 1e9,
-        tile_bytes: &|_| 1 << 24,
+        tile_bytes: &|_| tile_bytes,
         chunk_max: None,
     };
-    work(&Run::new(&context, around))
+    work(&Run::new(&context, around)).await
 }
 
 /// Matches every pair of views on the backends of `dispatcher`.
 ///
 /// # Errors
 /// Returns what the runner of kernels does.
-pub fn matched(features: &[Features], dispatcher: &Dispatcher) -> Checked<Vec<Matches>> {
-    with_run(dispatcher, &|_| {}, |run| {
+pub async fn matched(
+    features: &[Features],
+    dispatcher: &Dispatcher,
+    note: &dyn Fn(Note),
+) -> Checked<Vec<Matches>> {
+    let work = async |run: &Run<'_>| {
         let mut all = Vec::new();
         for one in 0..features.len() {
             for two in one + 1..features.len() {
-                let found = finish(match_views(
-                    run,
-                    [one, two],
-                    [&features[one], &features[two]],
-                ))?;
+                let own = [&features[one], &features[two]];
+                let found = match_views(run, [one, two], own).await;
                 all.push(found.map_err(|error| error.to_string())?);
             }
         }
         Ok(all)
-    })
+    };
+    with_run(dispatcher, note, TILE_BYTES, work).await
 }
 
 /// The CPU backend alone.
@@ -115,7 +126,7 @@ pub fn rendered(solid: Solid, work: &dyn Work) -> Checked<Found> {
             features: features.places.clone(),
         })
         .collect();
-    let matches: Vec<Matches> = matched(&features, &on_cpu())?
+    let matches: Vec<Matches> = finish(matched(&features, &on_cpu(), &|_| {}))??
         .iter()
         .filter_map(|pair| verify(&views, pair))
         .collect();
@@ -131,7 +142,7 @@ pub fn rendered(solid: Solid, work: &dyn Work) -> Checked<Found> {
 
 /// The turn, factor, and shift that best take some points to others.
 #[must_use]
-pub fn similarity(from: &[Vector], to: &[Vector]) -> (measured_recon::linear::Matrix, f64, Vector) {
+fn similarity(from: &[Vector], to: &[Vector]) -> (measured_recon::linear::Matrix, f64, Vector) {
     let middle = |points: &[Vector]| {
         scale(
             &points.iter().fold([0.0; 3], |sum, point| add(&sum, point)),

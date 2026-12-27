@@ -126,6 +126,13 @@ impl Memory {
         }
     }
 
+    /// The same surroundings with another backend in their configuration.
+    #[must_use]
+    pub fn on(mut self, backend: &str) -> Self {
+        backend.clone_into(&mut self.configuration.backend);
+        self
+    }
+
     /// The most bytes that the host has held for the stage at once since the last call: chunks that were read, and those on their way to the store with what their digests need.
     pub fn most_held(&self) -> usize {
         self.gauge.most.replace(self.gauge.now.get())
