@@ -3,28 +3,53 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 mod bench;
+mod hybrids;
 mod jobs;
 mod parametric;
+mod routes;
 
-#[test]
-fn extrusion_depth() {
-    parametric::extrusion_depth();
-    parametric::rectified_by_corners();
-    parametric::rectified_by_target();
-}
-
-macro_rules! tried {
-    ($($name:ident: $at:literal,)+) => {
-        $(#[test]
+/// Declares the tests of a module under the names that the plan gives them.
+macro_rules! tests {
+    ($($module:ident { $($name:ident,)+ })+) => {
+        $($(#[test]
         fn $name() {
-            let job = &jobs::all()[$at];
-            let from = std::time::Instant::now();
-            let bench = job.finished();
-            println!("{}: {:?} {:?} {:?} in {:?}", job.name, bench.sides(), bench.route_report(), bench.printability().stability, from.elapsed());
-        })+
+            $module::$name();
+        })+)+
     };
 }
 
-tried! {
-    try0: 0, try1: 1, try2: 2, try3: 3, try4: 4, try5: 5, try6: 6, try7: 7, try8: 8,
+tests! {
+    hybrids {
+        composition_failures,
+        hybrid_composition,
+    }
+    parametric {
+        extrusion_depth,
+        multi_view_parametric,
+        single_view_parametric,
+    }
+    routes {
+        calibration_status,
+        conflict_blocks_export,
+        dense_route_withheld,
+        field_lineage,
+        gate_every_route,
+        handoff,
+        hybrid_one_solid,
+        manual_override,
+        mode_routing,
+        no_silent_organic,
+        parametric_lineage,
+        registration_failure,
+        relief_selection,
+        report_every_route,
+        route_selection,
+        scale_from_signal,
+        sidecar_every_export,
+        swap_components,
+        tags_per_route,
+        uncalibrated_blocks_export,
+        uncalibrated_report,
+        view_usage,
+    }
 }
