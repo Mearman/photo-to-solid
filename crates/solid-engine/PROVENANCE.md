@@ -26,6 +26,14 @@ Each record names a component of this crate, the files that hold it, and what wa
 - Sources consulted: no source code; the solid angle of a triangle after Van Oosterom and Strackee, "The Solid Angle of a Plane Triangle" (1983), and the nearest point of a triangle after section 5.1.5 of Ericson, "Real-Time Collision Detection" (2004), both as formulas
 - Confirmation: the sources above are all that was consulted, and none was copyleft code
 
+## Sliver removal
+
+- Directory: `src`
+- Entry point: `src/slivers.rs::tidy`
+- Source files: `src/slivers.rs`, `src/vector.rs`
+- Sources consulted: no source code; the edge collapse with the link condition and the edge flip are textbook operations on a triangle mesh
+- Confirmation: the sources above are all that was consulted, and none was copyleft code
+
 ## Ray casting
 
 - Directory: `src`
