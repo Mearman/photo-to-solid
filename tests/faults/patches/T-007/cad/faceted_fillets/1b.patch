@@ -1,0 +1,14 @@
+The report does not name the lost surfaces.
+
+diff --git a/crates/cad-ir/src/compile.rs b/crates/cad-ir/src/compile.rs
+--- a/crates/cad-ir/src/compile.rs
++++ b/crates/cad-ir/src/compile.rs
+@@ -425,7 +425,7 @@
+                         let (solid, faces) = self.store(context, built).await?;
+                         report.solid = Some(solid);
+                         report.faces = faces;
+-                        report.faceted_features = part.faceted_features();
++                        
+                         None
+                     }
+                     Err(Ended::Stopped(error)) => return Err(error),

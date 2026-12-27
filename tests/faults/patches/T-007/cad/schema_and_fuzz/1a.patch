@@ -1,0 +1,14 @@
+Holes of a profile are filled.
+
+diff --git a/crates/cad-ir/src/profile.rs b/crates/cad-ir/src/profile.rs
+--- a/crates/cad-ir/src/profile.rs
++++ b/crates/cad-ir/src/profile.rs
+@@ -376,7 +376,7 @@
+         let cells = self.cells(frame)?;
+         self.check(&cells)?;
+         let mut ring: Vec<usize> = self.loops[0].clone().collect();
+-        let mut holes: Vec<_> = self.loops[1..].iter().collect();
++        let mut holes: Vec<_> = self.loops[1..].iter().take(0).collect();
+         // Holes are joined from the right, so that no later hole lies on an earlier bridge.
+         let rightmost =
+             |range: &std::ops::Range<usize>| range.clone().max_by_key(|at| (cells[*at], *at));

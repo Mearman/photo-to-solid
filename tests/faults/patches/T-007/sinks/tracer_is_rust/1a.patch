@@ -1,0 +1,13 @@
+The worker traces contours.
+
+diff --git a/packages/brep-worker/src/solid.js b/packages/brep-worker/src/solid.js
+--- a/packages/brep-worker/src/solid.js
++++ b/packages/brep-worker/src/solid.js
+@@ -27,6 +27,7 @@
+   'STEPControl_Writer',
+ ];
+ 
++export const traceContour = (mask) => mask;
+ const list = (point) => [point.X(), point.Y(), point.Z()];
+ 
+ const minus = (a, b) => a.map((part, axis) => part - b[axis]);

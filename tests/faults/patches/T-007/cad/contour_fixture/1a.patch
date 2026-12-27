@@ -1,0 +1,14 @@
+A hole is left out.
+
+diff --git a/crates/cad-ir/src/contour/mod.rs b/crates/cad-ir/src/contour/mod.rs
+--- a/crates/cad-ir/src/contour/mod.rs
++++ b/crates/cad-ir/src/contour/mod.rs
+@@ -146,7 +146,7 @@
+             .filter(|region| holds(&region.outer, hole[0]))
+             .min_by_key(|region| doubled_area(&region.outer));
+         if let Some(region) = around {
+-            region.holes.push(hole);
++            drop((region, hole));
+         }
+     }
+     Ok(regions)
