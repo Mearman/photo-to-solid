@@ -158,7 +158,8 @@ else:
     allowed += [path for path in [Path("/usr/include/stdc-predef.h")] if path.exists()]
 found, named = set(), set()
 for tree in [made / "objects", *made.glob("shim-*")]:
-    for depfile in tree.rglob("*.d"):
+    # A linker writes such files too, and names the libraries that were built here.
+    for depfile in tree.rglob("*.o.d"):
         text = depfile.read_text(encoding="utf-8", errors="replace").replace("\\\n", " ")
         if ": " in text:
             named |= {(tree, name) for name in re.split(r"(?<!\\)\s+", text.split(": ", 1)[1]) if name}
@@ -212,6 +213,13 @@ ios_simulator() {
   if ! start_simulator; then
     missing ios-simulator "no iOS simulator is installed, or it did not start"
     return
+  fi
+  if [ ${#only[@]} -eq 0 ] || [ "$PHOTO_TO_SOLID_ONLY" = occt::relink_kit ]; then
+    # Only the kit for Android is written, and a missing test must not look like one that passed.
+    echo "test occt::relink_kit [ios-simulator] ... FAILED"
+    echo "no relink kit is made for iOS yet" >&2
+    failed=1
+    if [ ${#only[@]} -gt 0 ]; then return; fi
   fi
   libraries ios-simulator
   program=$(program_for aarch64-apple-ios-sim)
@@ -295,6 +303,10 @@ relinked_on_android() {
   cp -R "$build/kit/." "$kit/"
   # Compiling OCCT again would prove nothing new, so the objects of the same source are reused, and the shim is built with the marker.
   if [ -z "${PHOTO_TO_SOLID_KIT_FROM_SOURCE:-}" ]; then export PHOTO_TO_SOLID_OCCT_BUILD=$build; fi
+  if [ -n "$(find "$kit" -name '*.rs')" ]; then
+    echo "the kit holds source of the application" >&2
+    return 1
+  fi
   export KEYSTORE_PASSWORD=throwaway
   keytool -genkeypair -keystore "$kit/key" -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" -alias user -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Somebody" >&2 || return 1
   env -u PHOTO_TO_SOLID_ONLY "$kit/relink.sh" "$kit/key" "$kit/changed.apk" " relinked by the user" >&2 || return 1
