@@ -3,7 +3,7 @@ A kernel of another major version is used.
 diff --git a/crates/cad-ir/src/exact.rs b/crates/cad-ir/src/exact.rs
 --- a/crates/cad-ir/src/exact.rs
 +++ b/crates/cad-ir/src/exact.rs
-@@ -545,7 +545,7 @@
+@@ -552,7 +552,7 @@
                  return Err(refuse(Failure::whole(Cause::Refused, reason), "loading"));
              }
          };

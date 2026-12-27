@@ -82,6 +82,9 @@ export interface Tab {
   evaluate(code: string): Promise<unknown>;
 }
 
+/** The loaders that a user might pick, made from the shipped one by the build. */
+for (const name of ['marked', 'broken', 'lacking']) FILES[`picked/${name}.js`] = `target/brep-worker/${name}.js`;
+
 const MODULE = 'kernel/replicad_single.wasm';
 const LOADER = 'kernel/replicad_single.js';
 
@@ -130,6 +133,31 @@ async function withPages(isolated: boolean, act: (pages: Pages) => Promise<void>
 export const TESTS: Record<string, (tab: Tab) => Promise<void>> = {
   'web::conformance': (tab) => withPages(false, async (pages) => { await run(tab, pages, 'conformance'); }),
   'web::step_sidecar': (tab) => withPages(false, async (pages) => { await run(tab, pages, 'step_sidecar'); }),
+  'web::step_provenance': (tab) => withPages(false, async (pages) => { await run(tab, pages, 'step_sidecar'); }),
+  'web::exact_report': (tab) => withPages(false, async (pages) => { await run(tab, pages, 'exact_report'); }),
+  'web::exact_gate': (tab) => withPages(false, async (pages) => { await run(tab, pages, 'exact_gate'); }),
+  'web::marker_before_feature': (tab) => withPages(false, async (pages) => { await run(tab, pages, 'marker_before_feature'); }),
+  'web::swap_kernel_module': (tab) =>
+    withPages(false, async (pages) => {
+      const kernel = async (): Promise<{ version: string; digest: string; refused: string | null }> => JSON.parse((await run(tab, pages, 'step_sidecar')).result ?? '{}');
+      const pick = (loader: string, module = MODULE) => run(tab, pages, 'pick', { picked: { module, loader } });
+      const shipped = await kernel();
+      equal(shipped.refused, null, 'a refusal without a pick');
+      // The loader has other names inside and carries a marker. It counts from the next export on, also after the page was loaded anew, and nothing shipped is loaded for it.
+      await pick('picked/marked.js');
+      for (let turn = 0; turn < 2; turn += 1) {
+        const { version, refused } = await kernel();
+        equal([version, refused], ['replicad 1.2.2 with replicad-opencascadejs picked by the user marked by the user', null], `export ${turn} with the picked kernel`);
+      }
+      // One that does not load, and one that lacks an operation, are each named, and the shipped kernel exports.
+      for (const [loader, reason] of [['picked/broken.js', 'cannot be used'], ['picked/lacking.js', 'STEPControl_Writer']]) {
+        await pick(loader);
+        const used = await kernel();
+        equal(used.version, shipped.version, `the kernel after ${loader}`);
+        equal(String(used.refused).includes(reason), true, `the reason ${used.refused}`);
+        equal((await kernel()).refused, null, 'a refusal that was told already');
+      }
+    }),
   'web::repeat_compile': (tab) => withPages(false, async (pages) => { await run(tab, pages, 'repeat_compile'); }),
   'web::no_shared_memory': async (tab) => {
     let offered = false;
@@ -173,6 +201,11 @@ export const TESTS: Record<string, (tab: Tab) => Promise<void>> = {
           const ended = await run(tab, pages, 'omitted');
           equal(String(ended.result).includes('has not the pinned digest'), true, `the reason ${ended.result}`);
           equal(ended.sources, 0, 'sources compiled of a spoiled kernel');
+        });
+        // Nor does one that the server refuses while the browser is online.
+        await withPages(false, async (pages) => {
+          pages.refused.add(name);
+          equal(String((await run(tab, pages, 'omitted')).result).includes('the server answered 503'), true, `${name} refused by the server`);
         });
       }
     }),

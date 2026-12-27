@@ -3,12 +3,12 @@ The export does not say which library was loaded.
 diff --git a/crates/occt-adapter/src/native.rs b/crates/occt-adapter/src/native.rs
 --- a/crates/occt-adapter/src/native.rs
 +++ b/crates/occt-adapter/src/native.rs
-@@ -135,7 +135,7 @@
-         let version = unsafe { CStr::from_ptr((functions.version)()) };
-         let identity = Identity {
-             kernel: "OCCT".to_owned(),
--            version: version.to_string_lossy().into_owned(),
-+            version: version.to_string_lossy().split(' ').next().unwrap_or_default().to_owned(),
+@@ -137,7 +137,7 @@
              bridge: BRIDGE,
-             digest,
-             payload,
+             record: ExactKernelRecord {
+                 kernel: "OCCT".to_owned(),
+-                version: version.to_string_lossy().into_owned(),
++                version: version.to_string_lossy().split(' ').next().unwrap_or_default().to_owned(),
+                 digest,
+                 payload,
+                 boundary: self.boundary.clone(),

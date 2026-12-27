@@ -3,7 +3,7 @@ The browser build divides curves more coarsely.
 diff --git a/crates/cad-test-host/src/lib.rs b/crates/cad-test-host/src/lib.rs
 --- a/crates/cad-test-host/src/lib.rs
 +++ b/crates/cad-test-host/src/lib.rs
-@@ -55,7 +55,8 @@
+@@ -52,7 +52,8 @@
  pub fn cross_target(module: JsValue, limits_text: &str, tolerance: f64, native: &str) -> Outcome {
      let run = || {
          let native: Outcomes = serde_json::from_str(native).map_err(|error| error.to_string())?;
