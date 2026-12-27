@@ -15,6 +15,7 @@ pub mod relief;
 pub mod repair;
 pub mod settings;
 pub mod sidecar;
+pub mod slivers;
 pub mod spatial;
 pub mod stage;
 pub mod stl;
