@@ -9419,6 +9419,38 @@
           "sha256": "9d749c9e04e6c2af502f2748b4f2fc667e10ecb10ed04ecd63148d8a8f001695",
           "bytes": 601953
         }
+      ],
+      "prebuilt": {
+        "archive": "https://github.com/elalish/manifold/archive/2800e3b453e4c16b4c28530d8cdaa6451d423369.tar.gz",
+        "sha256": "2d292e5fbcf07c9ce812d10d066af85c8877ca7ff71341cc2ce297c98b95cedc",
+        "build": [
+          [
+            "sh",
+            "-c",
+            "\"$PHOTO_TO_SOLID_EMSCRIPTEN/5.0.2/emscripten/emcmake\" cmake -S manifold-2800e3b453e4c16b4c28530d8cdaa6451d423369 -B build -DCMAKE_BUILD_TYPE=MinSizeRel -DMANIFOLD_STRICT=ON -DMANIFOLD_PAR=OFF -DMANIFOLD_TEST=OFF -DMANIFOLD_CBIND=OFF -DCMAKE_EXE_LINKER_FLAGS=-Wl,-Map=module.map"
+          ],
+          [
+            "cmake",
+            "--build",
+            "build",
+            "--target",
+            "manifoldjs",
+            "--parallel",
+            "4"
+          ]
+        ],
+        "depfiles": "*.o.d",
+        "map": "build/bindings/wasm/module.map",
+        "products": {
+          "manifold.js": "build/bindings/wasm/manifold.js",
+          "manifold.wasm": "build/bindings/wasm/manifold.wasm"
+        }
+      },
+      "owns": [
+        "manifold-2800e3b453e4c16b4c28530d8cdaa6451d423369/*",
+        "build/include/manifold/version.h",
+        "CMakeFiles/manifoldjs.dir/*",
+        "../../src/libmanifold.a"
       ]
     },
     {
@@ -9524,6 +9556,460 @@
           "sha256": "429e866b4d7813cabfa7d31e6650825343109fb7d7a1702c533e8597573449ec",
           "bytes": 213643
         }
+      ],
+      "prebuilt": {
+        "archive": "https://github.com/ErikSom/Clipper2-WASM/archive/3c244f3edd0adae6c851460fc409c15f3d235395.tar.gz",
+        "sha256": "8a48c31a42ab4dc294c68af94e37531b4dc2b3015fa8de5fb45ea3e8ae9d60e1",
+        "with": [
+          {
+            "archive": "https://github.com/AngusJohnson/Clipper2/archive/642390d0d515cfb645d2ec4d95d218e28be645f4.tar.gz",
+            "sha256": "ceb4514d0538c8932decb26edba6a7fecc9baa7394e495e94873555f3a151673",
+            "path": "Clipper2-WASM-3c244f3edd0adae6c851460fc409c15f3d235395/clipper2"
+          }
+        ],
+        "build": [
+          [
+            "sh",
+            "-c",
+            "\"$PHOTO_TO_SOLID_EMSCRIPTEN/4.0.18/emscripten/emcmake\" cmake -S Clipper2-WASM-3c244f3edd0adae6c851460fc409c15f3d235395/clipper2/Clipper2-642390d0d515cfb645d2ec4d95d218e28be645f4/CPP -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE=-O3 -DCLIPPER2_HI_PRECISION=OFF -DCLIPPER2_TESTS=OFF -DCLIPPER2_EXAMPLES=OFF"
+          ],
+          [
+            "cmake",
+            "--build",
+            "build",
+            "--target",
+            "Clipper2Z",
+            "--parallel",
+            "4"
+          ],
+          [
+            "sh",
+            "-c",
+            "\"$PHOTO_TO_SOLID_EMSCRIPTEN/4.0.18/emscripten/em++\" -IClipper2-WASM-3c244f3edd0adae6c851460fc409c15f3d235395/clipper2/Clipper2-642390d0d515cfb645d2ec4d95d218e28be645f4/CPP/Clipper2Lib/include -DUSINGZ --bind -sMODULARIZE=1 -sWASM_BIGINT -sALLOW_MEMORY_GROWTH=1 -sEXIT_RUNTIME=0 -sEXPORTED_RUNTIME_METHODS=HEAPU8 -O3 -sDISABLE_EXCEPTION_CATCHING=1 -sEXPORT_ES6=1 -sNO_FILESYSTEM=1 -sENVIRONMENT=web,webview,worker,node -MD -MF build/bindings.o.d -c Clipper2-WASM-3c244f3edd0adae6c851460fc409c15f3d235395/clipper2-wasm/clipper.bindings.cpp -o build/bindings.o"
+          ],
+          [
+            "sh",
+            "-c",
+            "\"$PHOTO_TO_SOLID_EMSCRIPTEN/4.0.18/emscripten/em++\" -IClipper2-WASM-3c244f3edd0adae6c851460fc409c15f3d235395/clipper2/Clipper2-642390d0d515cfb645d2ec4d95d218e28be645f4/CPP/Clipper2Lib/include -DUSINGZ --bind -sMODULARIZE=1 -sWASM_BIGINT -sALLOW_MEMORY_GROWTH=1 -sEXIT_RUNTIME=0 -sEXPORTED_RUNTIME_METHODS=HEAPU8 -O3 -sDISABLE_EXCEPTION_CATCHING=1 -sEXPORT_ES6=1 -sNO_FILESYSTEM=1 -sENVIRONMENT=web,webview,worker,node build/bindings.o build/libClipper2Z.a -o build/clipper2z.js -sEXPORT_NAME=Clipper2Z --post-js Clipper2-WASM-3c244f3edd0adae6c851460fc409c15f3d235395/clipper2-wasm/glue-stub-z.js -Wl,-Map=build/module.map"
+          ]
+        ],
+        "depfiles": "*.o.d",
+        "map": "build/module.map",
+        "products": {
+          "dist/es/clipper2z.js": "build/clipper2z.js",
+          "dist/es/clipper2z.wasm": "build/clipper2z.wasm"
+        }
+      },
+      "owns": [
+        "Clipper2-WASM-3c244f3edd0adae6c851460fc409c15f3d235395/*",
+        "build/bindings.o",
+        "build/libClipper2Z.a"
+      ]
+    },
+    {
+      "name": "emscripten",
+      "kind": "native-library",
+      "version": "5.0.2",
+      "source": "https://github.com/emscripten-core/emscripten/tree/5.0.2",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The loader's scripts and the C++ bindings of Emscripten, which clipper2-wasm (4.0.18) and manifold-3d (5.0.2) were built with.",
+      "delivery": "bundled",
+      "licence": "MIT OR NCSA",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/4.0.18/LICENSE",
+            "retrieved": "2026-12-27",
+            "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/5.0.2/LICENSE",
+            "retrieved": "2026-12-27",
+            "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "elected": [
+        "MIT"
+      ],
+      "owns": [
+        "*/emscripten/src/*",
+        "*/emscripten/tools/*",
+        "*/emscripten/cache/sysroot/include/emscripten/*",
+        "*/emscripten/cache/sysroot/include/compat/*",
+        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libembind-rtti.a",
+        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libnoexit.a",
+        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libstubs.a"
+      ]
+    },
+    {
+      "name": "emscripten-musl",
+      "kind": "native-library",
+      "version": "5.0.2",
+      "source": "https://github.com/emscripten-core/emscripten/tree/5.0.2/system/lib/libc/musl",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The C library of Emscripten, which clipper2-wasm (4.0.18) and manifold-3d (5.0.2) were built with.",
+      "delivery": "bundled",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/4.0.18/system/lib/libc/musl/COPYRIGHT",
+            "retrieved": "2026-12-27",
+            "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/5.0.2/system/lib/libc/musl/COPYRIGHT",
+            "retrieved": "2026-12-27",
+            "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/emscripten/cache/sysroot/include/*",
+        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libc.a"
+      ]
+    },
+    {
+      "name": "emscripten-libcxx",
+      "kind": "native-library",
+      "version": "5.0.2",
+      "source": "https://github.com/emscripten-core/emscripten/tree/5.0.2/system/lib/libcxx",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The C++ library of Emscripten, which clipper2-wasm (4.0.18) and manifold-3d (5.0.2) were built with.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 WITH LLVM-exception",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/4.0.18/system/lib/libcxx/LICENSE.TXT",
+            "retrieved": "2026-12-27",
+            "sha256": "539dd7aed86e8a4f12cbdd0e6c50c189c7d74847e4fecc64ce2c6ee3a01da38b"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/5.0.2/system/lib/libcxx/LICENSE.TXT",
+            "retrieved": "2026-12-27",
+            "sha256": "539dd7aed86e8a4f12cbdd0e6c50c189c7d74847e4fecc64ce2c6ee3a01da38b"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/emscripten/cache/sysroot/include/c++/v1/*",
+        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libc++-noexcept.a"
+      ]
+    },
+    {
+      "name": "emscripten-libcxxabi",
+      "kind": "native-library",
+      "version": "5.0.2",
+      "source": "https://github.com/emscripten-core/emscripten/tree/5.0.2/system/lib/libcxxabi",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The runtime support of C++ of Emscripten, which clipper2-wasm (4.0.18) and manifold-3d (5.0.2) were built with.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 WITH LLVM-exception",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/4.0.18/system/lib/libcxxabi/LICENSE.TXT",
+            "retrieved": "2026-12-27",
+            "sha256": "e2b35be49f7284a45b7baca8fc7b3ab7440e7902392b2528a457816b5bb2a15c"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/5.0.2/system/lib/libcxxabi/LICENSE.TXT",
+            "retrieved": "2026-12-27",
+            "sha256": "e2b35be49f7284a45b7baca8fc7b3ab7440e7902392b2528a457816b5bb2a15c"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libc++abi-noexcept.a"
+      ]
+    },
+    {
+      "name": "emscripten-compiler-rt",
+      "kind": "native-library",
+      "version": "5.0.2",
+      "source": "https://github.com/emscripten-core/emscripten/tree/5.0.2/system/lib/compiler-rt",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The arithmetic that the processor lacks of Emscripten, which clipper2-wasm (4.0.18) and manifold-3d (5.0.2) were built with.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 WITH LLVM-exception",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/4.0.18/system/lib/compiler-rt/LICENSE.TXT",
+            "retrieved": "2026-12-27",
+            "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/5.0.2/system/lib/compiler-rt/LICENSE.TXT",
+            "retrieved": "2026-12-27",
+            "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libcompiler_rt.a"
+      ]
+    },
+    {
+      "name": "emscripten-dlmalloc",
+      "kind": "native-library",
+      "version": "5.0.2",
+      "source": "https://github.com/emscripten-core/emscripten/tree/5.0.2/system/lib/dlmalloc.c",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The allocator of Emscripten, which clipper2-wasm (4.0.18) and manifold-3d (5.0.2) were built with.",
+      "delivery": "bundled",
+      "licence": "CC0-1.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/4.0.18/system/lib/dlmalloc.c",
+            "retrieved": "2026-12-27",
+            "sha256": "c008dc3c2b005ba822efb1bf6187a9d7a6aecd096826c6f28c6f5ee62885053d"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/5.0.2/system/lib/dlmalloc.c",
+            "retrieved": "2026-12-27",
+            "sha256": "c008dc3c2b005ba822efb1bf6187a9d7a6aecd096826c6f28c6f5ee62885053d"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libdlmalloc.a"
+      ]
+    },
+    {
+      "name": "emscripten-clang-headers",
+      "kind": "header-library",
+      "version": "23",
+      "source": "https://github.com/llvm/llvm-project/tree/main/clang/lib/Headers",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The compiler's own headers in Emscripten, which clipper2-wasm (4.0.18) and manifold-3d (5.0.2) were built with.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 WITH LLVM-exception",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-22.1.0/clang/LICENSE.TXT",
+            "retrieved": "2026-12-27",
+            "sha256": "ebcd9bbf783a73d05c53ba4d586b8d5813dcdf3bbec50265860ccc885e606f47"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/lib/clang/*/include/*"
+      ]
+    },
+    {
+      "name": "emscripten-acorn",
+      "kind": "js-package",
+      "version": "8.15.0",
+      "source": "https://www.npmjs.com/package/acorn/v/8.15.0",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The parser in Emscripten which reads and rewrites the loaders of clipper2-wasm and manifold-3d. It counts as part of them, since nothing shows that none of it is.",
+      "delivery": "bundled",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/acornjs/acorn/8.15.0/acorn/LICENSE",
+            "retrieved": "2026-12-27",
+            "sha256": "76a876cf886ff9be2a8b5e2e86514fed06223c8c9f0c1e9ee9606e93841e00b7"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/emscripten/node_modules/acorn/*"
+      ]
+    },
+    {
+      "name": "emscripten-terser",
+      "kind": "js-package",
+      "version": "5.18.2",
+      "source": "https://github.com/emscripten-core/emscripten/tree/5.0.2/third_party/terser",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The minifier in Emscripten, a patched terser 5.18.2, which reads and rewrites the loaders of clipper2-wasm and manifold-3d. It counts as part of them, since nothing shows that none of it is.",
+      "delivery": "bundled",
+      "licence": "BSD-2-Clause",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/4.0.18/third_party/terser/LICENSE",
+            "retrieved": "2026-12-27",
+            "sha256": "68335488ef8f917c0feb901ace385f8c919bc81b0b60448a92928a3769fcec8f"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/5.0.2/third_party/terser/LICENSE",
+            "retrieved": "2026-12-27",
+            "sha256": "68335488ef8f917c0feb901ace385f8c919bc81b0b60448a92928a3769fcec8f"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/emscripten/third_party/terser/*"
       ]
     },
     {

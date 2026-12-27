@@ -14,11 +14,11 @@ A bundle is a directory that holds the shipped files and:
     evidence/     what the build tools wrote. It is read, not shipped:
         cargo-metadata.json          cargo metadata --format-version 1 --filter-platform <triple>
         chunks.json                  Vite's build manifest
-        maps/<file>.map              the source map of each JavaScript file
+        maps/<file>.map              the source map of each JavaScript file, but for one of a prebuilt module
         compiled/<name>/**/*.d       the dependency files of every compiler run that went into a binary, with each opened file at compiled/<name>/sources/<its path>
         linked/<name>.map            the linker map (GNU ld, lld, ld64, or MSVC)
         fetched/<host>/<path>        what each fetch of code or of a notice brings, by its address
-        archives/<sha256>            the pinned source of a prebuilt library, downloaded when absent
+        archives/<sha256>            the pinned sources of a prebuilt library, each downloaded when absent
         cards/<entry>.md             the model card of a weight
         statements/<entry>.txt       a publisher's statement of third-party code
         lockfiles and build manifests under their own names (LOCKFILE_READERS)
@@ -34,6 +34,7 @@ import functools
 import hashlib
 import html.parser
 import json
+import os
 import pathlib
 import re
 import struct
@@ -486,8 +487,8 @@ MAP_READERS = (
     (re.compile(r"^Linker script and memory map", re.MULTILINE), re.compile(r"^LOAD (\S.*)$", re.MULTILINE)),
     # ld64: "[  1] path"
     (re.compile(r"^# Object files:", re.MULTILINE), re.compile(r"^\[\s*\d+\] (\S.*)$", re.MULTILINE)),
-    # lld and wasm-ld: the input column is "path:(section)"
-    (re.compile(r"^\s*(?:VMA|Addr)\s.*\bIn\b", re.MULTILINE), re.compile(r"^\s*(?:-|[0-9a-f]+)(?:\s+[0-9a-f]+){2,3}\s+(\S.*?):\(", re.MULTILINE)),
+    # lld and wasm-ld: the input column is "path:(section)". A symbol stands eight spaces further to the right, and a C++ one can hold ":(" too.
+    (re.compile(r"^\s*(?:VMA|Addr)\s.*\bIn\b", re.MULTILINE), re.compile(r"^\s*(?:-|[0-9a-f]+)(?:\s+[0-9a-f]+){2,3} {1,9}(\S.*?):\(", re.MULTILINE)),
     # MSVC: the last column is "library:object"
     (re.compile(r"Publics by Value", re.MULTILINE), re.compile(r"^\s*[0-9a-f]{4}:[0-9a-f]{8}\s+\S+\s+[0-9a-f]{8,16}\s+(?:f\s+)?(?:i\s+)?(\S+)\s*$", re.MULTILINE | re.IGNORECASE)),
 )
@@ -922,6 +923,17 @@ def download(url: str) -> bytes:
 
 
 @dataclass
+class Rebuild:
+    """What a build of the pinned source of a prebuilt library read and gave, or why there is none, as (rule, message)."""
+
+    problem: tuple[str, str] | None = None
+    opened: dict[str, str] = field(default_factory=dict)  # by the compiler, each file's content by its name
+    read: dict[str, str] = field(default_factory=dict)  # by the programs that made the loader, in the same way
+    linked: set[str] = field(default_factory=set)
+    products: dict[str, str] = field(default_factory=dict)  # the digest of what the build gave for each file of the package
+
+
+@dataclass
 class Chunk:
     """What one file of the bundler loads with itself, what it loads later, and whether a page starts it."""
 
@@ -956,6 +968,7 @@ class Bundle:
         hosts = [entry for entry in self.entries.values() if entry["status"] == "host-provided" and self.target in items(entry["targets"])]
         self.provided = {library.lower() for entry in hosts for library in texts(entry.get("provides", []))}
         self.composition: dict[str, set[str]] = {}
+        self.rebuilds: dict[str, Rebuild] = {}
 
     def check(self) -> None:
         if (self.profile == "research") != self.gate.research:
@@ -1154,7 +1167,7 @@ class Bundle:
         evidence = text(self.files[path].get("evidence", path))
         compiled = self.evidence / "compiled" / evidence
         if "prebuilt" in entry:
-            self.check_prebuilt(path, table(entry["prebuilt"]))
+            self.check_prebuilt(path, entry)
         elif any(compiled.rglob("*.d")):
             self.check_opened(path, compiled)
             self.check_link_map(path, evidence)
@@ -1207,6 +1220,10 @@ class Bundle:
         objects = linked_objects(self.read_evidence(file)) if file.is_file() else set()
         if not objects:
             self.report.add("evidence", path, "has no linker map in a known format")
+        self.check_objects(path, objects)
+
+    def check_objects(self, path: str, objects: set[str]) -> None:
+        """Attribute what a linker put into a file to its entries."""
         for item in sorted(objects):
             if is_library_name(item):
                 continue  # a dynamic library is not linked in, and is judged by the load table
@@ -1232,36 +1249,92 @@ class Bundle:
         for part, item in zip(parts, tables(statement["items"]), strict=True):
             self.gate.judge_expression(part, text(item["licence"]), texts(item.get("elected", [])), f"{name}: {item['name']}")
 
-    def check_prebuilt(self, path: str, prebuilt: Table) -> None:
-        """Build the pinned source of a prebuilt library, only to learn which files its compiler opens."""
-        digest = text(prebuilt["sha256"])
-        kept = self.evidence / "archives" / digest
-        self.used.add(kept)
-        data = kept.read_bytes() if kept.is_file() else download(text(prebuilt["archive"]))
-        if hashlib.sha256(data).hexdigest() != digest:
-            self.report.add("integrity", path, "the source archive differs from its pinned digest")
+    def check_prebuilt(self, path: str, entry: Table) -> None:
+        """Judge a prebuilt library by what the compiler opened and the linker linked in a build of its pinned source."""
+        rebuild = self.rebuild_of(path, entry)
+        if rebuild is None:
             return
-        with tempfile.TemporaryDirectory(prefix="licence-build-") as scratch:
-            archive, tree = pathlib.Path(scratch, "archive"), pathlib.Path(scratch, "tree").resolve()
-            archive.write_bytes(data)
-            with tarfile.open(archive) as packed:
-                packed.extractall(tree, filter="data")
+        if not rebuild.opened:
+            self.report.add("evidence", path, "the build of its pinned source writes no compiler's file list")
+        for source, content in sorted(rebuild.opened.items()):
+            self.check_source(path, source, content)
+        if "map" in table(entry["prebuilt"]):
+            if not rebuild.linked:
+                self.report.add("evidence", path, "the build of its pinned source writes no linker map in a known format")
+            self.check_objects(path, rebuild.linked)
+
+    def check_loader_source(self, path: str, entry: Table) -> None:
+        """Judge the script of a prebuilt module by what the programs that made it read. That says nothing of a script which the build does not reproduce."""
+        rebuild = self.rebuild_of(path, entry)
+        if rebuild is None:
+            return
+        if path not in rebuild.products:
+            self.report.add("undeclared", path, "has no source map, and the build of its module's pinned source gives no such script")
+        if not rebuild.read:
+            self.report.add("evidence", path, "the build of its pinned source reads no script")
+        for source, content in sorted(rebuild.read.items()):
+            self.check_source(path, source, content)
+
+    def rebuild_of(self, path: str, entry: Table) -> Rebuild | None:
+        """The build of an entry's pinned source, made once, or None with the reason reported when it is of no use for the file."""
+        name = text(entry["name"])
+        if name not in self.rebuilds:
+            self.rebuilds[name] = self.rebuild(name, table(entry["prebuilt"]))
+        rebuild = self.rebuilds[name]
+        if rebuild.problem is None and rebuild.products.get(path, self.files[path]["sha256"]) == self.files[path]["sha256"]:
+            return rebuild
+        rule, message = rebuild.problem or ("evidence", "the build of its pinned source gives another file")
+        self.report.add(rule, path, message)
+        return None
+
+    def rebuild(self, name: str, prebuilt: Table) -> Rebuild:
+        """Build the pinned source of a prebuilt library, only to learn what goes into it."""
+        with tempfile.TemporaryDirectory(prefix="licence-build-") as folder:
+            scratch = pathlib.Path(folder).resolve()
+            tree, temporary, reads = scratch / "tree", scratch / "tmp", scratch / "reads"
+            temporary.mkdir()
+            for source in ({**prebuilt, "path": "."}, *tables(prebuilt.get("with", []))):
+                digest = text(source["sha256"])
+                kept = self.evidence / "archives" / digest
+                self.used.add(kept)
+                data = kept.read_bytes() if kept.is_file() else download(text(source["archive"]))
+                if hashlib.sha256(data).hexdigest() != digest:
+                    return Rebuild(("integrity", "the source archive differs from its pinned digest"))
+                archive = scratch / "archive"
+                archive.write_bytes(data)
+                with tarfile.open(archive) as packed:
+                    packed.extractall(tree / text(source["path"]), filter="data")
+            recorder = pathlib.Path(__file__).with_name("record_reads.mjs").resolve().as_uri()
+            variables = {**os.environ, "TMPDIR": str(temporary), "NODE_OPTIONS": f"--import={recorder}", "PHOTO_TO_SOLID_READS": str(reads)}
             for command in items(prebuilt["build"]):
                 try:
-                    subprocess.run(texts(command), cwd=tree, capture_output=True, text=True, check=True)
+                    subprocess.run(texts(command), cwd=tree, env=variables, capture_output=True, text=True, check=True)
                 except (OSError, subprocess.CalledProcessError) as error:
                     detail = error.stderr.strip()[-300:] if isinstance(error, subprocess.CalledProcessError) else ""
-                    self.report.add("evidence", path, f"the build of its pinned source fails: {error} {detail}")
-                    return
-            opened = {name for file in tree.rglob(text(prebuilt["depfiles"])) for name in depfile_paths(file.read_text(encoding="utf-8"))}
-            if not opened:
-                self.report.add("evidence", path, "the build of its pinned source writes no compiler's file list")
-            for name in sorted(opened):
-                file = (tree / name).resolve()
-                label = file.relative_to(tree).as_posix() if file.is_relative_to(tree) else name
-                self.check_source(path, label, file.read_bytes().decode("utf-8", "replace"))
+                    return Rebuild(("evidence", f"the build of its pinned source fails: {error} {detail}"))
+
+            def contents(names: Iterable[str], beside: pathlib.Path) -> dict[str, str]:
+                found = {}
+                for opened in names:
+                    file = (beside / opened).resolve()
+                    label = file.relative_to(tree).as_posix() if file.is_relative_to(tree) else file.as_posix()
+                    found[label] = file.read_bytes().decode("utf-8", "replace")
+                return found
+
+            rebuild = Rebuild(read=contents(reads.read_text(encoding="utf-8").splitlines(), tree) if reads.is_file() else {})
+            for file in tree.rglob(text(prebuilt["depfiles"])):
+                rebuild.opened |= contents(depfile_paths(file.read_text(encoding="utf-8")), tree)
+            if "map" in prebuilt and (tree / text(prebuilt["map"])).is_file():
+                rebuild.linked = linked_objects((tree / text(prebuilt["map"])).read_text(encoding="utf-8", errors="replace"))
+            for file_name, made in table(prebuilt.get("products", {})).items():
+                rebuild.products[f"{name}/{file_name}"] = hashlib.sha256((tree / text(made)).read_bytes()).hexdigest()
+            return rebuild
 
     def check_script(self, path: str) -> None:
+        entry = self.entries.get(self.entry_name(path))
+        if entry is not None and entry["status"] == "shipped" and "prebuilt" in entry:
+            self.check_loader_source(path, entry)
+            return
         file = self.evidence / "maps" / f"{self.files[path].get('evidence', path)}.map"
         if not file.is_file():
             self.report.add("undeclared", path, "has no source map, so what it contains is unknown")
