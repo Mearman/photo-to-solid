@@ -98,7 +98,8 @@ impl DenseSet<'_> {
     pub async fn reconstruct(&self, run: &Run<'_>, work: &dyn Work) -> Result<Dense, StageError> {
         let told = |error: ReconError| error.of_stage(StageKind::Reconstruction);
         let unfit = |reason: &str| told(ReconError::Unfit(reason.to_owned()));
-        let registration = register(self.views, self.matches, self.focal_error, &|| work.unit());
+        let registration =
+            register(self.views, self.matches, self.focal_error, work).map_err(told)?;
         let registration = registration.ok_or_else(|| unfit("The photos show too little of the same places to find where they were taken from. Take more, with smaller steps between them."))?;
         let cameras = &registration.cameras;
         let views = || (0..self.views.len()).filter_map(|view| Some((view, cameras[view]?)));

@@ -107,7 +107,7 @@ impl SmallSet<'_> {
                 source: PoseSource::Prior,
             });
         }
-        let found = register(self.views, self.matches, self.focal_error, &|| work.unit());
+        let found = register(self.views, self.matches, self.focal_error, work)?;
         let found = found.ok_or_else(|| {
             ReconError::Unfit("The photos show too little of the same places to find where they were taken from. Take more, with smaller steps between them.".to_owned())
         })?;

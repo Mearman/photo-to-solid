@@ -10,6 +10,7 @@ use crate::linear::{IDENTITY, Matrix, scale};
 use crate::resection::resect;
 use crate::tracks::{Matches, Scene, Tracks};
 use crate::two_view::{Pair, essential, fundamental, place_second};
+use crate::work::{ReconError, Work, finish_unit};
 
 /// The largest error in pixels of a feature that a model keeps, the `reprjThreshold` of upstream.
 pub const ERROR_MAX: f64 = 4.0;
@@ -165,17 +166,19 @@ struct Builder<'a> {
     focal_error: Option<f64>,
     cameras: Vec<Option<Camera>>,
     tracks: Tracks,
-    done: &'a dyn Fn(),
+    work: &'a dyn Work,
 }
 
-/// Places as many views as their verified matches allow, or gives `None` where no pair can start. Views of one size and focal length share a camera, whose focal length is held where `focal_error` is `None`, as upstream holds one that metadata gives, and else may be wrong by about that share. `done` is called for each finished unit of work: a pair that was tried, a view that was placed or refused, and a step of an adjustment.
-#[must_use]
+/// Places as many views as their verified matches allow, or gives `None` where no pair can start. Views of one size and focal length share a camera, whose focal length is held where `focal_error` is `None`, as upstream holds one that metadata gives, and else may be wrong by about that share. A pair that was tried, a pass that builds tracks, a view that was placed or refused, and a step of an adjustment are one work unit each.
+///
+/// # Errors
+/// Returns that the work was stopped.
 pub fn register(
     views: &[View],
     matches: &[Matches],
     focal_error: Option<f64>,
-    done: &dyn Fn(),
-) -> Option<Registration> {
+    work: &dyn Work,
+) -> Result<Option<Registration>, ReconError> {
     let mut kinds: Vec<([u32; 2], u64)> = Vec::new();
     let mut groups = Vec::new();
     for view in views {
@@ -198,48 +201,50 @@ pub fn register(
         focal_error,
         cameras: vec![None; views.len()],
         tracks: Tracks::default(),
-        done,
+        work,
     };
-    let start = builder.start()?;
+    let Some(start) = builder.start()? else {
+        return Ok(None);
+    };
     let first = &matches[start.matches];
     for (view, camera) in first.views.iter().zip(start.cameras) {
         builder.cameras[*view] = Some(camera);
     }
-    builder.grow(ERROR_MAX);
-    builder.adjust(20);
+    builder.grow(ERROR_MAX)?;
+    builder.adjust(20)?;
     builder.settle(ERROR_MAX);
     let mut refused: BTreeSet<usize> = BTreeSet::new();
     while let Some(view) = builder.next(&refused) {
         if builder.place(view) {
             // A new view can hold what an earlier one lacked.
             refused.clear();
-            builder.grow(ERROR_MAX);
-            builder.adjust(8);
+            builder.grow(ERROR_MAX)?;
+            builder.adjust(8)?;
             builder.settle(ERROR_MAX);
         } else {
             refused.insert(view);
         }
-        done();
+        finish_unit(work)?;
     }
     // Each round lets the better poses find more points, and drops what still does not fit.
     for bound in [ERROR_MAX, ERROR_MAX / 2.0, ERROR_MAX / 2.0] {
-        builder.grow(bound);
-        builder.adjust(30);
+        builder.grow(bound)?;
+        builder.adjust(30)?;
         builder.settle(bound);
     }
-    builder.adjust(30);
+    builder.adjust(30)?;
     let Builder {
         cameras,
         tracks,
         features,
         ..
     } = builder;
-    Some(Registration {
+    Ok(Some(Registration {
         errors: errors(&cameras, &features, &tracks),
         shares: shares(views.len(), matches),
         cameras,
         tracks,
-    })
+    }))
 }
 
 impl Builder<'_> {
@@ -253,7 +258,7 @@ impl Builder<'_> {
     }
 
     /// Tries the pairs with the most matches as the first one. A good one has many points, seen at a healthy angle, that other views see too.
-    fn start(&self) -> Option<Start> {
+    fn start(&self) -> Result<Option<Start>, ReconError> {
         let mut order: Vec<usize> = (0..self.matches.len()).collect();
         order.retain(|index| self.matches[*index].pairs.len() >= MATCHES_MIN);
         order.sort_by_key(|index| std::cmp::Reverse(self.matches[*index].pairs.len()));
@@ -261,7 +266,7 @@ impl Builder<'_> {
         for batch in order.chunks(CANDIDATES) {
             for index in batch {
                 let start = self.try_pair(*index);
-                (self.done)();
+                finish_unit(self.work)?;
                 if let Some(start) = start
                     && best.as_ref().is_none_or(|best| start.score > best.score)
                 {
@@ -272,7 +277,7 @@ impl Builder<'_> {
                 break;
             }
         }
-        best
+        Ok(best)
     }
 
     fn try_pair(&self, index: usize) -> Option<Start> {
@@ -450,7 +455,7 @@ impl Builder<'_> {
     }
 
     /// Finds more points, and more views of the known ones.
-    fn grow(&mut self, error_max: f64) {
+    fn grow(&mut self, error_max: f64) -> Result<(), ReconError> {
         let mut tracks = std::mem::take(&mut self.tracks);
         let scene = self.scene(error_max);
         for matches in self.matches {
@@ -463,6 +468,7 @@ impl Builder<'_> {
             tracks.merge(matches, &scene);
         }
         self.tracks = tracks;
+        finish_unit(self.work)
     }
 
     fn settle(&mut self, error_max: f64) {
@@ -471,7 +477,7 @@ impl Builder<'_> {
         self.tracks = tracks;
     }
 
-    fn adjust(&mut self, steps: usize) {
+    fn adjust(&mut self, steps: usize) -> Result<(), ReconError> {
         // Two or three views say little about the focal length.
         let settled = self.focal_error.is_some() && self.cameras.iter().flatten().count() >= 4;
         let held = vec![None; self.views.len()];
@@ -482,7 +488,7 @@ impl Builder<'_> {
             focal_error: self.focal_error.unwrap_or(1.0),
             steps,
         };
-        adjust(&mut self.cameras, &mut self.tracks, &adjustment, self.done);
+        adjust(&mut self.cameras, &mut self.tracks, &adjustment, self.work)?;
         if settled {
             // A view that is placed later starts with the focal length found so far, which its group shares.
             let shared = self.cameras.iter().zip(&self.groups);
@@ -496,6 +502,7 @@ impl Builder<'_> {
             }
         }
         self.normalise();
+        Ok(())
     }
 
     /// Keeps the first two placed cameras one unit apart, since features fix no scale.

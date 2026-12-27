@@ -24,7 +24,8 @@ use crate::{Checked, told};
 /// The size of the rendered photos.
 pub const SIZE: [usize; 2] = [640, 480];
 
-struct Still;
+/// A clock that stands still, since nothing here is timed.
+pub struct Still;
 
 impl Clock for Still {
     fn milliseconds(&self) -> f64 {
@@ -130,8 +131,7 @@ pub fn rendered(solid: Solid, work: &dyn Work) -> Checked<Found> {
         .iter()
         .filter_map(|pair| verify(&views, pair))
         .collect();
-    let registration =
-        register(&views, &matches, None, &|| work.unit()).ok_or("no pair can start")?;
+    let registration = told(register(&views, &matches, None, work))?.ok_or("no pair can start")?;
     Ok(Found {
         cameras,
         views,
