@@ -8,12 +8,9 @@ use brep_web::Bridge;
 use cad_ir::exact::ExactKernel;
 use cad_testkit::checks::{self, Outcomes, compile_all, compiler, limits, memory, same_outcomes};
 use cad_testkit::exact::{self, Observed, Order};
-use cad_testkit::kernel::BLOCK;
-use cad_testkit::parts::{block, circle, extrusion, feature, known, level, part, rim};
+use cad_testkit::parts::known;
 use cad_testkit::{Checked, ensure};
 use clipper_adapter::Clipper;
-use core_contracts::names::ProvenanceTag;
-use core_contracts::schema::{BooleanOperation, FeatureOperation, ParametricRepresentation};
 use core_contracts::stage::StageError;
 use js_sys::Function;
 use manifold_adapter::Manifold;
@@ -75,67 +72,46 @@ pub async fn conformance(load: Function, limits_text: String, fixture: String) -
     thrown(run.await)
 }
 
-/// A block with a bore and a rounded rim, with a text that no source which the loader compiles may hold.
-fn filleted() -> ParametricRepresentation {
-    let bore = level(-1.0, circle([20.0, 15.0], 6.0), Vec::new());
-    let edges = rim(BLOCK);
-    part([
-        block("base", BLOCK),
-        feature("bore", extrusion(bore, 12.0, BooleanOperation::Difference)),
-        feature(
-            "PLANTED-MARKER",
-            FeatureOperation::Fillet { edges, radius: 2.0 },
-        ),
-    ])
-}
-
-/// Exports the filleted block, checks the tag of each face of its file, and gives what the kernel states about itself.
+/// Exports the filleted block, checks the tag of each face of its file, and gives what the export records of its kernel.
 ///
 /// # Errors
 /// Throws the first face with a wrong tag.
 #[wasm_bindgen]
 pub async fn step_sidecar(load: Function, limits_text: String) -> Outcome<String> {
     let run = async {
-        let observed = Observed::new(bridge(load));
-        let order = Order {
-            measured: vec![1],
-            ..Order::default()
-        };
-        let kernel = Rc::clone(&observed) as _;
-        let memory = memory();
-        let part = filleted();
-        let made = exact::export(kernel, limits(&limits_text)?, &memory, &part, &order).await?;
-        let made = made.map_err(|error| error.to_string())?;
-        let read = exact::faces(observed.as_ref(), &made.file).await?;
-        ensure(made.sidecar.facets == read.len() as u64, || {
-            "the sidecar has not one tag for each face".to_owned()
-        })?;
-        let mut measured = 0;
-        for (index, face) in read.iter().enumerate() {
-            let front = face.surface.kind() == "plane"
-                && face
-                    .bounds
-                    .iter()
-                    .all(|corner| (corner[2] - BLOCK[2]).abs() < 1e-6);
-            measured += usize::from(front);
-            let mut runs = made.sidecar.regions.iter();
-            let own = runs
-                .find(|run| (run.first_face..run.first_face + run.faces).contains(&(index as u64)));
-            let tagged = own.is_some_and(|run| run.tag == ProvenanceTag::Measured);
-            ensure(tagged == front, || format!("a wrong tag on {face:?}"))?;
-        }
-        ensure(measured == 1, || format!("{measured} faces are measured"))?;
-        exact::ambiguous_faces()?;
-        let mut other = made.file.clone();
-        other[100] ^= 1;
-        let file = made.sidecar.file;
-        ensure(
-            memory.put(&made.file)? == file && memory.put(&other)? != file,
-            || "the sidecar belongs to another file".to_owned(),
-        )?;
-        let identity = observed.identity.borrow().clone();
-        serde_json::to_string(&identity).map_err(|error| error.to_string())
+        let made = exact::step_sidecar(bridge(load), limits(&limits_text)?).await?;
+        serde_json::to_string(&made.kernel).map_err(|error| error.to_string())
     };
+    thrown(run.await)
+}
+
+/// Holds the report of an exact export against known answers, as given and turned.
+///
+/// # Errors
+/// Throws the first difference.
+#[wasm_bindgen]
+pub async fn exact_report(load: Function, limits_text: String) -> Outcome {
+    let run = async { exact::exact_report(bridge(load), limits(&limits_text)?).await };
+    thrown(run.await)
+}
+
+/// Lets the kernel fail each test of the gate in turn, which has to block the file.
+///
+/// # Errors
+/// Throws the first difference.
+#[wasm_bindgen]
+pub async fn exact_gate(load: Function, limits_text: String) -> Outcome {
+    let run = async { exact::exact_gate(bridge(load), limits(&limits_text)?).await };
+    thrown(run.await)
+}
+
+/// Holds back the write that names a feature, before which the kernel may not hear of it.
+///
+/// # Errors
+/// Throws the first difference.
+#[wasm_bindgen]
+pub async fn marker_before_feature(load: Function, limits_text: String) -> Outcome {
+    let run = async { exact::marker_before_feature(bridge(load), limits(&limits_text)?).await };
     thrown(run.await)
 }
 
@@ -177,7 +153,7 @@ pub async fn repeat_compile(load: Function, limits_text: String) -> Outcome {
 pub async fn omitted(load: Function, limits_text: String) -> Outcome<Option<String>> {
     let run = async {
         let limits = limits(&limits_text)?;
-        let part = filleted();
+        let part = exact::filleted();
         let (memory, order) = (memory(), Order::default());
         let made = exact::export(bridge(load), limits, &memory, &part, &order);
         match made.await? {

@@ -13,7 +13,7 @@ use cad_ir::exact::{
 };
 use cad_ir::matching::Face;
 use cad_ir::surface::Surface;
-use core_contracts::schema::BooleanOperation;
+use core_contracts::schema::{BooleanOperation, ExactKernelRecord};
 use libloading::Library;
 use sha2::{Digest, Sha256};
 
@@ -134,12 +134,15 @@ impl Occt {
         // SAFETY: the function takes nothing and gives a text that lives as long as the library.
         let version = unsafe { CStr::from_ptr((functions.version)()) };
         let identity = Identity {
-            kernel: "OCCT".to_owned(),
-            version: version.to_string_lossy().into_owned(),
             bridge: BRIDGE,
-            digest,
-            payload,
-            boundary: self.boundary.clone(),
+            record: ExactKernelRecord {
+                kernel: "OCCT".to_owned(),
+                version: version.to_string_lossy().into_owned(),
+                digest,
+                payload,
+                boundary: self.boundary.clone(),
+                refused: None,
+            },
         };
         // SAFETY: the function takes nothing. The solid that it gives is closed when its owner is dropped, before the library is.
         let raw = unsafe { (functions.open)() };
