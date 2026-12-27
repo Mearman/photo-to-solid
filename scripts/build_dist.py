@@ -3,7 +3,7 @@
 
 `build_dist.py TARGET [--manifest FILE] [--profile PROFILE]` reads `name`, `source`, `targets`, and `status` of each entry in the manifest's `entries`. A source is a path in the workspace: a crate or a folder of crates, which are built as libraries, or any other file or folder, which is copied. An entry that names an npm package and pins `files` is taken from the package that the lockfile of its owner in `configs/kernel_adapters.json` installs, if every file has its pinned digest. Of a folder of crates, one whose `Cargo.toml` has `[package.metadata.dist]` is built only for the `targets` listed there, and a crate for tests lists none.
 
-An entry that owns files below `vendor/` is compiled into the crate that binds it, so only its licence text and copyright notices are written, to `licences/`. An npm module of such a library gets them too.
+An entry that owns files below `vendor/` is compiled into the crate that binds it, so only its licence text and copyright notices are written, to `licences/`. An npm module of such a library gets them too. An entry whose code a crate of the workspace ports is compiled into that crate, so its licence text is written there as well.
 
 For iOS and Android the bundle also holds the application, `apps/shell`, beneath the project's entry, and the kit with which a user relinks it with a kernel of their own, in `relink/` of the kernel's folder (A-016). `build_dist.py relink-kit` makes such a kit for another program, which the tests of the kernel do.
 
@@ -546,6 +546,15 @@ def evidence_of(path: str, output: Path) -> dict[str, str]:
     return {"evidence": kernel} if (output / EVIDENCE / "linked" / f"{kernel}.map").is_file() else {}
 
 
+def ported_licence(entry: dict[str, object]) -> Path | None:
+    """The licence text of an entry whose code a crate of the workspace ports. That crate keeps the text whose digest the entry's terms record."""
+    owned, clearance = entry.get("owns", []), entry.get("clearance", {})
+    assert isinstance(owned, list) and isinstance(clearance, dict)
+    terms = {term["sha256"] for term in clearance.get("terms", [])}
+    crates = sorted({ROOT / "crates" / str(pattern).split("/")[1] for pattern in owned if str(pattern).startswith("crates/")})
+    return next((text for crate in crates for text in sorted(crate.glob("LICENSE*")) if hashlib.sha256(text.read_bytes()).hexdigest() in terms), None)
+
+
 def digests(folder: Path) -> dict[str, str]:
     """The digest of every file beneath `folder`, by its path there."""
     return {path.relative_to(folder).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(folder.rglob("*")) if path.is_file()}
@@ -576,6 +585,11 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool) -> list
             build_exact_kernel(entry, target, output)
         elif library := vendored_library(entry):
             keep_licence(entry, library, ROOT / "vendor" / library / "LICENSE", output)
+        elif text := ported_licence(entry):
+            # The text of such an entry holds the copyright notice too.
+            own = output / "licences" / str(entry["name"])
+            own.mkdir(parents=True)
+            shutil.copy(text, own / "LICENSE")
         elif not source.exists():
             absent.append(entry["name"])
         elif (source / "Cargo.toml").is_file():
