@@ -21,3 +21,10 @@ png.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 solid-testkit.workspace = true
+
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+pollster.workspace = true
+
+[[test]]
+name = "mobile"
+harness = false
