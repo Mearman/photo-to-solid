@@ -2,7 +2,7 @@ The outlines are united in place of intersected.
 
 --- a/crates/cad-ir/src/parts.rs
 +++ b/crates/cad-ir/src/parts.rs
-@@ -700,7 +700,7 @@
+@@ -724,7 +724,7 @@
              let boolean = if first {
                  BooleanOperation::Union
              } else {

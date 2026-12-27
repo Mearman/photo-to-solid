@@ -1,0 +1,14 @@
+The middle of the object is found from cameras that look along one line.
+
+--- a/crates/cad-ir/src/parts.rs
++++ b/crates/cad-ir/src/parts.rs
+@@ -350,9 +350,6 @@
+ 
+     /// Where the middle of the object stands, from the middles of its outlines in posed photographs whose directions cross. Along one line of sight, any distance fits.
+     fn middle(&self, photos: &[Photo]) -> Option<Vector> {
+-        if !self.is_crossed(photos) {
+-            return None;
+-        }
+         let seen: Vec<(&Camera, [f64; 2])> = photos
+             .iter()
+             .filter_map(|photo| {

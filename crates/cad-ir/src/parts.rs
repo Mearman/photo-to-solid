@@ -33,6 +33,10 @@ use crate::outline::{Flat, Outline, Plane, Rectified, outline_of};
 pub const AS_TAKEN: &str = "The part was traced as the photo shows it, so its shape is right only if the photo was taken squarely over the part and shows none of its side walls.";
 /// What the user is told while the depth has no scale to be drawn in.
 pub const NO_SCALE: &str = "The part's depth is not drawn to scale until a scale is known. Measure between two points of its front face.";
+/// Why another photograph with a camera is not held against a part whose depth is not to scale: a wrong depth would count against a photograph that agrees.
+const NOT_TO_SCALE: &str = "This photo is compared with the part once a scale is known, since the part's depth is not to scale before.";
+/// Why another photograph is not held against a part that stands in a frame of its own.
+const NOT_PLACED: &str = "It is not known where the part stands for this photo, so the two are not compared. Take the photos from directions that cross.";
 /// How many times farther away than its photograph says a view with an assigned axis is taken to be, since a prism has no perspective.
 const FAR: f64 = 64.0;
 /// The focal length that is assumed for a photograph without one, as a multiple of its longer side.
@@ -330,8 +334,25 @@ impl ContourParts {
         primary_view(&candidates).ok_or_else(|| StageError::Artefact("the set is empty".to_owned()))
     }
 
-    /// Where the middle of the object stands, from the middles of its outlines in two or more posed photographs.
-    fn middle(photos: &[Photo]) -> Option<Vector> {
+    /// Whether two of the directions cross at an angle that fixes a place.
+    fn crossing(&self, directions: &[Vector]) -> bool {
+        directions.iter().enumerate().any(|(at, one)| {
+            let mut later = directions[at + 1..].iter();
+            later.any(|two| between(one, two) >= self.limits.view_angle)
+        })
+    }
+
+    /// Whether the directions of the posed photographs cross.
+    fn is_crossed(&self, photos: &[Photo]) -> bool {
+        let seen = |photo: &Photo| photo.camera.map(|camera| camera.direction());
+        self.crossing(&photos.iter().filter_map(seen).collect::<Vec<_>>())
+    }
+
+    /// Where the middle of the object stands, from the middles of its outlines in posed photographs whose directions cross. Along one line of sight, any distance fits.
+    fn middle(&self, photos: &[Photo]) -> Option<Vector> {
+        if !self.is_crossed(photos) {
+            return None;
+        }
         let seen: Vec<(&Camera, [f64; 2])> = photos
             .iter()
             .filter_map(|photo| {
@@ -341,9 +362,6 @@ impl ContourParts {
                 Some((photo.camera.as_ref()?, middle))
             })
             .collect();
-        if seen.len() < 2 {
-            return None;
-        }
         triangulate(seen)
     }
 
@@ -467,7 +485,20 @@ impl ContourParts {
             .iter()
             .filter(|other| other.raw.image != photo.raw.image)
             .collect();
-        if !others.is_empty() {
+        // The cameras of the others hold in the frame of the poses or of the axes, so the part has to stand at a known place in the same frame.
+        let apart = if photo.camera.is_none() {
+            (!as_taken).then_some(NOT_PLACED)
+        } else if photo.camera != Some(camera)
+            || !(self.is_centred(photos, photo) || self.has_target(context, views, photo).await?)
+        {
+            Some(NOT_PLACED)
+        } else {
+            (!scaled).then_some(NOT_TO_SCALE)
+        };
+        if let Some(reason) = apart {
+            let unused = |other| used(other, ViewStatus::Unused, Some(reason.to_owned()));
+            uses.extend(others.into_iter().map(unused));
+        } else if !others.is_empty() {
             let mesh = self.built(context, &part).await?;
             for other in others {
                 let own = cameras.iter().find(|(image, _)| *image == other.raw.image);
@@ -528,7 +559,7 @@ impl ContourParts {
     /// Whether the frame puts the middle of the object at a known place.
     fn is_centred(&self, photos: &[Photo], primary: &Photo) -> bool {
         match primary.camera {
-            Some(_) => Self::middle(photos).is_some(),
+            Some(_) => self.middle(photos).is_some(),
             None => primary.axis.is_some() && photos.len() > 1,
         }
     }
@@ -536,7 +567,7 @@ impl ContourParts {
     /// The camera of a photograph that nothing rectifies, and how far in front of it the part stands: in the frame of the poses, in that of the assigned axes, or in its own.
     fn stand(&self, photos: &[Photo], photo: &Photo, own: &Camera) -> (Camera, f64) {
         if let Some(camera) = photo.camera {
-            let middle = Self::middle(photos).map(|middle| camera.place(&middle)[2]);
+            let middle = self.middle(photos).map(|middle| camera.place(&middle)[2]);
             // Without a second view the line of sight meets the plane of the target that gave the pose.
             let plane = Plane {
                 origin: [0.0; 3],
@@ -627,25 +658,18 @@ impl ContourParts {
         context: &dyn StageContext,
         photos: &[Photo],
     ) -> Result<Result<Made, String>, StageError> {
-        let crossing = |directions: &[Vector]| {
-            directions.iter().enumerate().any(|(at, one)| {
-                let mut later = directions[at + 1..].iter();
-                later.any(|two| between(one, two) >= self.limits.view_angle)
-            })
-        };
         let posed: Vec<&Photo> = photos
             .iter()
             .filter(|photo| photo.camera.is_some())
             .collect();
-        let seen = |photo: &&Photo| photo.camera.map(|camera| camera.direction());
-        let by_pose = crossing(&posed.iter().filter_map(seen).collect::<Vec<_>>());
+        let by_pose = self.is_crossed(photos);
         let axes: Vec<&Photo> = photos.iter().filter(|photo| photo.axis.is_some()).collect();
         let towards = |photo: &&Photo| photo.axis.map(|axis| axis.towards);
-        let by_axis = crossing(&axes.iter().filter_map(towards).collect::<Vec<_>>());
+        let by_axis = self.crossing(&axes.iter().filter_map(towards).collect::<Vec<_>>());
         // Each prism: its photograph, its camera, and its outline on a plane through the middle.
         let mut prisms: Vec<(&Photo, Camera, Flat, Plane)> = Vec::new();
         if by_pose {
-            let Some(middle) = Self::middle(photos) else {
+            let Some(middle) = self.middle(photos) else {
                 return Ok(Err(
                     "The outlines of the photos have no common place.".to_owned()
                 ));

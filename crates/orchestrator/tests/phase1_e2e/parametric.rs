@@ -1,8 +1,18 @@
 //! Parametric jobs from one photograph and from several.
 
+use std::rc::Rc;
+
 use core_contracts::choices::{MarkedRectangle, Question};
-use core_contracts::names::{JobState, StageKind};
-use core_contracts::schema::{CalibrationSignal, ImagePoint, SignalReading};
+use core_contracts::component::{
+    Component, ComponentFuture, ComponentInfo, ReconstructionModel, ReconstructionViews,
+};
+use core_contracts::names::ViewStatus::{Checked, Conditioned, Unused};
+use core_contracts::names::{JobState, Route, StageKind};
+use core_contracts::schema::{
+    CalibrationSignal, CameraPose, CameraPoses, ImagePoint, SignalReading,
+};
+use core_contracts::stage::{ReconstructionOutput, StageContext, read_artefact, write_artefact};
+use measured_recon::camera::Camera;
 use orchestrator::supervisor::Offer;
 
 use crate::bench::*;
@@ -302,7 +312,7 @@ fn block_from(count: usize, assigned: &[usize], depth: Option<f64>) -> Given {
 }
 
 pub fn multi_view_parametric() {
-    use core_contracts::names::ViewStatus::{Checked, Conditioned, Unused};
+    by_poses();
     let statuses = |bench: &Bench| -> Vec<_> {
         let views = bench.route_report().views;
         views.iter().map(|used| used.status).collect()
@@ -381,6 +391,178 @@ pub fn multi_view_parametric() {
             .any(|line| line.starts_with("registration placed 5 of 5")),
         "{report:?}"
     );
+}
+
+/// The contour route with camera poses that a set is given, whatever registration makes of it.
+struct Posed {
+    inner: Rc<dyn ReconstructionModel>,
+    cameras: Vec<Option<Camera>>,
+}
+
+impl Component for Posed {
+    fn info(&self) -> ComponentInfo {
+        self.inner.info()
+    }
+}
+
+impl ReconstructionModel for Posed {
+    fn routes(&self) -> &[Route] {
+        self.inner.routes()
+    }
+
+    fn reconstruct<'a>(
+        &'a self,
+        context: &'a dyn StageContext,
+        views: &'a ReconstructionViews,
+        seed: u64,
+    ) -> ComponentFuture<'a, ReconstructionOutput> {
+        Box::pin(async move {
+            let mut poses = CameraPoses {
+                views: Vec::new(),
+                unregistered: Vec::new(),
+            };
+            for (image, camera) in views.images.iter().zip(&self.cameras) {
+                let image = read_artefact(context, *image).await?.image;
+                match camera {
+                    Some(camera) => poses.views.push(CameraPose {
+                        image,
+                        rotation: camera.rotation,
+                        translation: camera.translation,
+                        focal_length_px: camera.focal,
+                        principal_point: camera.centre,
+                        reprojection_error_px: Some(0.1),
+                    }),
+                    None => poses.unregistered.push(image),
+                }
+            }
+            let views = ReconstructionViews {
+                poses: Some(write_artefact(context, &poses).await?),
+                ..views.clone()
+            };
+            self.inner.reconstruct(context, &views, seed).await
+        })
+    }
+}
+
+/// Reconstructs a part where the photographs in `posed` have the cameras that took them.
+fn posed(given: &Given, posed: &[usize]) -> Bench {
+    let camera = |at: usize| posed.contains(&at).then(|| given.photos[at].camera);
+    let cameras: Vec<_> = (0..given.photos.len()).map(camera).collect();
+    let setup = Setup::new().reroute(move |routes| {
+        let inner = Rc::clone(&routes.parametric[0]);
+        routes.parametric = vec![Rc::new(Posed {
+            inner,
+            cameras: cameras.clone(),
+        })];
+    });
+    let bench = Bench::new(&setup);
+    bench.submit(given);
+    bench.view(StageKind::Reconstruction);
+    assert!(bench.has(StageKind::Reconstruction), "{}", bench.failure());
+    bench
+}
+
+/// What a part is told when its outlines were not intersected.
+fn from_one_photo(bench: &Bench) -> bool {
+    let notices = bench.route_report().notices;
+    notices
+        .iter()
+        .any(|notice| notice.contains("made from one photo instead"))
+}
+
+/// The routes that camera poses open and close.
+fn by_poses() {
+    let statuses = |bench: &Bench| -> Vec<_> {
+        let views = bench.route_report().views;
+        views.iter().map(|used| used.status).collect()
+    };
+    // Crossing cameras give the part where it stood, in the frame's own units, and a view with only an axis takes no part.
+    let bench = posed(&block_from(4, &[2, 3], None), &[0, 1, 2]);
+    assert!(!from_one_photo(&bench));
+    // The third outline of a block lies in the two others' already, so it may cut nothing away.
+    let own = statuses(&bench);
+    assert_eq!((own[0], own[1], own[3]), (Conditioned, Conditioned, Unused));
+    assert_ne!(own[2], Unused);
+    let (ends, millimetres) = (width(&bench), 60.0);
+    let long = measured_recon::linear::norm(&measured_recon::linear::subtract(&ends[0], &ends[1]));
+    // The face nearest to the camera is 20 closer than the middle at 2400, on whose plane the outline is drawn, so it seems larger by that share.
+    assert!(near(long, 60.0 * 2400.0 / 2380.0, 0.005), "{long}");
+    let middle = [0, 1, 2].map(|axis| f64::midpoint(ends[0][axis], ends[1][axis]));
+    assert!(middle[0].abs() < 0.3, "{middle:?}");
+    bench.pick(&[picked(ends, millimetres)]);
+    let mut sides = bench.sides();
+    sides.sort_by(f64::total_cmp);
+    assert!(
+        near(sides[0], 20.0, 0.01) && near(sides[1], 40.0, 0.01) && near(sides[2], 60.0, 0.01),
+        "{sides:?}"
+    );
+
+    // Where one camera alone is known, the axes count.
+    let bench = posed(&block_from(3, &[0, 1, 2], None), &[0]);
+    assert!(!from_one_photo(&bench));
+    assert_eq!(statuses(&bench), [Conditioned; 3]);
+    // Without axes, one known camera is no intersection.
+    let bench = posed(&block_from(3, &[], Some(40.0)), &[0]);
+    assert!(from_one_photo(&bench));
+
+    // Neither are two cameras that look along one line. How far away the part stands is then unknown, so the back is not held against it, whether a scale is known or not.
+    let bench = posed(&front_and_back([60.0, 40.0, 20.0], false), &[0, 1]);
+    assert!(from_one_photo(&bench));
+    let beside = |bench: &Bench| {
+        let report = bench.route_report();
+        let [front, back] = &report.views[..] else {
+            panic!("{report:?}");
+        };
+        assert_eq!(front.status, Conditioned, "{report:?}");
+        (back.status, back.diagnostic.clone().unwrap_or_default())
+    };
+    let (status, told) = beside(&bench);
+    assert!(
+        status == Unused && told.contains("not known where"),
+        "{told}"
+    );
+    bench.pick(&[picked(width(&bench), 60.0)]);
+    bench.view(StageKind::Reconstruction);
+    assert_eq!(beside(&bench), (status, told));
+
+    // A printed target in the photograph fixes the place, and the back is held against the part for its size and for its outline. Either alone contradicts it.
+    let told = |block: [f64; 3]| {
+        let bench = posed(&front_and_back(block, true), &[0, 1]);
+        assert!(from_one_photo(&bench));
+        beside(&bench)
+    };
+    assert_eq!(told([60.0, 40.0, 20.0]), (Checked, String::new()));
+    let (_, smaller) = told([57.0, 38.0, 20.0]);
+    assert!(
+        smaller.contains("the object appears") && !smaller.contains("overlap by only"),
+        "{smaller}"
+    );
+    let (_, other) = told([48.0, 49.4, 20.0]);
+    assert!(
+        other.contains("overlap by only") && !other.contains("the object appears"),
+        "{other}"
+    );
+}
+
+/// A block of 60 by 40 by 20 from the front, and `behind` in its place from the back, with a printed target in the front photograph if `targeted`.
+fn front_and_back(behind: [f64; 3], targeted: bool) -> Given {
+    use crate::jobs::{FAR_FILM, SMALL, along};
+    let cameras = [1.0, -1.0].map(|side| along([0.0, 0.0, side], [0.0, 1.0, 0.0]));
+    let taken = |name: &str, block, camera| {
+        let solid = cuboid([0.0; 3], block);
+        photograph(name, &solid, camera, SMALL, Some(FAR_FILM))
+    };
+    let photos = [
+        taken("the front", [60.0, 40.0, 20.0], cameras[0]),
+        taken("the back", behind, cameras[1]),
+    ];
+    let mut given = Given::parametric(&photos, Some(20.0));
+    if targeted {
+        let corners = [[-20.0, 20.0], [20.0, 20.0], [20.0, -20.0], [-20.0, -20.0]];
+        let corners = corners.map(|[x, y]| cameras[0].project(&[x, y, 0.0]).unwrap());
+        given.signals = vec![target(corners, 40.0)];
+    }
+    given
 }
 
 fn measured_recon_ring() -> Vec<measured_recon::camera::Camera> {
