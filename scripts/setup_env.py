@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Install what one environment of PLAN.md needs, from pinned versions, and check it.
 
-`setup_env.py ENVIRONMENT` installs into a prefix that the user owns, `~/.cache/photo-to-solid/ENVIRONMENT` unless PHOTO_TO_SOLID_PREFIX names another. Only the hosted `linux-ci` and `windows-ci` also install system packages. `--check` compares each tool that `tests/fixtures/setup/tools.json` lists for the environment with its pinned version. Python 3.9 can run this file, since a plain host may have nothing newer.
+`setup_env.py ENVIRONMENT` installs into a prefix that the user owns, `~/.cache/photo-to-solid/ENVIRONMENT` unless PHOTO_TO_SOLID_PREFIX names another. `linux-ci`, where the user may use `sudo` without a password, and `windows-ci` also install system packages. Without `sudo`, `linux-ci` needs those packages to be there already, and `--check` fails if one is not. `--check` compares each tool that `tests/fixtures/setup/tools.json` lists for the environment with its pinned version. Python 3.9 can run this file, since a plain host may have nothing newer.
 """
 
 from __future__ import annotations
@@ -224,6 +224,12 @@ def install_python(environment: str, prefix: Path, variables: Variables, scratch
         run(["uv", "pip", "sync", "--quiet", "--require-hashes", *indexes, "--python", str(venv), str(lock)], variables)
 
 
+def may_use_sudo(variables: Variables) -> bool:
+    """Whether this user may run a command as root without being asked for a password."""
+    program = shutil.which("sudo", path=variables.get("PATH"))
+    return program is not None and subprocess.run([program, "-n", "true"], env=variables, capture_output=True).returncode == 0
+
+
 def install_node(environment: str, prefix: Path, variables: Variables, scratch: Path) -> None:
     if not (prefix / "node").is_dir():
         unpack(download("node", scratch), prefix / "node")
@@ -235,7 +241,8 @@ def install_node(environment: str, prefix: Path, variables: Variables, scratch: 
     run(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], variables, cwd=packages)
     browsers = [name for name in ("chromium", "firefox", "webkit") if name in pins(environment)]
     if browsers:
-        system = ["--with-deps"] if environment == "linux-ci" else []
+        # Without `sudo` the machine must have the browsers' libraries already. `--check` starts each browser, which fails without them.
+        system = ["--with-deps"] if environment == "linux-ci" and may_use_sudo(variables) else []
         run(["npx", "playwright", "install", *system, *browsers], variables, cwd=packages)
 
 
@@ -254,9 +261,14 @@ def install_android(environment: str, prefix: Path, variables: Variables, scratc
 
 
 def install_ubuntu(variables: Variables) -> None:
+    """Install the pinned system packages."""
     quiet = {**variables, "DEBIAN_FRONTEND": "noninteractive"}
     run(["sudo", "apt-get", "update", "--quiet", "--snapshot", UBUNTU_SNAPSHOT], quiet)
     run(["sudo", "apt-get", "install", "--quiet", "--yes", "--allow-downgrades", "--no-install-recommends", "--snapshot", UBUNTU_SNAPSHOT, *UBUNTU_PACKAGES], quiet)
+
+
+def grant_kvm(variables: Variables) -> None:
+    """Let every user of the machine open its KVM device."""
     rule = 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"\n'
     run(["sudo", "tee", "/etc/udev/rules.d/99-kvm.rules"], variables, input=rule.encode(), stdout=subprocess.DEVNULL)
     run(["sudo", "udevadm", "control", "--reload-rules"], variables)
@@ -271,8 +283,10 @@ def install(environment: str) -> None:
     variables = activated(environment, dict(os.environ))
     with tempfile.TemporaryDirectory(dir=prefix) as name:
         scratch = Path(name)
-        if missing & {"xvfb", "lavapipe", "vulkan-loader", "kvm"}:
+        if missing & {"xvfb", "lavapipe", "vulkan-loader"}:
             install_ubuntu(variables)
+        if "kvm" in missing:
+            grant_kvm(variables)
         if missing & {"rustc", "cargo", "clippy"}:
             install_rust(environment, prefix, variables, scratch)
         if missing & {"uv", "python", "torch", "onnxruntime", "openvino", "opencv", "apriltag"}:
@@ -303,14 +317,10 @@ def package_version(package: str, prefix: Path) -> str:
 
 
 def browser_version(browser: str, prefix: Path) -> str:
-    """The version of the browser that Playwright starts, once its program is there."""
+    """The version that the browser states once Playwright has started it, which shows that the machine has the libraries it needs."""
     core = prefix / "npm/node_modules/playwright-core"
-    script = f"console.log(require({json.dumps(str(core))}).{browser}.executablePath())"
-    program = asks(["node", "-e", script], activated_here)
-    if not Path(program).exists():
-        return f"no program at {program}"
-    listed = json.loads((core / "browsers.json").read_text(encoding="utf-8"))["browsers"]
-    return str(next(item["browserVersion"] for item in listed if item["name"] == browser))
+    script = f"require({json.dumps(str(core))}).{browser}.launch().then(async (it) => {{ console.log(it.version()); await it.close(); }})"
+    return asks(["node", "-e", script], activated_here)
 
 
 def android_revision(package: str, prefix: Path) -> str:

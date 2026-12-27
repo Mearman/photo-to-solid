@@ -415,9 +415,11 @@ class GitHub:
 
 
 def hosted_report(hosting: Hosting, commit: str, task_id: str, environment: str) -> Report:
-    """The newest report of a hosted environment that this repository's workflow made at this commit."""
+    """The newest report of a hosted environment that this repository's workflow made at this commit of its own."""
     for run in hosting.runs(commit):
         genuine = run["head_sha"] == commit and run["path"].split("@")[0] == WORKFLOW and run["repository"]["full_name"] == hosting.repository
+        # GitHub attributes a fork's pull request to the repository that it asks to change, and to the fork only here. It names no head repository once the fork is deleted.
+        genuine = genuine and (run["head_repository"] or {}).get("full_name") == hosting.repository
         content = hosting.artefact(run, f"reports-{environment}", f"{task_id}-{environment}.json") if genuine else None
         if content is not None:
             report: Report = json.loads(content)

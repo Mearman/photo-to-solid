@@ -120,7 +120,7 @@ class FakeGitHub:
 
     def add(self, report: verify.Report, **changes: Any) -> None:
         """Store a report as the artefact of a run of the verify workflow at the report's commit."""
-        run_ = {"head_sha": report["commit"], "path": verify.WORKFLOW, "repository": {"full_name": self.repository}} | changes
+        run_ = {"head_sha": report["commit"], "path": verify.WORKFLOW, "repository": {"full_name": self.repository}, "head_repository": {"full_name": self.repository}} | changes
         name = f"reports-{report['environment']}/{report['task']}-{report['environment']}.json"
         self.stored.insert(0, run_ | {"artefacts": {name: json.dumps(report).encode()}})
 
@@ -312,6 +312,18 @@ def hosted_report_from_unknown_workflow(world: World) -> None:
 def hosted_report_from_another_repository(world: World) -> None:
     world.commit()
     world.hosted = {"run": {"repository": {"full_name": "fork/toy"}}}
+
+
+@case("linux-ci: no report from a run")
+def hosted_report_from_a_fork(world: World) -> None:
+    world.commit()
+    world.hosted = {"run": {"head_repository": {"full_name": "fork/toy"}}}
+
+
+@case("linux-ci: no report from a run")
+def hosted_report_from_a_deleted_fork(world: World) -> None:
+    world.commit()
+    world.hosted = {"run": {"head_repository": None}}
 
 
 @case("linux-ci: no report from a run")

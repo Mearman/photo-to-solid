@@ -34,7 +34,8 @@ jobs:
   environment:
     name: ${{ matrix.environment }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 120
+    # The most that a hosted runner allows. A task's suites run once clean and once for each fault, in every browser of the environment.
+    timeout-minutes: 360
     strategy:
       fail-fast: false
       matrix:
