@@ -1,0 +1,14 @@
+One retry more than allowed is made.
+
+diff --git a/crates/cad-ir/src/compile.rs b/crates/cad-ir/src/compile.rs
+--- a/crates/cad-ir/src/compile.rs
++++ b/crates/cad-ir/src/compile.rs
+@@ -444,7 +444,7 @@
+                 let (Some(error), Some(proposer)) = (failure, &self.proposer) else {
+                     break;
+                 };
+-                if report.attempts.len() > self.limits.repair_retries_max {
++                if report.attempts.len() > self.limits.repair_retries_max + 1 {
+                     break;
+                 }
+                 // The proposer is no step of the compiler, so its death is not laid to a feature.

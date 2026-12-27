@@ -1,0 +1,14 @@
+A wrong copy is used.
+
+diff --git a/packages/brep-worker/src/loader.js b/packages/brep-worker/src/loader.js
+--- a/packages/brep-worker/src/loader.js
++++ b/packages/brep-worker/src/loader.js
+@@ -29,7 +29,7 @@
+       await cache.put(url, answer.clone());
+     }
+     const bytes = await answer.arrayBuffer();
+-    if (bytes.byteLength === size && (await digest(bytes)) === sha256) return bytes;
++    if (bytes.byteLength === size && (await digest(bytes)) !== '') return bytes;
+     await cache.delete(url);
+     reason = 'it has not the pinned digest';
+   }

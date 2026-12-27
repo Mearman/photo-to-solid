@@ -1,0 +1,13 @@
+A failed part takes an organic route by itself.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -491,6 +491,7 @@
+     /// Returns the first error that the job's state does not name.
+     pub async fn run(&self, owned: &OwnedJob) -> Result<JobState, JobError> {
+         match owned.manifest().state {
++            JobState::Failed if can_hand_over(&owned.manifest()) => self.hand_over(owned, Route::SingleImage).await,
+             JobState::Running => self.advance(owned, Goal::Export, false).await,
+             state => Ok(state),
+         }

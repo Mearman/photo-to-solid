@@ -1,0 +1,14 @@
+A part that misses the given dimension passes.
+
+diff --git a/crates/cad-ir/src/compile.rs b/crates/cad-ir/src/compile.rs
+--- a/crates/cad-ir/src/compile.rs
++++ b/crates/cad-ir/src/compile.rs
+@@ -309,7 +309,7 @@
+                 [low.min(at), high.max(at)]
+             });
+             let length = ends[1] - ends[0];
+-            if (length - extent.length).abs() > extent.error_max * extent.length {
++            if (length - extent.length).abs() > extent.length {
+                 let reason = format!(
+                     "the part is {length} long where the user gave {}",
+                     extent.length

@@ -1,0 +1,14 @@
+Interpolation uses floating point.
+
+diff --git a/crates/cad-ir/src/contour/mod.rs b/crates/cad-ir/src/contour/mod.rs
+--- a/crates/cad-ir/src/contour/mod.rs
++++ b/crates/cad-ir/src/contour/mod.rs
+@@ -65,7 +65,7 @@
+         };
+         // The share of the way, rounded to the nearest step. Both numbers have the same sign.
+         let (part, whole) = ((LEVEL_TWICE - 2 * from).abs(), 2 * (to - from).abs());
+-        let along = (2 * STEPS * part + whole) / (2 * whole);
++        let along = (STEPS as f64 * part as f64 / whole as f64) as i64;
+         let height = self.size[1] as i64;
+         // The centre of the first pixel lies half a pixel from the raster's edge.
+         let x = column as i64 * STEPS - STEPS / 2;

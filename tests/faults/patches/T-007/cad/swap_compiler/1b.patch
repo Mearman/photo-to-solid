@@ -1,0 +1,14 @@
+A kernel of another major version is used.
+
+diff --git a/crates/cad-ir/src/exact.rs b/crates/cad-ir/src/exact.rs
+--- a/crates/cad-ir/src/exact.rs
++++ b/crates/cad-ir/src/exact.rs
+@@ -545,7 +545,7 @@
+                 return Err(refuse(Failure::whole(Cause::Refused, reason), "loading"));
+             }
+         };
+-        if let Err(mismatch) = BRIDGE.check("exact-kernel-bridge", identity.bridge) {
++        if let Err(mismatch) = BRIDGE.check("exact-kernel-bridge", BRIDGE) {
+             return Err(StageError::NoExactFile(mismatch.to_string()));
+         }
+ 
