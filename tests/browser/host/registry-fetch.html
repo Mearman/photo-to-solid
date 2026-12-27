@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Weight downloads</title>
+<script>
+  window.begin = (given) => {
+    window.ended = undefined;
+    const worker = new Worker('worker.js', { type: 'module' });
+    worker.onmessage = ({ data }) => { window.ended = data; worker.terminate(); };
+    worker.onerror = (event) => { window.ended = { error: `the worker failed: ${event.message}` }; };
+    worker.postMessage(given);
+    return true;
+  };
+</script>

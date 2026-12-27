@@ -1,0 +1,13 @@
+The smallest form is taken whatever precision was chosen.
+
+--- a/crates/orchestrator/src/slots.rs
++++ b/crates/orchestrator/src/slots.rs
+@@ -100,7 +100,7 @@
+         let own = self.forms.iter().filter(fits);
+         own.clone()
+             .filter(|form| form.precision <= precision)
+-            .max_by_key(|form| form.precision)
++            .min_by_key(|form| form.precision)
+             .or_else(|| own.min_by_key(|form| form.precision))
+     }
+ }

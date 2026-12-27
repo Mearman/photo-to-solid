@@ -1,0 +1,13 @@
+An error status of the registry is no failure.
+
+--- a/crates/fetch-web/src/lib.rs
++++ b/crates/fetch-web/src/lib.rs
+@@ -99,7 +99,7 @@
+             let asked: Promise = asked.unchecked_into();
+             let answer = running.within(quiet(&asked)).await?;
+             let answer: Response = answer.dyn_into().map_err(|_| failed(&JsValue::NULL))?;
+-            if !answer.ok() {
++            if answer.status() == 0 {
+                 return Err(DownloadError::Status(answer.status()));
+             }
+             let media_type = answer.headers().get("content-type").map_err(text)?;

@@ -1,0 +1,13 @@
+A failed download is not put into the queue.
+
+--- a/crates/orchestrator/src/registry.rs
++++ b/crates/orchestrator/src/registry.rs
+@@ -260,7 +260,7 @@
+         weight: &str,
+     ) -> Result<(), DownloadError> {
+         let fetched = self.fetch(registry, owned, weight).await;
+-        let noted = self.requeue(queue, weight, fetched.is_err()).await;
++        let noted = self.requeue(queue, weight, false).await;
+         fetched?;
+         noted.map_err(|error| DownloadError::Store(error.to_string()))
+     }

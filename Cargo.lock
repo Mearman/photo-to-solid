@@ -471,6 +471,42 @@ dependencies = [
 ]
 
 [[package]]
+name = "fetch-native"
+version = "0.1.0"
+dependencies = [
+ "core-contracts",
+ "libloading",
+ "orchestrator",
+ "pollster",
+ "runtime-testkit",
+]
+
+[[package]]
+name = "fetch-test-host"
+version = "0.1.0"
+dependencies = [
+ "core-contracts",
+ "fetch-web",
+ "js-sys",
+ "orchestrator",
+ "runtime-testkit",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+]
+
+[[package]]
+name = "fetch-web"
+version = "0.1.0"
+dependencies = [
+ "core-contracts",
+ "js-sys",
+ "orchestrator",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
+
+[[package]]
 name = "fiducial"
 version = "0.1.0"
 dependencies = [
@@ -1119,10 +1155,12 @@ dependencies = [
  "artefact-store",
  "cad-ir",
  "cad-testkit",
+ "compute-backend",
  "core-contracts",
  "ingestion-calibration",
  "manifold-adapter",
  "measured-recon",
+ "occt-adapter",
  "png",
  "pollster",
  "recon-testkit",
