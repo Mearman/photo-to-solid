@@ -8016,6 +8016,147 @@
       ]
     },
     {
+      "name": "rust-standard-library",
+      "kind": "rust-crate",
+      "version": "1.100.1",
+      "source": "https://github.com/rust-lang/rust/tree/1.100.1/library",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The precompiled standard library of the pinned toolchain, which the linker puts into every WebAssembly module. Its tables of characters are Unicode's.",
+      "delivery": "bundled",
+      "licence": "(MIT OR Apache-2.0) AND Unicode-3.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/rust-lang/rust/1.100.1/COPYRIGHT",
+            "retrieved": "2026-12-26",
+            "sha256": "172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/rust-lang/rust/1.100.1/LICENSE-MIT",
+            "retrieved": "2026-12-26",
+            "sha256": "b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "elected": [
+        "MIT",
+        "Unicode-3.0"
+      ],
+      "owns": [
+        "*/rustlib/wasm32-unknown-unknown/lib/libcore-*.rlib",
+        "*/rustlib/wasm32-unknown-unknown/lib/liballoc-*.rlib",
+        "*/rustlib/wasm32-unknown-unknown/lib/libstd-*.rlib",
+        "*/rustlib/wasm32-unknown-unknown/lib/libpanic_abort-*.rlib"
+      ]
+    },
+    {
+      "name": "compiler-builtins",
+      "kind": "rust-crate",
+      "version": "0.1.160",
+      "source": "https://github.com/rust-lang/rust/tree/1.100.1/library/compiler-builtins",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The arithmetic of the pinned toolchain that a processor lacks, part of its precompiled standard library.",
+      "delivery": "bundled",
+      "licence": "MIT AND Apache-2.0 WITH LLVM-exception AND (MIT OR Apache-2.0)",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/rust-lang/rust/1.100.1/library/compiler-builtins/LICENSE.txt",
+            "retrieved": "2026-12-26",
+            "sha256": "ab6eec6caf0fa5775e411c7a8bc6a45c4ef2956b0980b157ab74fc5cd62a928b"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "elected": [
+        "MIT"
+      ],
+      "owns": [
+        "*/rustlib/wasm32-unknown-unknown/lib/libcompiler_builtins-*.rlib"
+      ]
+    },
+    {
+      "name": "dlmalloc",
+      "kind": "rust-crate",
+      "version": "0.2.14",
+      "source": "https://crates.io/crates/dlmalloc/0.2.14",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "Part of the precompiled standard library of the pinned toolchain.",
+      "delivery": "bundled",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/dlmalloc/dlmalloc-0.2.14.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "ad5208a115eaba24916f7456929832e310a81518c641f93fee4f89aa93aa3675"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/dlmalloc@0.2.14"
+      ],
+      "elected": [
+        "MIT"
+      ],
+      "owns": [
+        "*/rustlib/wasm32-unknown-unknown/lib/libdlmalloc-*.rlib"
+      ]
+    },
+    {
       "name": "zerocopy-derive",
       "kind": "rust-crate",
       "version": "0.8.66",

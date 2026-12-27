@@ -3,12 +3,12 @@ An entry without a source is passed over.
 diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
-@@ -105,7 +105,7 @@ def build(target: str, manifest: Path, profile: str) -> list[str]:
+@@ -215,7 +215,7 @@ def build(target: str, manifest: Path, profile: str) -> list[str]:
              continue
          source = ROOT / entry["source"]
          if not source.exists():
 -            absent.append(entry["name"])
 +            pass
          elif (source / "Cargo.toml").is_file():
-             build_crate(source, TRIPLES[target], output, entry["name"])
+             objects |= build_crate(source, TRIPLES[target], output, entry["name"])
          elif any(source.glob("*/Cargo.toml")):

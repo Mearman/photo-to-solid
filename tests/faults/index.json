@@ -636,6 +636,23 @@
     }
    ]
   },
+  "test_check_licences::test_linked_module": {
+   "claims": [],
+   "faults": [
+    {
+     "clause": "has the same script build the `pwa` target in such a copy, from the manifest without its npm modules, so that the module which the linker makes is judged by itself",
+     "fault": "Each rejected case is an accepted one with one violation."
+    },
+    {
+     "clause": "It accepts that bundle but for Cargo packages without an entry",
+     "fault": "Each rejected case is an accepted one with one violation."
+    },
+    {
+     "clause": "It rejects a copy that lacks the module's linker map, one whose map names an object of no entry, and one that lacks the licence texts of a linked crate or of Rust's standard library",
+     "fault": "Each rejected case is an accepted one with one violation."
+    }
+   ]
+  },
   "test_check_licences::test_every_ecosystem": {
    "claims": [],
    "faults": [
