@@ -1,0 +1,14 @@
+A longer limit is not kept.
+
+diff --git a/crates/orchestrator/src/watchdog.rs b/crates/orchestrator/src/watchdog.rs
+--- a/crates/orchestrator/src/watchdog.rs
++++ b/crates/orchestrator/src/watchdog.rs
+@@ -51,7 +51,7 @@
+         match limit {
+             TimeLimit::Heartbeat => self.heartbeat = milliseconds,
+             TimeLimit::StageDeadline => self.stage_deadline = milliseconds,
+-            TimeLimit::ExactExport => self.exact_export = milliseconds,
++            TimeLimit::ExactExport => {}
+         }
+     }
+ }

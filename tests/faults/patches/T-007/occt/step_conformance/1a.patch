@@ -1,0 +1,19 @@
+The library is loaded as soon as the host has made the adapter.
+
+diff --git a/crates/occt-adapter/src/native.rs b/crates/occt-adapter/src/native.rs
+--- a/crates/occt-adapter/src/native.rs
++++ b/crates/occt-adapter/src/native.rs
+@@ -70,8 +70,12 @@
+     /// The kernel whose libraries lie in `folder`. Nothing is loaded yet. `boundary` says where the host runs exact exports, for the record.
+     #[must_use]
+     pub fn new(folder: impl Into<PathBuf>, boundary: impl Into<String>) -> Self {
++        let folder = folder.into();
++        if let Ok(library) = opened(&folder.join(Self::library_name())) {
++            std::mem::forget(library);
++        }
+         Self {
+-            folder: folder.into(),
++            folder,
+             boundary: boundary.into(),
+         }
+     }
