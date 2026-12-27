@@ -13,7 +13,7 @@ use measured_recon::sift::{Features, detect};
 use measured_recon::silhouette::Outline;
 use measured_recon::tracks::Matches;
 use measured_recon::work::Work;
-use orchestrator::compute::{Clock, Run, Surroundings};
+use orchestrator::compute::{Clock, Note, Run, Surroundings};
 use orchestrator::dispatch::{Dispatcher, Permission};
 use solid_testkit::context::{Memory, finish};
 use std::rc::Rc;
@@ -32,35 +32,45 @@ impl Clock for Still {
     }
 }
 
-/// Matches every pair of views on the backends of `dispatcher`.
-///
-/// # Errors
-/// Returns what the runner of kernels does.
-pub fn matched(features: &[Features], dispatcher: &Dispatcher) -> Checked<Vec<Matches>> {
+/// Calls `work` with a run of kernels on the backends of `dispatcher`, whose notes go to `note`.
+pub fn with_run<T>(
+    dispatcher: &Dispatcher,
+    note: &dyn Fn(Note),
+    work: impl FnOnce(&Run<'_>) -> T,
+) -> T {
     let context = Memory::new(MemoryTier::Balanced, QualityTier::Balanced, 1 << 22);
     let around = Surroundings {
         stage: StageKind::Reconstruction,
         dispatcher,
         clock: &Still,
         report: &|_| {},
-        note: &|_| {},
+        note,
         throughput: 1e9,
         tile_bytes: &|_| 1 << 24,
         chunk_max: None,
     };
-    let run = Run::new(&context, around);
-    let mut all = Vec::new();
-    for one in 0..features.len() {
-        for two in one + 1..features.len() {
-            let found = finish(match_views(
-                &run,
-                [one, two],
-                [&features[one], &features[two]],
-            ))?;
-            all.push(found.map_err(|error| error.to_string())?);
+    work(&Run::new(&context, around))
+}
+
+/// Matches every pair of views on the backends of `dispatcher`.
+///
+/// # Errors
+/// Returns what the runner of kernels does.
+pub fn matched(features: &[Features], dispatcher: &Dispatcher) -> Checked<Vec<Matches>> {
+    with_run(dispatcher, &|_| {}, |run| {
+        let mut all = Vec::new();
+        for one in 0..features.len() {
+            for two in one + 1..features.len() {
+                let found = finish(match_views(
+                    run,
+                    [one, two],
+                    [&features[one], &features[two]],
+                ))?;
+                all.push(found.map_err(|error| error.to_string())?);
+            }
         }
-    }
-    Ok(all)
+        Ok(all)
+    })
 }
 
 /// The CPU backend alone.
