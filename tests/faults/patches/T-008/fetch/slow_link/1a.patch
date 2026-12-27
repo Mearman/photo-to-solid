@@ -1,0 +1,12 @@
+The limit for a chunk holds for the whole download.
+
+--- a/crates/orchestrator/src/registry.rs
++++ b/crates/orchestrator/src/registry.rs
+@@ -92,7 +92,6 @@
+         self.held += bytes;
+         if self.held >= self.limits.chunk_bytes {
+             self.held %= self.limits.chunk_bytes;
+-            self.began = now;
+         }
+     }
+ }

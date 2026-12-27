@@ -1,0 +1,13 @@
+An error status of the registry is no failure.
+
+--- a/crates/fetch-native/src/curl.rs
++++ b/crates/fetch-native/src/curl.rs
+@@ -223,7 +223,7 @@
+                 own.media_type = Some(CStr::from_ptr(kind).to_string_lossy().into_owned());
+             }
+         }
+-        if !(200..300).contains(&status) {
++        if status == 0 {
+             return Err(DownloadError::Status(status as u16));
+         }
+         Ok(own)

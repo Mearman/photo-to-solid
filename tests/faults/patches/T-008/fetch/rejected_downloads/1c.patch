@@ -1,0 +1,12 @@
+A weight that the trust anchor does not hold is asked for.
+
+--- a/crates/orchestrator/src/registry.rs
++++ b/crates/orchestrator/src/registry.rs
+@@ -273,6 +273,7 @@
+     ) -> Result<(), DownloadError> {
+         // No request is made for a weight that nothing could check.
+         if !self.anchors().iter().any(|own| own.identifier == weight) {
++            drop(registry.open(weight).await?);
+             return Err(DownloadError::Untrusted);
+         }
+         let mut body = registry.open(weight).await?;

@@ -1,0 +1,13 @@
+A parameter of the media type is read as a part of it.
+
+--- a/crates/orchestrator/src/registry.rs
++++ b/crates/orchestrator/src/registry.rs
+@@ -172,7 +172,7 @@
+ /// Whether a stated media type is one of [`MEDIA_TYPES`].
+ #[must_use]
+ pub fn is_accepted(media_type: Option<&str>) -> bool {
+-    let essence = media_type.and_then(|stated| stated.split(';').next());
++    let essence = media_type.and_then(|stated| stated.split('\n').next());
+     essence.is_some_and(|own| {
+         let own = own.trim();
+         MEDIA_TYPES
