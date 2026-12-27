@@ -13665,17 +13665,10 @@
       "name": "triposr",
       "kind": "weight",
       "source": "https://huggingface.co/cgb/triposr-onnx-webgpu/tree/6f63d20348a169e9a2f04bdd8c520816dd3200e0",
-      "targets": [
-        "pwa",
-        "linux",
-        "windows",
-        "macos",
-        "ios",
-        "android"
-      ],
-      "status": "shipped",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
       "note": "Alternative of the single-image slot (A-030).",
-      "delivery": "on-demand",
       "licence": "MIT",
       "clearance": {
         "terms": [
@@ -14385,42 +14378,50 @@
         {
           "path": "image-large/imageEncoder/stage-000.bin",
           "sha256": "b0cd6c96e03ddb04012451d17f9f205d3475ba9ebb86aef05c0a69144f8b79a0",
-          "bytes": 66911232
+          "bytes": 66911232,
+          "precision": "fp16"
         },
         {
           "path": "image-large/imageEncoder/stage-001.bin",
           "sha256": "53ad5c083824c97100cb87f2b8b89f17f8a01e2b5602cfe6712cabdac69ed43a",
-          "bytes": 66691072
+          "bytes": 66691072,
+          "precision": "fp16"
         },
         {
           "path": "image-large/imageEncoder/stage-002.bin",
           "sha256": "a22b8a11c24a41949fc3a584b2f5cf5b8b3e274e19694915cb6869a1e83983a5",
-          "bytes": 65630208
+          "bytes": 65630208,
+          "precision": "fp16"
         },
         {
           "path": "image-large/imageEncoder/stage-003.bin",
           "sha256": "bc4b8433aaedbf356896ba19adfc50b124d220348c50934c5c72b2cca71bfd70",
-          "bytes": 66234368
+          "bytes": 66234368,
+          "precision": "fp16"
         },
         {
           "path": "image-large/imageEncoder/stage-004.bin",
           "sha256": "729a6b912725037dbb818277efabbd2c2ee326c97c051287b47d8699251e00b3",
-          "bytes": 65050624
+          "bytes": 65050624,
+          "precision": "fp16"
         },
         {
           "path": "image-large/imageEncoder/stage-005.bin",
           "sha256": "ee5f7b513c7a11ec970707f76291f281372aa101a77d98526a0f0c888ef911eb",
-          "bytes": 65630208
+          "bytes": 65630208,
+          "precision": "fp16"
         },
         {
           "path": "image-large/imageEncoder/stage-006.bin",
           "sha256": "2ae93178c535a3b29fdd28ac91b0cee8e9483f561b68da20eb02c309bcbf23bb",
-          "bytes": 66234368
+          "bytes": 66234368,
+          "precision": "fp16"
         },
         {
           "path": "image-large/imageEncoder/stage-007.bin",
           "sha256": "2d40d3bb21a58145168e6b08000ccfa82b045e8a0263d8eebf465cbf6776a150",
-          "bytes": 34463744
+          "bytes": 34463744,
+          "precision": "fp16"
         },
         {
           "path": "image-large/model.json",
@@ -14435,72 +14436,86 @@
         {
           "path": "image-large/sparseStructureFlow/stage-000.bin",
           "sha256": "f0784b06e2b1de485881fb7382f4fb5f12ad1afb3bbf5a57cdbba9701b0a84b2",
-          "bytes": 66705408
+          "bytes": 66705408,
+          "precision": "fp16"
         },
         {
           "path": "image-large/sparseStructureFlow/stage-001.bin",
           "sha256": "44b727fea9979fd8f0d93a9f8edb3e8c37d380bcabd5fb4bd6cdc05903fa84e7",
-          "bytes": 64538624
+          "bytes": 64538624,
+          "precision": "fp16"
         },
         {
           "path": "image-large/sparseStructureFlow/stage-002.bin",
           "sha256": "2569e48e2700140e674038592de2f95440f1ed4f7897305300fe1cfd5f7b7e19",
-          "bytes": 65628160
+          "bytes": 65628160,
+          "precision": "fp16"
         },
         {
           "path": "image-large/sparseStructureFlow/stage-003.bin",
           "sha256": "3913321cb4f6dd6fc47619fc5c16a1369d28a5342fde66afa6f55d570468966e",
-          "bytes": 65617920
+          "bytes": 65617920,
+          "precision": "fp16"
         },
         {
           "path": "image-large/sparseStructureFlow/stage-004.bin",
           "sha256": "187edbe3a8d1258a2b2f15307a0c19a60608c9111aa98e13764935e7ba645f4f",
-          "bytes": 62349312
+          "bytes": 62349312,
+          "precision": "fp16"
         },
         {
           "path": "image-large/sparseStructureFlow/stage-005.bin",
           "sha256": "a1b1300cd56ac0379cbde82c8e5cf7ee17b81610db5a9bc36a6a8d0c9a36f7a7",
-          "bytes": 66693120
+          "bytes": 66693120,
+          "precision": "fp16"
         },
         {
           "path": "image-large/sparseStructureFlow/stage-006.bin",
           "sha256": "521267c28bfa739213e478c017db00eee2b42572c8b3f9c1e55808b65d74dd45",
-          "bytes": 64538624
+          "bytes": 64538624,
+          "precision": "fp16"
         },
         {
           "path": "image-large/sparseStructureFlow/stage-007.bin",
           "sha256": "0a1e8e93c5f80670cc0bca860d26a4d92e82c307707a41ef1bc0ced957b5e56f",
-          "bytes": 65628160
+          "bytes": 65628160,
+          "precision": "fp16"
         },
         {
           "path": "image-large/sparseStructureFlow/stage-008.bin",
           "sha256": "810a6c3f441ec717975ad7173e269178020f91ca307e703cb0d01f454a1c886e",
-          "bytes": 65617920
+          "bytes": 65617920,
+          "precision": "fp16"
         },
         {
           "path": "image-large/sparseStructureFlow/stage-009.bin",
           "sha256": "215a57b9568b49fd7b049780ddd563bb109fb72dc8754c7798420e03bb744657",
-          "bytes": 62349312
+          "bytes": 62349312,
+          "precision": "fp16"
         },
         {
           "path": "image-large/sparseStructureFlow/stage-010.bin",
           "sha256": "407fa67941be2024845c160fe3ccbe8c684cfe906e53b2c62704b97012a80898",
-          "bytes": 66693120
+          "bytes": 66693120,
+          "precision": "fp16"
         },
         {
           "path": "image-large/sparseStructureFlow/stage-011.bin",
           "sha256": "3fb0f00dbe8b4a45adcab7b36f298d1f975fef4f9249ac35bc4c8f1b37bd800f",
-          "bytes": 64538624
+          "bytes": 64538624,
+          "precision": "fp16"
         },
         {
           "path": "image-large/sparseStructureFlow/stage-012.bin",
           "sha256": "ea04edc07730f3dbd4f0df87a07d0027a57d7ed7513475f96878c90fc34d8f75",
-          "bytes": 65628160
+          "bytes": 65628160,
+          "precision": "fp16"
         },
         {
           "path": "image-large/sparseStructureFlow/stage-013.bin",
           "sha256": "cb7118a3f8a9dbbd2b7a4a4f83ef707ac2dbea1ce3f6dedb51457d4e857d969a",
-          "bytes": 26177792
+          "bytes": 26177792,
+          "precision": "fp16"
         },
         {
           "path": "image-large/structuredLatentFlow/manifest.json",
@@ -14510,47 +14525,56 @@
         {
           "path": "image-large/structuredLatentFlow/stage-000.bin",
           "sha256": "a6ac40ddadb92cef5709e04f4c6d1fc6a01d2ce3d69f792a8d614db332795da9",
-          "bytes": 62871552
+          "bytes": 62871552,
+          "precision": "fp16"
         },
         {
           "path": "image-large/structuredLatentFlow/stage-001.bin",
           "sha256": "02b714b0a26ab144b7d0dc7b4ff5486f51a04c0c130ec230afaea5fd694b8b5d",
-          "bytes": 62859264
+          "bytes": 62859264,
+          "precision": "fp16"
         },
         {
           "path": "image-large/structuredLatentFlow/stage-002.bin",
           "sha256": "f5cbcab39328cead3600c197dc45e0cd57ee1e6d6ed0dd44666818ba195f3c78",
-          "bytes": 62859264
+          "bytes": 62859264,
+          "precision": "fp16"
         },
         {
           "path": "image-large/structuredLatentFlow/stage-003.bin",
           "sha256": "466f5fd821976ba5f75519aa5a0dbee0cc569d597325d862e7b4a42d9607f2e2",
-          "bytes": 62859264
+          "bytes": 62859264,
+          "precision": "fp16"
         },
         {
           "path": "image-large/structuredLatentFlow/stage-004.bin",
           "sha256": "9e539c8d15a21fc1a53f5841a01a1b496318488f589858f0ba31c6a1c9d09f36",
-          "bytes": 62859264
+          "bytes": 62859264,
+          "precision": "fp16"
         },
         {
           "path": "image-large/structuredLatentFlow/stage-005.bin",
           "sha256": "eb2bc0de5b2df7ebc844856fce3c5187d22e94900e750ba1397324089d01cdc0",
-          "bytes": 62859264
+          "bytes": 62859264,
+          "precision": "fp16"
         },
         {
           "path": "image-large/structuredLatentFlow/stage-006.bin",
           "sha256": "3cb705673e389da3fac48567e065726c63471a1cf436651dbe66bc7e2bb21db9",
-          "bytes": 62859264
+          "bytes": 62859264,
+          "precision": "fp16"
         },
         {
           "path": "image-large/structuredLatentFlow/stage-007.bin",
           "sha256": "f80598c459842fcb90d044e89d6897228c3015831e937cad4245d17178fb21e3",
-          "bytes": 67099136
+          "bytes": 67099136,
+          "precision": "fp16"
         },
         {
           "path": "image-large/structuredLatentFlow/stage-008.bin",
           "sha256": "2e5bb4b2683e0db04556f746f16f4b4e47b24934f264486b863fce4afcb72a35",
-          "bytes": 37651968
+          "bytes": 37651968,
+          "precision": "fp16"
         },
         {
           "path": "shared/gaussianDecoder/manifest.json",
@@ -14560,7 +14584,8 @@
         {
           "path": "shared/gaussianDecoder/stage-000.bin",
           "sha256": "2d4da0eb59fe38df1eba64b6049d1bf62abf0edec4dac6e58a1cc436a670ec17",
-          "bytes": 66831104
+          "bytes": 66831104,
+          "precision": "fp16"
         },
         {
           "path": "shared/meshDecoder/manifest.json",
@@ -14570,12 +14595,14 @@
         {
           "path": "shared/meshDecoder/stage-000.bin",
           "sha256": "0c90007d9c2f836437dec94984dff5c3ac09d453ca596931458836224c4bf966",
-          "bytes": 66432000
+          "bytes": 66432000,
+          "precision": "fp16"
         },
         {
           "path": "shared/meshDecoder/stage-001.bin",
           "sha256": "e8091861bdf407fd122d4790cd8a8990453f1b6b5f66c02e7e06f3e729ebf664",
-          "bytes": 16113216
+          "bytes": 16113216,
+          "precision": "fp16"
         },
         {
           "path": "shared/sparseStructureDecoder/manifest.json",
@@ -14585,7 +14612,8 @@
         {
           "path": "shared/sparseStructureDecoder/stage-000.bin",
           "sha256": "c985305636f6f954bc540583091c3ecd59ae94f03854f1719c4aad213992f9fb",
-          "bytes": 39179200
+          "bytes": 39179200,
+          "precision": "fp16"
         }
       ],
       "packages": [
@@ -14700,72 +14728,86 @@
         {
           "path": "turbo/mdt-dist/image-large/sparseStructureFlow/stage-000.bin",
           "sha256": "214bd72349af51c13769bb09f42d5903e5da61ba08bdb40553c4c50e8256fd96",
-          "bytes": 66705408
+          "bytes": 66705408,
+          "precision": "fp16"
         },
         {
           "path": "turbo/mdt-dist/image-large/sparseStructureFlow/stage-001.bin",
           "sha256": "cba25f2862473de2e54e71552ee24df846288aed830f76e7c17f9c3aafcfb43d",
-          "bytes": 64538624
+          "bytes": 64538624,
+          "precision": "fp16"
         },
         {
           "path": "turbo/mdt-dist/image-large/sparseStructureFlow/stage-002.bin",
           "sha256": "1b97c2adeb8b097581aa5669ab976132f77896a056aac779015914141bdeb3f8",
-          "bytes": 65628160
+          "bytes": 65628160,
+          "precision": "fp16"
         },
         {
           "path": "turbo/mdt-dist/image-large/sparseStructureFlow/stage-003.bin",
           "sha256": "81d6324f11a7e63c73a835ddd9163da92aec317cd641eb3cdd96aa3c52c0543f",
-          "bytes": 65617920
+          "bytes": 65617920,
+          "precision": "fp16"
         },
         {
           "path": "turbo/mdt-dist/image-large/sparseStructureFlow/stage-004.bin",
           "sha256": "c850a649c91c11e664f8911c3b0f1789f09ed811cf92fcd9e79294901d40ddef",
-          "bytes": 62349312
+          "bytes": 62349312,
+          "precision": "fp16"
         },
         {
           "path": "turbo/mdt-dist/image-large/sparseStructureFlow/stage-005.bin",
           "sha256": "56cae9b8e360c41f0ed038fa8ede05eb45e908675ef769647abc0b3aeb1df026",
-          "bytes": 66693120
+          "bytes": 66693120,
+          "precision": "fp16"
         },
         {
           "path": "turbo/mdt-dist/image-large/sparseStructureFlow/stage-006.bin",
           "sha256": "feec7ed4f8e87c44a7f194d31e2b9a45dd3897c7e7cfb75342d785aead934d9d",
-          "bytes": 64538624
+          "bytes": 64538624,
+          "precision": "fp16"
         },
         {
           "path": "turbo/mdt-dist/image-large/sparseStructureFlow/stage-007.bin",
           "sha256": "79f9c90bb01e0318fccfabf668b5fdc6a43f2fd4bead6b72f49d63b10fd122a2",
-          "bytes": 65628160
+          "bytes": 65628160,
+          "precision": "fp16"
         },
         {
           "path": "turbo/mdt-dist/image-large/sparseStructureFlow/stage-008.bin",
           "sha256": "dfe1a8d4e302e5c4407eb44a6ce7044f2c7e72bef1d9dff9cc232ceb2cef63d4",
-          "bytes": 65617920
+          "bytes": 65617920,
+          "precision": "fp16"
         },
         {
           "path": "turbo/mdt-dist/image-large/sparseStructureFlow/stage-009.bin",
           "sha256": "30dea3ae428d21df47e9dfe58aeb542980043f151595728ab7411671ef99fce9",
-          "bytes": 62349312
+          "bytes": 62349312,
+          "precision": "fp16"
         },
         {
           "path": "turbo/mdt-dist/image-large/sparseStructureFlow/stage-010.bin",
           "sha256": "412b4764d325d89eda2f4d1687c04e8c9c96545c1abaa0c6f1ba0f1ecf6a5adc",
-          "bytes": 66693120
+          "bytes": 66693120,
+          "precision": "fp16"
         },
         {
           "path": "turbo/mdt-dist/image-large/sparseStructureFlow/stage-011.bin",
           "sha256": "3d20f2bfd1623fc7e9981053c7d02e3f6ff1be21b78f360f69ddb894204493b2",
-          "bytes": 64538624
+          "bytes": 64538624,
+          "precision": "fp16"
         },
         {
           "path": "turbo/mdt-dist/image-large/sparseStructureFlow/stage-012.bin",
           "sha256": "a4314db26e206043c0921ed767034248c083375d4e031e71bcdae704cdeb7ea8",
-          "bytes": 65628160
+          "bytes": 65628160,
+          "precision": "fp16"
         },
         {
           "path": "turbo/mdt-dist/image-large/sparseStructureFlow/stage-013.bin",
           "sha256": "dd253ec4dcfd14aad6f4c9e5145628ea5cadd29a2fdb0ea60ad5420abd795915",
-          "bytes": 26177792
+          "bytes": 26177792,
+          "precision": "fp16"
         },
         {
           "path": "turbo/mdt-dist/image-large/structuredLatentFlow/manifest.json",
@@ -14775,47 +14817,56 @@
         {
           "path": "turbo/mdt-dist/image-large/structuredLatentFlow/stage-000.bin",
           "sha256": "09bd188edd029d84f982c921d0c539f490c5263a6822fc86083f7a348ea1222c",
-          "bytes": 62871552
+          "bytes": 62871552,
+          "precision": "fp16"
         },
         {
           "path": "turbo/mdt-dist/image-large/structuredLatentFlow/stage-001.bin",
           "sha256": "847e9316deb376ade81418a20034c3c995629c3a83deaccef8bd562b141f9ddc",
-          "bytes": 62859264
+          "bytes": 62859264,
+          "precision": "fp16"
         },
         {
           "path": "turbo/mdt-dist/image-large/structuredLatentFlow/stage-002.bin",
           "sha256": "a13c21eb1cd075be953eedf91f284e00ed4b1f0ae01b6dbc8ef625fca41e784f",
-          "bytes": 62859264
+          "bytes": 62859264,
+          "precision": "fp16"
         },
         {
           "path": "turbo/mdt-dist/image-large/structuredLatentFlow/stage-003.bin",
           "sha256": "a70110f9cc3448f096d8982650c9a0f8b6fc24d871c435da2053533fdd1d84a3",
-          "bytes": 62859264
+          "bytes": 62859264,
+          "precision": "fp16"
         },
         {
           "path": "turbo/mdt-dist/image-large/structuredLatentFlow/stage-004.bin",
           "sha256": "65cd16bf21650de5d1f349283b44e109a8e951bbd068fab09d24e06d527dcb4f",
-          "bytes": 62859264
+          "bytes": 62859264,
+          "precision": "fp16"
         },
         {
           "path": "turbo/mdt-dist/image-large/structuredLatentFlow/stage-005.bin",
           "sha256": "6d2db83672420caae0b29c24f969d9c9e24e5edbbe3c238c9882bdbba6af446d",
-          "bytes": 62859264
+          "bytes": 62859264,
+          "precision": "fp16"
         },
         {
           "path": "turbo/mdt-dist/image-large/structuredLatentFlow/stage-006.bin",
           "sha256": "81b8ade78b823db8357c20954048beb2d3d9db7dc05cd14dbc97a28c215b0a2e",
-          "bytes": 62859264
+          "bytes": 62859264,
+          "precision": "fp16"
         },
         {
           "path": "turbo/mdt-dist/image-large/structuredLatentFlow/stage-007.bin",
           "sha256": "6225e738819e3957312cd7b74cf4f12e89aa894548636e2f058c74b03334df7a",
-          "bytes": 67099136
+          "bytes": 67099136,
+          "precision": "fp16"
         },
         {
           "path": "turbo/mdt-dist/image-large/structuredLatentFlow/stage-008.bin",
           "sha256": "f2a352e9770bcb4a9241636c31db95a8a73a30f8b5191b24ef49b3c55681691c",
-          "bytes": 37651968
+          "bytes": 37651968,
+          "precision": "fp16"
         }
       ]
     },
@@ -14868,7 +14919,8 @@
         {
           "path": "lino.pth",
           "sha256": "7b422cb73474e74758907b5cfd8585b5fe2ffc87a84d79bb3dadb20a49134fb1",
-          "bytes": 353678898
+          "bytes": 353678898,
+          "precision": "fp32"
         }
       ],
       "packages": [

@@ -31,6 +31,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+import slot_status
 from check_licences import depfile_paths, linked_objects, owned_patterns
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -57,6 +58,9 @@ APPLICATION_MANIFESTS = {"ios": "apps/ios/Info.plist", "android": "apps/android/
 # The script of the relink kit for each platform, and what else of the repository the kit needs to build the kernel.
 RELINK_SCRIPTS = {"ios": "crates/occt-adapter/kit/relink-ios.sh", "android": "crates/occt-adapter/kit/relink-android.sh"}
 KIT_SOURCES = ("scripts/native_occt.sh", "scripts/ios_simulator.sh", "scripts/android_emulator.sh", "crates/occt-adapter/shim")
+
+# What the application reads to fill its neural slots, and the digests by which it trusts a weight.
+SLOTS, ANCHOR = "photo-to-solid/weights/slots.json", "photo-to-solid/weights/anchor.json"
 
 
 def keep_opened(depfile: Path, kept: Path) -> None:
@@ -560,7 +564,24 @@ def digests(folder: Path) -> dict[str, str]:
     return {path.relative_to(folder).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(folder.rglob("*")) if path.is_file()}
 
 
-def build(target: str, manifest: Path, profile: str, store_signed: bool) -> list[str]:
+def write_slots(entries: list[dict[str, object]], report: dict[str, object], output: Path) -> None:
+    """Write which weights fill which slot, and the chunk digests of each of their files. Both are there without a weight too, so that the application never guesses."""
+    table = slot_status.table(entries, report)
+    shipped = table["shipped"]
+    anchor = {}
+    forms = [form for weight in shipped for form in weight["forms"]] if isinstance(shipped, list) else []
+    for form in forms:
+        for file in form.pop("files"):
+            anchor[file["identifier"]] = file["chunks"]
+        if sorted(form["weights"]) != sorted(set(form["weights"]) & set(anchor)):
+            raise SystemExit(f"a form names a weight without pinned chunks: {form['weights']}")
+    for path, content in ((SLOTS, table), (ANCHOR, {"weights": anchor})):
+        place = output / path
+        place.parent.mkdir(parents=True, exist_ok=True)
+        place.write_text(json.dumps(content, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def build(target: str, manifest: Path, profile: str, store_signed: bool, baseline: Path = slot_status.REPORT) -> list[str]:
     """Build the bundle with its listing, and return the names of the entries without a source. One that a store signs has no weak-copyleft kernel."""
     output = ROOT / "dist" / target
     if output.exists():
@@ -569,6 +590,9 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool) -> list
     absent = []
     objects: dict[str, Path] = {}
     entries = json.loads(manifest.read_text(encoding="utf-8"))["entries"]
+    report = slot_status.read_report(baseline)
+    if profile == "shipped" and (lines := slot_status.faults(entries, report)):
+        raise SystemExit("\n".join(["the manifest ships other weights than its clearances and the baseline report allow:", *lines, "run scripts/slot_status.py --write"]))
     for entry in entries:
         if entry["status"] != "shipped" or target not in entry["targets"] or (store_signed and "module" in entry):
             continue
@@ -611,6 +635,8 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool) -> list
     for entry in entries:
         if target in APPLICATION_MANIFESTS and "module" in entry and entry["status"] == "shipped" and target in entry["targets"] and not store_signed:
             objects |= build_application(target, entry, output)
+    if any(entry["name"] == "photo-to-solid" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
+        write_slots(entries, report, output)
     keep_linked_notices(entries, objects, output)
     keep_pinned_notices(entries, target, output)
     files = [{"path": path, "sha256": digest, "entry": path.split("/")[1 if path.startswith("licences/") else 0], **evidence_of(path, output)} for path, digest in digests(output).items() if not path.startswith(f"{EVIDENCE}/")]
@@ -640,6 +666,7 @@ def main() -> int:
     parser.add_argument("target", choices=TRIPLES)
     parser.add_argument("--manifest", type=Path, default=ROOT / "manifests/deps.json")
     parser.add_argument("--profile", choices=("shipped", "research"), default="shipped", help="what the manifest describes; a research build takes the effective manifest that check_licences.py writes")
+    parser.add_argument("--baseline", type=Path, default=slot_status.REPORT, help="the baseline report that decides which cleared weights ship")
     parser.add_argument("--store-signed", action="store_true", help="for a distribution that a store signs, whose exact kernel configs/exact_kernel_slot.json names")
     parser.add_argument("--print-slot", action="store_true", help="with --store-signed: only print how Cargo builds the crate of the exact kernel")
     arguments = parser.parse_args()
@@ -648,7 +675,7 @@ def main() -> int:
         return 0
     if not arguments.manifest.is_file():
         parser.error(f"there is no manifest at {arguments.manifest}: name one with --manifest")
-    for name in build(arguments.target, arguments.manifest, arguments.profile, arguments.store_signed):
+    for name in build(arguments.target, arguments.manifest, arguments.profile, arguments.store_signed, arguments.baseline):
         print(f"{arguments.target}: {name} is absent")
     return 0
 
