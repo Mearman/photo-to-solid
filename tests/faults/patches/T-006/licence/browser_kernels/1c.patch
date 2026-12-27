@@ -3,8 +3,8 @@ The bundle leaves out the licence texts of what the modules were built from.
 diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
-@@ -433,7 +433,6 @@
-     if target == "pwa" and (output / "photo-to-solid").is_dir():
+@@ -435,7 +435,6 @@
+     if any(entry["name"] == WRAPPER and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
          build_worker(output, entries)
      keep_linked_notices(entries, objects, output)
 -    keep_pinned_notices(entries, target, output)

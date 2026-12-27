@@ -439,10 +439,14 @@ class CheckLicences(unittest.TestCase):
 
     def test_built_bundle(self) -> None:
         with tempfile.TemporaryDirectory(prefix="licence-built-") as directory:
-            tree = pathlib.Path(directory, "tree")
+            tree, listed = pathlib.Path(directory, "tree"), pathlib.Path(directory, "deps.json")
+            manifest = read(ROOT / "manifests" / "deps.json")
+            # The faults are in what Cargo builds, so the exact kernel, which a build system of its own makes, stays out.
+            manifest["entries"] = [entry for entry in as_list(manifest["entries"]) if "module" not in obj(entry)]
+            listed.write_text(json.dumps(manifest), encoding="utf-8")
             # Even a quiet clone of a commit that no branch holds prints advice, unless this setting stops it.
             subprocess.run(["git", "-c", "advice.detachedHead=false", "clone", "--quiet", "--shared", str(ROOT), str(tree)], check=True)
-            self.build(tree, "linux")
+            self.build(tree, "linux", "--manifest", str(listed))
             built = tree / "dist" / "linux"
             library = next(str(obj(file)["path"]) for file in as_list(read(built / "bundle.json")["files"]) if str(obj(file)["path"]).endswith(".rlib"))
             compiled = pathlib.Path("evidence", "compiled", library)

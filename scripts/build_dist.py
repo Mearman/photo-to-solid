@@ -39,8 +39,9 @@ TRIPLES = {
     "ios": "aarch64-apple-ios",
 }
 LISTING = "bundle.json"
-# The browser worker of exact exports, and its place in the bundle.
+# The browser worker of exact exports, the package that it wraps the kernel with, and its place in the bundle.
 WORKER = "packages/brep-worker"
+WRAPPER = "replicad"
 WORKER_OUTPUT = "photo-to-solid/brep-worker"
 # Each target whose application loads the native exact kernel, by the name that scripts/native_occt.sh has for it.
 KERNEL_PLACES = {"linux": "host", "windows": "host", "macos": "host", "android": "android-arm64-v8a", "ios": "ios"}
@@ -431,7 +432,7 @@ def build(target: str, manifest: Path, profile: str) -> list[str]:
         else:
             (output / entry["name"]).mkdir()
             shutil.copy(source, output / entry["name"] / source.name)
-    if target == "pwa" and (output / "photo-to-solid").is_dir():
+    if any(entry["name"] == WRAPPER and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
         build_worker(output, entries)
     keep_linked_notices(entries, objects, output)
     keep_pinned_notices(entries, target, output)
