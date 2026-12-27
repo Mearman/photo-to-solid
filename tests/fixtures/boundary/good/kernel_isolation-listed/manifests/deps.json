@@ -25,6 +25,11 @@
      "sha256": "8218d7171c3dd0b1a102e393fc54735c42c9b1628c02d1279a02b8a349059ad1"
     }
    ]
+  },
+  {
+   "name": "photo-to-solid",
+   "kind": "project",
+   "source": "crates"
   }
  ]
 }

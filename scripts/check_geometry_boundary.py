@@ -146,7 +146,9 @@ class Workspace:
         entries = {entry["name"]: entry for entry in json.loads((self.root / "manifests/deps.json").read_text(encoding="utf-8"))["entries"]}
         held = {file["path"]: file for file in json.loads((output / "bundle.json").read_text(encoding="utf-8"))["files"]}
         found = [f"{path}: differs from the bundle's listing" for path, file in held.items() if hashlib.sha256((output / path).read_bytes()).hexdigest() != file["sha256"]]
-        found += [f"{path}: a WebAssembly module of no listed kernel" for path, file in held.items() if path.endswith(".wasm") and file["entry"] not in self.modules]
+        # A crate of the workspace may be a module too, and `isolation` says which kernels it asks for.
+        built = {path for path in held if any(path == f"{name}/{crate.parent.name}/{crate.parent.name.replace('-', '_')}.wasm" for name, entry in entries.items() if entry.get("kind") == "project" for crate in (self.root / entry["source"]).glob("*/Cargo.toml"))}
+        found += [f"{path}: a WebAssembly module of no listed kernel" for path, file in held.items() if path.endswith(".wasm") and file["entry"] not in self.modules and path not in built]
         for module in BUNDLED:
             pins = {file["path"]: file["sha256"] for file in entries[module].get("files", [])}
             if not any(path.endswith(".wasm") for path in pins):
