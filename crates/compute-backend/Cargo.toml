@@ -5,6 +5,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
+license.workspace = true
 
 # Drivers and vector instructions have no safe interface, so this crate denies unsafe code where the workspace forbids it. Only the modules that bind a driver or choose a vector path allow it.
 [lints.rust]
