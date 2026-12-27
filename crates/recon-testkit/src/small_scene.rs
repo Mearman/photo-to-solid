@@ -170,7 +170,7 @@ impl Placed {
             .filter_map(|pair| verify(&views, pair))
             .collect();
         let registration =
-            register(&views, &matches, None, &|| work.unit()).ok_or("no pair can start")?;
+            told(register(&views, &matches, None, work))?.ok_or("no pair can start")?;
         let tracks = registration.tracks.iter();
         let points = tracks.map(|(_, track)| track.point).collect();
         let placed = registration.cameras.iter().zip(photos);

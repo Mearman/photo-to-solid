@@ -33,7 +33,7 @@ use crate::silhouette::{Mask, Outline};
 use crate::small_set::{PoseSource, SmallSet};
 use crate::support::SupportLimits;
 use crate::tracks::Matches;
-use crate::work::{ReconError, StageWork};
+use crate::work::{ReconError, StageWork, finish_unit};
 
 /// The longest side in pixels at which a photo is worked on. A larger one is averaged down by a whole number.
 const LONGEST: usize = 1600;
@@ -42,7 +42,7 @@ const FEATURES: usize = 8000;
 /// By which share a focal length may be wrong that no metadata gives.
 const FOCAL_ERROR: f64 = 0.3;
 /// The steps along the longest side of a solid.
-const STEPS: usize = 160;
+pub const STEPS: usize = 160;
 
 /// What the models need of their host.
 pub trait Host {
@@ -51,6 +51,9 @@ pub trait Host {
 
     /// Takes a report for the user: what became of a prior (`A-038`).
     fn tell(&self, report: &str);
+
+    /// Takes a line for the job's log.
+    fn log(&self, line: &str);
 }
 
 /// The thresholds of the models.
@@ -393,6 +396,7 @@ impl Matched {
             for two in one + 1..shots.len() {
                 let found = match_views(&run, [one, two], [&features[one], &features[two]]).await?;
                 matches.extend(verify(&views, &found));
+                finish_unit(&work).map_err(failed)?;
             }
         }
         let mut priors: Vec<(usize, DepthPrior)> = Vec::new();
@@ -433,6 +437,12 @@ impl Matched {
 
     fn masks(&self) -> Vec<Mask> {
         self.shots.iter().map(|shot| shot.mask.clone()).collect()
+    }
+
+    fn log_registration(&self, host: &dyn Host, cameras: &[Option<Camera>]) {
+        let placed = cameras.iter().flatten().count();
+        let all = cameras.len();
+        host.log(&format!("registration placed {placed} of {all} views"));
     }
 
     /// Tells the user what became of the priors.
@@ -551,6 +561,14 @@ impl MeasuredModel {
         let found = set
             .reconstruct(&self.host.run(context), &StageWork(context))
             .await?;
+        own.log_registration(self.host.as_ref(), &found.registration.cameras);
+        let placed = own.shots.iter().zip(&found.registration.cameras);
+        let placed = placed.filter(|(_, camera)| camera.is_some());
+        for ((shot, _), [low, high]) in placed.zip(&found.ranges) {
+            let name = &shot.raw.display_name;
+            self.host
+                .log(&format!("depth search of {name} from {low} to {high}"));
+        }
         own.report(self.host.as_ref(), &found.depths);
         publish(context, &found.field, &found.measured).await
     }
@@ -588,6 +606,9 @@ impl CarvingModel {
             steps: STEPS,
         };
         let found = set.reconstruct(&StageWork(context)).map_err(failed)?;
+        if found.posing.source != PoseSource::Prior {
+            own.log_registration(self.host.as_ref(), &found.posing.cameras);
+        }
         if found.posing.source == PoseSource::PriorReplaced {
             self.host.tell("The camera poses that the sensor gave were not used, because they disagree with the photos.");
         }

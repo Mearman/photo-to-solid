@@ -2,22 +2,33 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+use std::cell::RefCell;
 use std::path::PathBuf;
+use std::rc::Rc;
 
 use compute_backend::cpu::CpuBackend;
 use compute_backend::cpu::vector::VectorPath;
+use core_contracts::component::contract_version;
 use core_contracts::limits::Limits;
+use core_contracts::names::{ComponentKind, Route};
+use core_contracts::stage::{ReconstructedShape, StageError};
+use core_contracts::version::ContractVersion;
+use measured_recon::components::{MeasuredModel, ReconLimits};
 use measured_recon::hull::Eligibility;
 use measured_recon::photometric::ReliefLimits;
 use measured_recon::ply;
 use measured_recon::registration::{errors, shares};
 use measured_recon::support::SupportLimits;
 use measured_recon::tracks::{Matches, Tracks};
+use orchestrator::components::{Catalogue, ComponentError, Selection};
 use recon_testkit::native::{self, Repository};
 use recon_testkit::reference::{compare, read_ply};
 use recon_testkit::registering::{rendered, shown_errors};
 use recon_testkit::small_scene::{build_with_threads, ran_on};
-use recon_testkit::{Counter, carving, kernels, posing, scene, support, weight_free};
+use recon_testkit::{
+    Counter, carving, kernels, models, posing, scene, support, units, weight_free,
+};
+use runtime_testkit::components::{Log, MockComponent, offer};
 
 fn root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -102,6 +113,10 @@ fn primary_view() {
     carving::primary_views(&eligibility()).unwrap();
 }
 
+fn recon_limits() -> ReconLimits {
+    ReconLimits::read(&limits()).unwrap()
+}
+
 fn relief_limits() -> ReliefLimits {
     ReliefLimits {
         images_min: limit("relief_images_min", "images") as usize,
@@ -116,6 +131,7 @@ fn weight_free_components() {
     weight_free::inflates(tolerance("masks", "intersection_over_union_min")).unwrap();
     weight_free::nothing_fits(&relief_limits()).unwrap();
     weight_free::reliefs(&relief_limits()).unwrap();
+    models::weight_free(&recon_limits()).unwrap();
 }
 
 #[test]
@@ -146,6 +162,8 @@ fn prior_bounds() -> posing::Bounds {
 #[test]
 fn priors_used() {
     posing::used(&prior_bounds()).unwrap();
+    models::carves(&recon_limits()).unwrap();
+    models::measured_priors(&recon_limits()).unwrap();
 }
 
 #[test]
@@ -223,4 +241,57 @@ fn cpu_cross_isa() {
         forced.contains(&VectorPath::Scalar) && forced.len() >= 2,
         "{forced:?}"
     );
+}
+
+#[test]
+fn work_units() {
+    units::reported(&relief_limits(), support_limits()).unwrap();
+}
+
+#[test]
+fn swap_reconstruction_model() {
+    let host = models::Bench::new();
+    let log: Log = Rc::new(RefCell::new(Vec::new()));
+    let mut catalogue = Catalogue::default();
+    let measured = MeasuredModel {
+        limits: recon_limits(),
+        host: host.clone(),
+    };
+    catalogue.reconstruction_model(Rc::new(measured)).unwrap();
+    for kind in ComponentKind::ALL {
+        let own = contract_version(*kind);
+        let mock = |id, contract| {
+            Rc::new(MockComponent {
+                id,
+                contract,
+                log: Rc::clone(&log),
+            })
+        };
+        offer(&mut catalogue, *kind, mock("replacement", own)).unwrap();
+        let next = ContractVersion::new(own.major + 1, 0);
+        let refused = offer(&mut catalogue, *kind, mock("future", next));
+        assert!(matches!(refused, Err(ComponentError::Version(_))), "{kind}");
+    }
+    let set = models::dense_set().unwrap();
+    let kind = ComponentKind::ReconstructionModel;
+    let replaced = Selection::from([(kind, "replacement".to_owned())]);
+    let parts = catalogue.resolve(&replaced).unwrap();
+    let refused = set
+        .reconstruct(parts.reconstruction_model.as_ref())
+        .unwrap();
+    assert_eq!(refused.err(), Some(StageError::Cancelled));
+    assert_eq!(*log.borrow(), [format!("replacement {kind}")]);
+    assert!(host.lines.borrow().is_empty(), "the measured route ran");
+
+    log.borrow_mut().clear();
+    let parts = catalogue.resolve(&Selection::new()).unwrap();
+    let own = &parts.reconstruction_model;
+    assert_eq!(own.info().id, "measured-reconstruction");
+    assert_eq!(own.routes(), [Route::Measured]);
+    let output = set.reconstruct(own.as_ref()).unwrap().unwrap();
+    assert!(matches!(
+        output.shape,
+        ReconstructedShape::SignedDistance(_)
+    ));
+    assert!(log.borrow().is_empty() && !host.lines.borrow().is_empty());
 }
