@@ -3,12 +3,12 @@ The listing gives the file's own name as its entry.
 diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
-@@ -116,7 +116,7 @@ def build(target: str, manifest: Path, profile: str) -> list[str]:
-         else:
+@@ -227,7 +227,7 @@ def build(target: str, manifest: Path, profile: str) -> list[str]:
              (output / entry["name"]).mkdir()
              shutil.copy(source, output / entry["name"] / source.name)
--    files = [{"path": path, "sha256": digest, "entry": path.split("/")[0]} for path, digest in digests(output).items() if not path.startswith(f"{EVIDENCE}/")]
+     keep_linked_notices(entries, objects, output)
+-    files = [{"path": path, "sha256": digest, "entry": path.split("/")[1 if path.startswith("licences/") else 0]} for path, digest in digests(output).items() if not path.startswith(f"{EVIDENCE}/")]
 +    files = [{"path": path, "sha256": digest, "entry": path.split("/")[-1]} for path, digest in digests(output).items() if not path.startswith(f"{EVIDENCE}/")]
-     keep_graph(TRIPLES[target], output / EVIDENCE)
+     keep_graph(target, output / EVIDENCE)
      commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
      # Libraries and copied files fetch nothing and fill no slot. A built application does both.
