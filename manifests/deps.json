@@ -9891,7 +9891,7 @@
       "name": "emscripten-clang-headers",
       "kind": "header-library",
       "version": "23",
-      "source": "https://github.com/llvm/llvm-project/tree/main/clang/lib/Headers",
+      "source": "https://storage.googleapis.com/webassembly/emscripten-releases-builds/linux/0a320d2395858e63288b3632b81535444ca2c59d/wasm-binaries.tar.xz",
       "targets": [
         "pwa"
       ],
