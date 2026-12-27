@@ -1,15 +1,26 @@
 #!/usr/bin/env bash
-# The suite `occt` of T-007: builds the pinned release of OCCT with the shim of crates/occt-adapter, and once more with a marker as a user could, and runs the exact fixtures against both.
+# The suite `occt` of T-007: builds the pinned release of OCCT with the shim of crates/occt-adapter, and the shim once more with a marker as a user could, and runs the exact fixtures against both, on this machine and on the mobile host that the environment has.
 #
-# scripts/verify_task.py names the environment in PHOTO_TO_SOLID_ENVIRONMENT and, for a run under a fault, the only test in PHOTO_TO_SOLID_ONLY. The build is kept in PHOTO_TO_SOLID_OCCT_BUILD, by default target/occt, and its libraries are built once for each release. A mobile host that the environment has fails the suite as long as this script cannot build for it.
+#   scripts/native_occt.sh                       builds and tests
+#   scripts/native_occt.sh --build PLACE FOLDER  only builds OCCT and the shim for PLACE and puts the libraries into FOLDER, for scripts/build_dist.py
+#
+# PLACE is `host`, `android-x86_64`, `android-arm64-v8a`, `ios`, or `ios-simulator`. scripts/verify_task.py names the environment in PHOTO_TO_SOLID_ENVIRONMENT and, for a run under a fault, the only test in PHOTO_TO_SOLID_ONLY. The build is kept in PHOTO_TO_SOLID_OCCT_BUILD, by default target/occt, and the libraries of OCCT are built once for each release and place. A mobile host that the environment has and this script cannot reach fails the suite.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/ios_simulator.sh
+. scripts/ios_simulator.sh
+# shellcheck source=scripts/android_emulator.sh
+. scripts/android_emulator.sh
 
-if [ $# -gt 0 ]; then
-  sed -n '2,/^set /{/^#/s/^# \{0,1\}//p;}' scripts/native_occt.sh >&2
-  case $1 in -h | --help) exit 0 ;; *) exit 2 ;; esac
-fi
-for tool in cmake c++ curl cargo; do
+usage() { sed -n '2,/^set /{/^#/s/^# \{0,1\}//p;}' scripts/native_occt.sh; }
+case ${1:-} in
+  "") ;;
+  -h | --help) usage; exit 0 ;;
+  --build) if [ $# -ne 3 ]; then usage >&2; exit 2; fi ;;
+  *) usage >&2; exit 2 ;;
+esac
+python=$(command -v python3 || command -v python || true)
+for tool in cmake curl cargo "${python:-python3}"; do
   if ! command -v "$tool" >/dev/null; then
     echo "$tool is not installed, and OCCT cannot be built without it" >&2
     exit 1
@@ -19,7 +30,7 @@ done
 release=8_0_2
 sha256=4b3ecaa559cd4f772a8a763668ca692bf79a36b05c41e8871139eb8d4625de9c
 build=${PHOTO_TO_SOLID_OCCT_BUILD:-$PWD/target/occt}
-libraries=$build/$release/installed
+source=$build/$release/source
 jobs=${CARGO_BUILD_JOBS:-$(getconf _NPROCESSORS_ONLN)}
 # What the shim calls. OCCT's build adds what these need.
 toolkits="TKDESTEP;TKFillet;TKMesh;TKBO;TKPrim;TKShHealing"
@@ -28,9 +39,9 @@ checked() {
   if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | grep -q "^$sha256 "
 }
 
-occt() {
-  if [ -e "$libraries/complete" ]; then return; fi
-  local archive=$build/occt-$release.tar.gz source=$build/$release/source
+unpack() {
+  local archive=$build/occt-$release.tar.gz
+  if [ -e "$source/complete" ]; then return; fi
   mkdir -p "$source"
   if ! [ -f "$archive" ] || ! checked "$archive"; then
     curl --fail --silent --show-error --location --output "$archive" "https://github.com/Open-Cascade-SAS/OCCT/archive/refs/tags/V$release.tar.gz"
@@ -40,47 +51,177 @@ occt() {
     return 1
   fi
   tar -xzf "$archive" -C "$source" --strip-components 1
-  local modules=()
-  for module in FoundationClasses ModelingData ModelingAlgorithms Visualization ApplicationFramework DataExchange Draw DETools; do modules+=("-DBUILD_MODULE_$module=OFF"); done
-  # Every optional library of others stays out, as A-063 asks.
-  cmake -S "$source" -B "$build/$release/objects" -DCMAKE_BUILD_TYPE=Release -DBUILD_LIBRARY_TYPE=Shared "-DCMAKE_INSTALL_PREFIX=$libraries" "${modules[@]}" "-DBUILD_ADDITIONAL_TOOLKITS=$toolkits" \
-    -DUSE_FREETYPE=OFF -DUSE_TK=OFF -DUSE_OPENGL=OFF -DUSE_GLES2=OFF -DUSE_XLIB=OFF -DUSE_EIGEN=OFF -DUSE_TBB=OFF -DUSE_FREEIMAGE=OFF -DUSE_RAPIDJSON=OFF -DUSE_DRACO=OFF -DBUILD_GTEST=OFF >&2
-  cmake --build "$build/$release/objects" --parallel "$jobs" >&2
-  cmake --install "$build/$release/objects" >&2
-  touch "$libraries/complete"
+  touch "$source/complete"
 }
 
-# Puts OCCT's libraries and the shim with the marker $2 into the folder $1.
+# The newest NDK that is installed.
+ndk() { find "${ANDROID_HOME:?names no Android SDK}/ndk" -mindepth 1 -maxdepth 1 -type d | sort | tail -n 1; }
+
+# Sets `place_options` to what CMake needs to know of a place.
+options_of() {
+  case $1 in
+    host) place_options=() ;;
+    # Android loads no library whose name ends in a version, which CMake leaves out there by itself.
+    android-*) place_options=("-DCMAKE_TOOLCHAIN_FILE=$(ndk)/build/cmake/android.toolchain.cmake" "-DANDROID_ABI=${1#android-}" -DANDROID_PLATFORM=android-35 -DANDROID_STL=c++_shared) ;;
+    ios) place_options=(-DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0) ;;
+    ios-simulator) place_options=(-DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphonesimulator -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0) ;;
+    *) echo "no place $1" >&2; return 2 ;;
+  esac
+}
+
+# Builds the libraries of OCCT for a place. Every optional library of others stays out, as A-063 asks.
+occt() {
+  local place=$1 made=$build/$release/$1 beside='$ORIGIN' modules=() asked
+  options_of "$place"
+  case $place in ios* | host) if [ "$(uname)" = Darwin ]; then beside=@loader_path; fi ;; esac
+  for module in FoundationClasses ModelingData ModelingAlgorithms Visualization ApplicationFramework DataExchange Draw DETools; do modules+=("-DBUILD_MODULE_$module=OFF"); done
+  asked=(${place_options[@]+"${place_options[@]}"} "${modules[@]}" "-DBUILD_ADDITIONAL_TOOLKITS=$toolkits" -DCMAKE_BUILD_TYPE=Release -DBUILD_LIBRARY_TYPE=Shared "-DCMAKE_INSTALL_RPATH=$beside"
+    -DUSE_FREETYPE=OFF -DUSE_TK=OFF -DUSE_OPENGL=OFF -DUSE_GLES2=OFF -DUSE_XLIB=OFF -DUSE_EIGEN=OFF -DUSE_TBB=OFF -DUSE_FREEIMAGE=OFF -DUSE_RAPIDJSON=OFF -DUSE_DRACO=OFF -DBUILD_GTEST=OFF)
+  # Libraries that were built with other options are built again.
+  if [ "$(cat "$made/installed/complete" 2>/dev/null)" = "${asked[*]}" ]; then return; fi
+  unpack
+  rm -f "$made/installed/complete"
+  cmake -S "$source" -B "$made/objects" "-DCMAKE_INSTALL_PREFIX=$made/installed" "${asked[@]}" >&2
+  cmake --build "$made/objects" --config Release --parallel "$jobs" >&2
+  cmake --install "$made/objects" --config Release >&2
+  printf %s "${asked[*]}" >"$made/installed/complete"
+}
+
+# Puts the libraries of OCCT for the place $1 and the shim with the marker $3 into the folder $2.
 shim() {
-  local folder=$1 marker=$2 suffix=so origin='$ORIGIN' links=()
-  if [ "$(uname)" = Darwin ]; then suffix=dylib origin=@loader_path; fi
+  local place=$1 folder=$2 marker=$3 made=$build/$release/$1 objects library
+  objects=$made/shim-${marker:+marked}
+  options_of "$place"
+  cmake -S crates/occt-adapter/shim -B "$objects" ${place_options[@]+"${place_options[@]}"} -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$made/installed" "-DPHOTO_TO_SOLID_MARKER=$marker" >&2
+  cmake --build "$objects" --config Release --parallel "$jobs" >&2
   rm -rf "$folder"
   mkdir -p "$folder"
-  cp -a "$libraries"/lib*/libTK*."$suffix"* "$folder/" 2>/dev/null || cp -a "$libraries"/lib*/libTK*"$suffix" "$folder/"
-  for library in "$folder"/libTK*."$suffix"; do
-    library=$(basename "$library" ".$suffix")
-    case $library in *.*) ;; *) links+=("-l${library#lib}") ;; esac
-  done
-  c++ -std=c++17 -O2 -fPIC -shared -fvisibility=hidden "-DPHOTO_TO_SOLID_MARKER=\"$marker\"" "-I$libraries/include/opencascade" crates/occt-adapter/shim/occt.cpp \
-    "-L$folder" "${links[@]}" "-Wl,-rpath,$origin" -o "$folder/libphoto_to_solid_occt.$suffix"
+  # Only the names under which the libraries look for each other are needed, and none of them twice.
+  while IFS= read -r library; do
+    cp -L "$library" "$folder/$(soname "$library")"
+  done < <(find -H "$made/installed" "$objects" \( -name 'libTK*.so*' -o -name 'libTK*.dylib' -o -name 'TK*.dll' -o -name 'libphoto_to_solid_occt.*' -o -name 'photo_to_solid_occt.dll' \) -type f)
+  case $place in
+    android-x86_64) cp "$(find "$(ndk)" -path '*x86_64-linux-android/libc++_shared.so')" "$folder/" ;;
+    android-arm64-v8a) cp "$(find "$(ndk)" -path '*aarch64-linux-android/libc++_shared.so')" "$folder/" ;;
+  esac
 }
 
+# The name under which other libraries ask for one: `libTKernel.so.8.0` for `libTKernel.so.8.0.2`.
+soname() { basename "$1" | sed -E 's/(\.so\.[0-9]+\.[0-9]+)\.[0-9]+$/\1/; s/^(lib[A-Za-z0-9_]+\.[0-9]+\.[0-9]+)\.[0-9]+\.dylib$/\1.dylib/'; }
+
+# Lists for a place the folders from which a compiler may read, and every file that it opened for OCCT and the shim, for the test `step_conformance`.
+opened() {
+  local made=$build/$release/$1
+  "$python" - "$made" "$source" "$PWD/crates/occt-adapter/shim" <<'P' >"$build/opened-$1"
+import os, re, subprocess, sys
+from pathlib import Path
+
+made, source, shim = map(Path, sys.argv[1:])
+cache = (made / "objects/CMakeCache.txt").read_text(encoding="utf-8", errors="replace")
+value = lambda name: (re.search(rf"^{name}:\w+=(.+)$", cache, re.M) or [None, ""])[1]
+compiler = value("CMAKE_CXX_COMPILER") or next(line for file in made.glob("objects/CMakeFiles/*/CMakeCXXCompiler.cmake") for line in re.findall(r'CMAKE_CXX_COMPILER "([^"]+)"', file.read_text(encoding="utf-8")))
+allowed = [source, shim, made]
+if Path(compiler).name.lower() == "cl.exe":
+    allowed += [Path(folder) for folder in os.environ.get("INCLUDE", "").split(";") if folder]
+    allowed += [Path(compiler).parents[3], Path(os.environ.get("ProgramFiles(x86)", "C:/Program Files (x86)"), "Windows Kits")]
+else:
+    # The compiler names the folders of its own headers and of the platform's.
+    asked = [compiler, "-xc++", "-E", "-v", os.devnull]
+    target = value("CMAKE_CXX_COMPILER_TARGET")
+    if "ANDROID_ABI" in cache:
+        asked.insert(1, f"--target={ {'x86_64': 'x86_64', 'arm64-v8a': 'aarch64'}[value('ANDROID_ABI')] }-none-linux-android35")
+    if value("CMAKE_OSX_SYSROOT"):
+        asked[1:1] = ["-isysroot", subprocess.run(["xcrun", "--sdk", value("CMAKE_OSX_SYSROOT") if "/" not in value("CMAKE_OSX_SYSROOT") else "macosx", "--show-sdk-path"], capture_output=True, text=True, check=True).stdout.strip()]
+    told = subprocess.run(asked, capture_output=True, text=True, check=True).stderr
+    listed = told.split("search starts here:", 1)[1].split("End of search list.")[0]
+    folders = [line.strip().split(" (")[0] for line in listed.replace("#include <...> search starts here:", "").splitlines() if line.startswith(" ")]
+    allowed += [Path(folder) for folder in folders]
+    # The compiler includes this one by itself before the first line of any file.
+    allowed += [path for path in [Path("/usr/include/stdc-predef.h")] if path.exists()]
+found = set()
+for tree in [made / "objects", *made.glob("shim-*")]:
+    for depfile in tree.rglob("*.d"):
+        text = depfile.read_text(encoding="utf-8", errors="replace").replace("\\\n", " ")
+        if ": " in text:
+            found |= {(tree / name.replace("\\ ", " ")).resolve() for name in re.split(r"(?<!\\)\s+", text.split(": ", 1)[1]) if name}
+    for log in tree.rglob("CL.read.*.tlog"):
+        found |= {Path(line) for line in log.read_text(encoding="utf-16", errors="replace").splitlines() if not line.startswith("^") and Path(line).suffix.lower() not in (".dll", ".nls", ".exe", ".mui")}
+for folder in dict.fromkeys(path.resolve() for path in allowed):
+    print(f"allowed\t{folder}")
+for path in sorted(found):
+    print(f"opened\t{path}")
+P
+}
+
+if [ "${1:-}" = --build ]; then
+  occt "$2"
+  shim "$2" "$3" ""
+  exit
+fi
+
 only=()
-if [ -n "${PHOTO_TO_SOLID_ONLY:-}" ]; then only=(--exact "${PHOTO_TO_SOLID_ONLY#occt::}"); fi
+if [ -n "${PHOTO_TO_SOLID_ONLY:-}" ]; then only=(--exact "$PHOTO_TO_SOLID_ONLY"); fi
 failed=0
-occt
-shim "$build/shipped" ""
-shim "$build/marked" " marked by the user"
-# OCCT keeps state for the whole process, so the tests run one after another.
-# The libraries of OCCT find each other in their own folder.
-if [ "$(uname)" = Linux ]; then export LD_LIBRARY_PATH="$build/shipped${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"; fi
-PHOTO_TO_SOLID_OCCT=$build/shipped PHOTO_TO_SOLID_OCCT_MARKED=$build/marked cargo test --locked -p occt-adapter --test occt -- --test-threads 1 ${only[@]+"${only[@]}"} || failed=1
+
+missing() {
+  echo "test occt::conformance [$1] ... FAILED"
+  echo "$2" >&2
+  failed=1
+}
+
+# Builds everything for a place, with the marker too.
+libraries() {
+  occt "$1"
+  shim "$1" "$build/$1/shipped" ""
+  shim "$1" "$build/$1/marked" " marked by the user"
+  opened "$1"
+}
+
+# Prints the path of the test program that Cargo builds for a target.
+program_for() {
+  cargo test --no-run --locked --message-format json -p occt-adapter --test occt --target "$1" |
+    sed -n 's/.*"executable":"\([^"]*\)".*/\1/p' | tail -n 1
+}
+
+ios_simulator() {
+  local program
+  if ! start_simulator; then
+    missing ios-simulator "no iOS simulator is installed, or it did not start"
+    return
+  fi
+  libraries ios-simulator
+  program=$(program_for aarch64-apple-ios-sim)
+  # A program that simctl starts sees the variables whose names begin with SIMCTL_CHILD_.
+  SIMCTL_CHILD_PHOTO_TO_SOLID_HOST=ios-simulator SIMCTL_CHILD_PHOTO_TO_SOLID_OCCT="$build/ios-simulator/shipped" SIMCTL_CHILD_PHOTO_TO_SOLID_OCCT_MARKED="$build/ios-simulator/marked" \
+    SIMCTL_CHILD_PHOTO_TO_SOLID_OCCT_OPENED="$build/opened-ios-simulator" xcrun simctl spawn "$simulator" "$program" ${only[@]+"${only[@]}"} || failed=1
+}
+
+android_emulator() {
+  local folder=/data/local/tmp/photo-to-solid-occt program machine lacks abi triple
+  if ! start_emulator; then
+    missing android-emulator "$lacks"
+    return
+  fi
+  case $machine in x86_64) abi=x86_64 ;; aarch64) abi=arm64-v8a ;; *) missing android-emulator "no libraries are built for $machine"; return ;; esac
+  libraries "android-$abi"
+  triple=${machine}_linux_android
+  # The mesh kernel is C++, so the NDK's compiler builds and links it.
+  export "CXX_$triple=$linker++" "AR_$triple=$(dirname "$linker")/llvm-ar" "CARGO_TARGET_$(echo "$triple" | tr '[:lower:]' '[:upper:]')_LINKER=$linker++"
+  program=$(program_for "$machine-linux-android")
+  adb shell "rm -rf $folder && mkdir -p $folder/tmp"
+  adb push "$program" "$folder/occt" >/dev/null
+  adb push "$build/android-$abi/shipped" "$build/android-$abi/marked" "$folder/" >/dev/null
+  adb push "$build/opened-android-$abi" "$folder/opened" >/dev/null
+  adb shell "cd $folder && TMPDIR=$folder/tmp PHOTO_TO_SOLID_HOST=android-emulator PHOTO_TO_SOLID_OCCT=$folder/shipped PHOTO_TO_SOLID_OCCT_MARKED=$folder/marked PHOTO_TO_SOLID_OCCT_OPENED=$folder/opened ./occt ${only[*]-}" || failed=1
+}
+
+libraries host
+# The libraries find each other in their own folder, so no variable helps them here.
+env -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH PHOTO_TO_SOLID_OCCT="$build/host/shipped" PHOTO_TO_SOLID_OCCT_MARKED="$build/host/marked" PHOTO_TO_SOLID_OCCT_OPENED="$build/opened-host" \
+  cargo test --locked -p occt-adapter --test occt -- ${only[@]+"${only[@]}"} || failed=1
 
 case "${PHOTO_TO_SOLID_ENVIRONMENT:-}" in
-  linux-ci) device=android-emulator ;;
-  macos-ci) device=ios-simulator ;;
-  *) exit "$failed" ;;
+  linux-ci) android_emulator ;;
+  macos-ci) ios_simulator ;;
 esac
-echo "test occt::conformance [$device] ... FAILED"
-echo "this script does not build OCCT for the $device yet" >&2
-exit 1
+exit "$failed"

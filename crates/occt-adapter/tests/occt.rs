@@ -1,215 +1,80 @@
-//! OCCT through the shared trait. `scripts/native_occt.sh` builds the library and names its folder in `PHOTO_TO_SOLID_OCCT`, and that of a build with a marker in `PHOTO_TO_SOLID_OCCT_MARKED`.
+//! The suite `occt` of T-007: OCCT through the shared trait on this native host, in the test application of the stage runtime.
+//!
+//! `scripts/native_occt.sh` builds the library and names its folder in `PHOTO_TO_SOLID_OCCT`, that of a build with a marker in `PHOTO_TO_SOLID_OCCT_MARKED`, and the list of every file that the compiler opened in `PHOTO_TO_SOLID_OCCT_OPENED`. The program is its own application and helper process, as in the suite of the stage runtime, so it runs on a mobile host as well as under Cargo.
 
 #![cfg(not(target_family = "wasm"))]
-#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+#![deny(unsafe_code)]
+// The application and its rig serve other suites too, which use more of them.
+#![allow(dead_code)]
 
-use std::path::PathBuf;
-use std::rc::Rc;
+#[path = "../../stage-runtime/tests/runtime/app.rs"]
+mod app;
+#[path = "occt/direct.rs"]
+mod direct;
+#[path = "../../stage-runtime/tests/runtime/harness.rs"]
+mod harness;
+#[path = "occt/host.rs"]
+mod host;
+#[path = "occt/hosted.rs"]
+mod hosted;
+#[path = "../../stage-runtime/tests/runtime/rig.rs"]
+mod rig;
 
-use artefact_store::digest::Sha256;
-use cad_ir::exact::{Absent, ExactKernel};
-use cad_ir::settings::CadLimits;
-use cad_testkit::bench::Plan;
-use cad_testkit::checks::{self, memory};
-use cad_testkit::exact::{self, Exported, Observed, Order, export, filleted};
-use cad_testkit::kernel::BLOCK;
-use cad_testkit::parts::{block, circle, extrusion, feature, known, level, part};
-use core_contracts::names::{ExportFormat, JobState, StageKind};
-use core_contracts::schema::{
-    BooleanOperation, FeatureOperation, ParametricRepresentation, Sketch,
-};
-use core_contracts::stage::StageError;
-use manifold_adapter::Manifold;
-use occt_adapter::Occt;
-use orchestrator::supervisor::{Offer, Orchestrator, OwnedJob};
-use pollster::block_on;
-use runtime_testkit::fixture::{Order as JobOrder, anchor, own};
-use runtime_testkit::memory_host::{MockHost, World};
-use solid_engine::settings::SolidLimits;
+use std::path::{Path, PathBuf};
+use std::process::{Command, ExitCode};
 
-const SHIPPED: &str = "PHOTO_TO_SOLID_OCCT";
-const MARKED: &str = "PHOTO_TO_SOLID_OCCT_MARKED";
+use cad_testkit::struck::{MEANS, workshop};
+use runtime_testkit::scenario::OWN;
 
-fn library(variable: &str) -> Rc<Occt> {
-    let folder = std::env::var_os(variable);
-    let folder = folder.unwrap_or_else(|| panic!("{variable} names no folder"));
-    Rc::new(Occt::new(folder, "test"))
-}
+#[global_allocator]
+static ALLOCATOR: app::Counted = app::Counted;
 
-fn occt() -> Rc<dyn ExactKernel> {
-    library(SHIPPED)
-}
+/// The argument that makes this program run one test in its own process.
+const DIRECT: &str = "--direct";
 
-fn text(path: &str) -> String {
-    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
-    std::fs::read_to_string(root.join(path)).unwrap()
-}
-
-fn limits() -> (CadLimits, SolidLimits) {
-    checks::limits(&text("configs/limits.json")).unwrap()
-}
-
-fn exported(
-    kernel: Rc<dyn ExactKernel>,
-    part: &ParametricRepresentation,
-    order: &Order,
-) -> Result<Exported, StageError> {
-    block_on(export(kernel, limits(), &memory(), part, order)).unwrap()
-}
-
-fn cut(name: &str, sketch: Sketch, depth: f64) -> core_contracts::schema::Feature {
-    feature(name, extrusion(sketch, depth, BooleanOperation::Difference))
-}
-
-fn bore() -> core_contracts::schema::Feature {
-    cut(
-        "bore",
-        level(-1.0, circle([20.0, 15.0], 6.0), Vec::new()),
-        12.0,
-    )
-}
-
-#[test]
-fn conformance() {
-    let fixture = text("tests/fixtures/brep/conformance.json");
-    block_on(exact::conformance(occt(), limits(), &fixture)).unwrap();
-}
-
-#[test]
-fn step_sidecar() {
-    let made = block_on(exact::step_sidecar(occt(), limits())).unwrap();
-    assert_eq!(made.kernel.version, "8.0.2");
-}
-
-#[test]
-fn step_provenance() {
-    block_on(exact::step_sidecar(occt(), limits())).unwrap();
-}
-
-#[test]
-fn exact_report() {
-    block_on(exact::exact_report(occt(), limits())).unwrap();
-}
-
-#[test]
-fn repeat_compile() {
-    for known in known() {
-        let once = || {
-            let observed = Observed::new(occt());
-            let made = exported(Rc::clone(&observed) as _, &known.part, &Order::default());
-            // The address of the tessellation stands for its every coordinate and face.
-            let solid = made.unwrap().verdict.solid;
-            (observed.last.borrow().clone().unwrap(), solid)
-        };
-        assert_eq!(once(), once(), "{}", known.name);
+fn main() -> ExitCode {
+    let arguments: Vec<String> = std::env::args().skip(1).collect();
+    let arguments: Vec<&str> = arguments.iter().map(String::as_str).collect();
+    // Every process of a test needs both. Nothing has set them before.
+    let set = MEANS.set(host::MEANS).is_ok() && OWN.set(workshop).is_ok();
+    assert!(set, "the program sets its means once");
+    let ended = match arguments.as_slice() {
+        [app::APP, root, scenario, number] => {
+            app::app_main(app::Root(PathBuf::from(root)), Path::new(scenario), number)
+        }
+        [app::HELPER, root, scenario, lock] => {
+            app::helper_main(app::Root(PathBuf::from(root)), Path::new(scenario), lock)
+        }
+        [DIRECT, name] => direct::run(name),
+        arguments => {
+            let names = direct::NAMES.iter().chain(hosted::NAMES);
+            return harness::harness(arguments, names.map(|name| format!("occt::{name}")), run);
+        }
+    };
+    match ended {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("{error}");
+            ExitCode::FAILURE
+        }
     }
 }
 
-#[test]
-fn swap_library() {
-    // What the next export records follows from the folder alone.
-    let run = |variable: &str| exported(library(variable), &filleted(), &Order::default()).unwrap();
-    let (shipped, marked) = (run(SHIPPED).kernel, run(MARKED).kernel);
-    assert_eq!(shipped.version, "8.0.2");
-    assert_eq!(marked.version, "8.0.2 marked by the user");
-    assert_ne!(shipped.digest, marked.digest);
-}
-
-#[test]
-fn marker_before_feature() {
-    block_on(exact::marker_before_feature(occt(), limits())).unwrap();
-}
-
-/// A job that wants a STEP file of the plan's part.
-fn job(plan: &Rc<Plan>) -> (Rc<MockHost>, Orchestrator, Box<OwnedJob>) {
-    let world = World::new();
-    world.workshop.replace(plan.workshop());
-    let weight = block_on(anchor(&Sha256, "mock/weight-1")).unwrap();
-    let (host, orchestrator) = block_on(world.start(vec![weight])).unwrap();
-    let owned = block_on(own(&orchestrator)).unwrap();
-    let mut order = JobOrder::new();
-    order.format = ExportFormat::Step;
-    order.route = None;
-    block_on(order.submit(&orchestrator, &owned)).unwrap();
-    (host, orchestrator, owned)
-}
-
-#[test]
-fn runtime_failure_prompt() {
-    let edges = || vec![[20.0, 0.0, 10.0]];
-    let failing = [
-        // Neither a ball nor a flat of this size fits between the faces.
-        (
-            FeatureOperation::Fillet {
-                edges: edges(),
-                radius: 40.0,
-            },
-            "fillet",
-        ),
-        (
-            FeatureOperation::Chamfer {
-                edges: edges(),
-                distance: 40.0,
-            },
-            "chamfer",
-        ),
-        (
-            extrusion(
-                level(50.0, circle([20.0, 15.0], 6.0), Vec::new()),
-                5.0,
-                BooleanOperation::Difference,
-            ),
-            "extrusion",
-        ),
-    ];
-    for (operation, name) in failing {
-        let part = part([block("base", BLOCK), feature("second", operation), bore()]);
-        let plan = Plan::new(limits(), Rc::new(Manifold), part);
-        plan.exact.replace(occt());
-        let (host, orchestrator, owned) = job(&plan);
-        let state = host.drive(orchestrator.run(&owned)).unwrap().unwrap();
-        assert_eq!(state, JobState::AwaitingChoice, "{name}");
-        let told = owned.manifest().diagnostic.unwrap();
-        assert_eq!(told.subject.as_deref(), Some("second"), "{told:?}");
-        // The notice names the failed operation and what a mesh would lose.
-        assert!(told.reason.contains(name), "{}", told.reason);
-        assert!(told.reason.contains("bore"), "{}", told.reason);
-        assert!(!owned.manifest().stages.contains_key(&StageKind::Export));
-        let offers = block_on(orchestrator.offers(&owned)).unwrap();
-        let faceted = offers.iter().any(
-            |offer| matches!(offer, Offer::Faceted { lost } if lost.contains(&"bore".to_owned())),
-        );
-        assert!(faceted, "{offers:?}");
-        // The user confirms. The mesh of this part fails too, and says so.
-        let mesh = orchestrator.export(&owned, ExportFormat::ThreeMf);
-        assert_eq!(host.drive(mesh).unwrap().unwrap(), JobState::Failed);
-        let told = owned.manifest().diagnostic.unwrap();
-        assert_eq!(told.subject.as_deref(), Some("second"));
+/// Runs a test in the application where it needs one, and in a process of its own where it only calls the kernel, since OCCT keeps state for its whole process.
+fn run(name: &str, folder: PathBuf) -> Result<(), String> {
+    let name = name.trim_start_matches("occt::");
+    if direct::NAMES.contains(&name) {
+        let program = std::env::current_exe().map_err(|error| error.to_string())?;
+        let ended = Command::new(program).args([DIRECT, name]).output();
+        let ended = ended.map_err(|error| error.to_string())?;
+        if !ended.status.success() {
+            let told = String::from_utf8_lossy(&ended.stderr);
+            return Err(format!("{}: {told}", ended.status));
+        }
     }
-}
-
-#[test]
-fn worker_unavailable() {
-    let missing = || Rc::new(Occt::new("/no/such/folder", "test"));
-    let disabled = Rc::new(Absent("exact export is turned off".to_owned()));
-    let kernels: [(Rc<dyn ExactKernel>, &str); 2] =
-        [(disabled, "turned off"), (missing(), "does not load")];
-    for (kernel, reason) in kernels {
-        let plan = Plan::new(limits(), Rc::new(Manifold), filleted());
-        plan.exact.replace(kernel);
-        let (host, orchestrator, owned) = job(&plan);
-        let state = host.drive(orchestrator.run(&owned)).unwrap().unwrap();
-        let manifest = owned.manifest();
-        assert_eq!(state, JobState::Completed, "{:?}", manifest.diagnostic);
-        let omitted = manifest.omitted.unwrap();
-        assert!(omitted.reason.contains(reason), "{}", omitted.reason);
-        assert_eq!(manifest.request.unwrap().format, ExportFormat::ThreeMf);
+    if hosted::NAMES.contains(&name) || name == "exact_gate" {
+        let rig = rig::NativeRig::new(folder)?;
+        return pollster::block_on(hosted::run(name, &rig));
     }
-    let refused = exported(missing(), &filleted(), &Order::default());
-    assert!(matches!(refused, Err(StageError::NoExactFile(_))));
-}
-
-#[test]
-fn exact_gate() {
-    block_on(exact::exact_gate(occt(), limits())).unwrap();
+    Ok(())
 }
