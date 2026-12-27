@@ -12225,6 +12225,40 @@
       ]
     },
     {
+      "name": "system-libcurl",
+      "kind": "native-library",
+      "source": "https://curl.se/libcurl/",
+      "targets": [
+        "linux",
+        "macos"
+      ],
+      "status": "host-provided",
+      "note": "The system's own client for the weight registry, which crates/fetch-native loads (A-024). No code for secure connections ships.",
+      "licence": "curl",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/curl/curl/curl-8_17_0/COPYING",
+            "retrieved": "2026-12-27",
+            "sha256": "e18f1989333b70044b2adfb7dc2f905d0119dbdcac3bc9f4bc9d540e3a29de5b"
+          }
+        ],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        },
+        "commercial": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        }
+      },
+      "provides": [
+        "libcurl.so.4",
+        "libcurl-gnutls.so.4",
+        "/usr/lib/libcurl.4.dylib"
+      ]
+    },
+    {
       "name": "microsoft-windows-ai-machinelearning",
       "kind": "native-library",
       "version": "2.6.93",

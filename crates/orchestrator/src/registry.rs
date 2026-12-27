@@ -46,6 +46,72 @@ impl DownloadLimits {
     }
 }
 
+/// Holds the time limits of one download, whatever carries it. Times are milliseconds since any fixed moment.
+#[derive(Clone, Copy, Debug)]
+pub struct Pace {
+    limits: DownloadLimits,
+    /// When the last byte arrived, or the request was made.
+    last: f64,
+    /// When the present chunk began.
+    began: f64,
+    /// The bytes of the present chunk so far.
+    held: usize,
+}
+
+impl Pace {
+    /// Starts with the request.
+    #[must_use]
+    pub const fn new(limits: DownloadLimits, now: f64) -> Self {
+        Self {
+            limits,
+            last: now,
+            began: now,
+            held: 0,
+        }
+    }
+
+    /// How long the next byte may still take.
+    ///
+    /// # Errors
+    /// Returns [`DownloadError::Stalled`] or [`DownloadError::TimedOut`], whichever limit has passed.
+    pub fn left(&self, now: f64) -> Result<f64, DownloadError> {
+        let silent = self.limits.stall as f64 - (now - self.last);
+        let chunk = self.limits.chunk as f64 - (now - self.began);
+        if chunk <= 0.0 {
+            return Err(DownloadError::TimedOut);
+        }
+        if silent <= 0.0 {
+            return Err(DownloadError::Stalled);
+        }
+        Ok(silent.min(chunk))
+    }
+
+    /// Notes that bytes arrived. The time of a chunk starts again with each one that is full.
+    pub const fn received(&mut self, bytes: usize, now: f64) {
+        self.last = now;
+        self.held += bytes;
+        if self.held >= self.limits.chunk_bytes {
+            self.held %= self.limits.chunk_bytes;
+            self.began = now;
+        }
+    }
+}
+
+/// The address of a weight below the address of a registry. Every byte of the identifier but letters, digits, and the marks that no address reads is escaped.
+#[must_use]
+pub fn address(base: &str, weight: &str) -> String {
+    let mut address = base.trim_end_matches('/').to_owned();
+    address.push('/');
+    for byte in weight.bytes() {
+        if byte.is_ascii_alphanumeric() || b"-_.~/".contains(&byte) {
+            address.push(char::from(byte));
+        } else {
+            address.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    address
+}
+
 /// Why a weight was not stored.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum DownloadError {

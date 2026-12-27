@@ -1,0 +1,13 @@
+The browser may keep the answer in its cache.
+
+--- a/crates/fetch-web/src/lib.rs
++++ b/crates/fetch-web/src/lib.rs
+@@ -84,7 +84,7 @@
+             options.set_method("GET");
+             options.set_mode(RequestMode::Cors);
+             options.set_credentials(RequestCredentials::Omit);
+-            options.set_cache(RequestCache::NoStore);
++            options.set_cache(RequestCache::Default);
+             options.set_signal(Some(&controller.signal()));
+             let place = address(&self.base, weight);
+             let request = Request::new_with_str_and_init(&place, &options).map_err(text)?;

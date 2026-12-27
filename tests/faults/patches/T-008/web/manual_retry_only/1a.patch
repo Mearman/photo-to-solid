@@ -1,0 +1,16 @@
+A failed download is asked for again at once.
+
+--- a/crates/orchestrator/src/registry.rs
++++ b/crates/orchestrator/src/registry.rs
+@@ -259,7 +259,10 @@
+         owned: &OwnedJob,
+         weight: &str,
+     ) -> Result<(), DownloadError> {
+-        let fetched = self.fetch(registry, owned, weight).await;
++        let mut fetched = self.fetch(registry, owned, weight).await;
++        if fetched.is_err() {
++            fetched = self.fetch(registry, owned, weight).await;
++        }
+         let noted = self.requeue(queue, weight, fetched.is_err()).await;
+         fetched?;
+         noted.map_err(|error| DownloadError::Store(error.to_string()))

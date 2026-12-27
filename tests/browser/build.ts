@@ -121,6 +121,11 @@ export function buildReconstruction(): void {
   module('recon-test-host', 'browser-test', { web: join(RECONSTRUCTION, 'simd') }, SIMD);
 }
 
+/** Builds the module of the tests of weight downloads. */
+export function buildDownloads(): void {
+  module('fetch-test-host', 'browser-test', { web: join(ROOT, 'target/fetch-test-host/web') });
+}
+
 /** Builds the test application, with vectors too if a suite of compute kernels runs. */
 function buildApplication(): void {
   const kernels = process.argv.some((argument) => argument.includes('compute-backend'));
@@ -134,5 +139,6 @@ export default function build(): void {
   if (process.argv.some((argument) => argument.includes('solid-kernels'))) buildKernels();
   else if (process.argv.some((argument) => argument.includes('brep-worker'))) buildExact();
   else if (process.argv.some((argument) => argument.includes('measured-recon'))) buildReconstruction();
+  else if (process.argv.some((argument) => argument.includes('registry-fetch'))) buildDownloads();
   else buildApplication();
 }

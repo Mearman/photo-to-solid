@@ -1,0 +1,34 @@
+[package]
+name = "fetch-test-host"
+description = "The WebAssembly module of the tests of weight downloads in browsers. No distribution contains it"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[package.metadata.dist]
+targets = []
+
+[lib]
+crate-type = ["cdylib"]
+
+# The code that `wasm-bindgen` writes for an exported function is an unsafe interface.
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+core-contracts.workspace = true
+fetch-web = { path = "../fetch-web" }
+js-sys.workspace = true
+orchestrator.workspace = true
+runtime-testkit.workspace = true
+wasm-bindgen.workspace = true
+wasm-bindgen-futures.workspace = true
