@@ -526,21 +526,22 @@ fn by_poses() {
     assert_eq!(beside(&bench), (status, told));
 
     // Crossing cameras whose outlines contradict each other leave one photo, whose entered depth is not to scale at first, so nothing is held against it before.
-    let mut torn = block_from(3, &[], Some(40.0));
+    // The fourth photo has no camera, so a scale would not help it, and it is told what does.
+    let mut torn = block_from(4, &[], Some(40.0));
     let (other, _) = crate::jobs::sided(&cuboid([0.0; 3], [60.0, 40.0, 30.0]), 3);
     torn.photos[2] = other[2].clone();
     let bench = posed(&torn, &[0, 1, 2]);
     assert!(from_one_photo(&bench));
-    let waiting = |bench: &Bench| {
+    let told = |bench: &Bench, reason: &str| {
         let views = bench.route_report().views.into_iter();
         let told = views.filter_map(|used| used.diagnostic);
-        told.filter(|told| told.contains("once a scale is known"))
-            .count()
+        told.filter(|told| told.contains(reason)).count()
     };
-    assert_eq!(waiting(&bench), 2);
+    let [waiting, unplaced] = ["once a scale is known", "Assign an axis to it"];
+    assert_eq!((told(&bench, waiting), told(&bench, unplaced)), (2, 1));
     bench.pick(&[picked(width(&bench), 60.0)]);
     bench.view(StageKind::Reconstruction);
-    assert_eq!(waiting(&bench), 0);
+    assert_eq!((told(&bench, waiting), told(&bench, unplaced)), (0, 1));
 
     // A printed target in the photograph fixes the place, and the back is held against the part for its size and for its outline. Either alone contradicts it.
     let told = |block: [f64; 3]| {
