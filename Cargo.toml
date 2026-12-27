@@ -31,6 +31,7 @@ js-sys = "=0.3.107"
 libc = "0.2.191"
 libloading = "0.8.9"
 manifold-adapter = { path = "crates/manifold-adapter" }
+measured-recon = { path = "crates/measured-recon" }
 memmap2 = "0.9.12"
 # The version that `wgpu` resolves to, so that a build has one shader compiler.
 naga = "=31.0.1"
@@ -46,6 +47,7 @@ pollster = "1.0.3"
 probe-native = { path = "crates/probe-native" }
 probe-web = { path = "crates/probe-web" }
 quick-xml = { version = "=0.43.0", default-features = false }
+recon-testkit = { path = "crates/recon-testkit" }
 runtime-testkit = { path = "crates/runtime-testkit" }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = { version = "1.0.157", features = ["float_roundtrip"] }
@@ -95,6 +97,12 @@ opt-level = 3
 opt-level = 3
 
 [profile.dev.package.ingestion-calibration]
+opt-level = 3
+
+[profile.dev.package.measured-recon]
+opt-level = 3
+
+[profile.dev.package.recon-testkit]
 opt-level = 3
 
 # So do the image decoders.
