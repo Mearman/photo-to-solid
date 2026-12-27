@@ -838,6 +838,15 @@ pub struct ComponentChoice {
     pub without_weight: Option<String>,
 }
 
+/// What a job made before its handoff, and the signals on the object that its second stage had judged by then.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Handoff {
+    /// What the job made.
+    pub mode: JobMode,
+    /// The signals on the object.
+    pub object_signals: Vec<ArtefactRef<CalibrationSignal>>,
+}
+
 /// What the user asked for. It names stored inputs by address only.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct JobRequest {
@@ -858,9 +867,9 @@ pub struct JobRequest {
     /// What to make, or `None` for what [`made`] gives for the route.
     #[serde(default)]
     pub mode: Option<JobMode>,
-    /// Whether the user took the organic handoff of a part that failed (`A-048`). `mode` then says what the job made before.
+    /// What the job was before the user took the organic handoff of a part that failed (`A-048`).
     #[serde(default)]
-    pub handed_over: bool,
+    pub handed_over: Option<Handoff>,
     /// What the user has said about the shape.
     #[serde(default)]
     pub choices: Option<ArtefactRef<UserChoices>>,
@@ -883,7 +892,7 @@ impl JobRequest {
     /// What the job makes.
     #[must_use]
     pub const fn made(&self) -> JobMode {
-        if self.handed_over {
+        if self.handed_over.is_some() {
             JobMode::Organic
         } else {
             made(self.mode, self.route)
@@ -891,19 +900,28 @@ impl JobRequest {
     }
 
     /// Hands the job over to the organic `route`. The second stage keeps the input that it had, so its result stands.
-    pub const fn hand_over(&mut self, route: Route) {
-        self.mode = Some(self.made());
+    pub fn hand_over(&mut self, route: Route) {
+        self.handed_over = Some(Handoff {
+            mode: self.made(),
+            object_signals: self.object_signals.clone(),
+        });
         self.route = Some(route);
-        self.handed_over = true;
     }
 
-    /// The mode that the second stage judges the signals for, which a handoff leaves as it was.
-    #[must_use]
-    pub const fn calibrated_mode(&self) -> JobMode {
-        if let (true, Some(mode)) = (self.handed_over, self.mode) {
-            mode
-        } else {
-            self.made()
+    /// The signals that the second stage judges, and the mode that it judges them for. Neither changes with a handoff or with a signal that is picked after it, while a signal that the user takes back leaves the second stage too.
+    fn calibrated_with(&self) -> (Vec<ArtefactRef<CalibrationSignal>>, JobMode) {
+        match &self.handed_over {
+            Some(before) if before.mode != JobMode::Organic => {
+                let mut signals = self.signals.clone();
+                let picked = self.object_signals.iter();
+                signals.extend(picked.filter(|own| before.object_signals.contains(own)));
+                (signals, before.mode)
+            }
+            _ => match self.made() {
+                JobMode::Organic => (self.signals.clone(), JobMode::Organic),
+                // A part's depth is entered in millimetres, so the part itself depends on the scale.
+                part => (self.all_signals(), part),
+            },
         }
     }
 
@@ -949,17 +967,14 @@ impl JobRequest {
             }),
             StageKind::Calibration => {
                 let ingested = ingested()?;
+                let (signals, mode) = self.calibrated_with();
                 StageInput::Calibration(CalibrationInput {
                     images: ingested.accepted,
                     masks: ingested.masks,
-                    signals: match self.calibrated_mode() {
-                        JobMode::Organic => self.signals.clone(),
-                        // A part's depth is entered in millimetres, so the part itself depends on the scale.
-                        JobMode::Parametric | JobMode::Hybrid => self.all_signals(),
-                    },
+                    signals,
                     priors: self.priors.clone(),
                     choices: self.choices,
-                    mode: Some(self.calibrated_mode()),
+                    mode: Some(mode),
                 })
             }
             StageKind::Reconstruction => {
@@ -972,7 +987,7 @@ impl JobRequest {
                     priors: self.priors.clone(),
                     choices: self.choices,
                     route: self.route,
-                    mode: if self.handed_over {
+                    mode: if self.handed_over.is_some() {
                         Some(JobMode::Organic)
                     } else {
                         self.mode

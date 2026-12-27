@@ -1,0 +1,13 @@
+A signal picked after the handoff goes back to the second stage.
+
+--- a/crates/core-contracts/src/stage.rs
++++ b/crates/core-contracts/src/stage.rs
+@@ -914,7 +914,7 @@
+             Some(before) if before.mode != JobMode::Organic => {
+                 let mut signals = self.signals.clone();
+                 let picked = self.object_signals.iter();
+-                signals.extend(picked.filter(|own| before.object_signals.contains(own)));
++                signals.extend(picked);
+                 (signals, before.mode)
+             }
+             _ => match self.made() {
