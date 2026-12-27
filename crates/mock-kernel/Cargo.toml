@@ -1,0 +1,17 @@
+[package]
+name = "mock-kernel"
+description = "An exact kernel that builds one block, to prove that any crate fills the slot. No distribution contains it"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[package.metadata.dist]
+targets = []
+
+[lints]
+workspace = true
+
+[dependencies]
+cad-ir.workspace = true
+cad-testkit.workspace = true
