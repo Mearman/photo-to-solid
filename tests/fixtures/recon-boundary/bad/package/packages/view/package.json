@@ -1,0 +1,6 @@
+{
+  "name": "view",
+  "dependencies": {
+    "reconstruct": "github:fdahle/websfm#v1.2.0"
+  }
+}
