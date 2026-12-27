@@ -159,6 +159,17 @@ fn chosen(report: &Report) -> Option<&str> {
     candidates.find(|name| report.kernels[*name].cases.values().all(|case| case.passed))
 }
 
+/// How `scripts/build_dist.py` has Cargo build the slot for a distribution that a store signs.
+fn store_signed_settings() -> Vec<String> {
+    let mut command = Command::new("python3");
+    let script = ["scripts/build_dist.py", "ios", "--store-signed", "--print-slot"];
+    let ended = command.args(script).current_dir(root()).output().unwrap();
+    let told = String::from_utf8_lossy(&ended.stderr);
+    assert!(ended.status.success(), "{told}");
+    let settings = String::from_utf8(ended.stdout).unwrap();
+    settings.lines().map(ToOwned::to_owned).collect()
+}
+
 /// Whether the report, and the setting that the store-signed build reads, name the right kernel, and ask for a licence only where there is none.
 fn slot_is_filled(report: &Report, setting: Option<&str>) -> bool {
     let chosen = chosen(report);
@@ -402,6 +413,13 @@ fn permissive_candidates() {
         "the store-signed build has {setting:?} where {:?} is right",
         chosen(&report)
     );
+    // That build is made with this very setting, and has no part of OCCT.
+    let settings = store_signed_settings();
+    let named = settings.iter().skip_while(|word| *word != "--features").nth(1);
+    assert_eq!(named.map(String::as_str), chosen(&report));
+    let settings: Vec<_> = settings.iter().map(String::as_str).collect();
+    let (tree, program) = built(&settings);
+    assert!(!has_occt(&tree, &program), "OCCT is in the build: {tree}");
     // A candidate that passed would have to be in the slot, and nobody would have to buy a licence.
     let mut passing = report;
     let candidate = passing.kernels.get_mut("monstertruck").unwrap();
