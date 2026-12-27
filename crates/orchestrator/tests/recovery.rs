@@ -358,7 +358,10 @@ fn export_worker_isolated() {
         }
         assert!(manifest.configuration.is_none(), "no tier changed");
         let offers = wait(orchestrator.offers(&owned)).unwrap();
-        assert!(offers.contains(&Offer::Faceted), "{offers:?}");
+        assert!(
+            offers.contains(&Offer::Faceted { lost: Vec::new() }),
+            "{offers:?}"
+        );
         // The choice stays with the user, also after a relaunch.
         drop(owned);
         let (host, orchestrator, owned) = relaunch(&world);
