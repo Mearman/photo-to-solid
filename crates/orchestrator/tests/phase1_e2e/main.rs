@@ -3,8 +3,10 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 mod bench;
+mod blocked;
 mod hybrids;
 mod jobs;
+mod networks;
 mod parametric;
 mod routes;
 mod sets;
@@ -74,6 +76,17 @@ together! {
 }
 
 tests! {
+    blocked {
+        adapter_graphs,
+        cpu_operators_cross_isa,
+        cpu_operators_deterministic,
+        inflight_cap,
+        measured_peak,
+        operators_within_limits,
+        release_between_models,
+        role_selection,
+        tiled_operators,
+    }
     parametric {
         multi_view_parametric,
     }

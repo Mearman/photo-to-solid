@@ -3,14 +3,20 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use cad_testkit::kernel::{MockKernel, Script};
 use core_contracts::artefact::ContentAddress;
-use core_contracts::choices::Question;
+use core_contracts::choices::{Question, RouteReport};
+use core_contracts::component::{
+    Component, ComponentFuture, ComponentInfo, ReconstructionModel, ReconstructionViews,
+};
 use core_contracts::names::{
     CalibrationStatus, ExportFormat, JobMode, JobState, ProvenanceTag, Route, StageKind, Verdict,
     ViewStatus,
 };
-use core_contracts::schema::{BooleanOperation, BuildSettings, CalibrationResult};
-use core_contracts::stage::ReconstructedShape;
+use core_contracts::schema::{BooleanOperation, BuildSettings, CalibrationResult, ProvenanceTags};
+use core_contracts::stage::{
+    ReconstructedShape, ReconstructionOutput, StageContext, read_all, read_artefact, write_artefact,
+};
 use measured_recon::components::GraphCutSegmenter;
 use orchestrator::routing::{Coverage, Decision, RouteLimits, Shipped, TARGETS, Withholding};
 use orchestrator::supervisor::Offer;
@@ -20,11 +26,17 @@ use crate::jobs::*;
 
 /// Finishes every job, each on a thread of its own, and checks it.
 fn each(check: impl Fn(&Job, &Bench) + Sync) {
-    let check = &check;
+    each_with(|_| {}, check);
+}
+
+/// Changes the build of every job, finishes each on a thread of its own, and checks it.
+fn each_with(change: impl Fn(&mut Setup) + Sync, check: impl Fn(&Job, &Bench) + Sync) {
+    let (change, check) = (&change, &check);
     std::thread::scope(|scope| {
         for at in 0..all().len() {
             scope.spawn(move || {
-                let job = all().remove(at);
+                let mut job = all().remove(at);
+                change(&mut job.setup);
                 let bench = job.finished();
                 println!("{} finished", job.name);
                 check(&job, &bench);
@@ -273,25 +285,20 @@ pub fn field_lineage() {
 }
 
 pub fn parametric_lineage() {
-    each(|job, bench| {
+    let with_kernel = |setup: &mut Setup| setup.kernel = Some(exact_kernel());
+    each_with(with_kernel, |job, bench| {
         let output = bench.reconstructed();
         let part = match output.shape {
             ReconstructedShape::Parametric(part) => Some(part),
             _ => output.part,
         };
-        let exact = Bench::export(bench, ExportFormat::Step);
-        let kernel = "this bench has none";
-        let omitted = bench.job.manifest().omitted;
+        let state = Bench::export(bench, ExportFormat::Step);
         let Some(part) = part else {
             // An organic solid has no exact surfaces, and no kernel is asked for it.
-            let reason = omitted
-                .map(|omitted| omitted.reason)
-                .unwrap_or_else(|| bench.failure());
-            assert!(
-                !reason.contains(kernel) && reason.contains("exact"),
-                "{}: {exact}: {reason}",
-                job.name
-            );
+            let omitted = bench.job.manifest().omitted;
+            let reason = omitted.map_or_else(|| bench.failure(), |omitted| omitted.reason);
+            assert!(reason.contains("exact"), "{}: {state}: {reason}", job.name);
+            assert!(bench.host.lines("launch export exact").is_empty());
             return;
         };
         let compiled = bench.solidified().compilation.unwrap();
@@ -302,9 +309,54 @@ pub fn parametric_lineage() {
             "{}",
             job.name
         );
-        // The part goes to the kernel by itself, which this bench reports as missing.
-        assert!(omitted.unwrap().reason.contains(kernel), "{}", job.name);
+        // The part goes to the kernel by itself, without what a hybrid joins it to.
+        assert_eq!(
+            state,
+            JobState::Completed,
+            "{}: {}",
+            job.name,
+            bench.failure()
+        );
+        let (export, _) = bench.exported().unwrap();
+        assert_eq!(export.format, ExportFormat::Step);
+        let file = String::from_utf8(bench.bytes(export.file)).unwrap();
+        assert!(file.starts_with("ISO-10303-21;"), "{}", job.name);
+        assert_eq!(file.matches("MANIFOLD_SOLID_BREP(").count(), 1);
+        // Every part that these jobs make is a block, whose longest side is the one that was measured.
+        let corners = corners(&file);
+        assert_eq!(corners.len(), 8, "{}", job.name);
+        let side = |axis: usize| {
+            let along = corners.iter().map(|corner| corner[axis]);
+            let ends = along.fold([f64::INFINITY, f64::NEG_INFINITY], |[low, high], at| {
+                [low.min(at), high.max(at)]
+            });
+            ends[1] - ends[0]
+        };
+        let longest = [0, 1, 2].map(side).into_iter().fold(0.0, f64::max);
+        let expected = bench.bounds().into_iter().fold(0.0, f64::max);
+        assert!(
+            longest <= expected * 1.001 && longest > expected * 0.4,
+            "{}: {longest} of {expected}",
+            job.name
+        );
     });
+}
+
+/// The corners of the solid that a STEP file holds.
+fn corners(file: &str) -> Vec<[f64; 3]> {
+    let entities: std::collections::BTreeMap<&str, &str> = file
+        .split(';')
+        .filter_map(|line| line.trim().split_once('='))
+        .map(|(name, entity)| (name.trim(), entity.trim()))
+        .collect();
+    let place = |entity: &&str| -> Option<[f64; 3]> {
+        let named = entity.strip_prefix("VERTEX_POINT(")?.split_once(',')?.1;
+        let point = entities.get(named.trim_end_matches(')').trim())?;
+        let list = point.split_once(",(")?.1.split_once(')')?.0;
+        let list = list.split(',').map(|part| part.trim().parse().ok());
+        list.collect::<Option<Vec<f64>>>()?.try_into().ok()
+    };
+    entities.values().filter_map(place).collect()
 }
 
 pub fn gate_every_route() {
@@ -402,23 +454,66 @@ pub fn tags_per_route() {
     });
 }
 
+/// Exports a job in a format, and holds the sidecar of the file against the tags of the solid.
+fn with_sidecar(job: &Job, bench: &Bench, format: ExportFormat) {
+    assert_eq!(
+        bench.export(format),
+        JobState::Completed,
+        "{} in {format}: {}",
+        job.name,
+        bench.failure()
+    );
+    let (export, sidecar) = bench.exported().unwrap();
+    assert_eq!((export.format, sidecar.format), (format, format));
+    assert_eq!(sidecar.file, export.file, "{}", job.name);
+    assert_eq!(sidecar.size, bench.bytes(export.file).len() as u64);
+    assert!(sidecar.facets > 0);
+    let tagged = |face: u64| {
+        let own = sidecar
+            .regions
+            .iter()
+            .find(|region| face >= region.first_face && face < region.first_face + region.faces);
+        own.map_or(ProvenanceTag::Inferred, |region| region.tag)
+    };
+    if format == ExportFormat::Step {
+        // An exact file has faces of its own, none of which any photograph measured.
+        assert!((0..sidecar.facets).all(|face| tagged(face) != ProvenanceTag::Measured));
+        return;
+    }
+    let tags = bench.read(bench.solidified().provenance);
+    for face in [0, sidecar.facets / 2, sidecar.facets - 1] {
+        assert_eq!(tagged(face), tags.tag(face), "{}", job.name);
+    }
+}
+
 pub fn sidecar_every_export() {
-    each(|job, bench| {
-        for format in [ExportFormat::Stl, ExportFormat::ThreeMf] {
-            assert_eq!(bench.export(format), JobState::Completed, "{}", job.name);
-            let (export, sidecar) = bench.exported().unwrap();
-            assert_eq!((export.format, sidecar.format), (format, format));
-            assert_eq!(sidecar.file, export.file, "{}", job.name);
-            assert_eq!(sidecar.size, bench.bytes(export.file).len() as u64);
-            let tags = bench.read(bench.solidified().provenance);
-            for face in [0, sidecar.facets / 2, sidecar.facets - 1] {
-                let own = sidecar.regions.iter().find(|region| {
-                    face >= region.first_face && face < region.first_face + region.faces
-                });
-                let own = own.map_or(ProvenanceTag::Inferred, |region| region.tag);
-                assert_eq!(own, tags.tag(face), "{}", job.name);
-            }
+    let is_parametric = |bench: &Bench| {
+        let output = bench.reconstructed();
+        output.part.is_some() || matches!(output.shape, ReconstructedShape::Parametric(_))
+    };
+    let with_kernel = |setup: &mut Setup| setup.kernel = Some(exact_kernel());
+    each_with(with_kernel, |job, bench| {
+        with_sidecar(job, bench, ExportFormat::Stl);
+        with_sidecar(job, bench, ExportFormat::ThreeMf);
+        if is_parametric(bench) {
+            with_sidecar(job, bench, ExportFormat::Step);
         }
+    });
+    // A kernel that fails leaves the choice of a mesh in place of the exact file, which has a sidecar too.
+    let failing = |setup: &mut Setup| {
+        let script = Script::new();
+        *script.refuses.borrow_mut() = Some((0, "a sweep fails".to_owned()));
+        setup.kernel = Some(Rc::new(MockKernel(script)));
+    };
+    each_with(failing, |job, bench| {
+        if !is_parametric(bench) {
+            return;
+        }
+        assert_eq!(bench.export(ExportFormat::Step), JobState::AwaitingChoice);
+        let offers = bench.offers();
+        let faceted = |offer: &Offer| matches!(offer, Offer::Faceted { .. });
+        assert!(offers.iter().any(faceted), "{}: {offers:?}", job.name);
+        with_sidecar(job, bench, ExportFormat::ThreeMf);
     });
 }
 
@@ -528,13 +623,81 @@ pub fn relief_selection() {
     }
 }
 
+/// A model that states the size of what another one makes, `scale` times too large.
+struct Sized {
+    inner: Rc<dyn ReconstructionModel>,
+    scale: f64,
+}
+
+impl Component for Sized {
+    fn info(&self) -> ComponentInfo {
+        self.inner.info()
+    }
+}
+
+impl ReconstructionModel for Sized {
+    fn routes(&self) -> &[Route] {
+        self.inner.routes()
+    }
+
+    fn reconstruct<'a>(
+        &'a self,
+        context: &'a dyn StageContext,
+        views: &'a ReconstructionViews,
+        seed: u64,
+    ) -> ComponentFuture<'a, ReconstructionOutput> {
+        Box::pin(async move {
+            let output = self.inner.reconstruct(context, views, seed).await?;
+            let ReconstructedShape::SignedDistance(field) = output.shape else {
+                panic!("no field");
+            };
+            let mut field = read_artefact(context, field).await?;
+            let bytes = read_all(context, field.distances.address).await?;
+            let numbers = bytes.as_chunks::<4>().0.iter();
+            let numbers = numbers.map(|own| f32::from_le_bytes(*own) * self.scale as f32);
+            let mut writer = context.create().await?;
+            writer
+                .append(&numbers.flat_map(f32::to_le_bytes).collect::<Vec<u8>>())
+                .await?;
+            field.distances.address = writer.finish().await?;
+            field.grid.origin = field.grid.origin.map(|part| part * self.scale);
+            field.grid.spacing *= self.scale;
+            let field = write_artefact(context, &field).await?;
+            let tags = ProvenanceTags {
+                solid: field.address(),
+                ..read_artefact(context, output.provenance).await?
+            };
+            Ok(ReconstructionOutput {
+                shape: ReconstructedShape::SignedDistance(field),
+                provenance: write_artefact(context, &tags).await?,
+                ..output
+            })
+        })
+    }
+}
+
 pub fn scale_from_signal() {
-    // The model's own frame says one unit is an inch, and only the measurement counts.
-    let job = &all()[0];
-    let bench = job.finished();
-    let sides = bench.sides();
+    // The model says in turn that its unit is a millimetre and an inch, and only the measurement counts.
+    let exported = [1.0, 25.4].map(|scale| {
+        let mut job = all().remove(0);
+        job.setup = Setup::new().reroute(move |routes| {
+            let inner = Rc::clone(&routes.single[0]);
+            routes.single = vec![Rc::new(Sized { inner, scale })];
+        });
+        let bench = job.finished();
+        let field = match bench.reconstructed().shape {
+            ReconstructedShape::SignedDistance(field) => bench.read(field),
+            other => panic!("{other:?}"),
+        };
+        (field.grid.spacing, bench.sides())
+    });
+    let [(own, sides), (inches, others)] = exported;
+    assert!(near(inches, own * 25.4, 1e-9), "the model stated no size");
     let longest = sides.iter().copied().fold(0.0, f64::max);
     assert!(near(longest, 60.0, 1e-3), "{sides:?}");
+    for (one, other) in sides.iter().zip(others) {
+        assert!(near(*one, other, 1e-3), "{sides:?} {others:?}");
+    }
 }
 
 pub fn calibration_status() {
@@ -660,6 +823,7 @@ pub fn swap_components() {
         bench.failure()
     );
     assert_eq!(seen.borrow().len(), 1);
+    crate::networks::swap_runtime();
 }
 
 pub fn manual_override() {
@@ -788,11 +952,13 @@ pub fn dense_route_withheld() {
         "{}",
         bench.failure()
     );
-    let unused = report
-        .views
-        .iter()
-        .filter(|used| used.status == ViewStatus::Unused);
-    assert_eq!(unused.count(), 4);
+    let unused = |report: &RouteReport| {
+        let views = report.views.iter();
+        views
+            .filter(|used| used.status == ViewStatus::Unused)
+            .count()
+    };
+    assert_eq!(unused(&report), 4);
     assert!(
         bench
             .told
@@ -801,6 +967,21 @@ pub fn dense_route_withheld() {
             .iter()
             .all(|line| !line.starts_with("registration"))
     );
+    // The poses that a sensor states, once they agree with the photographs, let the same build carve.
+    let mut posed = Given::organic(&set);
+    let depth = |photo: &Photo| depths(&painted(), &photo.camera, photo.size);
+    posed.posed = set.iter().map(depth).enumerate().collect();
+    let bench = Bench::new(&without_both);
+    bench.submit(&posed);
+    bench.view(StageKind::Reconstruction);
+    let report = bench.route_report();
+    assert_eq!(
+        report.components,
+        ["silhouette-carving"],
+        "{}",
+        bench.failure()
+    );
+    assert_eq!(unused(&report), 0, "{report:?}");
 }
 
 pub fn no_silent_organic() {
