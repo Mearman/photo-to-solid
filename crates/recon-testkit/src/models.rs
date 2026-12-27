@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use compute_backend::cpu::CpuBackend;
 use core_contracts::artefact::ArtefactRef;
+use core_contracts::choices::Question;
 use core_contracts::component::{
     ReconstructionModel, ReconstructionViews, Segmenter, SegmenterImage,
 };
@@ -113,6 +114,7 @@ impl Stored {
                 masks: Vec::new(),
                 poses: None,
                 priors: Vec::new(),
+                chosen_shape: None,
             },
             images: Vec::new(),
         };
@@ -523,39 +525,29 @@ fn relief(limits: &ReconLimits) -> Checked {
         height: stack.height,
         inside: stack.mask.clone(),
     };
-    let set = Stored::new(
+    let mut set = Stored::new(
         [stack.width, stack.height],
         &photos,
         &vec![whole; photos.len()],
         None,
     )?;
-    let model = |chosen| ReliefModel {
-        limits: *limits,
-        chosen,
-    };
-    let held = set.reconstruct(&model(None))?;
-    let Err(StageError::Diagnosed(Diagnostic {
-        reason,
-        subject: Some(subject),
-        ..
-    })) = held
+    let model = ReliefModel { limits: *limits };
+    let held = set.reconstruct(&model)?;
+    let Err(StageError::Question(Question::ReliefShape { shapes }, Diagnostic { reason, .. })) = held
     else {
         return Err(format!(
             "a shape was passed on before one was chosen: {held:?}"
         ));
     };
     ensure(reason == NOTICE, || format!("the notice reads {reason}"))?;
-    let count: usize = subject
-        .split(' ')
-        .next()
-        .and_then(|count| count.parse().ok())
-        .ok_or(subject)?;
+    let count = shapes;
     ensure(count > 1, || format!("{count} shapes are offered"))?;
     let truth = weight_free::normals(Form::Raised);
     let mut errors = Vec::new();
     for chosen in 0..count {
+        set.views.chosen_shape = Some(chosen);
         let output = set
-            .reconstruct(&model(Some(chosen)))?
+            .reconstruct(&model)?
             .map_err(|error| error.to_string())?;
         let ReconstructedShape::Relief(map) = output.shape else {
             return Err("the shape is no relief".to_owned());

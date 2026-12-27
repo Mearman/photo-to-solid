@@ -164,10 +164,10 @@ mock_stage!(
             distances: array(context).await?,
         };
         let shape = write_artefact(context, &field).await?;
-        Ok(ReconstructionOutput {
-            shape: ReconstructedShape::SignedDistance(shape),
-            provenance: write_artefact(context, &tags(shape.address())).await?,
-        })
+        Ok(ReconstructionOutput::of(
+            ReconstructedShape::SignedDistance(shape),
+            write_artefact(context, &tags(shape.address())).await?,
+    ))
     }
 );
 
@@ -193,6 +193,7 @@ mock_stage!(
             report: write_artefact(context, &report(solid)).await?,
             provenance: write_artefact(context, &tags(solid.address())).await?,
             compilation: None,
+            calibration: None,
         })
     }
 );
@@ -278,7 +279,10 @@ async fn request(job: &Job) -> JobRequest {
         clicks: None,
         signals: Vec::new(),
         priors: Vec::new(),
+        object_signals: Vec::new(),
         route: Some(Route::SingleImage),
+        mode: None,
+        choices: None,
         format: ExportFormat::ThreeMf,
         settings: None,
         thicken: false,
@@ -770,6 +774,7 @@ impl IngestionStage for CallsEveryComponent {
                 masks: Vec::new(),
                 poses: None,
                 priors: Vec::new(),
+                chosen_shape: None,
             };
             let thresholds = PrinterThresholds {
                 wall_min: 1.0,

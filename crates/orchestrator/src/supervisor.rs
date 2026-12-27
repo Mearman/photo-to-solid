@@ -14,11 +14,14 @@ use artefact_store::manifest::{
 use artefact_store::storage::{AreaId, Key, StorageError};
 use artefact_store::store::{ArtefactStore, StoreError, StoredPayload, WeightAnchor};
 use core_contracts::artefact::{ArtefactRef, ContentAddress, encode};
+use core_contracts::choices::{Question, UserChoices};
 use core_contracts::ladder::{Configuration, MemoryTier};
 use core_contracts::names::{
-    CalibrationStatus, ExportFormat, JobState, Route, StageKind, StepKind,
+    CalibrationStatus, ExportFormat, JobMode, JobState, Route, StageKind, StepKind,
 };
-use core_contracts::schema::{BuildSettings, CalibrationResult, Diagnostic, Export, GateVerdict};
+use core_contracts::schema::{
+    BuildSettings, CalibrationResult, CalibrationSignal, Diagnostic, Export, GateVerdict,
+};
 use core_contracts::stage::{
     Exchange, ExportInput, JobRequest, PeakEstimate, Progress, ReconstructedShape, StageError,
     StageInput, StageOutput,
@@ -102,6 +105,8 @@ pub enum Offer {
         /// The features whose analytic surfaces the mesh only approximates.
         lost: Vec<String>,
     },
+    /// Answer the question that the job waits for, with [`Orchestrator::choose`]. The job's diagnostic says what it is about.
+    Answer(Question),
     /// Hand the views, masks, poses, signals, and scale of a parametric part that did not compile to an organic route, which [`Orchestrator::hand_over`] does once the user has chosen one (`A-048`, `A-117`).
     OrganicHandoff,
     /// Export the committed solid.
@@ -478,6 +483,7 @@ impl Orchestrator {
                 manifest.troubles.clear();
                 manifest.halt = None;
                 manifest.exceeded = None;
+                manifest.question = None;
                 manifest.diagnostic = None;
             })
             .await;
@@ -585,6 +591,7 @@ impl Orchestrator {
             .commit(|manifest| {
                 if let Some(request) = &mut manifest.request {
                     request.route = Some(route);
+                    request.mode = Some(JobMode::Organic);
                 }
                 manifest.state = JobState::Running;
                 manifest.diagnostic = None;
@@ -594,13 +601,75 @@ impl Orchestrator {
         self.advance(owned, Goal::Export, false).await
     }
 
+    /// Stores what the user says about the shape in place of what they said before, and lets a job that waited for it, or that failed, go on.
+    ///
+    /// # Errors
+    /// As for [`Orchestrator::run`].
+    pub async fn choose(
+        &self,
+        owned: &OwnedJob,
+        choices: &UserChoices,
+    ) -> Result<JobState, JobError> {
+        let bytes = encode(choices).map_err(|error| {
+            JobError::NotExportable(format!("the choices are not valid: {error}"))
+        })?;
+        let stored = ArtefactRef::new(self.add_input(owned, &bytes).await?);
+        self.change(owned, |request| request.choices = Some(stored))
+            .await
+    }
+
+    /// Replaces the scale signals: `signals` were marked on the photographs, and `picked` on the reconstructed object. This is how the user resolves a conflict (`A-036`).
+    ///
+    /// # Errors
+    /// As for [`Orchestrator::run`].
+    pub async fn set_signals(
+        &self,
+        owned: &OwnedJob,
+        signals: &[ArtefactRef<CalibrationSignal>],
+        picked: &[ArtefactRef<CalibrationSignal>],
+    ) -> Result<JobState, JobError> {
+        self.change(owned, |request| {
+            request.signals = signals.to_vec();
+            request.object_signals = picked.to_vec();
+        })
+        .await
+    }
+
+    /// Changes the request of a job that this state does not keep, and runs the stages whose input changes with it.
+    async fn change(
+        &self,
+        owned: &OwnedJob,
+        change: impl Fn(&mut JobRequest),
+    ) -> Result<JobState, JobError> {
+        let changed = owned
+            .job
+            .commit(|manifest| {
+                if let Some(request) = &mut manifest.request {
+                    change(request);
+                }
+                if matches!(
+                    manifest.state,
+                    JobState::AwaitingChoice | JobState::Failed | JobState::Completed
+                ) {
+                    manifest.state = JobState::Running;
+                    manifest.diagnostic = None;
+                    manifest.question = None;
+                }
+            })
+            .await;
+        self.or_trouble(owned, changed).await?;
+        self.run(owned).await
+    }
+
     /// The features of the job's parametric part that a mesh only approximates.
     async fn lost_in_mesh(&self, manifest: &JobManifest) -> Result<Vec<String>, JobError> {
         let record = manifest.stages.get(&StageKind::Reconstruction);
         let Some(StageOutput::Reconstruction(output)) = record.map(|record| &record.output) else {
             return Ok(Vec::new());
         };
-        let ReconstructedShape::Parametric(part) = output.shape else {
+        let ((ReconstructedShape::Parametric(part), _) | (_, Some(part))) =
+            (output.shape, output.part)
+        else {
             return Ok(Vec::new());
         };
         match self.read(manifest, part).await {
@@ -618,7 +687,10 @@ impl Orchestrator {
         else {
             return Ok(false);
         };
-        if input.thicken || matches!(input.shape, ReconstructedShape::Parametric(_)) {
+        // Nor is a hybrid, whose part a rebuild would round off (`A-187`).
+        let parametric =
+            input.part.is_some() || matches!(input.shape, ReconstructedShape::Parametric(_));
+        if input.thicken || parametric {
             return Ok(false);
         }
         Ok(match self.verdict(manifest, output.verdict).await? {
@@ -664,6 +736,9 @@ impl Orchestrator {
                 offers.push(Offer::Supply(supplied.cloned().collect()));
             }
             JobState::AwaitingChoice if keeps_images(&manifest) => offers.push(Offer::Restart),
+            JobState::AwaitingChoice if manifest.question.is_some() => {
+                offers.extend(manifest.question.map(Offer::Answer));
+            }
             JobState::AwaitingChoice => {
                 let lost = self.lost_in_mesh(&manifest).await?;
                 offers.extend([Offer::Faceted { lost }, Offer::Rerun]);
@@ -684,23 +759,27 @@ impl Orchestrator {
         Ok(offers)
     }
 
+    /// The job's scale as last judged, on the reconstructed object where a signal needed one.
+    fn scale_of(manifest: &JobManifest) -> Option<ArtefactRef<CalibrationResult>> {
+        let request = manifest.request.as_ref()?;
+        request.judged_scale(&recovery::given(manifest))
+    }
+
     /// Whether the job has no accepted scale.
     pub(crate) async fn is_uncalibrated(&self, manifest: &JobManifest) -> Result<bool, JobError> {
-        let record = manifest.stages.get(&StageKind::Calibration);
-        let Some(StageOutput::Calibration(output)) = record.map(|record| &record.output) else {
+        let Some(calibration) = Self::scale_of(manifest) else {
             return Ok(true);
         };
-        let result = self.read(manifest, output.calibration).await?;
+        let result = self.read(manifest, calibration).await?;
         Ok(result.status() == CalibrationStatus::Uncalibrated)
     }
 
     /// Whether the job has a scale on which its signals agree, which every printable and exact export needs (`A-036`, `A-050`, `A-091`).
     async fn scaled(&self, manifest: &JobManifest) -> Result<bool, JobError> {
-        let record = manifest.stages.get(&StageKind::Calibration);
-        let Some(StageOutput::Calibration(output)) = record.map(|record| &record.output) else {
+        let Some(calibration) = Self::scale_of(manifest) else {
             return Ok(false);
         };
-        match self.read(manifest, output.calibration).await {
+        match self.read(manifest, calibration).await {
             // A lost result proves nothing until the stage has run again.
             Err(JobError::Store(StoreError::Missing(_) | StoreError::Corrupt(_))) => Ok(false),
             result => Ok(CalibrationResult::is_settled(&result?)),
@@ -1010,6 +1089,19 @@ impl Orchestrator {
             }
         }
         if stage == StageKind::Export && !self.scaled(&manifest).await? {
+            // A signal that only the object can settle is judged by the fourth stage, which an exact export skips otherwise.
+            let signalled = manifest.request.as_ref().is_some_and(|request| {
+                !request.signals.is_empty() || !request.object_signals.is_empty()
+            });
+            if exact && signalled && !recovery::given(&manifest).contains_key(&StageKind::Solidification) {
+                let solid = Goal::View(StageKind::Solidification);
+                let state = Box::pin(self.advance(owned, solid, false)).await?;
+                let judged = recovery::given(&owned.manifest());
+                if state == JobState::Running && judged.contains_key(&StageKind::Solidification) {
+                    return Ok(Next::Again);
+                }
+                return Ok(Next::Stop);
+            }
             let reason = "the job has no settled scale, so nothing can be exported in millimetres";
             let failure = diagnostic(stage, reason.to_owned(), None);
             owned.ended.replace(Some(failure));
@@ -1216,6 +1308,15 @@ impl Orchestrator {
             Ended::Failed(StageError::Diagnosed(diagnosed)) => {
                 self.apply(owned, row(End::Diagnosed), Some(diagnosed))
                     .await?;
+                Ok(Next::Stop)
+            }
+            Ended::Failed(StageError::Question(question, asked)) => {
+                self.apply(owned, row(End::Diagnosed), Some(asked)).await?;
+                let change = |manifest: &mut JobManifest| {
+                    manifest.state = JobState::AwaitingChoice;
+                    manifest.question = Some(question);
+                };
+                owned.job.note(change).await?;
                 Ok(Next::Stop)
             }
             Ended::Failed(StageError::NoExactFile(reason)) if step == StepKind::ExactExport => {
@@ -1961,7 +2062,7 @@ fn can_hand_over(manifest: &JobManifest) -> bool {
     let parametric = manifest
         .request
         .as_ref()
-        .is_some_and(|request| request.route.is_none());
+        .is_some_and(|request| request.made() != JobMode::Organic);
     let calibrated = manifest.stages.contains_key(&StageKind::Calibration);
     parametric && calibrated && manifest.state == JobState::Failed && manifest.diagnostic.is_some()
 }

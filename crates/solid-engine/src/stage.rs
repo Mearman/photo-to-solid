@@ -4,7 +4,10 @@ use std::rc::Rc;
 
 use core_contracts::LocalFuture;
 use core_contracts::artefact::ArtefactRef;
-use core_contracts::component::{Exporter, ParametricCompiler, PrintabilityAnalyser};
+use core_contracts::choices::Placement;
+use core_contracts::component::{
+    CalibrationEvidence, CalibrationSolver, Exporter, ParametricCompiler, PrintabilityAnalyser,
+};
 use core_contracts::ladder::{Configuration, MemoryTier};
 use core_contracts::names::{ElementType, Notice, ProvenanceTag, StageKind, StepKind};
 use core_contracts::schema::{
@@ -25,6 +28,7 @@ use crate::relief::{Normals, relief};
 use crate::repair::{repair, thicken};
 use crate::settings::SolidLimits;
 use crate::sidecar::regions;
+use crate::vector::{add, cross, scale};
 use crate::work::{EngineError, Work, room};
 
 /// A running stage as the engine sees it.
@@ -198,6 +202,24 @@ pub async fn read_mesh(
     Ok(mesh)
 }
 
+/// Puts a shape where its placement says. The tags stay with their faces.
+fn placed_at(mut mesh: Mesh, placement: &Placement) -> Result<Mesh, StageError> {
+    let [w, x, y, z] = placement.rotation;
+    let norm = (w * w + x * x + y * y + z * z).sqrt();
+    if !(norm.is_finite() && norm > 0.0 && placement.scale.is_finite() && placement.scale > 0.0) {
+        return Err(StageError::Artefact(
+            "the placement of the shape is no similarity".to_owned(),
+        ));
+    }
+    let (real, axis) = (w / norm, scale([x, y, z], 1.0 / norm));
+    for point in &mut mesh.positions {
+        let side = add(cross(axis, *point), scale(*point, real));
+        let turned = add(*point, scale(cross(axis, side), 2.0));
+        *point = add(scale(turned, placement.scale), placement.translation);
+    }
+    Ok(mesh)
+}
+
 /// Reads a solid that a fourth stage has stored, as [`read_mesh`] does.
 ///
 /// # Errors
@@ -323,6 +345,22 @@ pub struct SolidStage {
     pub analyser: Rc<dyn PrintabilityAnalyser>,
     /// What compiles parametric parts. A build without one refuses them.
     pub compiler: Option<Rc<dyn ParametricCompiler>>,
+    /// What judges the scale signals again on the object (`A-036`, `A-091`). Without one a signal that the second stage left open stays open.
+    pub solver: Option<Rc<dyn CalibrationSolver>>,
+    /// What joins the parts of a hybrid. A build without one refuses them.
+    pub composer: Option<Rc<dyn Composer>>,
+}
+
+/// Joins an organic solid and a parametric part that stand in one frame (`A-093`, `A-152`).
+pub trait Composer {
+    /// Gives one solid with the tags of both, or the diagnosis of a composition that failed. `organic` and `part` have the units of the cameras' frame.
+    fn compose<'a>(
+        &'a self,
+        context: &'a dyn StageContext,
+        input: &'a SolidificationInput,
+        organic: Mesh,
+        part: Mesh,
+    ) -> LocalFuture<'a, Result<Mesh, StageError>>;
 }
 
 /// The mesh of a shape, before it is scaled and turned.
@@ -410,7 +448,7 @@ impl SolidStage {
                 relief(&normals, tier, work).map_err(stage_error)?.field
             }
             ReconstructedShape::Parametric(part) => {
-                return self.compiled(context, input, part).await;
+                return self.compiled(context, input, part, &tags).await;
             }
         };
         context.step(StepKind::Stage, Some("extraction")).await?;
@@ -426,6 +464,7 @@ impl SolidStage {
         context: &dyn StageContext,
         input: &SolidificationInput,
         part: ArtefactRef<schema::ParametricRepresentation>,
+        tags: &ProvenanceTags,
     ) -> Result<Shaped, StageError> {
         if input.thicken {
             // A rebuild would erase the features that make the part work (`A-116`).
@@ -437,7 +476,6 @@ impl SolidStage {
         let compiler = compiler.ok_or_else(|| {
             diagnosed("this build has no compiler for parametric parts".to_owned())
         })?;
-        let tags = tags_of(context, input).await?;
         let reference = compiler.compile(context, part).await?;
         let report = read_artefact(context, reference).await?;
         let Some(solid) = report.solid else {
@@ -558,10 +596,66 @@ impl SolidStage {
         context: &dyn StageContext,
         input: &SolidificationInput,
     ) -> Result<SolidificationOutput, StageError> {
-        let Shaped { mesh, compilation } = self.mesh(context, input).await?;
-        let mut output = self.solidify_mesh(context, input, mesh).await?;
+        let Shaped {
+            mut mesh,
+            mut compilation,
+        } = self.mesh(context, input).await?;
+        if let Some(placement) = input.placement {
+            mesh = placed_at(mesh, &read_artefact(context, placement).await?)?;
+        }
+        if let Some(part) = input.part {
+            let tags = input.part_provenance.ok_or_else(|| {
+                StageError::Artefact("the part of the hybrid has no tags".to_owned())
+            })?;
+            let tags = read_artefact(context, tags).await?;
+            if tags.solid != part.address() {
+                return Err(StageError::Artefact(
+                    "the tags describe another part".to_owned(),
+                ));
+            }
+            let built = self.compiled(context, input, part, &tags).await?;
+            let composer = self.composer.as_ref();
+            let composer =
+                composer.ok_or_else(|| diagnosed("this build joins no hybrids".to_owned()))?;
+            context.step(StepKind::Stage, Some("composition")).await?;
+            mesh = composer.compose(context, input, mesh, built.mesh).await?;
+            compilation = built.compilation;
+        }
+        let calibration = self.scale_on(context, input, &mesh).await?;
+        let judged = SolidificationInput {
+            calibration: calibration.unwrap_or(input.calibration),
+            ..input.clone()
+        };
+        let mut output = self.solidify_mesh(context, &judged, mesh).await?;
         output.compilation = compilation;
+        output.calibration = calibration;
         Ok(output)
+    }
+
+    /// Judges the scale signals on the object, if the second stage left one open or has not seen one.
+    async fn scale_on(
+        &self,
+        context: &dyn StageContext,
+        input: &SolidificationInput,
+        mesh: &Mesh,
+    ) -> Result<Option<ArtefactRef<schema::CalibrationResult>>, StageError> {
+        let result = read_artefact(context, input.calibration).await?;
+        let seen = |signal| result.verdicts().iter().any(|own| own.signal == signal);
+        let open = !result.is_settled() || !input.signals.iter().all(|signal| seen(*signal));
+        let (Some(solver), true) = (&self.solver, open && !input.signals.is_empty()) else {
+            return Ok(None);
+        };
+        context.step(StepKind::Stage, Some("scale")).await?;
+        let evidence = CalibrationEvidence {
+            images: input.images.clone(),
+            masks: input.masks.clone(),
+            poses: input.poses,
+            object: Some(write_mesh(context, mesh).await?),
+        };
+        solver
+            .solve(context, &input.signals, &evidence)
+            .await
+            .map(Some)
     }
 
     /// Does what the stage does with the mesh of a shape: scales and turns it, rounds, judges, and repairs or rebuilds it, and measures and stores the result.
@@ -598,7 +692,7 @@ impl SolidStage {
             let shell =
                 thicken(&mesh, &self.limits, wall, &Attempt(context)).map_err(stage_error)?;
             self.judged(context, &shell).await?
-        } else if matches!(input.shape, ReconstructedShape::Parametric(_)) {
+        } else if input.part.is_some() || matches!(input.shape, ReconstructedShape::Parametric(_)) {
             // Rounding for the file may still fold a face that compiled well. Such a part has failed, and repair never sees it (`A-116`).
             let judged = self.judged(context, &mesh).await?;
             if let Some(defect) = judged.judgement.defects.first() {
@@ -643,6 +737,7 @@ impl SolidStage {
             report,
             provenance: write_artefact(context, &provenance).await?,
             compilation: None,
+            calibration: None,
         })
     }
 }

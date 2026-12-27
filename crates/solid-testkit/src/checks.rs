@@ -35,6 +35,8 @@ pub fn told<T, E: std::fmt::Display>(result: Result<T, E>) -> Checked<T> {
 pub fn stage(limits: &SolidLimits) -> SolidStage {
     SolidStage {
         compiler: None,
+        solver: None,
+        composer: None,
         limits: *limits,
         analyser: Rc::new(RayCastAnalyser { limits: *limits }),
     }

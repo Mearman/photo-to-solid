@@ -249,14 +249,12 @@ fn input(
         solid: address(shape),
         regions,
     };
-    SolidificationInput {
+    SolidificationInput::of(
         shape,
-        provenance: memory.store(&tags).unwrap(),
-        calibration: memory.store(&calibration).unwrap(),
-        settings: None,
-        format: ExportFormat::ThreeMf,
-        thicken: false,
-    }
+        memory.store(&tags).unwrap(),
+        memory.store(&calibration).unwrap(),
+        ExportFormat::ThreeMf,
+    )
 }
 
 fn run_stage(
@@ -2147,6 +2145,8 @@ fn swap_components() {
         let joined = finish(union).unwrap();
         let stage = SolidStage {
             compiler: None,
+            solver: None,
+            composer: None,
             limits,
             analyser: Rc::clone(&parts.printability_analyser),
         };

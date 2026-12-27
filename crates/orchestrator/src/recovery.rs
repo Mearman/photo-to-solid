@@ -222,6 +222,23 @@ const fn feeders(stage: StageKind) -> &'static [StageKind] {
     }
 }
 
+/// What each finished stage gave. The fourth stage's output counts only while it was made from what the job asks for now, since an exact export reads the scale in it without running that stage again.
+#[must_use]
+pub fn given(manifest: &JobManifest) -> BTreeMap<StageKind, StageOutput> {
+    let stages = manifest.stages.iter();
+    let mut given: BTreeMap<StageKind, StageOutput> = stages
+        .map(|(stage, record)| (*stage, record.output.clone()))
+        .collect();
+    let solid = StageKind::Solidification;
+    let request = manifest.request.as_ref();
+    let wanted = request.and_then(|request| request.input_of(solid, &given));
+    let made = manifest.stages.get(&solid).map(|record| &record.input);
+    if made != wanted.as_ref() {
+        given.remove(&solid);
+    }
+    given
+}
+
 /// Finds the earliest stage that must run (`A-102`). A finished stage runs again only if something that is still needed is lost and it made it, or if its input is no longer what it read.
 #[must_use]
 pub fn plan(manifest: &JobManifest, lost: &BTreeSet<ContentAddress>, goal: Goal) -> Plan {
@@ -229,11 +246,7 @@ pub fn plan(manifest: &JobManifest, lost: &BTreeSet<ContentAddress>, goal: Goal)
     let Some(request) = &manifest.request else {
         return plan;
     };
-    let given: BTreeMap<StageKind, StageOutput> = manifest
-        .stages
-        .iter()
-        .map(|(stage, record)| (*stage, record.output.clone()))
-        .collect();
+    let given = given(manifest);
     let mut needed = BTreeSet::new();
     if let Some(record) = manifest.stages.get(&goal.stage()) {
         reach(manifest, &record.output, &mut needed);
