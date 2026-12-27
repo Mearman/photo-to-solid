@@ -1,0 +1,13 @@
+A shipped script in the workspace is not refused.
+
+--- a/scripts/check_geometry_boundary.py
++++ b/scripts/check_geometry_boundary.py
+@@ -218,7 +218,7 @@
+ 
+     def scripts(self, output: Path | None) -> list[str]:
+         """Code outside Rust that could do geometry, repair a mesh, or write a solid (`A-025`): a shipped file in another language outside the directories that may have one, and a script in the bundle that belongs neither to a listed kernel nor to the exact worker, which is the claim's exception."""
+-        found = language_rule(self.root)
++        found: list[str] = []
+         if output is None:
+             return found
+         if not (output / "bundle.json").is_file():
