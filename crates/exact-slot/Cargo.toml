@@ -1,0 +1,30 @@
+[package]
+name = "exact-slot"
+description = "The exact kernel of a native build, chosen by a build setting"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[package.metadata.dist]
+targets = ["linux", "windows", "macos", "android", "ios"]
+
+[lints]
+workspace = true
+
+# The slot of A-016: a build names one kernel, and no other is in it. `--no-default-features` alone leaves the slot empty.
+[features]
+default = ["occt"]
+occt = ["dep:occt-adapter"]
+# Proves in the tests that any crate fills the slot. No distribution has it.
+mock = ["dep:mock-kernel"]
+
+[dependencies]
+cad-ir.workspace = true
+mock-kernel = { path = "../mock-kernel", optional = true }
+occt-adapter = { path = "../occt-adapter", optional = true }
+
+[dev-dependencies]
+cad-testkit.workspace = true
+pollster.workspace = true
+serde_json.workspace = true
