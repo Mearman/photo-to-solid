@@ -1,0 +1,14 @@
+The solid is as thick at its rim as inside.
+
+diff --git a/crates/measured-recon/src/inflate.rs b/crates/measured-recon/src/inflate.rs
+--- a/crates/measured-recon/src/inflate.rs
++++ b/crates/measured-recon/src/inflate.rs
+@@ -128,7 +128,7 @@
+                 off.hypot(z)
+             } else {
+                 // Close to the surface this is the way along the third axis, and it falls to that along the image at the rim.
+-                let height = between(&|index| thickness[index], x, y).max(1e-3);
++                let height = half.max(1e-3);
+                 ((z * z - height * height) / (2.0 * height.max(1.0))).max(off)
+             };
+             *value = distance as f32;

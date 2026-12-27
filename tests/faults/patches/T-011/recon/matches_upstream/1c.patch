@@ -1,0 +1,14 @@
+The corners of a triangle are written backwards.
+
+diff --git a/crates/measured-recon/src/ply.rs b/crates/measured-recon/src/ply.rs
+--- a/crates/measured-recon/src/ply.rs
++++ b/crates/measured-recon/src/ply.rs
+@@ -57,7 +57,7 @@
+     }
+     for triangle in &shape.triangles {
+         file.push(3);
+-        file.extend(triangle.iter().flat_map(|corner| corner.to_le_bytes()));
++        file.extend(triangle.iter().rev().flat_map(|corner| corner.to_le_bytes()));
+     }
+     file
+ }

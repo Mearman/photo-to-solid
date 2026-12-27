@@ -1,0 +1,13 @@
+A carved layer counts twice.
+
+diff --git a/crates/measured-recon/src/hull.rs b/crates/measured-recon/src/hull.rs
+--- a/crates/measured-recon/src/hull.rs
++++ b/crates/measured-recon/src/hull.rs
+@@ -380,6 +380,7 @@
+             inside |= *value < 0.0;
+         }
+         finish_unit(work)?;
++        finish_unit(work)?;
+     }
+     if !inside {
+         return Err(ReconError::Unfit(

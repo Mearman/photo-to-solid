@@ -1,0 +1,14 @@
+The normals are those of another member of the family.
+
+diff --git a/crates/measured-recon/src/photometric.rs b/crates/measured-recon/src/photometric.rs
+--- a/crates/measured-recon/src/photometric.rs
++++ b/crates/measured-recon/src/photometric.rs
+@@ -459,7 +459,7 @@
+     let mut shapes = Vec::new();
+     for range in &ranges {
+         for sign in [1.0, -1.0] {
+-            shapes.push(factors.build(stack, &scale(&range[0], sign))?);
++            shapes.push(factors.build(stack, &scale(&range[0], 3.0 * sign))?);
+         }
+     }
+     finish_unit(work)?;

@@ -1,0 +1,14 @@
+Only one of the two shapes that fit alike is offered.
+
+diff --git a/crates/measured-recon/src/photometric.rs b/crates/measured-recon/src/photometric.rs
+--- a/crates/measured-recon/src/photometric.rs
++++ b/crates/measured-recon/src/photometric.rs
+@@ -458,7 +458,7 @@
+     }
+     let mut shapes = Vec::new();
+     for range in &ranges {
+-        for sign in [1.0, -1.0] {
++        for sign in [1.0] {
+             shapes.push(factors.build(stack, &scale(&range[0], sign))?);
+         }
+     }

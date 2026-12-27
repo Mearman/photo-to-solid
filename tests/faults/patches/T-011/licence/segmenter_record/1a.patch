@@ -1,0 +1,13 @@
+The record omits a source file.
+
+diff --git a/crates/measured-recon/clean-room.json b/crates/measured-recon/clean-room.json
+--- a/crates/measured-recon/clean-room.json
++++ b/crates/measured-recon/clean-room.json
+@@ -3,7 +3,6 @@
+   "entry_point": "mod.rs",
+   "files": [
+     "colours.rs",
+-    "flow.rs",
+     "mod.rs"
+   ],
+   "sources": [

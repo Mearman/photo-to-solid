@@ -1,0 +1,14 @@
+The pixels of a silhouette are counted and not their share.
+
+diff --git a/crates/measured-recon/src/silhouette.rs b/crates/measured-recon/src/silhouette.rs
+--- a/crates/measured-recon/src/silhouette.rs
++++ b/crates/measured-recon/src/silhouette.rs
+@@ -42,7 +42,7 @@
+     /// The share of the photo's pixels that show the object.
+     #[must_use]
+     pub fn share(&self) -> f64 {
+-        self.count() as f64 / self.inside.len() as f64
++        self.count() as f64
+     }
+ }
+ 

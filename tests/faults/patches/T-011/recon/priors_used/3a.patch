@@ -1,0 +1,14 @@
+The depth prior does not narrow the search.
+
+diff --git a/crates/measured-recon/src/dense.rs b/crates/measured-recon/src/dense.rs
+--- a/crates/measured-recon/src/dense.rs
++++ b/crates/measured-recon/src/dense.rs
+@@ -87,7 +87,7 @@
+     reach: f64,
+ ) -> Option<[f64; 2]> {
+     let own = range(camera, size, points)?;
+-    Some(prior.map_or(own, |prior| narrowed(own, prior, reach)))
++    Some(prior.map_or(own, |prior| narrowed(own, prior, 1000.0 * reach)))
+ }
+ 
+ impl DenseSet<'_> {

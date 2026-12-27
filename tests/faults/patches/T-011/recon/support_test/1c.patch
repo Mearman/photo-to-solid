@@ -1,0 +1,14 @@
+A point supports what is farther away than the bound.
+
+diff --git a/crates/measured-recon/src/support.rs b/crates/measured-recon/src/support.rs
+--- a/crates/measured-recon/src/support.rs
++++ b/crates/measured-recon/src/support.rs
+@@ -178,7 +178,7 @@
+             let near = [x + at / 9 - 1, y + at / 3 % 3 - 1, z + at % 3 - 1];
+             for index in self.cells.0.get(&near).into_iter().flatten() {
+                 let witness = &self.witnesses[*index];
+-                if norm(&subtract(&witness.point, place)) > self.limits.depth_max {
++                if norm(&subtract(&witness.point, place)) > 1.5 * self.limits.depth_max {
+                     continue;
+                 }
+                 let needed = self.limits.views_min.min(witness.views.len());

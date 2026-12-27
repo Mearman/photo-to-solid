@@ -1,0 +1,14 @@
+A range of shapes is offered however far it reaches.
+
+diff --git a/crates/measured-recon/src/photometric.rs b/crates/measured-recon/src/photometric.rs
+--- a/crates/measured-recon/src/photometric.rs
++++ b/crates/measured-recon/src/photometric.rs
+@@ -375,7 +375,7 @@
+                     along = unit(&add(&moved, &scale(&v, -1.0)));
+                     v = moved;
+                     passed.push(v);
+-                    if self.apart(start, &v) > limits.normal_max {
++                    if self.apart(start, &v) > 180.0 {
+                         return Ok(None);
+                     }
+                 }

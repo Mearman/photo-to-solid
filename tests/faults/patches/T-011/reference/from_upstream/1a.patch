@@ -1,0 +1,14 @@
+The stored digest of a photo is another one.
+
+diff --git a/tests/fixtures/measured/small-scene/reference.json b/tests/fixtures/measured/small-scene/reference.json
+--- a/tests/fixtures/measured/small-scene/reference.json
++++ b/tests/fixtures/measured/small-scene/reference.json
+@@ -18,7 +18,7 @@
+   }
+  },
+  "photos": {
+-  "view-0.png": "f071b5c9b1dd9325be6a4c28f0e684eed3a3391167c837b467a392c2cfac9843",
++  "view-0.png": "e071b5c9b1dd9325be6a4c28f0e684eed3a3391167c837b467a392c2cfac9843",
+   "view-1.png": "e1d7fb2e22bc31414eaecf2708172ab566e8c81a2549a4e37018a533587a4caf",
+   "view-2.png": "98b283ed5d7e13399da21d3e21776c6ad2e4dbc352da681e23a01c8aa3849b92",
+   "view-3.png": "0b2ed9d724a58d2f8013e49e9eea98dd1adda3f0632191aca08ec7c15e0f3644",

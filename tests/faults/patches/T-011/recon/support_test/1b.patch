@@ -1,0 +1,14 @@
+A feature far from its point supports it.
+
+diff --git a/crates/measured-recon/src/support.rs b/crates/measured-recon/src/support.rs
+--- a/crates/measured-recon/src/support.rs
++++ b/crates/measured-recon/src/support.rs
+@@ -96,7 +96,7 @@
+             let agreeing = track.seen.iter().filter(|(view, feature)| {
+                 let place = &features[**view][**feature as usize];
+                 cameras[**view].is_some_and(|camera| {
+-                    camera.error(&track.point, place) <= limits.reprojection_max
++                    camera.error(&track.point, place) <= f64::INFINITY
+                 })
+             });
+             let views: Vec<usize> = agreeing.map(|(view, _)| *view).collect();

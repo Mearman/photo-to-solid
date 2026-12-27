@@ -1,0 +1,14 @@
+The share of a view is that of its worst neighbour.
+
+diff --git a/crates/measured-recon/src/registration.rs b/crates/measured-recon/src/registration.rs
+--- a/crates/measured-recon/src/registration.rs
++++ b/crates/measured-recon/src/registration.rs
+@@ -118,7 +118,7 @@
+         let best = neighbours
+             .values()
+             .map(BTreeSet::len)
+-            .max()
++            .min()
+             .unwrap_or_default();
+         if any.is_empty() {
+             0.0
