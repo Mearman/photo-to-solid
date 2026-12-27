@@ -50,6 +50,7 @@ references! {
     "conv3d-fp16", "conv3d-int8", "conv3d-int4",
     "sparse-conv3d-fp16", "sparse-conv3d-int8", "sparse-conv3d-int4",
     "matmul-fp16", "matmul-int8", "matmul-int4",
+    "nearest-fp32", "plane-cost-fp32",
 }
 
 type Outcome = Result<(), String>;
