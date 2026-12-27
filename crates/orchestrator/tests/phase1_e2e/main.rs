@@ -7,6 +7,7 @@ mod hybrids;
 mod jobs;
 mod parametric;
 mod routes;
+mod sets;
 mod weights;
 
 /// Declares the tests of a module under the names that the plan gives them.
@@ -29,49 +30,68 @@ fn slot_filling() {
     weights::filling();
 }
 
+/// Tests that the plan states in one sentence for several names. Each runs all that the sentence asserts.
+macro_rules! together {
+    ($([$($name:ident),+] = $checks:tt,)+) => {
+        $(together!(@each [$($name)+] $checks);)+
+    };
+    (@each [$($name:ident)+] $checks:tt) => {
+        $(together!(@one $name $checks);)+
+    };
+    (@one $name:ident [$($check:path),+]) => {
+        #[test]
+        fn $name() {
+            $($check();)+
+        }
+    };
+}
+
+together! {
+    [gate_every_route, report_every_route] =
+        [routes::gate_every_route, routes::report_every_route],
+    [extrusion_depth, single_view_parametric] = [parametric::single_view_parametric],
+    [composition_failures, handoff] = [hybrids::composition_failures, routes::handoff],
+    [calibration_status, conflict_blocks_export, uncalibrated_blocks_export] = [
+        routes::calibration_status,
+        routes::conflict_blocks_export,
+        routes::uncalibrated_blocks_export
+    ],
+    [corrupt_cached_weight, kill_while_caching] =
+        [weights::corrupt_cached_weight, weights::kill_while_caching],
+    [evicted_weight, resume_after_eviction] =
+        [weights::evicted_weight, weights::resume_after_eviction],
+    [missing_weights, offline_routes] = [weights::missing_weights, weights::offline_routes],
+    [sidecar_every_export, tags_per_route] =
+        [routes::sidecar_every_export, routes::tags_per_route],
+    [hybrid_composition, hybrid_one_solid] =
+        [hybrids::hybrid_composition, routes::hybrid_one_solid],
+    [all_views_forwarded, view_usage] = [sets::all_views_forwarded, routes::view_usage],
+}
+
 tests! {
-    hybrids {
-        composition_failures,
-        hybrid_composition,
-    }
     parametric {
-        extrusion_depth,
         multi_view_parametric,
-        single_view_parametric,
     }
     routes {
-        calibration_status,
-        conflict_blocks_export,
         dense_route_withheld,
         field_lineage,
-        gate_every_route,
-        handoff,
-        hybrid_one_solid,
         manual_override,
         mode_routing,
         no_silent_organic,
         parametric_lineage,
         registration_failure,
         relief_selection,
-        report_every_route,
         route_selection,
         scale_from_signal,
-        sidecar_every_export,
         swap_components,
-        tags_per_route,
-        uncalibrated_blocks_export,
         uncalibrated_report,
-        view_usage,
+    }
+    sets {
+        small_set_rules,
     }
     weights {
-        corrupt_cached_weight,
-        evicted_weight,
-        kill_while_caching,
-        missing_weights,
-        offline_routes,
         queue_writes,
         quota_while_caching,
-        resume_after_eviction,
         uncleared_slot,
         weight_identifiers,
     }
