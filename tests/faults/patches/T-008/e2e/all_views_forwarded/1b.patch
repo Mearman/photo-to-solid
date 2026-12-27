@@ -1,0 +1,11 @@
+--- a/crates/cad-ir/src/parts.rs
++++ b/crates/cad-ir/src/parts.rs
+@@ -200,7 +200,7 @@
+             None => Vec::new(),
+         };
+         let mut photos = Vec::with_capacity(views.images.len());
+-        for (image, mask) in views.images.iter().zip(&views.masks) {
++        for (image, mask) in views.images.iter().zip(&views.masks).take(2) {
+             let raw = read_artefact(context, *image).await?;
+             let mask = read_artefact(context, *mask).await?;
+             let coverage = read_all(context, mask.coverage.address).await?;

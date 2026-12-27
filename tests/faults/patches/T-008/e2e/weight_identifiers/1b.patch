@@ -1,0 +1,11 @@
+--- a/crates/orchestrator/src/registry.rs
++++ b/crates/orchestrator/src/registry.rs
+@@ -171,7 +171,7 @@
+             .job()
+             .commit(|manifest| {
+                 if failed {
+-                    manifest.weights.insert(weight.to_owned());
++                    manifest.weights = std::iter::once(weight.to_owned()).collect();
+                 } else {
+                     manifest.weights.remove(weight);
+                 }

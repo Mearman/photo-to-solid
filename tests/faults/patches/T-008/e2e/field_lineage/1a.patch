@@ -1,0 +1,11 @@
+--- a/crates/orchestrator/src/reconstruction.rs
++++ b/crates/orchestrator/src/reconstruction.rs
+@@ -654,6 +654,8 @@
+             ));
+         };
+         output.part = Some(shape);
++        output.shape = part.output.shape;
++        output.provenance = part.output.provenance;
+         output.part_provenance = Some(part.output.provenance);
+         for used in part.report.views {
+             // A view from which either part was built counts as conditioned.

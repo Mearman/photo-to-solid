@@ -1,0 +1,12 @@
+--- a/crates/solid-engine/src/stage.rs
++++ b/crates/solid-engine/src/stage.rs
+@@ -650,7 +650,8 @@
+             ..input.clone()
+         };
+         let mut output = self.solidify_mesh(context, &judged, mesh).await?;
+-        output.compilation = compilation;
++        output.compilation = None;
++        drop(compilation);
+         output.calibration = calibration;
+         Ok(output)
+     }

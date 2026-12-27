@@ -1,0 +1,11 @@
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -2103,7 +2103,7 @@
+     let parametric = manifest
+         .request
+         .as_ref()
+-        .is_some_and(|request| request.made() != JobMode::Organic);
++        .is_some_and(|request| request.made() == JobMode::Organic);
+     let calibrated = manifest.stages.contains_key(&StageKind::Calibration);
+     parametric && calibrated && manifest.state == JobState::Failed && manifest.diagnostic.is_some()
+ }

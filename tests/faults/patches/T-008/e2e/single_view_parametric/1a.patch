@@ -1,0 +1,11 @@
+--- a/crates/cad-ir/src/parts.rs
++++ b/crates/cad-ir/src/parts.rs
+@@ -296,7 +296,7 @@
+                 diagnostic(reason),
+             ))
+         };
+-        let Some(millimetres) = choices.extrusion_depth else {
++        let Some(millimetres) = choices.extrusion_depth.or(Some(4.0)) else {
+             return ask(
+                 "One photo does not show how deep the part is. Enter its depth in millimetres, measured square to the face that the photo shows.",
+             );

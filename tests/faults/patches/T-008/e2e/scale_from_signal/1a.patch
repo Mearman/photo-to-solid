@@ -1,0 +1,11 @@
+--- a/crates/solid-engine/src/stage.rs
++++ b/crates/solid-engine/src/stage.rs
+@@ -710,7 +710,7 @@
+             },
+         };
+         let (factor, wall) = match read_artefact(context, input.calibration).await?.scale() {
+-            Some(scale) => (scale, Some(settings.thresholds.wall_min)),
++            Some(_) => (25.4, Some(settings.thresholds.wall_min)),
+             None => (1.0, None),
+         };
+         let mesh = mesh

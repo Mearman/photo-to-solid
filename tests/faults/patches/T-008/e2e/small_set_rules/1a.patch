@@ -1,0 +1,11 @@
+--- a/crates/orchestrator/src/reconstruction.rs
++++ b/crates/orchestrator/src/reconstruction.rs
+@@ -411,7 +411,7 @@
+             notices = found.notices;
+         }
+         let eligible = match views.poses {
+-            Some(_) => self.geometry.eligible(context, &views).await?,
++            Some(_) => Ok((0..views.images.len()).collect::<Vec<usize>>()),
+             None => Err(
+                 "The photos show too little of the same places to find where they were taken from."
+                     .to_owned(),

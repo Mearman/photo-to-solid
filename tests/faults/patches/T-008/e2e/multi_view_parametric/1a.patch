@@ -1,0 +1,11 @@
+--- a/crates/cad-ir/src/parts.rs
++++ b/crates/cad-ir/src/parts.rs
+@@ -700,7 +700,7 @@
+             let boolean = if first {
+                 BooleanOperation::Union
+             } else {
+-                BooleanOperation::Intersection
++                BooleanOperation::Union
+             };
+             let name = format!("outline of {}", photo.raw.display_name);
+             extrusion(&name, flat, &plane.shifted(-reach), 2.0 * reach, boolean)

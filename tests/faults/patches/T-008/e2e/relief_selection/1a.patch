@@ -1,0 +1,14 @@
+--- a/crates/orchestrator/src/routing.rs
++++ b/crates/orchestrator/src/routing.rs
+@@ -82,9 +82,9 @@
+     /// Decides from the number of accepted photographs and the user's own choice, before anything is computed.
+     #[must_use]
+     pub fn first(&self, photos: usize, chosen: Option<Route>, shipped: Shipped) -> Decision {
+-        let refuse = |what: &str, least: usize| {
++        let refuse = |what: &str, _: usize| {
+             Decision::Refuse(format!(
+-                "The {what} route needs at least {least} photos, and {photos} were accepted."
++                "The {what} route needs more than {photos} photos."
+             ))
+         };
+         match chosen {

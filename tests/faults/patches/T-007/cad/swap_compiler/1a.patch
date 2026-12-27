@@ -1,12 +1,9 @@
-The fourth stage never calls its compiler.
-
-diff --git a/crates/solid-engine/src/stage.rs b/crates/solid-engine/src/stage.rs
 --- a/crates/solid-engine/src/stage.rs
 +++ b/crates/solid-engine/src/stage.rs
-@@ -438,7 +438,7 @@
+@@ -499,7 +499,7 @@
+         let compiler = compiler.ok_or_else(|| {
              diagnosed("this build has no compiler for parametric parts".to_owned())
          })?;
-         let tags = tags_of(context, input).await?;
 -        let reference = compiler.compile(context, part).await?;
 +        let reference: ArtefactRef<schema::CompileReport> = { let _ = compiler; ArtefactRef::new(part.address()) };
          let report = read_artefact(context, reference).await?;

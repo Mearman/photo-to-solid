@@ -1,0 +1,11 @@
+--- a/crates/orchestrator/src/routing.rs
++++ b/crates/orchestrator/src/routing.rs
+@@ -128,7 +128,7 @@
+         } else {
+             self.dense_views
+         };
+-        if found.views < least {
++        if found.views + 1 < least {
+             return Err(format!(
+                 "The cameras of {} photos were found, and measuring needs {least}.",
+                 found.views
