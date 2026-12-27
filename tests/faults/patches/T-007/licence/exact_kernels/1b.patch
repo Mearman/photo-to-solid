@@ -3,7 +3,7 @@ The scripts that build the kernel are left out.
 diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
-@@ -230,7 +230,7 @@
+@@ -237,7 +237,7 @@
              item = tarfile.TarInfo(name)
              item.size = len(content)
              packed.addfile(item, io.BytesIO(content))
