@@ -1,11 +1,11 @@
 // What the suites `web` and `webmobile` of T-007 share: the pages and the tests.
 import { createHash } from 'node:crypto';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { extname, join } from 'node:path';
-import { BRIDGE, ROOT, pinned } from './build';
+import { BRIDGE, MARKED, ROOT, pinned } from './build';
 import type { Driver } from './driver';
 
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.json': 'application/json' };
@@ -84,8 +84,10 @@ export interface Tab {
   evaluate(code: string): Promise<unknown>;
 }
 
-/** The loaders that a user might pick, made from the shipped one by the build. */
-for (const name of ['marked', 'broken', 'lacking']) FILES[`picked/${name}.js`] = `target/brep-worker/${name}.js`;
+/** The loaders that no kernel answers to, or one that lacks an operation. The build makes them from the shipped one. */
+for (const name of ['broken', 'lacking']) FILES[`picked/${name}.js`] = `target/brep-worker/${name}.js`;
+// The two files of a kernel that was really built again.
+for (const end of ['js', 'wasm']) FILES[`picked/marked.${end}`] = `target/brep-worker/marked/replicad_single.${end}`;
 
 const MODULE = 'kernel/replicad_single.wasm';
 const LOADER = 'kernel/replicad_single.js';
@@ -161,10 +163,15 @@ export const TESTS: Record<string, (tab: Tab) => Promise<void>> = {
     withPages(false, async (pages) => {
       const kernel = async (): Promise<{ version: string; digest: string; refused: string | null }> => JSON.parse((await run(tab, pages, 'step_sidecar')).result ?? '{}');
       const pick = (loader: string, module = MODULE) => run(tab, pages, 'pick', { picked: { module, loader } });
+      const missing = join(MARKED, 'missing.txt');
+      if (existsSync(missing)) throw new Error(readFileSync(missing, 'utf8'));
+      // The build gave the names inside other letters, which the imports of the module show.
+      const imports = (file: string) => WebAssembly.Module.imports(new WebAssembly.Module(readFileSync(join(ROOT, FILES[file])))).map(({ module, name }) => `${module}.${name}`);
+      equal(JSON.stringify(imports(MODULE)) === JSON.stringify(imports('picked/marked.wasm')), false, 'the rebuilt module has the names of the shipped one');
       const shipped = await kernel();
       equal(shipped.refused, null, 'a refusal without a pick');
-      // The loader has other names inside and carries a marker. It counts from the next export on, also after the page was loaded anew, and nothing shipped is loaded for it.
-      await pick('picked/marked.js');
+      // The rebuilt kernel carries a marker. It counts from the next export on, also after the page was loaded anew, and nothing shipped is loaded for it.
+      await pick('picked/marked.js', 'picked/marked.wasm');
       for (let turn = 0; turn < 2; turn += 1) {
         const { version, refused } = await kernel();
         equal([version, refused], ['replicad 1.2.2 with replicad-opencascadejs picked by the user marked by the user', null], `export ${turn} with the picked kernel`);

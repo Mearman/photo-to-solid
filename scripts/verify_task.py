@@ -256,8 +256,8 @@ STEP_LIMIT_SECONDS = 3600
 END = re.compile(r"\[exit ([^\]\n]+)\]\n\Z")
 # Where a Rust test panics, and the first line of its message.
 PANIC = re.compile(r"^.*\bpanicked at .*\n.*", re.M)
-# What a test measured of its environment, which it prints after this word for the report to keep.
-MEASURED = re.compile(r"^measured (.+)$", re.M)
+# What a test measured of its environment, which it prints after this word for the report to keep. WebdriverIO puts the number of its worker before it.
+MEASURED = re.compile(r"^(?:\[[\w-]+\] )?measured (.+)$", re.M)
 FILTERED = re.compile(r"^test result: .* ([1-9]\d*) filtered out", re.M)
 
 

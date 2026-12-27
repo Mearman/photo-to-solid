@@ -1,6 +1,6 @@
 // Builds the WebAssembly modules that the browser suites run, for pages and, where the harness needs it, for Node.
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const ROOT = join(__dirname, '../..');
@@ -49,16 +49,32 @@ export function buildExact(): void {
   run('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], {}, join(ROOT, 'packages/brep-worker'));
   const bundler = require.resolve('esbuild/bin/esbuild', { paths: [ROOT] });
   run(process.execPath, [bundler, 'packages/brep-worker/src/index.js', '--bundle', '--format=esm', '--target=es2022', '--log-level=warning', `--outfile=${BRIDGE}`]);
-  // What a user might pick: the shipped loader with other names inside and a marker, one that cannot start, and one whose kernel lacks an operation.
+  // What a user might pick: a kernel that was built again with a marker, a loader that cannot start, and one whose kernel lacks an operation.
   const folder = join(ROOT, 'target/brep-worker');
   const loader = join(ROOT, 'packages/brep-worker/node_modules/replicad-opencascadejs/dist/replicad_single.js');
   const renamed = run(process.execPath, [bundler, loader, '--minify-identifiers', '--format=esm', '--bundle', '--platform=node', '--log-level=error']);
   const wrapped = (change: string) => renamed.replace(/export\s*\{\s*([\w$]+) as default\s*,?/, (_, start) => `const changed = async (given) => { const kernel = await ${start}(given); ${change} return kernel; };\nexport { changed as default, `);
-  writeFileSync(join(folder, 'marked.js'), wrapped("kernel.photoToSolidMarker = 'marked by the user';"));
+  rebuildMarked(folder);
   writeFileSync(join(folder, 'lacking.js'), wrapped('delete kernel.STEPControl_Writer;'));
   writeFileSync(join(folder, 'broken.js'), 'export default () => { throw new Error("it is no kernel"); };\n');
   module('cad-test-host', 'browser-test', { web: join(ROOT, 'target/cad-test-host/web') });
   buildExactApplication();
+}
+
+/** The folder of a kernel that was built again as a user could, which holds the reason in `missing.txt` where that failed. */
+export const MARKED = join(ROOT, 'target/brep-worker/marked');
+
+/** Builds the kernel from its source with a marker. Only the test that picks it needs it, so a machine that cannot build it fails that test alone. */
+function rebuildMarked(folder: string): void {
+  rmSync(MARKED, { recursive: true, force: true });
+  mkdirSync(MARKED, { recursive: true });
+  const wanted = process.env.PHOTO_TO_SOLID_ONLY;
+  if (wanted && !wanted.endsWith('swap_kernel_module')) return;
+  try {
+    run(join(ROOT, 'scripts/rebuild_exact_module.sh'), ['--marker', 'marked by the user', MARKED], {}, folder);
+  } catch (error) {
+    writeFileSync(join(MARKED, 'missing.txt'), `scripts/rebuild_exact_module.sh gives no kernel: ${error instanceof Error ? error.message : String(error)}`);
+  }
 }
 
 /** The test application with the exact kernel in its export stage. */
