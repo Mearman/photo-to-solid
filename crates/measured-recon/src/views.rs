@@ -2,16 +2,16 @@
 
 use std::rc::Rc;
 
-use core_contracts::artefact::ContentAddress;
-use core_contracts::choices::Placement;
+use core_contracts::artefact::{ArtefactRef, ContentAddress};
+use core_contracts::choices::{MarkedRegion, Placement};
 use core_contracts::component::{ComponentFuture, ReconstructionViews};
 use core_contracts::names::StageKind;
 use core_contracts::schema::{
-    BooleanOperation, CameraPose, CameraPoses, FeatureOperation, ParametricRepresentation, Sketch,
-    SketchCurve, SketchLoop,
+    ArrayRef, BooleanOperation, CameraPose, CameraPoses, FeatureOperation, Mask as MaskArtefact,
+    ParametricRepresentation, Sketch, SketchCurve, SketchLoop,
 };
 use core_contracts::stage::{
-    ReconstructedShape, ReconstructionOutput, StageContext, StageError, read_artefact,
+    ReconstructedShape, ReconstructionOutput, StageContext, StageError, read_all, read_artefact,
     write_artefact,
 };
 use orchestrator::reconstruction::{Agreement, Placed, PosedBy, Registered, ViewGeometry};
@@ -20,18 +20,24 @@ use solid_engine::extraction::extract;
 use solid_engine::mesh::Mesh;
 use solid_engine::stage::{Attempt, read_shape, stage_error};
 
-use crate::camera::Camera;
+use crate::camera::{Camera, triangulate};
 use crate::components::{Host, Kept, LONGEST, Matched, ReconLimits, Shot, shot};
 use crate::hull::{Posed, spread};
-use crate::linear::{Vector, add, cross, scale, unit};
-use crate::placing::{Surface, agreement, moved, place};
+use crate::linear::{Vector, add, angle, cross, scale, unit};
+use crate::placing::{Surface, agreement, middle, moved, place};
 use crate::priors::{points_of, poses_agree};
 use crate::registration::{errors, median, register, shares};
-use crate::silhouette::{Candidate, primary_view};
+use crate::silhouette::{Candidate, distances, primary_view};
 use crate::work::{ReconError, StageWork};
 
 /// The largest error in pixels of a feature that supports a point under given poses.
 const ERROR_MAX: f64 = 4.0;
+
+/// How far the outline of the organic part of a hybrid reaches into the marked region, as a share of the side of a square as large as that outline. What of it lies in the part's envelope is cut away again, and the rest of the seam joins both parts. It is narrow, since the outline that hides a part of the marked region is the organic part's own.
+const SEAM: f64 = 0.03;
+
+/// The least sine of the angle between two lines of sight that fix a depth.
+const SLANT: f64 = 0.2;
 
 /// The camera geometry of one stage.
 #[derive(Clone)]
@@ -136,6 +142,76 @@ fn bounds_of(part: &ParametricRepresentation) -> Option<[Vector; 2]> {
         };
     }
     whole
+}
+
+/// A mask with its own pixels and those of a region of the same photograph.
+async fn both(
+    context: &dyn StageContext,
+    object: ArtefactRef<MaskArtefact>,
+    region: &MarkedRegion,
+) -> Result<(MaskArtefact, Vec<u8>, Vec<u8>), StageError> {
+    let object = read_artefact(context, object).await?;
+    let marked = read_all(context, region.coverage.address).await?;
+    let covered = read_all(context, object.coverage.address).await?;
+    let pixels: u64 = object.coverage.shape.iter().product();
+    if object.image != region.image
+        || object.coverage.shape.len() != 2
+        || marked.len() as u64 != pixels
+        || covered.len() as u64 != pixels
+    {
+        return Err(StageError::Artefact(
+            "a marked region belongs to another photo".to_owned(),
+        ));
+    }
+    Ok((object, covered, marked))
+}
+
+/// Stores the pixels of a mask of the same photograph as another one.
+async fn store(
+    context: &dyn StageContext,
+    like: &MaskArtefact,
+    pixels: &[u8],
+) -> Result<ArtefactRef<MaskArtefact>, StageError> {
+    let mut writer = context.create().await?;
+    writer.append(pixels).await?;
+    let coverage = ArrayRef {
+        address: writer.finish().await?,
+        ..like.coverage.clone()
+    };
+    context.work_unit_done();
+    let image = like.image;
+    write_artefact(context, &MaskArtefact { image, coverage }).await
+}
+
+/// The pixels outside a region from which no way outside it leads to the border.
+fn enclosed(region: &[u8], [width, height]: [usize; 2]) -> Vec<usize> {
+    let mut open = vec![false; region.len()];
+    let border = (0..region.len()).filter(|at| {
+        let (x, y) = (at % width, at / width);
+        x == 0 || y == 0 || x + 1 == width || y + 1 == height
+    });
+    let mut next: Vec<usize> = border.filter(|at| region[*at] < 128).collect();
+    for at in &next {
+        open[*at] = true;
+    }
+    while let Some(at) = next.pop() {
+        let (x, y) = (at % width, at / width);
+        let beside = [
+            (x > 0).then(|| at - 1),
+            (x + 1 < width).then(|| at + 1),
+            (y > 0).then(|| at - width),
+            (y + 1 < height).then(|| at + width),
+        ];
+        for other in beside.into_iter().flatten() {
+            if region[other] < 128 && !open[other] {
+                open[other] = true;
+                next.push(other);
+            }
+        }
+    }
+    (0..region.len())
+        .filter(|at| region[*at] < 128 && !open[*at])
+        .collect()
 }
 
 impl Cameras {
@@ -271,7 +347,7 @@ impl Cameras {
         Ok(used.map(|used| used.into_iter().map(|at| views[at]).collect()))
     }
 
-    /// How far in front of the primary camera the middle of a generated shape stands: at the median of the registered points inside the mask, or else at the middle of the part beside it, or else, for a lone photo whose camera a printed target gave, where its line of sight meets the target's plane.
+    /// How far in front of the primary camera the middle of a generated shape stands: at the median of the registered points inside the mask, or else, beside a part, where the lines of sight through the outlines in several photos pass each other, or else at the middle of the part beside it, or else, for a lone photo whose camera a printed target gave, where its line of sight meets the target's plane.
     async fn depth(
         &self,
         context: &dyn StageContext,
@@ -309,6 +385,24 @@ impl Cameras {
                 }
             }
         }
+        if beside.is_some() && posed > 1 {
+            // Other marked photos show the organic part too, and the lines of sight through its outlines fix its place.
+            let mut lines = Vec::new();
+            for view in 0..views.images.len() {
+                let (shot, camera) = seen(context, views, view).await?;
+                lines.extend(camera.zip(middle(&shot.mask)));
+            }
+            let crossing = lines.iter().any(|(own, _)| {
+                let apart = angle(&own.direction(), &camera.direction());
+                apart.sin() > SLANT
+            });
+            if crossing && let Some(place) = triangulate(lines.iter().map(|(own, at)| (own, *at))) {
+                let depth = camera.place(&place)[2];
+                if depth > 0.0 {
+                    return Ok(Some(depth));
+                }
+            }
+        }
         if let Some(ReconstructedShape::Parametric(part)) = beside.map(|part| part.shape) {
             let part = read_artefact(context, part).await?;
             let middle = bounds_of(&part).map(|[low, high]| scale(&add(&low, &high), 0.5));
@@ -319,18 +413,11 @@ impl Cameras {
         if posed != 1 || views.images.len() != 1 {
             return Ok(None);
         }
-        let held = mask.inside.iter().enumerate().filter(|(_, held)| **held);
-        let (mut sum, mut count) = ([0.0; 2], 0.0);
-        for (at, _) in held {
-            sum[0] += (at % mask.width) as f64 + 0.5;
-            sum[1] += (at / mask.width) as f64 + 0.5;
-            count += 1.0;
-        }
-        if count == 0.0 {
+        let Some(at) = middle(mask) else {
             return Ok(None);
-        }
+        };
         let from = camera.position();
-        let ahead = camera.unproject(&sum.map(|part| part / count), 1.0);
+        let ahead = camera.unproject(&at, 1.0);
         let along = [0, 1, 2].map(|axis| ahead[axis] - from[axis]);
         // The target lies in the plane where the third coordinate is zero.
         let share = -from[2] / along[2];
@@ -417,6 +504,49 @@ impl ViewGeometry for Cameras {
         views: &'a ReconstructionViews,
     ) -> ComponentFuture<'a, Result<Vec<usize>, String>> {
         Box::pin(self.check(context, views))
+    }
+
+    fn region<'a>(
+        &'a self,
+        context: &'a dyn StageContext,
+        object: ArtefactRef<MaskArtefact>,
+        region: &'a MarkedRegion,
+    ) -> ComponentFuture<'a, ArtefactRef<MaskArtefact>> {
+        Box::pin(async move {
+            let (object, covered, mut held) = both(context, object, region).await?;
+            let [height, width] = [0, 1].map(|axis| object.coverage.shape[axis] as usize);
+            for at in enclosed(&held, [width, height]) {
+                if covered[at] >= 128 {
+                    held[at] = 255;
+                }
+            }
+            store(context, &object, &held).await
+        })
+    }
+
+    fn rest<'a>(
+        &'a self,
+        context: &'a dyn StageContext,
+        object: ArtefactRef<MaskArtefact>,
+        region: &'a MarkedRegion,
+    ) -> ComponentFuture<'a, ArtefactRef<MaskArtefact>> {
+        Box::pin(async move {
+            let (object, covered, marked) = both(context, object, region).await?;
+            let [height, width] = [0, 1].map(|axis| object.coverage.shape[axis] as usize);
+            let own = |at: usize| covered[at] >= 128 && marked[at] < 128;
+            let area = (0..covered.len()).filter(|at| own(*at)).count();
+            let seam = (SEAM * (area as f64).sqrt()).max(2.0);
+            let far = distances(width, height, own).map_err(failed)?;
+            let kept = far.iter().zip(&covered).map(|(far, held)| {
+                if area > 0 && *held >= 128 && *far <= seam {
+                    255
+                } else {
+                    0
+                }
+            });
+            let kept: Vec<u8> = kept.collect();
+            store(context, &object, &kept).await
+        })
     }
 
     fn place<'a>(

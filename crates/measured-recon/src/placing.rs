@@ -124,8 +124,9 @@ fn smaller(mask: &Mask, camera: &Camera, longest: usize) -> (Mask, Camera) {
     )
 }
 
-/// The mean place of the pixels inside a mask.
-fn middle(mask: &Mask) -> Option<[f64; 2]> {
+/// The mean place of the pixels inside a mask, or `None` for an empty one.
+#[must_use]
+pub fn middle(mask: &Mask) -> Option<[f64; 2]> {
     let mut sum = [0.0; 2];
     for (at, _) in mask.inside.iter().enumerate().filter(|(_, held)| **held) {
         sum[0] += (at % mask.width) as f64 + 0.5;
