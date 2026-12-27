@@ -1,8 +1,11 @@
 //! Rendered scenes with known answers, and the checks of measured reconstruction that run natively and in WebAssembly.
 
 pub mod carving;
+pub mod posing;
 pub mod registering;
 pub mod scene;
+pub mod support;
+pub mod weight_free;
 
 use std::cell::Cell;
 
