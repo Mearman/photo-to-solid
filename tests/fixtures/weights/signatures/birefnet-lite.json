@@ -1,0 +1,637 @@
+{
+ "graphs": {
+  "model_fp16": {
+   "elements": [
+    "float16"
+   ],
+   "external": false,
+   "inputs": [
+    {
+     "element": "float",
+     "name": "input_image",
+     "shape": [
+      1,
+      3,
+      1024,
+      1024
+     ]
+    }
+   ],
+   "operators": [
+    {
+     "attributes": {
+      "allowzero": 0
+     },
+     "inputs": "cc",
+     "operator": "Reshape"
+    },
+    {
+     "attributes": {
+      "allowzero": 0
+     },
+     "inputs": "vc",
+     "operator": "Reshape"
+    },
+    {
+     "attributes": {
+      "axis": -1
+     },
+     "inputs": "c",
+     "operator": "Concat"
+    },
+    {
+     "attributes": {
+      "axis": -1
+     },
+     "inputs": "v",
+     "operator": "Concat"
+    },
+    {
+     "attributes": {
+      "axis": -1
+     },
+     "inputs": "v",
+     "operator": "Softmax"
+    },
+    {
+     "attributes": {
+      "axis": -1
+     },
+     "inputs": "vc",
+     "operator": "Split"
+    },
+    {
+     "attributes": {
+      "axis": -1
+     },
+     "inputs": "vcc",
+     "operator": "LayerNormalization"
+    },
+    {
+     "attributes": {
+      "axis": -2
+     },
+     "inputs": "vc",
+     "operator": "Split"
+    },
+    {
+     "attributes": {
+      "axis": 0
+     },
+     "inputs": "c",
+     "operator": "Concat"
+    },
+    {
+     "attributes": {
+      "axis": 0
+     },
+     "inputs": "cc",
+     "operator": "Gather"
+    },
+    {
+     "attributes": {
+      "axis": 0
+     },
+     "inputs": "v",
+     "operator": "Concat"
+    },
+    {
+     "attributes": {
+      "axis": 0
+     },
+     "inputs": "vc",
+     "operator": "Gather"
+    },
+    {
+     "attributes": {
+      "axis": 1
+     },
+     "inputs": "v",
+     "operator": "Concat"
+    },
+    {
+     "attributes": {
+      "axis": 2
+     },
+     "inputs": "v",
+     "operator": "Concat"
+    },
+    {
+     "attributes": {
+      "axis": 3
+     },
+     "inputs": "v",
+     "operator": "Concat"
+    },
+    {
+     "attributes": {
+      "batch_dims": 2
+     },
+     "inputs": "vv",
+     "operator": "GatherND"
+    },
+    {
+     "attributes": {
+      "coordinate_transformation_mode": "align_corners",
+      "cubic_coeff_a": -0.75,
+      "mode": "linear",
+      "nearest_mode": "floor"
+     },
+     "inputs": "v--c",
+     "operator": "Resize"
+    },
+    {
+     "attributes": {
+      "dilations": [
+       1,
+       1
+      ],
+      "group": 1,
+      "kernel_shape": [
+       1,
+       1
+      ],
+      "pads": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "strides": [
+       1,
+       1
+      ]
+     },
+     "inputs": "vcc",
+     "operator": "Conv"
+    },
+    {
+     "attributes": {
+      "dilations": [
+       1,
+       1
+      ],
+      "group": 1,
+      "kernel_shape": [
+       3,
+       3
+      ],
+      "pads": [
+       1,
+       1,
+       1,
+       1
+      ],
+      "strides": [
+       1,
+       1
+      ]
+     },
+     "inputs": "vcc",
+     "operator": "Conv"
+    },
+    {
+     "attributes": {
+      "dilations": [
+       1,
+       1
+      ],
+      "group": 1,
+      "kernel_shape": [
+       4,
+       4
+      ],
+      "pads": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "strides": [
+       4,
+       4
+      ]
+     },
+     "inputs": "vcc",
+     "operator": "Conv"
+    },
+    {
+     "attributes": {
+      "dilations": [
+       1,
+       1
+      ],
+      "group": 1,
+      "kernel_shape": [
+       7,
+       7
+      ],
+      "pads": [
+       3,
+       3,
+       3,
+       3
+      ],
+      "strides": [
+       1,
+       1
+      ]
+     },
+     "inputs": "vcc",
+     "operator": "Conv"
+    },
+    {
+     "attributes": {
+      "fmod": 0
+     },
+     "inputs": "cc",
+     "operator": "Mod"
+    },
+    {
+     "attributes": {
+      "group": 1,
+      "kernel_shape": [
+       1,
+       1
+      ],
+      "strides": [
+       1,
+       1
+      ]
+     },
+     "inputs": "vc",
+     "operator": "Conv"
+    },
+    {
+     "attributes": {
+      "group": 1,
+      "kernel_shape": [
+       3,
+       3
+      ],
+      "strides": [
+       3,
+       3
+      ]
+     },
+     "inputs": "vc",
+     "operator": "Conv"
+    },
+    {
+     "attributes": {
+      "group": 1,
+      "kernel_shape": [
+       7,
+       7
+      ],
+      "strides": [
+       7,
+       7
+      ]
+     },
+     "inputs": "vc",
+     "operator": "Conv"
+    },
+    {
+     "attributes": {
+      "mode": "constant"
+     },
+     "inputs": "vc",
+     "operator": "Pad"
+    },
+    {
+     "attributes": {
+      "perm": [
+       0,
+       1,
+       3,
+       2,
+       4,
+       5
+      ]
+     },
+     "inputs": "c",
+     "operator": "Transpose"
+    },
+    {
+     "attributes": {
+      "perm": [
+       0,
+       1,
+       3,
+       2,
+       4,
+       5
+      ]
+     },
+     "inputs": "v",
+     "operator": "Transpose"
+    },
+    {
+     "attributes": {
+      "perm": [
+       0,
+       1,
+       3,
+       2
+      ]
+     },
+     "inputs": "v",
+     "operator": "Transpose"
+    },
+    {
+     "attributes": {
+      "perm": [
+       0,
+       1,
+       3,
+       4,
+       2
+      ]
+     },
+     "inputs": "v",
+     "operator": "Transpose"
+    },
+    {
+     "attributes": {
+      "perm": [
+       0,
+       1,
+       4,
+       2,
+       5,
+       3
+      ]
+     },
+     "inputs": "v",
+     "operator": "Transpose"
+    },
+    {
+     "attributes": {
+      "perm": [
+       0,
+       2,
+       1,
+       3
+      ]
+     },
+     "inputs": "v",
+     "operator": "Transpose"
+    },
+    {
+     "attributes": {
+      "perm": [
+       0,
+       2,
+       1
+      ]
+     },
+     "inputs": "v",
+     "operator": "Transpose"
+    },
+    {
+     "attributes": {
+      "perm": [
+       0,
+       3,
+       1,
+       2
+      ]
+     },
+     "inputs": "v",
+     "operator": "Transpose"
+    },
+    {
+     "attributes": {
+      "perm": [
+       1,
+       0
+      ]
+     },
+     "inputs": "c",
+     "operator": "Transpose"
+    },
+    {
+     "attributes": {
+      "perm": [
+       2,
+       0,
+       3,
+       1,
+       4
+      ]
+     },
+     "inputs": "v",
+     "operator": "Transpose"
+    },
+    {
+     "attributes": {
+      "to": 10
+     },
+     "inputs": "v",
+     "operator": "Cast"
+    },
+    {
+     "attributes": {
+      "to": 1
+     },
+     "inputs": "v",
+     "operator": "Cast"
+    },
+    {
+     "attributes": {
+      "to": 7
+     },
+     "inputs": "c",
+     "operator": "Cast"
+    },
+    {
+     "attributes": {
+      "to": 7
+     },
+     "inputs": "v",
+     "operator": "Cast"
+    },
+    {
+     "attributes": {
+      "to": 9
+     },
+     "inputs": "c",
+     "operator": "Cast"
+    },
+    {
+     "inputs": "c",
+     "operator": "ConstantOfShape"
+    },
+    {
+     "inputs": "c",
+     "operator": "Identity"
+    },
+    {
+     "inputs": "c",
+     "operator": "Not"
+    },
+    {
+     "inputs": "c",
+     "operator": "Shape"
+    },
+    {
+     "inputs": "cc",
+     "operator": "Add"
+    },
+    {
+     "inputs": "cc",
+     "operator": "Div"
+    },
+    {
+     "inputs": "cc",
+     "operator": "Equal"
+    },
+    {
+     "inputs": "cc",
+     "operator": "Expand"
+    },
+    {
+     "inputs": "cc",
+     "operator": "Mul"
+    },
+    {
+     "inputs": "cc",
+     "operator": "Sub"
+    },
+    {
+     "inputs": "cc",
+     "operator": "Unsqueeze"
+    },
+    {
+     "inputs": "ccc",
+     "operator": "ScatterND"
+    },
+    {
+     "inputs": "ccc",
+     "operator": "Where"
+    },
+    {
+     "inputs": "cccc",
+     "operator": "Slice"
+    },
+    {
+     "inputs": "ccccc",
+     "operator": "Slice"
+    },
+    {
+     "inputs": "cv",
+     "operator": "Add"
+    },
+    {
+     "inputs": "cv",
+     "operator": "Sub"
+    },
+    {
+     "inputs": "v",
+     "operator": "Erf"
+    },
+    {
+     "inputs": "v",
+     "operator": "Floor"
+    },
+    {
+     "inputs": "v",
+     "operator": "GlobalAveragePool"
+    },
+    {
+     "inputs": "v",
+     "operator": "Relu"
+    },
+    {
+     "inputs": "v",
+     "operator": "Shape"
+    },
+    {
+     "inputs": "v",
+     "operator": "Sigmoid"
+    },
+    {
+     "inputs": "v",
+     "operator": "Sum"
+    },
+    {
+     "inputs": "vc",
+     "operator": "Add"
+    },
+    {
+     "inputs": "vc",
+     "operator": "Div"
+    },
+    {
+     "inputs": "vc",
+     "operator": "MatMul"
+    },
+    {
+     "inputs": "vc",
+     "operator": "Mul"
+    },
+    {
+     "inputs": "vc",
+     "operator": "Reshape"
+    },
+    {
+     "inputs": "vc",
+     "operator": "Unsqueeze"
+    },
+    {
+     "inputs": "vcc",
+     "operator": "Clip"
+    },
+    {
+     "inputs": "vccc",
+     "operator": "Slice"
+    },
+    {
+     "inputs": "vcccc",
+     "operator": "BatchNormalization"
+    },
+    {
+     "inputs": "vcccc",
+     "operator": "Slice"
+    },
+    {
+     "inputs": "vv",
+     "operator": "Add"
+    },
+    {
+     "inputs": "vv",
+     "operator": "MatMul"
+    },
+    {
+     "inputs": "vv",
+     "operator": "Mul"
+    },
+    {
+     "inputs": "vv",
+     "operator": "Sub"
+    },
+    {
+     "operator": "Constant"
+    }
+   ],
+   "opsets": {
+    "ai.onnx": 17
+   },
+   "outputs": [
+    {
+     "element": "float",
+     "name": "output_image",
+     "shape": [
+      1,
+      1,
+      1024,
+      1024
+     ]
+    }
+   ]
+  }
+ },
+ "name": "birefnet-lite",
+ "source": "https://huggingface.co/onnx-community/BiRefNet_lite-ONNX/tree/de15b22ba131738a16dff04aab8bdf8dc32e3ac1"
+}

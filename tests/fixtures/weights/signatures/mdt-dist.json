@@ -1,0 +1,6 @@
+{
+ "blocked": "the published files (.bin, .json) hold tensors and no operator graph",
+ "graphs": {},
+ "name": "mdt-dist",
+ "source": "https://huggingface.co/needle-tools/TRELLIS-webgpu/tree/5e0a5da75850a2f9387f647915d1e105f3ac0b77/turbo/mdt-dist"
+}

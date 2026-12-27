@@ -1,0 +1,818 @@
+{
+ "graphs": {
+  "prompt_encoder_mask_decoder_int8": {
+   "elements": [
+    "float",
+    "int64",
+    "int8",
+    "uint8"
+   ],
+   "external": true,
+   "inputs": [
+    {
+     "element": "float",
+     "name": "input_points",
+     "shape": [
+      "batch_size",
+      1,
+      "num_points_per_image",
+      2
+     ]
+    },
+    {
+     "element": "int64",
+     "name": "input_labels",
+     "shape": [
+      "batch_size",
+      1,
+      "num_points_per_image"
+     ]
+    },
+    {
+     "element": "float",
+     "name": "input_boxes",
+     "shape": [
+      "batch_size",
+      "num_boxes_per_image",
+      4
+     ]
+    },
+    {
+     "element": "float",
+     "name": "image_embeddings.0",
+     "shape": [
+      "batch_size",
+      32,
+      256,
+      256
+     ]
+    },
+    {
+     "element": "float",
+     "name": "image_embeddings.1",
+     "shape": [
+      "batch_size",
+      64,
+      128,
+      128
+     ]
+    },
+    {
+     "element": "float",
+     "name": "image_embeddings.2",
+     "shape": [
+      "batch_size",
+      256,
+      64,
+      64
+     ]
+    }
+   ],
+   "operators": [
+    {
+     "attributes": {
+      "allowzero": 0
+     },
+     "inputs": "cc",
+     "operator": "Reshape"
+    },
+    {
+     "attributes": {
+      "allowzero": 0
+     },
+     "inputs": "vc",
+     "operator": "Reshape"
+    },
+    {
+     "attributes": {
+      "axis": -1
+     },
+     "inputs": "c",
+     "operator": "Concat"
+    },
+    {
+     "attributes": {
+      "axis": -1
+     },
+     "inputs": "v",
+     "operator": "Concat"
+    },
+    {
+     "attributes": {
+      "axis": -1
+     },
+     "inputs": "v",
+     "operator": "Softmax"
+    },
+    {
+     "attributes": {
+      "axis": -1
+     },
+     "inputs": "vcc",
+     "operator": "LayerNormalization"
+    },
+    {
+     "attributes": {
+      "axis": 0
+     },
+     "inputs": "c",
+     "operator": "Concat"
+    },
+    {
+     "attributes": {
+      "axis": 0
+     },
+     "inputs": "cc",
+     "operator": "Gather"
+    },
+    {
+     "attributes": {
+      "axis": 2
+     },
+     "inputs": "cv",
+     "operator": "Concat"
+    },
+    {
+     "attributes": {
+      "axis": 2
+     },
+     "inputs": "v",
+     "operator": "Concat"
+    },
+    {
+     "attributes": {
+      "axis": 2
+     },
+     "inputs": "vc",
+     "operator": "Gather"
+    },
+    {
+     "attributes": {
+      "axis": 3
+     },
+     "inputs": "vc",
+     "operator": "Gather"
+    },
+    {
+     "attributes": {
+      "dilations": [
+       1,
+       1
+      ],
+      "group": 1,
+      "kernel_shape": [
+       2,
+       2
+      ],
+      "pads": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "strides": [
+       2,
+       2
+      ]
+     },
+     "inputs": "vcc",
+     "operator": "ConvTranspose"
+    },
+    {
+     "attributes": {
+      "perm": [
+       0,
+       1,
+       3,
+       2
+      ]
+     },
+     "inputs": "v",
+     "operator": "Transpose"
+    },
+    {
+     "attributes": {
+      "perm": [
+       0,
+       2,
+       1,
+       3
+      ]
+     },
+     "inputs": "v",
+     "operator": "Transpose"
+    },
+    {
+     "attributes": {
+      "perm": [
+       0,
+       2,
+       1
+      ]
+     },
+     "inputs": "c",
+     "operator": "Transpose"
+    },
+    {
+     "attributes": {
+      "perm": [
+       0,
+       2,
+       1
+      ]
+     },
+     "inputs": "v",
+     "operator": "Transpose"
+    },
+    {
+     "attributes": {
+      "perm": [
+       0,
+       2,
+       3,
+       1
+      ]
+     },
+     "inputs": "v",
+     "operator": "Transpose"
+    },
+    {
+     "attributes": {
+      "perm": [
+       0,
+       3,
+       1,
+       2
+      ]
+     },
+     "inputs": "v",
+     "operator": "Transpose"
+    },
+    {
+     "attributes": {
+      "to": 1
+     },
+     "inputs": "v",
+     "operator": "Cast"
+    },
+    {
+     "attributes": {
+      "to": 7
+     },
+     "inputs": "c",
+     "operator": "Cast"
+    },
+    {
+     "inputs": "c",
+     "operator": "ConstantOfShape"
+    },
+    {
+     "inputs": "c",
+     "operator": "Shape"
+    },
+    {
+     "inputs": "cc",
+     "operator": "Add"
+    },
+    {
+     "inputs": "cc",
+     "operator": "Equal"
+    },
+    {
+     "inputs": "cc",
+     "operator": "Expand"
+    },
+    {
+     "inputs": "cc",
+     "operator": "Mul"
+    },
+    {
+     "inputs": "cc",
+     "operator": "Reshape"
+    },
+    {
+     "inputs": "cc",
+     "operator": "Tile"
+    },
+    {
+     "inputs": "cc",
+     "operator": "Unsqueeze"
+    },
+    {
+     "inputs": "ccc",
+     "operator": "OneHot"
+    },
+    {
+     "inputs": "ccc",
+     "operator": "Range"
+    },
+    {
+     "inputs": "ccc",
+     "operator": "Where"
+    },
+    {
+     "inputs": "cccc",
+     "operator": "Slice"
+    },
+    {
+     "inputs": "cv",
+     "operator": "Add"
+    },
+    {
+     "inputs": "cv",
+     "operator": "Gather"
+    },
+    {
+     "inputs": "v",
+     "operator": "Cos"
+    },
+    {
+     "inputs": "v",
+     "operator": "DynamicQuantizeLinear"
+    },
+    {
+     "inputs": "v",
+     "operator": "Erf"
+    },
+    {
+     "inputs": "v",
+     "operator": "Not"
+    },
+    {
+     "inputs": "v",
+     "operator": "Relu"
+    },
+    {
+     "inputs": "v",
+     "operator": "Shape"
+    },
+    {
+     "inputs": "v",
+     "operator": "Sigmoid"
+    },
+    {
+     "inputs": "v",
+     "operator": "Sin"
+    },
+    {
+     "inputs": "vc",
+     "operator": "Add"
+    },
+    {
+     "inputs": "vc",
+     "operator": "Clip"
+    },
+    {
+     "inputs": "vc",
+     "operator": "Div"
+    },
+    {
+     "inputs": "vc",
+     "operator": "Equal"
+    },
+    {
+     "inputs": "vc",
+     "operator": "Expand"
+    },
+    {
+     "inputs": "vc",
+     "operator": "GreaterOrEqual"
+    },
+    {
+     "inputs": "vc",
+     "operator": "Mul"
+    },
+    {
+     "inputs": "vc",
+     "operator": "Sub"
+    },
+    {
+     "inputs": "vc",
+     "operator": "Tile"
+    },
+    {
+     "inputs": "vc",
+     "operator": "Unsqueeze"
+    },
+    {
+     "inputs": "vcc",
+     "operator": "DequantizeLinear"
+    },
+    {
+     "inputs": "vcccc",
+     "operator": "Slice"
+    },
+    {
+     "inputs": "vcv",
+     "operator": "ScatterND"
+    },
+    {
+     "inputs": "vcv",
+     "operator": "Where"
+    },
+    {
+     "inputs": "vcvc",
+     "operator": "MatMulInteger"
+    },
+    {
+     "inputs": "vv",
+     "operator": "Add"
+    },
+    {
+     "inputs": "vv",
+     "operator": "MatMul"
+    },
+    {
+     "inputs": "vv",
+     "operator": "Mul"
+    },
+    {
+     "inputs": "vvc",
+     "operator": "Where"
+    },
+    {
+     "inputs": "vvv",
+     "operator": "DequantizeLinear"
+    }
+   ],
+   "opsets": {
+    "ai.onnx": 18
+   },
+   "outputs": [
+    {
+     "element": "float",
+     "name": "iou_scores",
+     "shape": [
+      "batch_size",
+      "num_boxes_or_points",
+      3
+     ]
+    },
+    {
+     "element": "float",
+     "name": "pred_masks",
+     "shape": [
+      "batch_size",
+      "num_boxes_or_points",
+      "num_masks",
+      "Slicepred_masks_dim_3",
+      "Slicepred_masks_dim_4"
+     ]
+    },
+    {
+     "element": "float",
+     "name": "object_score_logits",
+     "shape": [
+      "batch_size",
+      "num_boxes_or_points",
+      1
+     ]
+    }
+   ]
+  },
+  "vision_encoder_int8": {
+   "elements": [
+    "float",
+    "int64",
+    "int8"
+   ],
+   "external": true,
+   "inputs": [
+    {
+     "element": "float",
+     "name": "pixel_values",
+     "shape": [
+      "batch_size",
+      3,
+      1024,
+      1024
+     ]
+    }
+   ],
+   "operators": [
+    {
+     "attributes": {
+      "allowzero": 0
+     },
+     "inputs": "vc",
+     "operator": "Reshape"
+    },
+    {
+     "attributes": {
+      "axis": -1
+     },
+     "inputs": "v",
+     "operator": "Softmax"
+    },
+    {
+     "attributes": {
+      "axis": -1
+     },
+     "inputs": "vcc",
+     "operator": "LayerNormalization"
+    },
+    {
+     "attributes": {
+      "axis": 0
+     },
+     "inputs": "c",
+     "operator": "Concat"
+    },
+    {
+     "attributes": {
+      "axis": 0
+     },
+     "inputs": "cc",
+     "operator": "Gather"
+    },
+    {
+     "attributes": {
+      "axis": 2
+     },
+     "inputs": "vc",
+     "operator": "Split"
+    },
+    {
+     "attributes": {
+      "ceil_mode": 0,
+      "dilations": [
+       1,
+       1
+      ],
+      "kernel_shape": [
+       2,
+       2
+      ],
+      "pads": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "strides": [
+       2,
+       2
+      ]
+     },
+     "inputs": "v",
+     "operator": "MaxPool"
+    },
+    {
+     "attributes": {
+      "coordinate_transformation_mode": "asymmetric",
+      "cubic_coeff_a": -0.75,
+      "mode": "nearest",
+      "nearest_mode": "floor"
+     },
+     "inputs": "v-c",
+     "operator": "Resize"
+    },
+    {
+     "attributes": {
+      "dilations": [
+       1,
+       1
+      ],
+      "group": 1,
+      "kernel_shape": [
+       1,
+       1
+      ],
+      "pads": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "strides": [
+       1,
+       1
+      ]
+     },
+     "inputs": "vcvc",
+     "operator": "ConvInteger"
+    },
+    {
+     "attributes": {
+      "dilations": [
+       1,
+       1
+      ],
+      "group": 1,
+      "kernel_shape": [
+       7,
+       7
+      ],
+      "pads": [
+       3,
+       3,
+       3,
+       3
+      ],
+      "strides": [
+       4,
+       4
+      ]
+     },
+     "inputs": "vcvc",
+     "operator": "ConvInteger"
+    },
+    {
+     "attributes": {
+      "mode": "constant"
+     },
+     "inputs": "vc",
+     "operator": "Pad"
+    },
+    {
+     "attributes": {
+      "perm": [
+       0,
+       1,
+       3,
+       2,
+       4,
+       5
+      ]
+     },
+     "inputs": "v",
+     "operator": "Transpose"
+    },
+    {
+     "attributes": {
+      "perm": [
+       0,
+       2,
+       1,
+       3
+      ]
+     },
+     "inputs": "v",
+     "operator": "Transpose"
+    },
+    {
+     "attributes": {
+      "perm": [
+       0,
+       2,
+       3,
+       1
+      ]
+     },
+     "inputs": "v",
+     "operator": "Transpose"
+    },
+    {
+     "attributes": {
+      "perm": [
+       0,
+       3,
+       1,
+       2
+      ]
+     },
+     "inputs": "v",
+     "operator": "Transpose"
+    },
+    {
+     "attributes": {
+      "perm": [
+       1,
+       2,
+       0
+      ]
+     },
+     "inputs": "v",
+     "operator": "Transpose"
+    },
+    {
+     "attributes": {
+      "perm": [
+       2,
+       0,
+       1
+      ]
+     },
+     "inputs": "v",
+     "operator": "Transpose"
+    },
+    {
+     "attributes": {
+      "to": 1
+     },
+     "inputs": "v",
+     "operator": "Cast"
+    },
+    {
+     "inputs": "cc",
+     "operator": "Div"
+    },
+    {
+     "inputs": "cc",
+     "operator": "Mul"
+    },
+    {
+     "inputs": "cc",
+     "operator": "Reshape"
+    },
+    {
+     "inputs": "cc",
+     "operator": "Unsqueeze"
+    },
+    {
+     "inputs": "cccc",
+     "operator": "Slice"
+    },
+    {
+     "inputs": "cv",
+     "operator": "Add"
+    },
+    {
+     "inputs": "v",
+     "operator": "DynamicQuantizeLinear"
+    },
+    {
+     "inputs": "v",
+     "operator": "Erf"
+    },
+    {
+     "inputs": "v",
+     "operator": "Shape"
+    },
+    {
+     "inputs": "vc",
+     "operator": "Add"
+    },
+    {
+     "inputs": "vc",
+     "operator": "Div"
+    },
+    {
+     "inputs": "vc",
+     "operator": "Mul"
+    },
+    {
+     "inputs": "vc",
+     "operator": "Squeeze"
+    },
+    {
+     "inputs": "vcccc",
+     "operator": "Slice"
+    },
+    {
+     "inputs": "vcvc",
+     "operator": "MatMulInteger"
+    },
+    {
+     "inputs": "vv",
+     "operator": "Add"
+    },
+    {
+     "inputs": "vv",
+     "operator": "MatMul"
+    },
+    {
+     "inputs": "vv",
+     "operator": "Mul"
+    }
+   ],
+   "opsets": {
+    "ai.onnx": 18
+   },
+   "outputs": [
+    {
+     "element": "float",
+     "name": "image_embeddings.0",
+     "shape": [
+      "batch_size",
+      32,
+      256,
+      256
+     ]
+    },
+    {
+     "element": "float",
+     "name": "image_embeddings.1",
+     "shape": [
+      "batch_size",
+      64,
+      128,
+      128
+     ]
+    },
+    {
+     "element": "float",
+     "name": "image_embeddings.2",
+     "shape": [
+      "batch_size",
+      "Reshapeimage_embeddings.2_dim_1",
+      "Reshapeimage_embeddings.2_dim_2",
+      "Reshapeimage_embeddings.2_dim_3"
+     ]
+    }
+   ]
+  }
+ },
+ "name": "sam2.1-tiny-int8",
+ "source": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/tree/b9034919d2d898944252ac8984061e0efa48ed21"
+}
