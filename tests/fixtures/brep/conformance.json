@@ -1,0 +1,1338 @@
+[
+  {
+    "name": "plate-with-holes",
+    "part": {
+      "body": {
+        "features": [
+          {
+            "boolean": "union",
+            "depth": 5.0,
+            "name": "plate",
+            "operation": "extrusion",
+            "sketch": {
+              "inner": [
+                {
+                  "circle": {
+                    "centre": [
+                      10.0,
+                      15.0
+                    ],
+                    "radius": 4.0
+                  }
+                },
+                {
+                  "path": {
+                    "curves": [
+                      {
+                        "line": {
+                          "to": [
+                            30.0,
+                            10.0
+                          ]
+                        }
+                      },
+                      {
+                        "line": {
+                          "to": [
+                            30.0,
+                            20.0
+                          ]
+                        }
+                      },
+                      {
+                        "line": {
+                          "to": [
+                            20.0,
+                            20.0
+                          ]
+                        }
+                      },
+                      {
+                        "line": {
+                          "to": [
+                            20.0,
+                            10.0
+                          ]
+                        }
+                      }
+                    ],
+                    "start": [
+                      20.0,
+                      10.0
+                    ]
+                  }
+                }
+              ],
+              "normal": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "origin": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "outer": {
+                "path": {
+                  "curves": [
+                    {
+                      "line": {
+                        "to": [
+                          40.0,
+                          0.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          40.0,
+                          30.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          0.0,
+                          30.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          0.0,
+                          0.0
+                        ]
+                      }
+                    }
+                  ],
+                  "start": [
+                    0.0,
+                    0.0
+                  ]
+                }
+              },
+              "x_axis": [
+                1.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        ]
+      },
+      "schema": "parametric-representation",
+      "version": {
+        "major": 1,
+        "minor": 0
+      }
+    },
+    "volume": 5248.6725877128165,
+    "extents": [
+      40.0,
+      30.0,
+      5.0
+    ],
+    "surfaces": {
+      "cylinder": 1,
+      "plane": 10
+    }
+  },
+  {
+    "name": "slot",
+    "part": {
+      "body": {
+        "features": [
+          {
+            "boolean": "union",
+            "depth": 4.0,
+            "name": "slot",
+            "operation": "extrusion",
+            "sketch": {
+              "inner": [],
+              "normal": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "origin": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "outer": {
+                "path": {
+                  "curves": [
+                    {
+                      "line": {
+                        "to": [
+                          20.0,
+                          0.0
+                        ]
+                      }
+                    },
+                    {
+                      "arc": {
+                        "through": [
+                          25.0,
+                          5.0
+                        ],
+                        "to": [
+                          20.0,
+                          10.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          0.0,
+                          10.0
+                        ]
+                      }
+                    },
+                    {
+                      "arc": {
+                        "through": [
+                          -5.0,
+                          5.0
+                        ],
+                        "to": [
+                          0.0,
+                          0.0
+                        ]
+                      }
+                    }
+                  ],
+                  "start": [
+                    0.0,
+                    0.0
+                  ]
+                }
+              },
+              "x_axis": [
+                1.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        ]
+      },
+      "schema": "parametric-representation",
+      "version": {
+        "major": 1,
+        "minor": 0
+      }
+    },
+    "volume": 1114.1592653589794,
+    "extents": [
+      30.0,
+      10.0,
+      4.0
+    ],
+    "surfaces": {
+      "cylinder": 2,
+      "plane": 4
+    }
+  },
+  {
+    "name": "ring",
+    "part": {
+      "body": {
+        "features": [
+          {
+            "angle_degrees": 360.0,
+            "axis_direction": [
+              0.0,
+              1.0
+            ],
+            "axis_origin": [
+              0.0,
+              0.0
+            ],
+            "boolean": "union",
+            "name": "ring",
+            "operation": "revolution",
+            "sketch": {
+              "inner": [],
+              "normal": [
+                0.0,
+                -1.0,
+                0.0
+              ],
+              "origin": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "outer": {
+                "path": {
+                  "curves": [
+                    {
+                      "line": {
+                        "to": [
+                          15.0,
+                          0.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          15.0,
+                          8.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          10.0,
+                          8.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          10.0,
+                          0.0
+                        ]
+                      }
+                    }
+                  ],
+                  "start": [
+                    10.0,
+                    0.0
+                  ]
+                }
+              },
+              "x_axis": [
+                1.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        ]
+      },
+      "schema": "parametric-representation",
+      "version": {
+        "major": 1,
+        "minor": 0
+      }
+    },
+    "volume": 3141.592653589793,
+    "extents": [
+      30.0,
+      30.0,
+      8.0
+    ],
+    "surfaces": {
+      "cylinder": 2,
+      "plane": 2
+    }
+  },
+  {
+    "name": "quarter-ring",
+    "part": {
+      "body": {
+        "features": [
+          {
+            "angle_degrees": 90.0,
+            "axis_direction": [
+              0.0,
+              1.0
+            ],
+            "axis_origin": [
+              0.0,
+              0.0
+            ],
+            "boolean": "union",
+            "name": "quarter",
+            "operation": "revolution",
+            "sketch": {
+              "inner": [],
+              "normal": [
+                0.0,
+                -1.0,
+                0.0
+              ],
+              "origin": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "outer": {
+                "path": {
+                  "curves": [
+                    {
+                      "line": {
+                        "to": [
+                          15.0,
+                          0.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          15.0,
+                          8.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          10.0,
+                          8.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          10.0,
+                          0.0
+                        ]
+                      }
+                    }
+                  ],
+                  "start": [
+                    10.0,
+                    0.0
+                  ]
+                }
+              },
+              "x_axis": [
+                1.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        ]
+      },
+      "schema": "parametric-representation",
+      "version": {
+        "major": 1,
+        "minor": 0
+      }
+    },
+    "volume": 785.3981633974482,
+    "extents": [
+      15.0,
+      15.0,
+      8.0
+    ],
+    "surfaces": {
+      "cylinder": 2,
+      "plane": 4
+    }
+  },
+  {
+    "name": "ball",
+    "part": {
+      "body": {
+        "features": [
+          {
+            "angle_degrees": 360.0,
+            "axis_direction": [
+              0.0,
+              1.0
+            ],
+            "axis_origin": [
+              0.0,
+              0.0
+            ],
+            "boolean": "union",
+            "name": "ball",
+            "operation": "revolution",
+            "sketch": {
+              "inner": [],
+              "normal": [
+                0.0,
+                -1.0,
+                0.0
+              ],
+              "origin": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "outer": {
+                "path": {
+                  "curves": [
+                    {
+                      "arc": {
+                        "through": [
+                          10.0,
+                          0.0
+                        ],
+                        "to": [
+                          0.0,
+                          10.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          0.0,
+                          -10.0
+                        ]
+                      }
+                    }
+                  ],
+                  "start": [
+                    0.0,
+                    -10.0
+                  ]
+                }
+              },
+              "x_axis": [
+                1.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        ]
+      },
+      "schema": "parametric-representation",
+      "version": {
+        "major": 1,
+        "minor": 0
+      }
+    },
+    "volume": 4188.790204786391,
+    "extents": [
+      20.0,
+      20.0,
+      20.0
+    ],
+    "surfaces": {
+      "sphere": 1
+    }
+  },
+  {
+    "name": "joined",
+    "part": {
+      "body": {
+        "features": [
+          {
+            "boolean": "union",
+            "depth": 5.0,
+            "name": "base",
+            "operation": "extrusion",
+            "sketch": {
+              "inner": [],
+              "normal": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "origin": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "outer": {
+                "path": {
+                  "curves": [
+                    {
+                      "line": {
+                        "to": [
+                          40.0,
+                          0.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          40.0,
+                          30.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          0.0,
+                          30.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          0.0,
+                          0.0
+                        ]
+                      }
+                    }
+                  ],
+                  "start": [
+                    0.0,
+                    0.0
+                  ]
+                }
+              },
+              "x_axis": [
+                1.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "boolean": "union",
+            "depth": 10.0,
+            "name": "boss",
+            "operation": "extrusion",
+            "sketch": {
+              "inner": [],
+              "normal": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "origin": [
+                0.0,
+                0.0,
+                5.0
+              ],
+              "outer": {
+                "circle": {
+                  "centre": [
+                    20.0,
+                    15.0
+                  ],
+                  "radius": 8.0
+                }
+              },
+              "x_axis": [
+                1.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        ]
+      },
+      "schema": "parametric-representation",
+      "version": {
+        "major": 1,
+        "minor": 0
+      }
+    },
+    "volume": 8010.619298297468,
+    "extents": [
+      40.0,
+      30.0,
+      15.0
+    ],
+    "surfaces": {
+      "cylinder": 1,
+      "plane": 7
+    }
+  },
+  {
+    "name": "drilled",
+    "part": {
+      "body": {
+        "features": [
+          {
+            "boolean": "union",
+            "depth": 10.0,
+            "name": "base",
+            "operation": "extrusion",
+            "sketch": {
+              "inner": [],
+              "normal": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "origin": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "outer": {
+                "path": {
+                  "curves": [
+                    {
+                      "line": {
+                        "to": [
+                          40.0,
+                          0.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          40.0,
+                          30.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          0.0,
+                          30.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          0.0,
+                          0.0
+                        ]
+                      }
+                    }
+                  ],
+                  "start": [
+                    0.0,
+                    0.0
+                  ]
+                }
+              },
+              "x_axis": [
+                1.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "boolean": "difference",
+            "depth": 12.0,
+            "name": "bore",
+            "operation": "extrusion",
+            "sketch": {
+              "inner": [],
+              "normal": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "origin": [
+                0.0,
+                0.0,
+                -1.0
+              ],
+              "outer": {
+                "circle": {
+                  "centre": [
+                    20.0,
+                    15.0
+                  ],
+                  "radius": 6.0
+                }
+              },
+              "x_axis": [
+                1.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        ]
+      },
+      "schema": "parametric-representation",
+      "version": {
+        "major": 1,
+        "minor": 0
+      }
+    },
+    "volume": 10869.026644707674,
+    "extents": [
+      40.0,
+      30.0,
+      10.0
+    ],
+    "surfaces": {
+      "cylinder": 1,
+      "plane": 6
+    }
+  },
+  {
+    "name": "shared",
+    "part": {
+      "body": {
+        "features": [
+          {
+            "boolean": "union",
+            "depth": 20.0,
+            "name": "base",
+            "operation": "extrusion",
+            "sketch": {
+              "inner": [],
+              "normal": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "origin": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "outer": {
+                "path": {
+                  "curves": [
+                    {
+                      "line": {
+                        "to": [
+                          20.0,
+                          0.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          20.0,
+                          20.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          0.0,
+                          20.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          0.0,
+                          0.0
+                        ]
+                      }
+                    }
+                  ],
+                  "start": [
+                    0.0,
+                    0.0
+                  ]
+                }
+              },
+              "x_axis": [
+                1.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "boolean": "intersection",
+            "depth": 30.0,
+            "name": "core",
+            "operation": "extrusion",
+            "sketch": {
+              "inner": [],
+              "normal": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "origin": [
+                0.0,
+                0.0,
+                -1.0
+              ],
+              "outer": {
+                "circle": {
+                  "centre": [
+                    10.0,
+                    10.0
+                  ],
+                  "radius": 8.0
+                }
+              },
+              "x_axis": [
+                1.0,
+                0.0,
+                0.0
+              ]
+            }
+          }
+        ]
+      },
+      "schema": "parametric-representation",
+      "version": {
+        "major": 1,
+        "minor": 0
+      }
+    },
+    "volume": 4021.238596594935,
+    "extents": [
+      16.0,
+      16.0,
+      20.0
+    ],
+    "surfaces": {
+      "cylinder": 1,
+      "plane": 2
+    }
+  },
+  {
+    "name": "rounded-rim",
+    "part": {
+      "body": {
+        "features": [
+          {
+            "boolean": "union",
+            "depth": 10.0,
+            "name": "base",
+            "operation": "extrusion",
+            "sketch": {
+              "inner": [],
+              "normal": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "origin": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "outer": {
+                "path": {
+                  "curves": [
+                    {
+                      "line": {
+                        "to": [
+                          40.0,
+                          0.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          40.0,
+                          30.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          0.0,
+                          30.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          0.0,
+                          0.0
+                        ]
+                      }
+                    }
+                  ],
+                  "start": [
+                    0.0,
+                    0.0
+                  ]
+                }
+              },
+              "x_axis": [
+                1.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "edges": [
+              [
+                20.0,
+                0.0,
+                10.0
+              ],
+              [
+                40.0,
+                15.0,
+                10.0
+              ],
+              [
+                20.0,
+                30.0,
+                10.0
+              ],
+              [
+                0.0,
+                15.0,
+                10.0
+              ]
+            ],
+            "name": "rim",
+            "operation": "fillet",
+            "radius": 3.0
+          }
+        ]
+      },
+      "schema": "parametric-representation",
+      "version": {
+        "major": 1,
+        "minor": 0
+      }
+    },
+    "volume": 11739.955682586937,
+    "extents": [
+      40.0,
+      30.0,
+      10.0
+    ],
+    "surfaces": {
+      "cylinder": 4,
+      "plane": 6
+    }
+  },
+  {
+    "name": "bevelled-rim",
+    "part": {
+      "body": {
+        "features": [
+          {
+            "boolean": "union",
+            "depth": 10.0,
+            "name": "base",
+            "operation": "extrusion",
+            "sketch": {
+              "inner": [],
+              "normal": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "origin": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "outer": {
+                "path": {
+                  "curves": [
+                    {
+                      "line": {
+                        "to": [
+                          40.0,
+                          0.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          40.0,
+                          30.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          0.0,
+                          30.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          0.0,
+                          0.0
+                        ]
+                      }
+                    }
+                  ],
+                  "start": [
+                    0.0,
+                    0.0
+                  ]
+                }
+              },
+              "x_axis": [
+                1.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "distance": 2.0,
+            "edges": [
+              [
+                20.0,
+                0.0,
+                10.0
+              ],
+              [
+                40.0,
+                15.0,
+                10.0
+              ],
+              [
+                20.0,
+                30.0,
+                10.0
+              ],
+              [
+                0.0,
+                15.0,
+                10.0
+              ]
+            ],
+            "name": "rim",
+            "operation": "chamfer"
+          }
+        ]
+      },
+      "schema": "parametric-representation",
+      "version": {
+        "major": 1,
+        "minor": 0
+      }
+    },
+    "volume": 11730.666666666666,
+    "extents": [
+      40.0,
+      30.0,
+      10.0
+    ],
+    "surfaces": {
+      "plane": 10
+    }
+  },
+  {
+    "name": "rounded-bracket",
+    "part": {
+      "body": {
+        "features": [
+          {
+            "boolean": "union",
+            "depth": 12.0,
+            "name": "bracket",
+            "operation": "extrusion",
+            "sketch": {
+              "inner": [],
+              "normal": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "origin": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "outer": {
+                "path": {
+                  "curves": [
+                    {
+                      "line": {
+                        "to": [
+                          30.0,
+                          0.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          30.0,
+                          5.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          5.0,
+                          5.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          5.0,
+                          25.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          0.0,
+                          25.0
+                        ]
+                      }
+                    },
+                    {
+                      "line": {
+                        "to": [
+                          0.0,
+                          0.0
+                        ]
+                      }
+                    }
+                  ],
+                  "start": [
+                    0.0,
+                    0.0
+                  ]
+                }
+              },
+              "x_axis": [
+                1.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "edges": [
+              [
+                5.0,
+                5.0,
+                6.0
+              ]
+            ],
+            "name": "throat",
+            "operation": "fillet",
+            "radius": 4.0
+          },
+          {
+            "distance": 1.5,
+            "edges": [
+              [
+                30.0,
+                5.0,
+                6.0
+              ]
+            ],
+            "name": "nose",
+            "operation": "chamfer"
+          }
+        ]
+      },
+      "schema": "parametric-representation",
+      "version": {
+        "major": 1,
+        "minor": 0
+      }
+    },
+    "volume": 3027.7035526276895,
+    "extents": [
+      30.0,
+      25.0,
+      12.0
+    ],
+    "surfaces": {
+      "cylinder": 1,
+      "plane": 9
+    }
+  },
+  {
+    "name": "rounded-disc",
+    "part": {
+      "body": {
+        "features": [
+          {
+            "boolean": "union",
+            "depth": 9.0,
+            "name": "disc",
+            "operation": "extrusion",
+            "sketch": {
+              "inner": [],
+              "normal": [
+                0.0,
+                0.0,
+                1.0
+              ],
+              "origin": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "outer": {
+                "circle": {
+                  "centre": [
+                    0.0,
+                    0.0
+                  ],
+                  "radius": 12.0
+                }
+              },
+              "x_axis": [
+                1.0,
+                0.0,
+                0.0
+              ]
+            }
+          },
+          {
+            "edges": [
+              [
+                12.0,
+                0.0,
+                9.0
+              ]
+            ],
+            "name": "rim",
+            "operation": "fillet",
+            "radius": 2.5
+          },
+          {
+            "distance": 1.5,
+            "edges": [
+              [
+                0.0,
+                12.0,
+                0.0
+              ]
+            ],
+            "name": "foot",
+            "operation": "chamfer"
+          }
+        ]
+      },
+      "schema": "parametric-representation",
+      "version": {
+        "major": 1,
+        "minor": 0
+      }
+    },
+    "volume": 3893.792660446841,
+    "extents": [
+      24.0,
+      24.0,
+      9.0
+    ],
+    "surfaces": {
+      "cone": 1,
+      "cylinder": 1,
+      "plane": 2,
+      "torus": 1
+    }
+  }
+]
