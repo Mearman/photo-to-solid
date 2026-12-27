@@ -783,6 +783,7 @@ dependencies = [
  "orchestrator",
  "pollster",
  "recon-testkit",
+ "runtime-testkit",
  "serde_json",
 ]
 
@@ -1297,6 +1298,18 @@ dependencies = [
  "objc2-core-foundation",
  "objc2-foundation",
  "objc2-quartz-core",
+]
+
+[[package]]
+name = "recon-test-host"
+version = "0.1.0"
+dependencies = [
+ "compute-backend",
+ "core-contracts",
+ "orchestrator",
+ "recon-testkit",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
 ]
 
 [[package]]

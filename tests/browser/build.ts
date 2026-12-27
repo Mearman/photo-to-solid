@@ -112,6 +112,15 @@ function buildExactApplication(): void {
   writeFileSync(join(folder, 'pins.json'), JSON.stringify({ module: pin('.wasm'), loader: pin('.js') }));
 }
 
+/** Where the module of the tests of measured reconstruction goes, with and without vectors. */
+export const RECONSTRUCTION = join(ROOT, 'target/recon-test-host');
+
+/** Builds the module of the tests of measured reconstruction. */
+export function buildReconstruction(): void {
+  module('recon-test-host', 'browser-test', { web: join(RECONSTRUCTION, 'scalar') });
+  module('recon-test-host', 'browser-test', { web: join(RECONSTRUCTION, 'simd') }, SIMD);
+}
+
 /** Builds the test application, with vectors too if a suite of compute kernels runs. */
 function buildApplication(): void {
   const kernels = process.argv.some((argument) => argument.includes('compute-backend'));
@@ -124,5 +133,6 @@ function buildApplication(): void {
 export default function build(): void {
   if (process.argv.some((argument) => argument.includes('solid-kernels'))) buildKernels();
   else if (process.argv.some((argument) => argument.includes('brep-worker'))) buildExact();
+  else if (process.argv.some((argument) => argument.includes('measured-recon'))) buildReconstruction();
   else buildApplication();
 }
