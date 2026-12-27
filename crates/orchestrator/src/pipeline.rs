@@ -13,8 +13,8 @@ pub use core_contracts::stage::JobRequest;
 use core_contracts::stage::{
     Allocation, CalibrationInput, CalibrationStage, Exchange, ExportInput, ExportOutput,
     ExportStage, IngestionInput, IngestionStage, ReconstructionInput, ReconstructionStage,
-    STAGE_CONTRACT, SolidificationInput, SolidificationStage, StageDeclaration, StageError,
-    StageInput,
+    STAGE_CONTRACT, SolidExport, SolidificationInput, SolidificationStage, StageDeclaration,
+    StageError, StageInput,
 };
 use core_contracts::version::ContractVersion;
 
@@ -234,13 +234,13 @@ impl Job {
             },
             configuration
         );
-        let input = ExportInput {
+        let input = ExportInput::Solid(SolidExport {
             solid: solid.solid,
             verdict: solid.verdict,
             report: solid.report,
             provenance: solid.provenance,
             format: request.format,
-        };
+        });
         self.run_export(stages.export.as_ref(), &input, configuration)
             .await
     }
@@ -265,8 +265,10 @@ impl Job {
         input: &ExportInput,
         configuration: &Configuration,
     ) -> Result<ExportOutput, JobError> {
-        self.check_exportable(input).await?;
-        let step = match input.format {
+        if let ExportInput::Solid(input) = input {
+            self.check_exportable(input).await?;
+        }
+        let step = match input.format() {
             ExportFormat::Step => StepKind::ExactExport,
             ExportFormat::ThreeMf | ExportFormat::Stl => StepKind::Stage,
         };

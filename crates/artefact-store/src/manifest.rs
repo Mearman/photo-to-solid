@@ -226,6 +226,9 @@ pub struct JobManifest {
     /// Why the last attempt failed or awaits a choice.
     #[serde(default)]
     pub diagnostic: Option<Diagnostic>,
+    /// Why the last export left out the exact file that the user asked for (`A-147`).
+    #[serde(default)]
+    pub omitted: Option<Diagnostic>,
     /// The limit that the last attempt exceeded.
     #[serde(default)]
     pub exceeded: Option<TimeLimit>,
@@ -264,6 +267,7 @@ impl JobManifest {
             spent: None,
             halt: None,
             diagnostic: None,
+            omitted: None,
             exceeded: None,
             images: BTreeMap::new(),
         }

@@ -19,20 +19,20 @@ use core_contracts::names::{
 };
 use core_contracts::schema::{
     self, ArrayRef, BooleanOperation, BuildSettings, CalibrationResult, CalibrationSignal,
-    CameraPose, CameraPoses, Click, ClickPrompts, CompileAttempt, CompileReport, DepthPrior,
-    Diagnostic, Export, ExportSidecar, Feature, FeatureOperation, GateDefect, GatePredicate,
-    GateVerdict, Grid, ImagePoint, Mask, MeasurementEndpoints, Mesh, Metric, NormalMap,
-    OccupancyField, OverhangZone, ParametricRepresentation, PickView, PrintabilityReport,
-    PrinterThresholds, ProvenanceRegion, ProvenanceTags, RawInput, RejectedInput, SignalDecision,
-    SignalReading, SignalVerdict, SignedDistanceField, Sketch, SketchCurve, SketchLoop,
-    WallSampling,
+    CameraPose, CameraPoses, Click, ClickPrompts, CompileAttempt, CompileReport, CompiledFace,
+    DepthPrior, Diagnostic, Export, ExportSidecar, Feature, FeatureOperation, GateDefect,
+    GatePredicate, GateVerdict, Grid, ImagePoint, Mask, MeasurementEndpoints, Mesh, Metric,
+    NormalMap, OccupancyField, OverhangZone, ParametricRepresentation, PickView,
+    PrintabilityReport, PrinterThresholds, ProvenanceRegion, ProvenanceTags, RawInput,
+    RejectedInput, SignalDecision, SignalReading, SignalVerdict, SignedDistanceField, Sketch,
+    SketchCurve, SketchLoop, WallSampling,
 };
 use core_contracts::stage::{
     CalibrationInput, CalibrationOutput, CalibrationStage, ExportInput, ExportOutput, ExportStage,
     IngestionInput, IngestionOutput, IngestionStage, InvalidDeclaration, PeakEstimate, Progress,
     ReconstructedShape, ReconstructionInput, ReconstructionOutput, ReconstructionStage,
-    STAGE_CONTRACT, SolidificationInput, SolidificationOutput, SolidificationStage, StageContext,
-    StageDeclaration, StageError,
+    STAGE_CONTRACT, SolidExport, SolidificationInput, SolidificationOutput, SolidificationStage,
+    StageContext, StageDeclaration, StageError,
 };
 use core_contracts::version::ContractVersion;
 use serde_json::{Value, json};
@@ -326,6 +326,11 @@ fn examples() -> Vec<(String, Vec<u8>)> {
                 error: Some(failure.clone()),
             }],
             solid: Some(mesh),
+            faces: vec![CompiledFace {
+                declared: Some(2),
+                first_face: 0,
+                faces: 4,
+            }],
             faceted_features: vec!["rim".to_owned()],
         }),
         survives(&failure),
@@ -809,13 +814,13 @@ fn stage_declarations() {
             SolidificationStage::declare(stage, &input, &configuration)
         }
         StageKind::Export => {
-            let input = ExportInput {
+            let input = ExportInput::Solid(SolidExport {
                 solid: ArtefactRef::new(address(3)),
                 verdict: ArtefactRef::new(address(4)),
                 report: ArtefactRef::new(address(5)),
                 provenance,
                 format: ExportFormat::Stl,
-            };
+            });
             ExportStage::declare(stage, &input, &configuration)
         }
     };

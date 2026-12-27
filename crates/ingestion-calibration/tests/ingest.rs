@@ -253,7 +253,7 @@ impl Bench {
             .drive(self.orchestrator.export(&self.job, format))
             .unwrap()
             .unwrap();
-        let made = matches!(self.job.manifest().stages.get(&StageKind::Export), Some(record) if matches!(&record.input, core_contracts::stage::StageInput::Export(input) if input.format == format));
+        let made = matches!(self.job.manifest().stages.get(&StageKind::Export), Some(record) if matches!(&record.input, core_contracts::stage::StageInput::Export(input) if input.format() == format));
         assert_eq!(made, state == JobState::Completed, "{format}: {state}");
         if !made {
             let reason = self.job.last_failure().unwrap().reason;
