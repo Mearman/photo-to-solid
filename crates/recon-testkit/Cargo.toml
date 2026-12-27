@@ -17,4 +17,7 @@ compute-backend.workspace = true
 core-contracts.workspace = true
 measured-recon.workspace = true
 orchestrator.workspace = true
+png.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 solid-testkit.workspace = true
