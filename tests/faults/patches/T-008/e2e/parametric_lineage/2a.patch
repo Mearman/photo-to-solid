@@ -1,6 +1,6 @@
 --- a/crates/core-contracts/src/stage.rs
 +++ b/crates/core-contracts/src/stage.rs
-@@ -1020,6 +1020,7 @@
+@@ -1048,6 +1048,7 @@
              | Some(StageOutput::Reconstruction(ReconstructionOutput {
                  part: Some(part),
                  part_provenance: Some(provenance),

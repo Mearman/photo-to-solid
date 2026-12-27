@@ -1,6 +1,6 @@
 --- a/crates/orchestrator/src/supervisor.rs
 +++ b/crates/orchestrator/src/supervisor.rs
-@@ -744,7 +744,7 @@
+@@ -743,7 +743,7 @@
                  let supplied = supplied.filter(|item| !matches!(item, Item::Artefact(_)));
                  offers.push(Offer::Supply(supplied.cloned().collect()));
              }
