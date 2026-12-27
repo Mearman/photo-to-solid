@@ -1,0 +1,14 @@
+The first match decides.
+
+diff --git a/crates/cad-ir/src/matching.rs b/crates/cad-ir/src/matching.rs
+--- a/crates/cad-ir/src/matching.rs
++++ b/crates/cad-ir/src/matching.rs
+@@ -30,7 +30,7 @@
+ /// The one tag that all of `tags` have. None at all, or two that differ, prove nothing, so the face is `inferred`.
+ fn agreed(mut tags: impl Iterator<Item = ProvenanceTag>) -> ProvenanceTag {
+     match tags.next() {
+-        Some(first) if tags.all(|tag| tag == first) => first,
++        Some(first) => first,
+         _ => ProvenanceTag::Inferred,
+     }
+ }

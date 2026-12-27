@@ -18,7 +18,7 @@ if (globalThis.SharedArrayBuffer) {
 const { Memory } = WebAssembly;
 WebAssembly.Memory = new Proxy(Memory, { construct: (target, [description]) => { shared += description.shared ? 1 : 0; return new target(description); } });
 
-async function run({ check, pins, bridge }) {
+async function run({ check, pins, bridge, picked }) {
   const host = await import('./host.js');
   await host.default({ module_or_path: 'cad_test_host_bg.wasm' });
   const limits = await text('limits.json');
@@ -33,6 +33,10 @@ async function run({ check, pins, bridge }) {
   const result = await {
     conformance: async () => host.conformance(load, limits, await text('conformance.json')),
     step_sidecar: () => host.step_sidecar(load, limits),
+    exact_report: () => host.exact_report(load, limits),
+    exact_gate: () => host.exact_gate(load, limits),
+    marker_before_feature: () => host.marker_before_feature(load, limits),
+    pick: async () => { await (await import('./bridge.js')).pick({ module: await (await fetch(picked.module)).arrayBuffer(), loader: await (await fetch(picked.loader)).arrayBuffer() }); },
     repeat_compile: () => host.repeat_compile(load, limits),
     omitted: () => host.omitted(load, limits),
   }[check]();

@@ -1,0 +1,14 @@
+The picked files are kept and not used.
+
+diff --git a/packages/brep-worker/src/loader.js b/packages/brep-worker/src/loader.js
+--- a/packages/brep-worker/src/loader.js
++++ b/packages/brep-worker/src/loader.js
+@@ -79,7 +79,7 @@
+   const cache = await caches.open(CACHE);
+   const [module, loader] = await Promise.all([MODULE, LOADER].map((name) => cache.match(pickedAt(name))));
+   let refused = null;
+-  if (module !== undefined && loader !== undefined) {
++  if (module !== undefined && loader === undefined) {
+     const files = { module: await module.arrayBuffer(), loader: await loader.arrayBuffer() };
+     try {
+       const kernel = await started(files);

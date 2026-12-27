@@ -1,0 +1,14 @@
+Every face of the file is inferred.
+
+diff --git a/crates/cad-ir/src/exact.rs b/crates/cad-ir/src/exact.rs
+--- a/crates/cad-ir/src/exact.rs
++++ b/crates/cad-ir/src/exact.rs
+@@ -660,7 +660,7 @@
+             return Err(refuse(Failure::whole(Cause::Empty, reason), "reading back"));
+         }
+         let solid_faces: Vec<_> = description.faces.iter().copied().zip(own).collect();
+-        let regions = runs(&file_tags(&read, &solid_faces, reach));
++        let regions = runs(&vec![ProvenanceTag::Inferred; file_tags(&read, &solid_faces, reach).len()]);
+         let mut writer = context.create().await?;
+         writer.append(&file).await?;
+         let address = writer.finish().await?;
