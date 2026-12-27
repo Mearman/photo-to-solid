@@ -463,7 +463,16 @@ class CheckLicences(unittest.TestCase):
             listed.write_text(json.dumps(manifest), encoding="utf-8")
             subprocess.run(["git", "-c", "advice.detachedHead=false", "clone", "--quiet", "--shared", str(ROOT), str(tree)], check=True)
             subprocess.run(["bash", "scripts/build_dist.sh", "pwa", "--manifest", str(listed)], cwd=tree, stdout=subprocess.DEVNULL, check=True)
-            built = tree / "dist" / "pwa"
+            built = pathlib.Path(directory, "built")
+            shutil.copytree(tree / "dist" / "pwa", built)
+            # Terms of another version than the toolchain holds must stop the build, or the bundle would carry the wrong texts.
+            for name in ("dlmalloc", "rust-standard-library"):
+                with self.subTest(f"another version of {name}"):
+                    changed = [{**obj(entry), "version": "0.0.1"} if obj(entry)["name"] == name else entry for entry in as_list(manifest["entries"])]
+                    listed.write_text(json.dumps({**manifest, "entries": changed}), encoding="utf-8")
+                    refused = subprocess.run(["bash", "scripts/build_dist.sh", "pwa", "--manifest", str(listed)], cwd=tree, capture_output=True, text=True, check=False)
+                    self.assertNotEqual(refused.returncode, 0)
+                    self.assertIn("0.0.1, but Rust's standard library holds", refused.stderr)
             module = next(path for path in sorted((built / "photo-to-solid").rglob("*.wasm"))).relative_to(built).as_posix()
             linked = pathlib.Path("evidence", "linked", f"{module}.map")
             objects = checker.linked_objects((built / linked).read_text(encoding="utf-8"))

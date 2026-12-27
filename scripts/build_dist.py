@@ -163,15 +163,19 @@ def keep_graph(target: str, evidence: Path) -> None:
 def library_notices(crate: str, version: str) -> dict[str, str]:
     """The licence texts and notices of one crate inside Rust's standard library, from the file that the toolchain holds for all of them, by the names that they get in `licences/`.
 
-    That file also has the terms of packages for other platforms, so only the crate's own section is taken. A crate of Rust's own repository has no section and gets the toolchain's licence texts with the section on that repository.
+    That file also has the terms of packages for other platforms, so only the crate's own section is taken. A crate of Rust's own repository has no section and gets the toolchain's licence texts with the section on that repository. A version that the toolchain does not hold raises an error, since the manifest's terms are then those of another one.
     """
     sysroot = subprocess.run(["rustc", "--print", "sysroot"], cwd=ROOT, stdout=subprocess.PIPE, text=True, check=True).stdout.strip()
     folder = Path(sysroot, "share/doc/rust")
     page = (folder / "COPYRIGHT-library.html").read_text(encoding="utf-8")
     own, _, others = page.partition('<h2 id="out-of-tree-dependencies">')
-    for section in others.split("<h3>")[1:]:
-        if re.match(rf"\W*{re.escape(crate)}-{re.escape(version)}</h3>", section):
-            return {name: html.unescape(text) for name, text in re.findall(r"<code>([^<]+)</code></summary>\s*<pre>(.*?)</pre>", section, re.S)}
+    # A crate's name can have a dash where its library has an underscore.
+    sections = {found[2]: section for section in others.split("<h3>")[1:] if (found := re.match(r"\W*([\w-]+?)-(\d[^<]*)</h3>", section)) and found[1].replace("-", "_") == crate}
+    if version in sections:
+        return {name: html.unescape(text) for name, text in re.findall(r"<code>([^<]+)</code></summary>\s*<pre>(.*?)</pre>", sections[version], re.S)}
+    held = subprocess.run(["rustc", "--version"], cwd=ROOT, stdout=subprocess.PIPE, text=True, check=True).stdout.split()[1]
+    if sections or (crate == "std" and version != held):
+        raise RuntimeError(f"the manifest gives {crate} {version}, but Rust's standard library holds {', '.join(sections) or held}")
     texts = {f"LICENSE-{name}": (folder / "licenses" / f"{name}.txt").read_text(encoding="utf-8") for name in ("MIT", "Apache-2.0", "LLVM-exception", "Unicode-3.0")}
     stated = html.unescape(re.sub(r"<[^>]+>", "", own.partition('<h2 id="longer-version">')[2]))
     return {**texts, "COPYRIGHT": re.sub(r"\s*\n\s*", "\n", stated)}
