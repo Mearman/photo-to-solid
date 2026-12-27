@@ -1155,7 +1155,6 @@ dependencies = [
  "artefact-store",
  "cad-ir",
  "cad-testkit",
- "compute-backend",
  "core-contracts",
  "ingestion-calibration",
  "manifold-adapter",
@@ -1169,6 +1168,8 @@ dependencies = [
  "serde_json",
  "solid-engine",
  "solid-testkit",
+ "stage-runtime",
+ "store-native",
  "zip",
 ]
 
