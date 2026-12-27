@@ -133,6 +133,41 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
 
 [[package]]
+name = "cad-ir"
+version = "0.1.0"
+dependencies = [
+ "artefact-store",
+ "cad-testkit",
+ "clipper-adapter",
+ "core-contracts",
+ "manifold-adapter",
+ "orchestrator",
+ "pollster",
+ "runtime-testkit",
+ "serde",
+ "serde_json",
+ "solid-engine",
+ "solid-testkit",
+]
+
+[[package]]
+name = "cad-testkit"
+version = "0.1.0"
+dependencies = [
+ "artefact-store",
+ "cad-ir",
+ "clipper-adapter",
+ "core-contracts",
+ "manifold-adapter",
+ "orchestrator",
+ "runtime-testkit",
+ "serde",
+ "serde_json",
+ "solid-engine",
+ "solid-testkit",
+]
+
+[[package]]
 name = "calibration-testkit"
 version = "0.1.0"
 dependencies = [
@@ -958,6 +993,24 @@ dependencies = [
  "objc2-core-graphics",
  "objc2-foundation",
  "objc2-metal",
+]
+
+[[package]]
+name = "occt-adapter"
+version = "0.1.0"
+dependencies = [
+ "artefact-store",
+ "cad-ir",
+ "cad-testkit",
+ "core-contracts",
+ "libloading",
+ "manifold-adapter",
+ "orchestrator",
+ "pollster",
+ "runtime-testkit",
+ "sha2",
+ "solid-engine",
+ "solid-testkit",
 ]
 
 [[package]]
