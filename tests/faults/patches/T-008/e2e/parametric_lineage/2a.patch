@@ -2,7 +2,7 @@ A hybrid part loses where it is placed.
 
 --- a/crates/core-contracts/src/stage.rs
 +++ b/crates/core-contracts/src/stage.rs
-@@ -1048,6 +1048,7 @@
+@@ -1063,6 +1063,7 @@
              | Some(StageOutput::Reconstruction(ReconstructionOutput {
                  part: Some(part),
                  part_provenance: Some(provenance),
