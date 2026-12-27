@@ -282,7 +282,7 @@ async fn request(job: &Job) -> JobRequest {
         object_signals: Vec::new(),
         route: Some(Route::SingleImage),
         mode: None,
-        handed_over: false,
+        handed_over: None,
         choices: None,
         format: ExportFormat::ThreeMf,
         settings: None,

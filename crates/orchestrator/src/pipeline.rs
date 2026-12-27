@@ -11,10 +11,9 @@ use core_contracts::ladder::Configuration;
 use core_contracts::names::{ExportFormat, JobState, MemoryKind, StageKind, StepKind};
 pub use core_contracts::stage::JobRequest;
 use core_contracts::stage::{
-    Allocation, CalibrationInput, CalibrationStage, Exchange, ExportInput, ExportOutput,
-    ExportStage, IngestionInput, IngestionStage, ReconstructionInput, ReconstructionStage,
-    STAGE_CONTRACT, SolidExport, SolidificationInput, SolidificationStage, StageDeclaration,
-    StageError, StageInput,
+    Allocation, CalibrationStage, Exchange, ExportInput, ExportOutput, ExportStage, IngestionStage,
+    ReconstructionStage, STAGE_CONTRACT, SolidificationStage, StageDeclaration, StageError,
+    StageInput, StageOutput,
 };
 use core_contracts::version::ContractVersion;
 
@@ -180,81 +179,60 @@ impl Job {
     ) -> Result<ExportOutput, JobError> {
         self.cancelled.set(false);
         let configuration = &request.configuration;
-        let ingested = run_stage!(
-            self,
-            StageKind::Ingestion,
-            StepKind::Stage,
-            stages.ingestion.as_ref(),
-            IngestionInput {
-                images: request.images.clone(),
-                clicks: request.clicks,
-            },
-            configuration
-        );
-        let calibrated = run_stage!(
-            self,
-            StageKind::Calibration,
-            StepKind::Stage,
-            stages.calibration.as_ref(),
-            CalibrationInput {
-                images: ingested.accepted.clone(),
-                masks: ingested.masks.clone(),
-                signals: request.signals.clone(),
-                priors: request.priors.clone(),
-                choices: request.choices,
-                mode: Some(request.made()),
-            },
-            configuration
-        );
-        let reconstructed = run_stage!(
-            self,
-            StageKind::Reconstruction,
-            StepKind::Stage,
-            stages.reconstruction.as_ref(),
-            ReconstructionInput {
-                images: ingested.accepted.clone(),
-                masks: ingested.masks.clone(),
-                poses: calibrated.poses,
-                calibration: calibrated.calibration,
-                priors: request.priors.clone(),
-                choices: request.choices,
-                route: request.route,
-                mode: request.mode,
-            },
-            configuration
-        );
-        let solid = run_stage!(
-            self,
-            StageKind::Solidification,
-            StepKind::Stage,
-            stages.solidification.as_ref(),
-            SolidificationInput {
-                shape: reconstructed.shape,
-                provenance: reconstructed.provenance,
-                placement: reconstructed.placement,
-                part: reconstructed.part,
-                part_provenance: reconstructed.part_provenance,
-                poses: reconstructed.poses.or(calibrated.poses),
-                images: ingested.accepted,
-                masks: ingested.masks,
-                signals: request.signals.clone(),
-                choices: request.choices,
-                calibration: calibrated.calibration,
-                settings: request.settings,
-                format: request.format,
-                thicken: request.thicken,
-            },
-            configuration
-        );
-        let input = ExportInput::Solid(SolidExport {
-            solid: solid.solid,
-            verdict: solid.verdict,
-            report: solid.report,
-            provenance: solid.provenance,
-            format: request.format,
-        });
-        self.run_export(stages.export.as_ref(), &input, configuration)
-            .await
+        let mut given = BTreeMap::new();
+        for stage in StageKind::ALL.iter().copied() {
+            // Each stage has the output of those before it, so its input is whole.
+            let Some(input) = request.input_of(stage, &given) else {
+                return Err(JobError::NotExportable(format!("{stage} has no input")));
+            };
+            let step = StepKind::Stage;
+            let output = match input {
+                StageInput::Ingestion(input) => {
+                    let own = stages.ingestion.as_ref();
+                    StageOutput::Ingestion(run_stage!(self, stage, step, own, input, configuration))
+                }
+                StageInput::Calibration(input) => {
+                    let own = stages.calibration.as_ref();
+                    StageOutput::Calibration(run_stage!(
+                        self,
+                        stage,
+                        step,
+                        own,
+                        input,
+                        configuration
+                    ))
+                }
+                StageInput::Reconstruction(input) => {
+                    let own = stages.reconstruction.as_ref();
+                    StageOutput::Reconstruction(run_stage!(
+                        self,
+                        stage,
+                        step,
+                        own,
+                        input,
+                        configuration
+                    ))
+                }
+                StageInput::Solidification(input) => {
+                    let own = stages.solidification.as_ref();
+                    StageOutput::Solidification(run_stage!(
+                        self,
+                        stage,
+                        step,
+                        own,
+                        input,
+                        configuration
+                    ))
+                }
+                StageInput::Export(input) => {
+                    return self
+                        .run_export(stages.export.as_ref(), &input, configuration)
+                        .await;
+                }
+            };
+            given.insert(stage, output);
+        }
+        Err(JobError::NotExportable("no stage exports".to_owned()))
     }
 
     /// Exports what the fourth stage committed, if it passed the gate. An attempt that ends without a file leaves the job as it stood, so a job can be exported any number of times.

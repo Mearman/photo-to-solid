@@ -849,13 +849,25 @@ pub fn handoff() {
     for stage in [StageKind::Ingestion, StageKind::Calibration] {
         assert_eq!(after.stages[&stage], before.stages[&stage], "{stage}");
     }
-    let (old, new) = (before.request.unwrap(), after.request.unwrap());
+    let (old, new) = (before.request.unwrap(), after.request.clone().unwrap());
     assert_eq!(
         (old.images, old.signals, old.object_signals, old.choices),
         (new.images, new.signals, new.object_signals, new.choices)
     );
     assert_eq!(bench.route_report().components, ["silhouette-inflation"]);
     assert!(is_organic(bench.reconstructed().shape));
+
+    // A measurement on the new shape is judged there, and repeats neither the calibration nor the shape.
+    let [from, to] = ends;
+    bench.pick(&[picked(ends, length), picked([to, from], length)]);
+    let measured = bench.job.manifest();
+    for stage in [StageKind::Calibration, StageKind::Reconstruction] {
+        assert_eq!(measured.stages[&stage], after.stages[&stage], "{stage}");
+    }
+    let judged = |manifest: &artefact_store::manifest::JobManifest| {
+        manifest.stages[&StageKind::Solidification].output.clone()
+    };
+    assert_ne!(judged(&measured), judged(&after));
 }
 
 pub fn hybrid_one_solid() {
