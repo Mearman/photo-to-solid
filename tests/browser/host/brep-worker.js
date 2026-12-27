@@ -41,7 +41,7 @@ async function run({ check, pins, bridge, picked }) {
     omitted: () => host.omitted(load, limits),
   }[check]();
   const sources = await Promise.all(compiled.map((source) => (typeof source === 'string' ? source : source.text())));
-  return { result: result ?? null, loads, shared, offered: Boolean(globalThis.SharedArrayBuffer) && globalThis.crossOriginIsolated, planted: sources.some((source) => source.includes('PLANTED-MARKER')), sources: sources.length };
+  return { result: result ?? null, loads, shared, offered: Boolean(globalThis.SharedArrayBuffer) && globalThis.crossOriginIsolated, planted: sources.some((source) => /PLANTED-MARKER|2\.015625/.test(source)), sources: sources.length };
 }
 
 started.then(run).then(postMessage, (error) => postMessage({ error: `${error?.message ?? error}\n${error?.stack ?? ''}` }));
