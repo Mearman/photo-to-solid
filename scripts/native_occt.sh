@@ -20,7 +20,10 @@ case ${1:-} in
   *) usage >&2; exit 2 ;;
 esac
 python=$(command -v python3 || command -v python || true)
-for tool in cmake curl cargo "${python:-python3}"; do
+wanted=(cmake curl "${python:-python3}")
+# Whoever only builds the kernel needs no Rust.
+if [ "${1:-}" != --build ]; then wanted+=(cargo); fi
+for tool in "${wanted[@]}"; do
   if ! command -v "$tool" >/dev/null; then
     echo "$tool is not installed, and OCCT cannot be built without it" >&2
     exit 1
