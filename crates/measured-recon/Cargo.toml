@@ -5,6 +5,8 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 publish.workspace = true
+# The code ported from WebSfM is under the MIT licence alone.
+license = "(MIT OR Apache-2.0) AND MIT"
 
 [lints]
 workspace = true
