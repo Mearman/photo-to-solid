@@ -1,3 +1,5 @@
+Accepting the handoff keeps the parametric route.
+
 --- a/crates/orchestrator/src/supervisor.rs
 +++ b/crates/orchestrator/src/supervisor.rs
 @@ -599,7 +599,7 @@

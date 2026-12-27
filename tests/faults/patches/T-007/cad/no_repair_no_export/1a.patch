@@ -1,3 +1,5 @@
+A part that rounding breaks is repaired.
+
 --- a/crates/solid-engine/src/stage.rs
 +++ b/crates/solid-engine/src/stage.rs
 @@ -726,7 +726,7 @@

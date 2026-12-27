@@ -1,3 +1,5 @@
+The fourth stage never calls its compiler.
+
 --- a/crates/solid-engine/src/stage.rs
 +++ b/crates/solid-engine/src/stage.rs
 @@ -499,7 +499,7 @@
