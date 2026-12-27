@@ -1,6 +1,6 @@
 // Builds the WebAssembly modules that the browser suites run, for pages and, where the harness needs it, for Node.
 import { execFileSync } from 'node:child_process';
-import { writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 export const ROOT = join(__dirname, '../..');
@@ -15,7 +15,7 @@ const run = (program: string, parameters: string[], environment: NodeJS.ProcessE
   execFileSync(program, parameters, { cwd: folder, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'], maxBuffer: 1 << 28, env: { ...process.env, ...environment } });
 
 /** Builds one module, and writes its glue for each kind of host. */
-function module(name: string, profile: string, kinds: Record<string, string>, flags?: string): void {
+function module(name: string, profile: string, kinds: Record<string, string>, flags?: string, as = name.replaceAll('-', '_')): void {
   // Each set of flags has a folder of its own, so that a change of flags does not build everything again.
   const place = flags === undefined ? [] : ['--target-dir', join(ROOT, 'target/simd')];
   const target = ['--target', 'wasm32-unknown-unknown', '--package', name, ...place];
@@ -25,7 +25,7 @@ function module(name: string, profile: string, kinds: Record<string, string>, fl
   const made = messages.split('\n').filter((line) => line.includes(file)).flatMap((line) => JSON.parse(line).filenames as string[]);
   const found = made.find((path) => path.endsWith('.wasm'));
   if (found === undefined) throw new Error(`cargo built no ${name}`);
-  for (const [kind, folder] of Object.entries(kinds)) run('wasm-bindgen', ['--target', kind, '--out-dir', folder, found]);
+  for (const [kind, folder] of Object.entries(kinds)) run('wasm-bindgen', ['--target', kind, '--out-dir', folder, '--out-name', as, found]);
 }
 
 /** Builds the compute module as it ships, with vectors. */
@@ -58,6 +58,42 @@ export function buildExact(): void {
   writeFileSync(join(folder, 'lacking.js'), wrapped('delete kernel.STEPControl_Writer;'));
   writeFileSync(join(folder, 'broken.js'), 'export default () => { throw new Error("it is no kernel"); };\n');
   module('cad-test-host', 'browser-test', { web: join(ROOT, 'target/cad-test-host/web') });
+  buildExactApplication();
+}
+
+/** The test application with the exact kernel in its export stage. */
+export const EXACT = join(ROOT, 'target/exact-test-host');
+
+/** Where the package of the kernel lies once it is installed. */
+export const KERNEL = join(ROOT, 'packages/brep-worker/node_modules/replicad-opencascadejs');
+
+/** What the manifest pins of the kernel's files. */
+export function pinned(): { path: string; sha256: string; bytes: number }[] {
+  const { entries } = JSON.parse(readFileSync(join(ROOT, 'manifests/deps.json'), 'utf8')) as { entries: { name: string; files?: { path: string; sha256: string; bytes: number }[] }[] };
+  const files = entries.find((entry) => entry.name === 'replicad-opencascadejs')?.files;
+  if (files === undefined) throw new Error('the manifest pins no file of the exact kernel');
+  return files;
+}
+
+/** Builds that application under the names that its pages load, and puts what its export stage loads beside it. */
+function buildExactApplication(): void {
+  module('exact-test-host', 'browser-test', { web: join(EXACT, 'web'), nodejs: join(EXACT, 'nodejs') }, undefined, 'web_test_host');
+  writeFileSync(join(EXACT, 'web/variants.json'), '[]');
+  const folder = join(EXACT, 'exact');
+  mkdirSync(join(folder, 'kernel'), { recursive: true });
+  const manifold = 'crates/manifold-adapter';
+  run('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], {}, join(ROOT, manifold));
+  for (const name of ['manifold.js', 'manifold.wasm']) copyFileSync(join(ROOT, manifold, 'node_modules/manifold-3d', name), join(folder, name));
+  copyFileSync(BRIDGE, join(folder, 'bridge.js'));
+  const pin = (end: string) => {
+    const file = pinned().find(({ path }) => path.endsWith(end));
+    if (file === undefined) throw new Error(`the manifest pins no ${end}`);
+    const name = file.path.replace('dist/', '');
+    copyFileSync(join(KERNEL, file.path), join(folder, 'kernel', name));
+    // The bridge lies in the folder of the application, and the browser resolves the address from there.
+    return { url: `/exact/kernel/${name}`, sha256: file.sha256, bytes: file.bytes };
+  };
+  writeFileSync(join(folder, 'pins.json'), JSON.stringify({ module: pin('.wasm'), loader: pin('.js') }));
 }
 
 /** Builds the test application, with vectors too if a suite of compute kernels runs. */

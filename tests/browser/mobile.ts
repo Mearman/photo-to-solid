@@ -193,17 +193,17 @@ class Mobile implements Browser {
 }
 
 /** What the module gives in Node. */
-export const loaded = <T>() => require(join(BUILT, 'nodejs/web_test_host.js')) as T;
+export const loaded = <T>(built = BUILT) => require(join(built, 'nodejs/web_test_host.js')) as T;
 
 /** Declares a test for each name, which `run` carries out on a driver of the session's browser. */
-export function declare(suite: string, names: string[], run: (name: string, driver: Driver) => Promise<void>): void {
+export function declare(suite: string, names: string[], run: (name: string, driver: Driver) => Promise<void>, built = BUILT): void {
   describe(suite, () => {
     for (const name of names) {
       it(name, async () => {
         // The page of the last test goes first. After a test, a session that it broke would put an error of its own in the place of the test's.
         await browser.url('about:blank');
         const device = browser.isAndroid ? new Android() : new Simulator(String((browser.capabilities as Record<string, unknown>)['udid']));
-        const driver = new Driver(new Mobile(device));
+        const driver = new Driver(new Mobile(device), built);
         try {
           await driver.open();
           await run(name, driver);

@@ -256,6 +256,8 @@ STEP_LIMIT_SECONDS = 3600
 END = re.compile(r"\[exit ([^\]\n]+)\]\n\Z")
 # Where a Rust test panics, and the first line of its message.
 PANIC = re.compile(r"^.*\bpanicked at .*\n.*", re.M)
+# What a test measured of its environment, which it prints after this word for the report to keep.
+MEASURED = re.compile(r"^measured (.+)$", re.M)
 FILTERED = re.compile(r"^test result: .* ([1-9]\d*) filtered out", re.M)
 
 
@@ -342,7 +344,7 @@ def run_environment(root: Path, task_id: str, environment: str) -> Report:
     here = [suite for suite in task.suites if environment in suite.environments]
     if not here:
         raise Refused(f"{task_id} has no suite in {environment}")
-    report: Report = {"task": task_id, "environment": environment, "commit": commit, "tests": {}, "ends": {}, "faults": {}, "notes": [], "bundles": {}}
+    report: Report = {"task": task_id, "environment": environment, "commit": commit, "tests": {}, "ends": {}, "faults": {}, "measurements": {}, "notes": [], "bundles": {}}
     with tempfile.TemporaryDirectory(prefix="verify-") as name:
         scratch = Path(name, "tree")
         git(root, "clone", "--quiet", "--shared", "--no-checkout", str(root), str(scratch))
@@ -355,6 +357,8 @@ def run_environment(root: Path, task_id: str, environment: str) -> Report:
             report["tests"][suite.name] = clean
             report["ends"][suite.name] = end_of(printed)
             logging.info("%s: exit %s", suite.name, end_of(printed))
+            if measured := MEASURED.findall(printed):
+                report["measurements"][suite.name] = measured
             if FILTERED.search(printed) or end_of(printed) != "0" or any("ok" != o for t in clean.values() for o in t.values()):
                 report["notes"].append(f"{suite.name}:\n{excerpt(printed, 6000)}")
             if FILTERED.search(printed):

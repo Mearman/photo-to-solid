@@ -1,0 +1,38 @@
+[package]
+name = "exact-test-host"
+description = "The browser application of the stage runtime's tests with the exact kernel in its export stage, and the tests that drive it. No distribution contains it"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[package.metadata.dist]
+targets = []
+
+[lib]
+crate-type = ["cdylib"]
+
+# The code that `wasm-bindgen` writes for an exported function is an unsafe interface.
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+artefact-store.workspace = true
+brep-web.workspace = true
+cad-ir.workspace = true
+cad-testkit.workspace = true
+core-contracts.workspace = true
+js-sys.workspace = true
+manifold-adapter.workspace = true
+runtime-testkit.workspace = true
+serde_json.workspace = true
+wasm-bindgen.workspace = true
+wasm-bindgen-futures.workspace = true
+web-test-host = { path = "../web-test-host" }

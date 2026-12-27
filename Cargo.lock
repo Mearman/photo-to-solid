@@ -423,6 +423,24 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
 
 [[package]]
+name = "exact-test-host"
+version = "0.1.0"
+dependencies = [
+ "artefact-store",
+ "brep-web",
+ "cad-ir",
+ "cad-testkit",
+ "core-contracts",
+ "js-sys",
+ "manifold-adapter",
+ "runtime-testkit",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-test-host",
+]
+
+[[package]]
 name = "fdeflate"
 version = "0.3.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1031,14 +1049,18 @@ dependencies = [
  "cad-ir",
  "cad-testkit",
  "core-contracts",
+ "libc",
  "libloading",
  "manifold-adapter",
  "orchestrator",
  "pollster",
  "runtime-testkit",
+ "serde_json",
  "sha2",
  "solid-engine",
- "solid-testkit",
+ "stage-runtime",
+ "store-native",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]

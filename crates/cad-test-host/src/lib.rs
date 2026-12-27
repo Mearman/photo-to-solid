@@ -115,6 +115,17 @@ pub async fn marker_before_feature(load: Function, limits_text: String) -> Outco
     thrown(run.await)
 }
 
+/// Cancels an export between two features, after which the kernel may hear of no third.
+///
+/// # Errors
+/// Throws what it heard.
+#[wasm_bindgen]
+pub async fn cancelled_between_features(load: Function, limits_text: String) -> Outcome {
+    let run =
+        async { exact::cancelled_between_features(bridge(load), limits(&limits_text)?).await };
+    thrown(run.await)
+}
+
 /// Compiles every known part twice and compares the solids and their tessellations bit for bit.
 ///
 /// # Errors
