@@ -167,7 +167,7 @@ mock_stage!(
         Ok(ReconstructionOutput::of(
             ReconstructedShape::SignedDistance(shape),
             write_artefact(context, &tags(shape.address())).await?,
-    ))
+        ))
     }
 );
 
@@ -774,7 +774,8 @@ impl IngestionStage for CallsEveryComponent {
                 masks: Vec::new(),
                 poses: None,
                 priors: Vec::new(),
-                chosen_shape: None,
+                choices: None,
+                calibration: None,
             };
             let thresholds = PrinterThresholds {
                 wall_min: 1.0,

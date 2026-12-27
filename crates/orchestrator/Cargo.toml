@@ -16,8 +16,19 @@ core-contracts.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
+[[test]]
+name = "phase1_e2e"
+path = "tests/phase1_e2e/main.rs"
+
 [dev-dependencies]
+cad-ir.workspace = true
+cad-testkit.workspace = true
+ingestion-calibration.workspace = true
+manifold-adapter.workspace = true
+measured-recon.workspace = true
+png.workspace = true
 pollster.workspace = true
+recon-testkit.workspace = true
 runtime-testkit.workspace = true
 solid-engine.workspace = true
 solid-testkit.workspace = true
