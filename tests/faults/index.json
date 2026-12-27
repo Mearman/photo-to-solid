@@ -3862,7 +3862,7 @@
    ],
    "faults": [
     {
-     "clause": "on the iOS Simulator and Android Emulator the kit rebuilds a marked library, relinks, and re-signs it with a throwaway identity and no core source, and STEP export then reports the marker",
+     "clause": "the kit rebuilds a marked library, relinks, and re-signs it with a throwaway identity and no core source, and STEP export then reports the marker",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-007/occt/relink_kit/1[a-z].patch"
     }
