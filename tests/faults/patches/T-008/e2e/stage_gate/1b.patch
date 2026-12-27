@@ -1,0 +1,13 @@
+A weight is not part of what a comparison holds for.
+
+--- a/crates/orchestrator/src/gate.rs
++++ b/crates/orchestrator/src/gate.rs
+@@ -301,7 +301,7 @@
+                 backend: backend.clone(),
+                 stage,
+                 component: component.map(str::to_owned),
+-                weights: weights.to_vec(),
++                weights: weights.iter().take(0).cloned().collect(),
+             };
+             if self.admits(&own, key).await {
+                 return backend.clone();

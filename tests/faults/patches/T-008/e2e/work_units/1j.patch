@@ -1,0 +1,12 @@
+A comparison with a view is no work unit.
+
+--- a/crates/measured-recon/src/views.rs
++++ b/crates/measured-recon/src/views.rs
+@@ -474,7 +474,6 @@
+             corners: &corners,
+             faces: &mesh.triangles,
+         };
+-        context.work_unit_done();
+         Ok(Some(agreement(surface, &camera, &shot.mask)))
+     }
+ }

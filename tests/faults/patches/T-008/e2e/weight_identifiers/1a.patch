@@ -2,7 +2,7 @@ Only the first missing weight is named.
 
 --- a/crates/orchestrator/src/supervisor.rs
 +++ b/crates/orchestrator/src/supervisor.rs
-@@ -998,6 +998,7 @@
+@@ -1008,6 +1008,7 @@
                          manifest.state = JobState::MissingWeights;
                          manifest.troubles = unnamed
                              .iter()

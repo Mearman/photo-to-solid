@@ -1,0 +1,12 @@
+The cut of a composition is no work unit.
+
+--- a/crates/cad-ir/src/compose.rs
++++ b/crates/cad-ir/src/compose.rs
+@@ -296,7 +296,6 @@
+             .kernel
+             .boolean(context, BooleanOperation::Difference, own, hull)
+             .await?;
+-        context.work_unit_done();
+         let finished = write_mesh(context, &part).await?;
+         let joined = self
+             .kernel

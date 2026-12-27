@@ -1,0 +1,12 @@
+A prism that is cut is no work unit.
+
+--- a/crates/cad-ir/src/parts.rs
++++ b/crates/cad-ir/src/parts.rs
+@@ -732,7 +732,6 @@
+                     features.pop();
+                 }
+             }
+-            context.work_unit_done();
+         }
+         let Some(mesh) = mesh else {
+             return Ok(Err("The photos show no outline.".to_owned()));
