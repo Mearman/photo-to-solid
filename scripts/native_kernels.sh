@@ -41,6 +41,7 @@ ios_simulator() {
   xcrun simctl delete "$name" >/dev/null
 }
 
+# adb carries the two streams of a device apart, so a library's half-written message could cut a test's line in two: a program joins them on the device.
 android_emulator() {
   local folder=/data/local/tmp/photo-to-solid-kernels program compiler machine triple image file
   if ! command -v adb >/dev/null || ! adb get-state >/dev/null 2>&1; then
@@ -69,7 +70,7 @@ android_emulator() {
   adb shell "rm -rf $folder && mkdir -p $folder/configs $folder/tests/fixtures/solid"
   adb push "$program" "$folder/kernels" >/dev/null
   for file in "${files[@]}"; do adb push "$file" "$folder/$file" >/dev/null; done
-  adb shell "cd $folder && PHOTO_TO_SOLID_FILES=$folder PHOTO_TO_SOLID_HOST=android-emulator ./kernels ${only[*]-}" || failed=1
+  adb shell "cd $folder && PHOTO_TO_SOLID_FILES=$folder PHOTO_TO_SOLID_HOST=android-emulator ./kernels ${only[*]-} 2>&1" || failed=1
 }
 
 case "${PHOTO_TO_SOLID_ENVIRONMENT:-}" in
