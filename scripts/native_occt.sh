@@ -92,6 +92,16 @@ link_rule_of() {
   fi
 }
 
+# Compiles what CMake has set up in the folder $1. Visual Studio's own record of what its compiler reads leaves out every file below the system's temporary folder, so the compiler writes a list for each source to `reads`. MSBuild's processes would outlive the build and keep the output of this script open.
+compile() {
+  case $(uname) in
+    MINGW* | MSYS* | CYGWIN*)
+      mkdir -p "$1/reads"
+      CL="-sourceDependencies \"$(cygpath -am "$1/reads")\"" MSBUILDDISABLENODEREUSE=1 cmake --build "$1" --config Release --parallel "$jobs" >&2 ;;
+    *) cmake --build "$1" --config Release --parallel "$jobs" >&2 ;;
+  esac
+}
+
 # Builds the libraries of OCCT for a place. Every optional library of others stays out, as A-063 asks.
 occt() {
   local place=$1 made=$build/$release/$1 beside='$ORIGIN' modules=() asked
@@ -106,7 +116,7 @@ occt() {
   unpack
   rm -f "$made/installed/complete"
   cmake -S "$source" -B "$made/objects" "-DCMAKE_INSTALL_PREFIX=$made/installed" "${asked[@]}" >&2
-  cmake --build "$made/objects" --config Release --parallel "$jobs" >&2
+  compile "$made/objects"
   cmake --install "$made/objects" --config Release >&2
   printf %s "${asked[*]}" >"$made/installed/complete"
 }
@@ -120,7 +130,7 @@ shim() {
   # Another copy of the workspace may have built it before, from files that are gone.
   rm -rf "$objects"
   cmake -S crates/occt-adapter/shim -B "$objects" ${place_options[@]+"${place_options[@]}"} ${link_rule[@]+"${link_rule[@]}"} -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$made/installed" "-DPHOTO_TO_SOLID_MARKER=$marker" >&2
-  cmake --build "$objects" --config Release --parallel "$jobs" >&2
+  compile "$objects"
   rm -rf "$folder"
   mkdir -p "$folder"
   # Only the names under which the libraries look for each other are needed, and none of them twice.
@@ -143,7 +153,7 @@ soname() { basename "$1" | sed -E 's/(\.so\.[0-9]+\.[0-9]+)\.[0-9]+$/\1/; s/^(li
 opened() {
   local made=$build/$release/$1
   "$python" - "$made" "$source" "$PWD/crates/occt-adapter/shim" "${2:-shim-*}" <<'P' >"$build/opened-$1"
-import os, re, subprocess, sys
+import json, os, re, subprocess, sys
 from pathlib import Path
 
 made, source, shim = map(Path, sys.argv[1:4])
@@ -175,11 +185,10 @@ for tree in [made / "objects", *made.glob(sys.argv[4])]:
         text = depfile.read_text(encoding="utf-8", errors="replace").replace("\\\n", " ")
         if ": " in text:
             named |= {(tree, name) for name in re.split(r"(?<!\\)\s+", text.split(": ", 1)[1]) if name}
-    for log in tree.rglob("CL.read.*.tlog"):
-        # A line that starts with ^ names the sources of one call, and those that follow it what the compiler read for them. All are in capitals, and `resolve` gives each the case that it has on the disk.
-        lines = log.read_text(encoding="utf-16", errors="replace").splitlines()
-        read = {Path(name) for line in lines for name in line.removeprefix("^").split("|")}
-        found |= {path.resolve() for path in read if path.suffix.lower() not in (".dll", ".nls", ".exe", ".mui")}
+    for listing in tree.glob("reads/*.json"):
+        # The compiler writes the names in small letters, and `resolve` gives each the case that it has on the disk.
+        read = json.loads(listing.read_text(encoding="utf-8-sig"))["Data"]
+        found |= {Path(name).resolve() for name in (read["Source"], *read["Includes"])}
 # Thousands of objects open the same headers, and each path is looked up once.
 found |= {(tree / name.replace("\\ ", " ")).resolve() for tree, name in named}
 for folder in dict.fromkeys(path.resolve() for path in allowed):
