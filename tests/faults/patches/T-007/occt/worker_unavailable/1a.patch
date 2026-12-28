@@ -3,8 +3,8 @@ A kernel that cannot be had is a failure that the user has to answer.
 diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
 --- a/crates/orchestrator/src/supervisor.rs
 +++ b/crates/orchestrator/src/supervisor.rs
-@@ -1218,7 +1218,7 @@
-                     .await?;
+@@ -1387,7 +1387,7 @@
+                 owned.job.note(change).await?;
                  Ok(Next::Stop)
              }
 -            Ended::Failed(StageError::NoExactFile(reason)) if step == StepKind::ExactExport => {
