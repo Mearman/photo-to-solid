@@ -238,6 +238,27 @@ def failing_test(world: World) -> None:
     world.commit()
 
 
+@case("linux-ci: the suite sum ended with exit 3")
+def suite_that_fails_after_its_tests(world: World) -> None:
+    world.replace("scripts/toy_suite.py", "sys.exit(1 if failed else 0)", "sys.exit(1 if failed else 3)")
+    world.commit()
+    world.approve()
+
+
+@case("linux-ci: the suite sum ended with exit 1")
+def later_step_that_fails(world: World) -> None:
+    world.replace("PLAN.md", "`python3 scripts/toy_suite.py sum`", "`python3 scripts/toy_suite.py sum`, then `false`")
+    write_lists(world.root)
+    world.commit()
+    world.approve()
+
+
+@case("linux-ci: the suite sum did not state how it ended")
+def report_without_an_end(world: World) -> None:
+    world.commit()
+    world.hosted = {"report": {"ends": {}}}
+
+
 @case(None)
 def key_hidden_from_suites(world: World) -> None:
     world.replace("src/toy_tests.py", "def adds():\n", f"def adds():\n    import os\n\n    assert '{verify.KEY_VARIABLE}' not in os.environ\n")

@@ -206,6 +206,8 @@ LIBTEST = re.compile(r"^test (?P<name>[\w:]+)(?: \[(?P<host>[\w-]+)\])?(?: - sho
 UNITTEST = re.compile(r"^(?P<name>test_\w+) \([\w.]+\).*? \.\.\. (?P<outcome>ok|FAIL|ERROR|skipped|expected failure)\b", re.M)
 # A step that a fault makes hang ends here, and its test then counts as not run.
 STEP_LIMIT_SECONDS = 3600
+# The line with which `run_steps` ends what a suite printed.
+END = re.compile(r"\[exit ([^\]\n]+)\]\n\Z")
 FILTERED = re.compile(r"^test result: .* ([1-9]\d*) filtered out", re.M)
 
 
@@ -236,7 +238,7 @@ def host_environment(environment: str) -> dict[str, str]:
 
 
 def run_steps(root: Path, steps: list[str], environment: str, hosts: list[str], variables: dict[str, str], only: str | None = None) -> str:
-    """Run a suite's commands in `root` and return all that they print. `only` limits a Cargo test run to one test."""
+    """Run a suite's commands in `root`, up to the first that fails, and return all that they print, with a line after each that says how it ended. `only` limits a Cargo test run to one test."""
     printed = ""
     # Windows would otherwise look for a bare name in its system folder first, where `bash` belongs to its Linux subsystem.
     bash = shutil.which("bash", path=variables["PATH"]) or "bash"
@@ -254,6 +256,12 @@ def run_steps(root: Path, steps: list[str], environment: str, hosts: list[str], 
             if ended != "0":
                 return printed
     return printed
+
+
+def end_of(printed: str) -> str:
+    """How the last command that `run_steps` ran for a suite ended, `0` being the only good end."""
+    match = END.search(printed)
+    return match[1] if match else "without a command"
 
 
 def hosts_in(suite: plan.Suite, environment: str) -> list[str]:
@@ -274,7 +282,7 @@ def run_environment(root: Path, task_id: str, environment: str) -> Report:
     here = [suite for suite in task.suites if environment in suite.environments]
     if not here:
         raise Refused(f"{task_id} has no suite in {environment}")
-    report: Report = {"task": task_id, "environment": environment, "commit": commit, "tests": {}, "faults": {}, "notes": [], "bundles": {}}
+    report: Report = {"task": task_id, "environment": environment, "commit": commit, "tests": {}, "ends": {}, "faults": {}, "notes": [], "bundles": {}}
     with tempfile.TemporaryDirectory(prefix="verify-") as name:
         scratch = Path(name, "tree")
         git(root, "clone", "--quiet", "--shared", "--no-checkout", str(root), str(scratch))
@@ -285,7 +293,8 @@ def run_environment(root: Path, task_id: str, environment: str) -> Report:
             printed = run_steps(scratch, steps, environment, hosts, variables)
             clean = outcomes(printed, suite.name, prefixes)
             report["tests"][suite.name] = clean
-            if FILTERED.search(printed) or not printed.rstrip().endswith("[exit 0]") or any("ok" != o for t in clean.values() for o in t.values()):
+            report["ends"][suite.name] = end_of(printed)
+            if FILTERED.search(printed) or end_of(printed) != "0" or any("ok" != o for t in clean.values() for o in t.values()):
                 report["notes"].append(f"{suite.name}:\n{printed[-6000:]}")
             if FILTERED.search(printed):
                 report["tests"][suite.name]["(filtered out)"] = {"native": "ignored"}
@@ -323,8 +332,8 @@ def run_own_command(root: Path, task: plan.Task, environment: str, commit: str) 
     """Run a task that names its own command, whose rejected cases take the place of patches."""
     suite = task.suites[0]
     printed = run_steps(root, plan.steps(suite.command), environment, ["native"], host_environment(environment))
-    report: Report = {"task": task.id, "environment": environment, "commit": commit, "tests": {suite.name: outcomes(printed, suite.name, {suite.name})}, "faults": {}, "notes": [], "bundles": {}}
-    if not printed.rstrip().endswith("[exit 0]"):
+    report: Report = {"task": task.id, "environment": environment, "commit": commit, "tests": {suite.name: outcomes(printed, suite.name, {suite.name})}, "ends": {suite.name: end_of(printed)}, "faults": {}, "notes": [], "bundles": {}}
+    if end_of(printed) != "0":
         report["notes"].append(printed[-6000:])
     return report
 
@@ -340,6 +349,12 @@ def report_problems(root: Path, report: Report, task_id: str, environment: str) 
     for suite in task.suites:
         if environment not in suite.environments:
             continue
+        # A suite can fail in what no test line shows: a later step, a build, a crash.
+        end = report.get("ends", {}).get(suite.name)
+        if end is None:
+            problems.append(f"{environment}: the suite {suite.name} did not state how it ended")
+        elif end != "0":
+            problems.append(f"{environment}: the suite {suite.name} ended {f'with exit {end}' if end.lstrip('-').isdigit() else end}")
         ran = report["tests"].get(suite.name, {})
         for name, hosts in ran.items():
             problems += [f"{environment}: {name} [{host}] {outcome}" for host, outcome in hosts.items() if outcome != "ok"]
