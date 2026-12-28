@@ -6,6 +6,8 @@ import { NAMES, check, serve } from './registry-fetch';
 describe('registry-fetch', () => {
   for (const name of NAMES) {
     it(`web::${name}`, async () => {
+      // The page of an earlier test goes first. After a test, a session that it broke would put an error of its own in the place of the test's.
+      await browser.url('about:blank');
       const served = await serve();
       try {
         // A simulator shares the network of this machine, and an emulator needs a way back to it.
@@ -14,7 +16,6 @@ describe('registry-fetch', () => {
         await check(name, served, (code) => browser.execute(`return ${code}`));
       } finally {
         served.close();
-        await browser.url('about:blank');
       }
     });
   }
