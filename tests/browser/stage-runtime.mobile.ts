@@ -69,9 +69,7 @@ class Android implements Device {
   }
 
   signal(name: 'STOP' | 'CONT'): void {
-    // Only root may signal another application's processes, which an emulator without the Play Store allows.
-    this.adb('root');
-    this.adb('wait-for-device');
+    // Only root may signal another application's processes, which the configuration has the device be.
     const processes = this.lines('ps -A -o PID,NAME').filter((line) => line.includes('com.android.chrome'));
     const numbers = processes.map((line) => line.split(/\s+/)[0]);
     if (numbers.length === 0) throw new Error('no process of the browser was found');
