@@ -1,0 +1,16 @@
+A stage of another major version may start.
+
+diff --git a/crates/orchestrator/src/pipeline.rs b/crates/orchestrator/src/pipeline.rs
+--- a/crates/orchestrator/src/pipeline.rs
++++ b/crates/orchestrator/src/pipeline.rs
+@@ -210,9 +210,7 @@ impl Job {
+         declaration: &StageDeclaration,
+         input: &impl Exchange,
+     ) -> Result<(), JobError> {
+-        STAGE_CONTRACT
+-            .check(kind.name(), contract)
+-            .map_err(JobError::Version)?;
++        let _ = STAGE_CONTRACT.check(kind.name(), contract);
+         declaration.validate(kind).map_err(JobError::Declaration)?;
+         self.resolve(&self.manifest().artefacts, input).await
+     }

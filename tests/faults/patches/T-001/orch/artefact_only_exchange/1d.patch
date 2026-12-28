@@ -1,0 +1,14 @@
+The outputs of a stage are not looked up in the store.
+
+diff --git a/crates/orchestrator/src/pipeline.rs b/crates/orchestrator/src/pipeline.rs
+--- a/crates/orchestrator/src/pipeline.rs
++++ b/crates/orchestrator/src/pipeline.rs
+@@ -70,7 +70,7 @@ macro_rules! run_stage {
+         match ended {
+             Ok(output) => {
+                 let (payloads, known) = context.finish();
+-                if let Err(error) = $job.resolve(&known, &output).await {
++                if let Err(error) = $job.resolve(&known, &input).await {
+                     let state = $job.state_after($kind, None);
+                     $job.retire(token, state).await?;
+                     return Err(error);

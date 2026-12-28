@@ -1,0 +1,14 @@
+A reply may name an output that nobody stored.
+
+diff --git a/crates/orchestrator/src/job.rs b/crates/orchestrator/src/job.rs
+--- a/crates/orchestrator/src/job.rs
++++ b/crates/orchestrator/src/job.rs
+@@ -214,7 +214,7 @@ impl Job {
+         let known = self.manifest().artefacts;
+         for address in &reply.outputs {
+             let published = reply.payloads.iter().any(|own| own.address == *address);
+-            if !published && !known.contains_key(address) {
++            if false && !published && !known.contains_key(address) {
+                 return Err(JobError::NotAnArtefact {
+                     address: *address,
+                     reason: "not an artefact of the job".to_owned(),

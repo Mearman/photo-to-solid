@@ -1,0 +1,14 @@
+A stage may start with an incomplete declaration.
+
+diff --git a/crates/orchestrator/src/pipeline.rs b/crates/orchestrator/src/pipeline.rs
+--- a/crates/orchestrator/src/pipeline.rs
++++ b/crates/orchestrator/src/pipeline.rs
+@@ -213,7 +213,7 @@ impl Job {
+         STAGE_CONTRACT
+             .check(kind.name(), contract)
+             .map_err(JobError::Version)?;
+-        declaration.validate(kind).map_err(JobError::Declaration)?;
++        let _ = declaration.validate(kind);
+         self.resolve(&self.manifest().artefacts, input).await
+     }
+ 

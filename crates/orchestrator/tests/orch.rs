@@ -492,6 +492,43 @@ fn artefact_only_exchange() {
             let bytes = job.store().read(record).await.unwrap();
             assert_eq!(job.store().address(&bytes).await.unwrap(), *address);
         }
+
+        // An output that nobody stored is refused, whether a stage gives it or a reply names it.
+        let job = open(&MemoryHost::new(Publication::Rename)).await;
+        let unstored = |ended: &JobError| matches!(ended, JobError::NotAnArtefact { address, .. } if *address == buffer);
+        let (ended, _, later) = scripted(&job, |stage| {
+            stage.output.masks = vec![ArtefactRef::new(buffer)];
+        })
+        .await;
+        assert!(unstored(&ended.unwrap_err()));
+        assert!(later.borrow().is_empty());
+        assert_eq!(job.manifest().state, JobState::Failed);
+        let settings = configuration();
+        let begun = job.begin(StageKind::Ingestion, StepKind::Stage, &settings);
+        let token = begun.await.unwrap();
+        let before = job.manifest();
+        let reply = Reply {
+            token,
+            stage: StageKind::Ingestion,
+            payloads: Vec::new(),
+            outputs: vec![buffer],
+        };
+        assert!(unstored(&job.accept(reply).await.unwrap_err()));
+        assert_eq!(job.manifest(), before);
+
+        // A stage that declares too little, or was built against another major version, does not start.
+        let (ended, starts, _) = scripted(&job, |stage| {
+            stage.declaration.peak.derivation.clear();
+        })
+        .await;
+        assert!(matches!(ended, Err(JobError::Declaration(_))));
+        assert!(starts.is_empty());
+        let (ended, starts, _) = scripted(&job, |stage| {
+            stage.contract = ContractVersion::new(STAGE_CONTRACT.major + 1, 0);
+        })
+        .await;
+        assert!(matches!(ended, Err(JobError::Version(_))));
+        assert!(starts.is_empty());
     });
 }
 

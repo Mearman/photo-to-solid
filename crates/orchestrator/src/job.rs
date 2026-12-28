@@ -208,9 +208,19 @@ impl Job {
     /// Commits a finished stage and ends its attempt.
     ///
     /// # Errors
-    /// Returns [`JobError::StaleToken`], and changes nothing, unless the reply comes from the active attempt, or [`JobError::Store`] if a payload is not stored right.
+    /// Returns [`JobError::StaleToken`], and changes nothing, unless the reply comes from the active attempt, [`JobError::NotAnArtefact`] if it names an output that neither the job nor the attempt has stored, or [`JobError::Store`] if a payload is not stored right.
     pub async fn accept(&self, reply: Reply) -> Result<(), JobError> {
         self.check(reply.token)?;
+        let known = self.manifest().artefacts;
+        for address in &reply.outputs {
+            let published = reply.payloads.iter().any(|own| own.address == *address);
+            if !published && !known.contains_key(address) {
+                return Err(JobError::NotAnArtefact {
+                    address: *address,
+                    reason: "not an artefact of the job".to_owned(),
+                });
+            }
+        }
         self.commit(|manifest| {
             for payload in reply.payloads {
                 let mut record = payload.record;
