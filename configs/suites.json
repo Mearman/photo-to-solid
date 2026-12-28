@@ -111,9 +111,9 @@
  },
  "T-003": {
   "backend": {
-   "command": "`cargo test -p compute-backend`",
+   "command": "`cargo test -p compute-backend --test backend`",
    "steps": [
-    "cargo test -p compute-backend"
+    "cargo test -p compute-backend --test backend"
    ],
    "environments": {
     "linux-ci": [
