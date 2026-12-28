@@ -915,15 +915,23 @@ fn required_backends() {
                 );
             }
         }
-        let expected = match name {
-            "cuda" => "multiply-mma",
-            "vulkan" => "multiply-cooperative",
-            "metal" if metal::has_neural_accelerators() => "multiply-tensor",
-            "metal" => "multiply-simd-group",
-            _ => "multiply",
+        let expected: &[&str] = match name {
+            "cuda" => &["multiply-mma"],
+            "vulkan" => &["multiply-cooperative"],
+            // Some releases of the software driver offer cooperative matrices and others do not.
+            "vulkan-software" => &["multiply", "multiply-cooperative"],
+            "metal" if metal::has_neural_accelerators() => &["multiply-tensor"],
+            "metal" => &["multiply-simd-group"],
+            _ => &["multiply"],
         };
         if !may_lack_gpu() && !cfg!(target_os = "android") {
-            assert_eq!(matrix, BTreeSet::from([expected.to_owned()]), "{name}");
+            // One device computes every product in the same way.
+            let one = matrix.len() == 1;
+            let known = matrix.iter().all(|used| expected.contains(&used.as_str()));
+            assert!(
+                one && known,
+                "{name}: {matrix:?} where {expected:?} is right"
+            );
         }
     }
     #[cfg(any(target_os = "linux", windows))]
