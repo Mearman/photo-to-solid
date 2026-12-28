@@ -1,0 +1,15 @@
+Recovery finds a marker that names another attempt than the unfinished one.
+
+diff --git a/crates/orchestrator/src/job.rs b/crates/orchestrator/src/job.rs
+--- a/crates/orchestrator/src/job.rs
++++ b/crates/orchestrator/src/job.rs
+@@ -75,9 +75,6 @@ fn without_superseded(mut loaded: LoadedManifest) -> LoadedManifest {
+     if loaded.generation != loaded.newest && loaded.manifest.active.is_some() {
+         let token = FencingToken(loaded.next());
+         loaded.manifest.active = Some(token);
+-        if let Some(marker) = &mut loaded.manifest.marker {
+-            marker.token = token;
+-        }
+     }
+     loaded
+ }

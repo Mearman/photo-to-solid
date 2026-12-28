@@ -8,9 +8,10 @@ use std::rc::Rc;
 
 use artefact_store::conformance::Harness;
 use artefact_store::digest::Sha256;
+use artefact_store::manifest::FencingToken;
 use artefact_store::memory::MemoryHost;
 use artefact_store::storage::{Key, Publication};
-use artefact_store::store::ArtefactStore;
+use artefact_store::store::{ArtefactStore, StoredPayload};
 use core_contracts::LocalFuture;
 use core_contracts::artefact::{ArtefactRef, ContentAddress, Schema, encode};
 use core_contracts::component::{
@@ -460,6 +461,26 @@ fn export_input(job: &Job) -> ExportInput {
     }
 }
 
+/// Checks that a late reply and a late end of each attempt change nothing, in memory or in the store.
+async fn assert_rejected(job: &Job, stale: &[FencingToken], payload: &StoredPayload) {
+    let before = job.manifest();
+    let id = before.job.clone();
+    let stored = job.store().load_manifest(&id).await.unwrap();
+    for token in stale {
+        let reply = Reply {
+            token: *token,
+            stage: StageKind::Export,
+            outputs: vec![payload.address],
+            payloads: vec![payload.clone()],
+        };
+        assert_eq!(job.accept(reply).await, Err(JobError::StaleToken(*token)));
+        let retired = job.retire(*token, JobState::Failed).await;
+        assert_eq!(retired, Err(JobError::StaleToken(*token)));
+    }
+    assert_eq!(job.manifest(), before);
+    assert_eq!(job.store().load_manifest(&id).await.unwrap(), stored);
+}
+
 #[test]
 fn stale_token_rejected() {
     pollster::block_on(async {
@@ -487,12 +508,21 @@ fn stale_token_rejected() {
                 last = Some((id, stored.generation));
             }
 
-            // The newest manifest is damaged, so the job falls back to an earlier token, yet issues a later one.
+            // The newest manifest is damaged, so the job falls back to one that names an earlier attempt. That attempt was superseded, so its token stays rejected, also once a commit has replaced the damaged manifest. Recovery still finds it and can end it.
             let (id, generation) = last.unwrap();
             let key = Key::manifest(&id, generation);
             host.flip_bit(&key, 70).await.unwrap();
             let job = open(&host).await;
-            assert_eq!(job.manifest().active, Some(tokens[2]));
+            let payload = job.store().put(b"late output").await.unwrap();
+            assert_rejected(&job, &tokens, &payload).await;
+            job.add_input(b"another photograph").await.unwrap();
+            let job = open(&host).await;
+            assert_rejected(&job, &tokens, &payload).await;
+            let unfinished = job.manifest();
+            let named = unfinished.active.unwrap();
+            assert_eq!(unfinished.marker.map(|marker| marker.token), Some(named));
+            job.retire(named, unfinished.state).await.unwrap();
+            tokens.push(named);
             let current = job
                 .begin(StageKind::Export, StepKind::Stage, &configuration())
                 .await
@@ -500,22 +530,7 @@ fn stale_token_rejected() {
             tokens.push(current);
             assert!(tokens.is_sorted_by(|earlier, later| earlier < later));
 
-            let payload = job.store().put(b"late output").await.unwrap();
-            let before = job.manifest();
-            for stale in &tokens[..tokens.len() - 1] {
-                let reply = Reply {
-                    token: *stale,
-                    stage: StageKind::Export,
-                    outputs: vec![payload.address],
-                    payloads: vec![payload.clone()],
-                };
-                assert_eq!(job.accept(reply).await, Err(JobError::StaleToken(*stale)));
-                let retired = job.retire(*stale, JobState::Failed).await;
-                assert_eq!(retired, Err(JobError::StaleToken(*stale)));
-            }
-            assert_eq!(job.manifest(), before);
-            let stored = job.store().load_manifest(&id).await.unwrap().unwrap();
-            assert_eq!(stored.manifest, before);
+            assert_rejected(&job, &tokens[..tokens.len() - 1], &payload).await;
 
             // An attempt that was cancelled cannot commit either, and the one that is active can.
             let state = job.manifest().state;

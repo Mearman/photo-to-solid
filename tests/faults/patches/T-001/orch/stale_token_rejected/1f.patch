@@ -1,0 +1,14 @@
+A job that falls back from a damaged manifest makes a superseded attempt the active one again.
+
+diff --git a/crates/orchestrator/src/job.rs b/crates/orchestrator/src/job.rs
+--- a/crates/orchestrator/src/job.rs
++++ b/crates/orchestrator/src/job.rs
+@@ -98,7 +98,7 @@ impl Job {
+     /// Returns [`JobError::Store`] if the manifest cannot be read or created.
+     pub async fn open(store: ArtefactStore, job: JobId) -> Result<Self, JobError> {
+         let committed = match store.load_manifest(&job).await? {
+-            Some(loaded) => without_superseded(loaded),
++            Some(loaded) => loaded,
+             None => store.commit_manifest(None, &JobManifest::new(job)).await?,
+         };
+         Ok(Self {

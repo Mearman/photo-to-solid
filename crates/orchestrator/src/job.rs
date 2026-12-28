@@ -70,6 +70,18 @@ pub struct Reply {
     pub outputs: Vec<ContentAddress>,
 }
 
+/// Gives an unfinished attempt a token that no attempt ever had, where a newer generation than the one that was read exists and is damaged. That generation may have superseded the attempt, so a late reply of it must be rejected (`A-035`), while recovery still finds the attempt and can end it (`A-019`).
+fn without_superseded(mut loaded: LoadedManifest) -> LoadedManifest {
+    if loaded.generation != loaded.newest && loaded.manifest.active.is_some() {
+        let token = FencingToken(loaded.next());
+        loaded.manifest.active = Some(token);
+        if let Some(marker) = &mut loaded.manifest.marker {
+            marker.token = token;
+        }
+    }
+    loaded
+}
+
 /// The orchestrator's hold on one job.
 pub struct Job {
     store: ArtefactStore,
@@ -86,7 +98,7 @@ impl Job {
     /// Returns [`JobError::Store`] if the manifest cannot be read or created.
     pub async fn open(store: ArtefactStore, job: JobId) -> Result<Self, JobError> {
         let committed = match store.load_manifest(&job).await? {
-            Some(loaded) => loaded,
+            Some(loaded) => without_superseded(loaded),
             None => store.commit_manifest(None, &JobManifest::new(job)).await?,
         };
         Ok(Self {
