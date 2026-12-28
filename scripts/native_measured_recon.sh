@@ -40,6 +40,7 @@ ios_simulator() {
     xcrun simctl spawn "$simulator" "$program" ${only[@]+"${only[@]}"} || failed=1
 }
 
+# adb carries the two streams of a device apart, so a library's half-written message could cut a test's line in two: a program joins them on the device.
 android_emulator() {
   local folder=/data/local/tmp/photo-to-solid-recon program machine lacks file compiler triple
   if ! start_emulator; then
@@ -54,7 +55,7 @@ android_emulator() {
   adb shell "rm -rf $folder && mkdir -p $folder/tests/fixtures"
   adb push "$program" "$folder/mobile" >/dev/null
   for file in "${files[@]}"; do adb push "$file" "$folder/$(dirname "$file")/" >/dev/null; done
-  adb shell "cd $folder && PHOTO_TO_SOLID_FILES=$folder PHOTO_TO_SOLID_HOST=android-emulator PHOTO_TO_SOLID_ENVIRONMENT=linux-ci ./mobile ${only[*]-}" || failed=1
+  adb shell "cd $folder && PHOTO_TO_SOLID_FILES=$folder PHOTO_TO_SOLID_HOST=android-emulator PHOTO_TO_SOLID_ENVIRONMENT=linux-ci ./mobile ${only[*]-} 2>&1" || failed=1
 }
 
 case "${PHOTO_TO_SOLID_ENVIRONMENT:-}" in
