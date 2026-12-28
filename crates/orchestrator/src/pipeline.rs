@@ -59,7 +59,15 @@ macro_rules! run_stage {
             .await?;
         let token = $job.begin($kind, $step, $configuration).await?;
         let context = AttemptContext::new($job, $configuration);
-        match stage.run(&context, &input).await {
+        let mut ended = Err(StageError::Cancelled);
+        if !$job.cancelled.get() {
+            ended = stage.run(&context, &input).await;
+        }
+        // The user may have cancelled after the last checkpoint of a stage that finished.
+        if $job.cancelled.get() {
+            ended = Err(StageError::Cancelled);
+        }
+        match ended {
             Ok(output) => {
                 let (payloads, known) = context.finish();
                 if let Err(error) = $job.resolve(&known, &output).await {
@@ -96,6 +104,7 @@ impl Job {
         stages: &Stages,
         request: &JobRequest,
     ) -> Result<ExportOutput, JobError> {
+        self.cancelled.set(false);
         let configuration = &request.configuration;
         let ingested = run_stage!(
             self,
@@ -155,7 +164,7 @@ impl Job {
             provenance: solid.provenance,
             format: request.format,
         };
-        self.export(stages.export.as_ref(), &input, configuration)
+        self.run_export(stages.export.as_ref(), &input, configuration)
             .await
     }
 
@@ -164,6 +173,16 @@ impl Job {
     /// # Errors
     /// Returns the first [`JobError`].
     pub async fn export(
+        &self,
+        stage: &dyn ExportStage,
+        input: &ExportInput,
+        configuration: &Configuration,
+    ) -> Result<ExportOutput, JobError> {
+        self.cancelled.set(false);
+        self.run_export(stage, input, configuration).await
+    }
+
+    async fn run_export(
         &self,
         stage: &dyn ExportStage,
         input: &ExportInput,

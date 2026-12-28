@@ -128,7 +128,7 @@ impl Job {
         &self.models
     }
 
-    /// Asks the running attempt to stop at its next checkpoint. The next attempt starts without the request.
+    /// Asks the running job to stop. Its attempt sees the request at its next checkpoint, and one that finishes regardless, or has not started its work, ends as cancelled too. A later run starts without the request.
     pub fn request_cancel(&self) {
         self.cancelled.set(true);
     }
@@ -193,7 +193,6 @@ impl Job {
             }
         })
         .await?;
-        self.cancelled.set(false);
         self.work_units.set(0);
         Ok(token)
     }

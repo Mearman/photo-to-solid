@@ -1,0 +1,19 @@
+The runner starts a stage before its token is stored.
+
+diff --git a/crates/orchestrator/src/pipeline.rs b/crates/orchestrator/src/pipeline.rs
+--- a/crates/orchestrator/src/pipeline.rs
++++ b/crates/orchestrator/src/pipeline.rs
+@@ -57,12 +57,12 @@ macro_rules! run_stage {
+         let declaration = stage.declare(&input, $configuration);
+         $job.admit($kind, stage.contract(), &declaration, &input)
+             .await?;
+-        let token = $job.begin($kind, $step, $configuration).await?;
+         let context = AttemptContext::new($job, $configuration);
+         let mut ended = Err(StageError::Cancelled);
+         if !$job.cancelled.get() {
+             ended = stage.run(&context, &input).await;
+         }
++        let token = $job.begin($kind, $step, $configuration).await?;
+         // The user may have cancelled after the last checkpoint of a stage that finished.
+         if $job.cancelled.get() {
+             ended = Err(StageError::Cancelled);

@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use artefact_store::conformance::Harness;
 use artefact_store::digest::Sha256;
-use artefact_store::manifest::FencingToken;
+use artefact_store::manifest::{FencingToken, JobManifest};
 use artefact_store::memory::MemoryHost;
 use artefact_store::storage::{Key, Publication};
 use artefact_store::store::{ArtefactStore, StoredPayload};
@@ -298,6 +298,86 @@ fn stages(models: Models) -> (Stages, Log) {
     (stages, log)
 }
 
+/// An ingestion stage that a test changes, and that records the stored manifest when it starts.
+struct Scripted {
+    contract: ContractVersion,
+    declaration: StageDeclaration,
+    output: IngestionOutput,
+    /// Called with the name of each function of the stage that the runner reaches.
+    act: Box<dyn Fn(&str)>,
+    watch: Watch,
+}
+
+/// What a second reader finds in the store.
+#[derive(Clone)]
+struct Watch {
+    store: ArtefactStore,
+    seen: Rc<RefCell<Vec<JobManifest>>>,
+}
+
+impl Watch {
+    fn new(job: &Job) -> Self {
+        Self {
+            store: job.store().clone(),
+            seen: Rc::default(),
+        }
+    }
+
+    async fn look(&self) {
+        let id = "mock-job".parse().unwrap();
+        let stored = self.store.load_manifest(&id).await.unwrap().unwrap();
+        self.seen.borrow_mut().push(stored.manifest);
+    }
+}
+
+impl IngestionStage for Scripted {
+    fn contract(&self) -> ContractVersion {
+        self.contract
+    }
+
+    fn declare(&self, _: &IngestionInput, _: &Configuration) -> StageDeclaration {
+        (self.act)("declare");
+        self.declaration.clone()
+    }
+
+    fn run<'a>(
+        &'a self,
+        _: &'a dyn StageContext,
+        _: &'a IngestionInput,
+    ) -> LocalFuture<'a, Result<IngestionOutput, StageError>> {
+        Box::pin(async {
+            self.watch.look().await;
+            (self.act)("run");
+            Ok(self.output.clone())
+        })
+    }
+}
+
+/// Runs a job whose first stage is as `change` makes it. Returns how the job ended, the stored manifest at each start of that stage, and the log of the other stages.
+async fn scripted(
+    job: &Job,
+    change: impl FnOnce(&mut Scripted),
+) -> (Result<ExportOutput, JobError>, Vec<JobManifest>, Log) {
+    let request = request(job).await;
+    let watch = Watch::new(job);
+    let mut stage = Scripted {
+        contract: STAGE_CONTRACT,
+        declaration: declaration(StageKind::Ingestion),
+        output: IngestionOutput {
+            accepted: request.images.clone(),
+            rejected: Vec::new(),
+            masks: Vec::new(),
+        },
+        act: Box::new(|_| {}),
+        watch: watch.clone(),
+    };
+    change(&mut stage);
+    let (mut stages, log) = stages(Models::ReleaseFirst);
+    stages.ingestion = Rc::new(stage);
+    let ended = job.run(&stages, &request).await;
+    (ended, watch.seen.take(), log)
+}
+
 #[test]
 fn five_stage_order() {
     pollster::block_on(async {
@@ -319,6 +399,25 @@ fn five_stage_order() {
         assert_eq!(manifest.state, JobState::Completed);
         assert!(manifest.outputs.keys().eq(StageKind::ALL));
         assert_eq!(job.work_units(), 1);
+
+        // A request to cancel ends the job, also where the stage never sees it: before it starts, or in the work after its last checkpoint.
+        for moment in ["declare", "run"] {
+            let job = Rc::new(open(&MemoryHost::new(Publication::Rename)).await);
+            let own = Rc::clone(&job);
+            let (ended, _, later) = scripted(&job, |stage| {
+                stage.act = Box::new(move |reached| {
+                    if reached == moment {
+                        own.request_cancel();
+                    }
+                });
+            })
+            .await;
+            assert_eq!(ended, Err(JobError::Stage(StageError::Cancelled)));
+            assert!(later.borrow().is_empty(), "another stage ran");
+            let manifest = job.manifest();
+            assert_eq!(manifest.state, JobState::Cancelled);
+            assert!(manifest.active.is_none() && manifest.outputs.is_empty());
+        }
     });
 }
 
@@ -461,6 +560,30 @@ fn export_input(job: &Job) -> ExportInput {
     }
 }
 
+/// An export that records the stored manifest when it starts.
+struct WatchedExport(Watch);
+
+impl ExportStage for WatchedExport {
+    fn contract(&self) -> ContractVersion {
+        STAGE_CONTRACT
+    }
+
+    fn declare(&self, _: &ExportInput, _: &Configuration) -> StageDeclaration {
+        declaration(StageKind::Export)
+    }
+
+    fn run<'a>(
+        &'a self,
+        _: &'a dyn StageContext,
+        _: &'a ExportInput,
+    ) -> LocalFuture<'a, Result<ExportOutput, StageError>> {
+        Box::pin(async {
+            self.0.look().await;
+            Err(StageError::Cancelled)
+        })
+    }
+}
+
 /// Checks that a late reply and a late end of each attempt change nothing, in memory or in the store.
 async fn assert_rejected(job: &Job, stale: &[FencingToken], payload: &StoredPayload) {
     let before = job.manifest();
@@ -550,6 +673,18 @@ fn stale_token_rejected() {
             job.accept(reply(next)).await.unwrap();
             assert_eq!(job.manifest().state, JobState::Completed);
         }
+
+        // The runner itself stores the token before it starts a stage, an export's included.
+        let job = open(&MemoryHost::new(Publication::Rename)).await;
+        let (ended, starts, _) = scripted(&job, |_| {}).await;
+        ended.unwrap();
+        let export = WatchedExport(Watch::new(&job));
+        let (input, settings) = (export_input(&job), configuration());
+        let ended = job.export(&export, &input, &settings).await;
+        assert_eq!(ended, Err(JobError::Stage(StageError::Cancelled)));
+        let exports = export.0.seen.take();
+        assert_eq!((starts.len(), exports.len()), (1, 1));
+        assert!(starts[0].active.is_some() && starts[0].active < exports[0].active);
     });
 }
 

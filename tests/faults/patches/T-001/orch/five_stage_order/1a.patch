@@ -3,11 +3,11 @@ Every stage runs twice.
 diff --git a/crates/orchestrator/src/pipeline.rs b/crates/orchestrator/src/pipeline.rs
 --- a/crates/orchestrator/src/pipeline.rs
 +++ b/crates/orchestrator/src/pipeline.rs
-@@ -59,6 +59,7 @@ macro_rules! run_stage {
-             .await?;
-         let token = $job.begin($kind, $step, $configuration).await?;
+@@ -61,6 +61,7 @@ macro_rules! run_stage {
          let context = AttemptContext::new($job, $configuration);
-+        let _ = stage.run(&context, &input).await;
-         match stage.run(&context, &input).await {
-             Ok(output) => {
-                 let (payloads, known) = context.finish();
+         let mut ended = Err(StageError::Cancelled);
+         if !$job.cancelled.get() {
++            let _ = stage.run(&context, &input).await;
+             ended = stage.run(&context, &input).await;
+         }
+         // The user may have cancelled after the last checkpoint of a stage that finished.

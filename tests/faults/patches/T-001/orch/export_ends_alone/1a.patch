@@ -3,7 +3,7 @@ An export puts the job back to running.
 diff --git a/crates/orchestrator/src/job.rs b/crates/orchestrator/src/job.rs
 --- a/crates/orchestrator/src/job.rs
 +++ b/crates/orchestrator/src/job.rs
-@@ -176,9 +176,7 @@ impl Job {
+@@ -188,9 +188,7 @@ impl Job {
              manifest.active = Some(token);
              manifest.marker = marker;
              // An export attempt that fails, is cancelled, or dies must leave the job as it stood.
@@ -13,4 +13,4 @@ diff --git a/crates/orchestrator/src/job.rs b/crates/orchestrator/src/job.rs
 +            manifest.state = JobState::Running;
          })
          .await?;
-         self.cancelled.set(false);
+         self.work_units.set(0);

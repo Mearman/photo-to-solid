@@ -1,0 +1,16 @@
+A stage that finishes after the user has cancelled lets the job go on.
+
+diff --git a/crates/orchestrator/src/pipeline.rs b/crates/orchestrator/src/pipeline.rs
+--- a/crates/orchestrator/src/pipeline.rs
++++ b/crates/orchestrator/src/pipeline.rs
+@@ -63,10 +63,6 @@ macro_rules! run_stage {
+         if !$job.cancelled.get() {
+             ended = stage.run(&context, &input).await;
+         }
+-        // The user may have cancelled after the last checkpoint of a stage that finished.
+-        if $job.cancelled.get() {
+-            ended = Err(StageError::Cancelled);
+-        }
+         match ended {
+             Ok(output) => {
+                 let (payloads, known) = context.finish();
