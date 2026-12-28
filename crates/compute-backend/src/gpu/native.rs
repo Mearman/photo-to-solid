@@ -139,7 +139,7 @@ impl<M: Machine> Component for NativeBackend<M> {
 
 impl<M: Machine> ComputeBackend for NativeBackend<M> {
     fn kernels(&self) -> Vec<String> {
-        Kernel::all().map(Kernel::name).collect()
+        Kernel::every().map(Kernel::name).collect()
     }
 
     fn device(&self) -> DeviceReport {

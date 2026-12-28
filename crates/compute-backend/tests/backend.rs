@@ -1274,7 +1274,7 @@ fn swap_compute_backend() {
     }
 }
 
-/// The kernels that the weights of the component table add, on every vector path and with stealing workers (`A-071`, `A-072`). Every backend but the CPU refuses them by name.
+/// The kernels that the weights of the component table add, on every vector path and with stealing workers (`A-071`, `A-072`).
 #[test]
 fn added_kernels_on_cpu() {
     let workload: Workload =

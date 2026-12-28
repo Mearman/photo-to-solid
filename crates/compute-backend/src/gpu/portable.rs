@@ -544,7 +544,7 @@ impl Component for PortableBackend {
 
 impl ComputeBackend for PortableBackend {
     fn kernels(&self) -> Vec<String> {
-        Kernel::all().map(Kernel::name).collect()
+        Kernel::every().map(Kernel::name).collect()
     }
 
     fn device(&self) -> DeviceReport {

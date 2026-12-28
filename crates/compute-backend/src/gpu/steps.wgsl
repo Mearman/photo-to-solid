@@ -48,6 +48,30 @@ fn main(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_index
     result[group.y * columns + column] = real(value);
 }
 
+//:unpack-int8-32
+@compute @workgroup_size(64)
+fn main(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_index) lane: u32) {
+    let columns = parameter(1u);
+    let column = group.x * 64u + lane;
+    if column >= columns { return; }
+    let block = group.y * parameter(2u) + column / 32u * 10u;
+    let code = extractBits(stored[block + 2u + column % 32u / 4u], column % 4u * 8u, 8u);
+    let value = bitcast<f32>(stored[block]) * f32(i32(code) - bitcast<i32>(stored[block + 1u]));
+    result[group.y * columns + column] = real(value);
+}
+
+//:unpack-int4-32
+@compute @workgroup_size(64)
+fn main(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_index) lane: u32) {
+    let columns = parameter(1u);
+    let column = group.x * 64u + lane;
+    if column >= columns { return; }
+    let block = group.y * parameter(2u) + column / 32u * 6u;
+    let code = extractBits(stored[block + 2u + column % 32u / 8u], column % 8u * 4u, 4u);
+    let value = bitcast<f32>(stored[block]) * f32(i32(code) - bitcast<i32>(stored[block + 1u]));
+    result[group.y * columns + column] = real(value);
+}
+
 //:gather
 // Gathers for a range of positions the inputs that each weight column meets. Parameters: rows of the result, positions of the range, its first position, all positions, and the depth, height, and width of a dense grid.
 @group(0) @binding(1) var<storage, read> activations: array<f32>;
@@ -95,6 +119,28 @@ fn main(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_index
     var value = 0.0;
     if source < positions {
         value = activations[group.y / 27u * positions + source];
+    }
+    result[group.y * count + index] = real(value);
+}
+
+//:gather-image
+// Here the fifth and sixth parameter are the height and width of the kernel, and the second source is the window of `orchestrator::neural`.
+@compute @workgroup_size(64)
+fn main(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_index) lane: u32) {
+    let count = parameter(1u);
+    let index = group.x * 64u + lane;
+    if index >= count { return; }
+    let place = parameter(2u) + index;
+    let wide = parameter(5u);
+    let area = parameter(4u) * wide;
+    let cell = group.y % area;
+    let across = neighbours[2];
+    // A place before the image wraps to a number that no side reaches.
+    let line = place / across * neighbours[3] + cell / wide * neighbours[5] + neighbours[7];
+    let column = place % across * neighbours[4] + cell % wide * neighbours[6] + neighbours[8];
+    var value = 0.0;
+    if line < neighbours[0] && column < neighbours[1] {
+        value = activations[group.y / area * parameter(3u) + line * neighbours[1] + column];
     }
     result[group.y * count + index] = real(value);
 }
@@ -239,6 +285,249 @@ fn main(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_index
             result[parameter(4u) + row * parameter(3u) + column] = sums[cell];
         }
     }
+}
+
+//:numbers
+// Steps on single numbers. The first source holds rows of the numbers, and the second what every row shares.
+@group(0) @binding(1) var<storage, read> rows: array<f32>;
+@group(0) @binding(2) var<storage, read> shared_by_all: array<f32>;
+@group(0) @binding(3) var<storage, read_write> result: array<f32>;
+
+//:places
+// Each thread computes one number. Parameters: the numbers of the result, the length of a row, the groups along the first axis, the parts of a row or the code of a function, and two parameters of it.
+fn place(group: vec3<u32>, lane: u32) -> u32 {
+    return (group.y * parameter(2u) + group.x) * 64u + lane;
+}
+
+//:map
+// Large angles lose no digits when whole turns are taken away in two parts. Each is one operation, which no compiler may reorder.
+fn turned(number: f32) -> f32 {
+    let turns = round(number / 6.2831855);
+    return fma(turns, 1.7484555e-7, fma(turns, -6.2831855, number));
+}
+
+fn error_function(number: f32) -> f32 {
+    let size = abs(number);
+    let part = 1.0 / (1.0 + 0.3275911 * size);
+    let sum = ((((1.0614054 * part - 1.453152) * part + 1.4214137) * part - 0.28449674) * part + 0.2548296) * part;
+    let value = 1.0 - sum * exp(-size * size);
+    return select(value, -value, number < 0.0);
+}
+
+fn function(number: f32) -> f32 {
+    let low = bitcast<f32>(parameter(4u));
+    let high = bitcast<f32>(parameter(5u));
+    switch parameter(3u) {
+        case 0u: { return max(number, 0.0); }
+        case 1u: { return 1.0 / (1.0 + exp(-number)); }
+        case 2u: { return error_function(number); }
+        case 3u: { return exp(number); }
+        case 4u: { return sqrt(number); }
+        case 5u: { return sin(turned(number)); }
+        case 6u: { return cos(turned(number)); }
+        case 7u: { return floor(number); }
+        case 8u: { return -number; }
+        case 9u: { return select(0.0, 1.0, number == 0.0); }
+        case 10u: { return number * low + high; }
+        default: { return min(max(number, low), high); }
+    }
+}
+
+@compute @workgroup_size(64)
+fn main(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_index) lane: u32) {
+    let index = place(group, lane);
+    if index >= parameter(0u) { return; }
+    result[index] = function(rows[index]);
+}
+
+//:combine
+fn power(one: f32, two: f32) -> f32 {
+    if two == 2.0 { return one * one; }
+    return pow(one, two);
+}
+
+@compute @workgroup_size(64)
+fn main(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_index) lane: u32) {
+    let index = place(group, lane);
+    if index >= parameter(0u) { return; }
+    let length = parameter(1u);
+    let parts = parameter(3u);
+    let start = index / length * parts * length + index % length;
+    let one = rows[start];
+    let code = parameter(4u);
+    var value = one;
+    if code >= 11u {
+        for (var part = 1u; part < parts; part++) {
+            let other = rows[start + part * length];
+            value = select(min(value, other), max(value, other), code == 11u);
+        }
+        result[index] = value;
+        return;
+    }
+    let two = rows[start + length];
+    switch code {
+        case 0u: { value = one + two; }
+        case 1u: { value = one - two; }
+        case 2u: { value = one * two; }
+        case 3u: { value = one / two; }
+        case 4u: { value = power(one, two); }
+        case 5u: { value = select(0.0, 1.0, one == two); }
+        case 6u: { value = select(0.0, 1.0, one >= two); }
+        case 7u: { value = select(0.0, 1.0, one > two); }
+        case 8u: { value = select(0.0, 1.0, one < two); }
+        case 9u: { value = one - two * floor(one / two); }
+        default: { value = select(two, rows[start + 2u * length], one == 0.0); }
+    }
+    result[index] = value;
+}
+
+//:blend
+@compute @workgroup_size(64)
+fn main(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_index) lane: u32) {
+    let index = place(group, lane);
+    if index >= parameter(0u) { return; }
+    let length = parameter(1u);
+    let parts = parameter(3u);
+    let column = index % length;
+    let start = index / length * parts * length + column;
+    var sum = 0.0;
+    for (var part = 0u; part < parts; part++) {
+        sum += rows[start + part * length] * shared_by_all[part * length + column];
+    }
+    result[index] = sum;
+}
+
+//:quantise
+@compute @workgroup_size(64)
+fn main(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_index) lane: u32) {
+    let index = place(group, lane);
+    if index >= parameter(0u) { return; }
+    let least = shared_by_all[0];
+    var step = (shared_by_all[1] - least) / 255.0;
+    if step == 0.0 { step = 1.0; }
+    let zero = round(clamp(-least / step, 0.0, 255.0));
+    result[index] = clamp(round(rows[index] / step) + zero, 0.0, 255.0) - zero;
+}
+
+//:rows
+// Each group computes one row. Parameters: the rows, their length, the groups along the first axis, and what is added to the variance.
+var<workgroup> parts: array<f32, 64>;
+
+fn total() -> f32 {
+    var sum = 0.0;
+    for (var other = 0u; other < 64u; other++) {
+        sum += parts[other];
+    }
+    return sum;
+}
+
+//:shares
+var<workgroup> largest: array<f32, 64>;
+
+@compute @workgroup_size(64)
+fn main(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_index) lane: u32) {
+    let row = group.y * parameter(2u) + group.x;
+    let length = parameter(1u);
+    let start = row * length;
+    let end = select(0u, length, row < parameter(0u));
+    var most = -3.4028235e38;
+    for (var column = lane; column < end; column += 64u) {
+        most = max(most, rows[start + column]);
+    }
+    largest[lane] = most;
+    workgroupBarrier();
+    for (var other = 0u; other < 64u; other++) {
+        most = max(most, largest[other]);
+    }
+    var sum = 0.0;
+    for (var column = lane; column < end; column += 64u) {
+        sum += exp(rows[start + column] - most);
+    }
+    parts[lane] = sum;
+    workgroupBarrier();
+    let all = total();
+    for (var column = lane; column < end; column += 64u) {
+        result[start + column] = exp(rows[start + column] - most) / all;
+    }
+}
+
+//:normalise
+@compute @workgroup_size(64)
+fn main(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_index) lane: u32) {
+    let row = group.y * parameter(2u) + group.x;
+    let length = parameter(1u);
+    let start = row * length;
+    let end = select(0u, length, row < parameter(0u));
+    var sum = 0.0;
+    for (var column = lane; column < end; column += 64u) {
+        sum += rows[start + column];
+    }
+    parts[lane] = sum;
+    workgroupBarrier();
+    let mean = total() / f32(length);
+    workgroupBarrier();
+    sum = 0.0;
+    for (var column = lane; column < end; column += 64u) {
+        let apart = rows[start + column] - mean;
+        sum += apart * apart;
+    }
+    parts[lane] = sum;
+    workgroupBarrier();
+    let size = sqrt(total() / f32(length) + bitcast<f32>(parameter(3u)));
+    for (var column = lane; column < end; column += 64u) {
+        result[start + column] = (rows[start + column] - mean) / size;
+    }
+}
+
+//:summary
+var<workgroup> least: array<f32, 64>;
+var<workgroup> most: array<f32, 64>;
+
+@compute @workgroup_size(64)
+fn main(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_index) lane: u32) {
+    let row = group.y * parameter(2u) + group.x;
+    let length = parameter(1u);
+    let start = row * length;
+    let inside = row < parameter(0u);
+    let end = select(0u, length, inside);
+    var ends = vec2<f32>(0.0);
+    var sum = 0.0;
+    for (var column = lane; column < end; column += 64u) {
+        let number = rows[start + column];
+        ends = vec2<f32>(min(ends.x, number), max(ends.y, number));
+        sum += number;
+    }
+    least[lane] = ends.x;
+    most[lane] = ends.y;
+    parts[lane] = sum;
+    workgroupBarrier();
+    if lane != 0u || !inside { return; }
+    for (var other = 1u; other < 64u; other++) {
+        ends = vec2<f32>(min(ends.x, least[other]), max(ends.y, most[other]));
+    }
+    result[row * 3u] = ends.x;
+    result[row * 3u + 1u] = ends.y;
+    result[row * 3u + 2u] = total() / f32(length);
+}
+
+//:product
+// Multiplies pairs of matrices. A row starts with the number of its pair, so rows are read as words: a small whole number read as FP32 may become 0. Parameters: the rows, the common side, and the columns of the result.
+@group(0) @binding(1) var<storage, read> rows: array<u32>;
+@group(0) @binding(2) var<storage, read> rights: array<f32>;
+@group(0) @binding(3) var<storage, read_write> result: array<f32>;
+
+@compute @workgroup_size(8, 8)
+fn main(@builtin(global_invocation_id) at: vec3<u32>) {
+    let shared_side = parameter(1u);
+    let columns = parameter(2u);
+    if at.x >= columns || at.y >= parameter(0u) { return; }
+    let start = at.y * (shared_side + 1u);
+    let right = rows[start] * shared_side * columns + at.x;
+    var sum = 0.0;
+    for (var index = 0u; index < shared_side; index++) {
+        sum += bitcast<f32>(rows[start + 1u + index]) * rights[right + index * columns];
+    }
+    result[at.y * columns + at.x] = sum;
 }
 
 //:nearest

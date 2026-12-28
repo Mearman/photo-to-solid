@@ -56,7 +56,13 @@ pub const TESTS: &[(&str, fn())] = &[
     ("onnx_graphs", onnx_graphs),
     ("missing_runtime", missing_runtime),
     ("weight_version", weight_version),
+    (ADDED, every_added_kernel),
 ];
+
+/// The one test of the workload that [`ADDED_WORKLOAD`] holds. Every other one reads the named workload of `T-003`.
+pub const ADDED: &str = "every_added_kernel";
+/// The workload of the kernels that `T-008` adds.
+pub const ADDED_WORKLOAD: &str = "tests/fixtures/compute/operators.json";
 
 const LOWEST: &str = "computed geometry-reconstruction on cpu at minimum minimum";
 
@@ -369,7 +375,7 @@ fn context_loss() {
     assert_eq!(count(&log, "reacquired"), 1, "{log:#?}");
 }
 
-/// Runs every case that a backend registers and returns how far each is from a reference, as a share of its tolerance.
+/// Runs every case that a backend registers and returns how far each kernel is at most from a reference, as a share of its tolerance.
 fn shares(
     backend: &dyn ComputeBackend,
     reference: impl Fn(&Case) -> Vec<u8>,
@@ -384,7 +390,8 @@ fn shares(
     {
         let far = case.deviation(&run(backend, case), &reference(case));
         let bound = tolerance(case.kernel().unwrap().precision);
-        shares.insert(case.kernel.clone(), far / bound);
+        let share: &mut f64 = shares.entry(case.kernel.clone()).or_default();
+        *share = share.max(far / bound);
     }
     shares
 }
@@ -541,6 +548,71 @@ fn every_registered_kernel() {
             assert_eq!(ran[0].0, case.kernel);
             println!("{name} {}: {far:.1e} {:?}", case.kernel, ran[0].1);
         }
+    }
+}
+
+/// Dispatches every kernel that `T-008` adds on each backend of this host, the portable one included (`A-056`).
+fn every_added_kernel() {
+    let added: BTreeSet<_> = Kernel::added().map(Kernel::name).collect();
+    let workload = workload();
+    let named: BTreeSet<_> = workload
+        .cases
+        .iter()
+        .map(|case| case.kernel.clone())
+        .collect();
+    assert_eq!(named, added);
+    let opened = |name| (name, required(name, &Meter::new()));
+    let mut backends: Vec<_> = present().into_iter().map(opened).collect();
+    backends.extend(portable(&Meter::new()).map(|portable| ("wgpu", portable)));
+    assert!(
+        !backends.is_empty(),
+        "this host has no backend beside the CPU"
+    );
+    let cpu: Rc<dyn ComputeBackend> = Rc::new(CpuBackend::new());
+    for (name, native) in backends {
+        let id = native.backend.info().id;
+        let registered: BTreeSet<_> = native.backend.kernels().into_iter().collect();
+        let least: BTreeSet<_> = if neural().contains(&name) {
+            // Of the operators with stored weights, each runtime has this one itself. The others compute with single numbers and have no FP16 form.
+            [format!("{}-fp16", Operator::Convolution.name())].into()
+        } else {
+            added.clone()
+        };
+        let lacks: Vec<_> = least.difference(&registered).collect();
+        assert!(lacks.is_empty(), "{name} lacks {lacks:?}");
+        let dispatcher = Dispatcher::default();
+        dispatcher.add(Rc::clone(&cpu), &Permission::All);
+        dispatcher.add(Rc::clone(&native.backend), &Permission::All);
+        drop((native.ran)());
+        let mut wrong = Vec::new();
+        for case in &workload.cases {
+            if !registered.contains(&case.kernel) {
+                continue;
+            }
+            let backend = dispatcher.route(&case.kernel).unwrap();
+            assert_eq!(backend.info().id, id);
+            let far = case.deviation(&run(backend.as_ref(), case), &run(cpu.as_ref(), case));
+            let bound = tolerance(case.kernel().unwrap().precision);
+            if far.is_nan() || far > bound {
+                wrong.push(format!("{} {:?}: {far:.1e}", case.kernel, case.shape));
+            }
+            let ran = (native.ran)();
+            assert_eq!(ran.len(), 1, "{name} {}", case.kernel);
+            assert_eq!(ran[0].0, case.kernel);
+            println!(
+                "{name} {} {:?}: {far:.1e} {:?}",
+                case.kernel, case.shape, ran[0].1
+            );
+        }
+        assert!(wrong.is_empty(), "{name}: {wrong:#?}");
+    }
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("PHOTO_TO_SOLID_ONNXRUNTIME").is_some() || environment("linux-ci") {
+        // The runtime of Windows ML, which computes the same graphs here.
+        let far = shares(&onnx(None), |case| run(cpu.as_ref(), case));
+        println!("onnx: {far:?}");
+        assert!(far.contains_key("conv2d-fp16"), "{far:?}");
+        assert!(far.values().all(|share| *share <= 1.0), "{far:?}");
     }
 }
 
@@ -1277,16 +1349,7 @@ const fn onnx_graphs() {}
 /// Runs the graphs that the Windows ML path writes, through the same code, on the ONNX Runtime of the test tools.
 #[cfg(target_os = "linux")]
 fn onnx_graphs() {
-    use compute_backend::neural::NeuralBackend;
-    use compute_backend::neural::onnx::OnnxRuntime;
-    let library = std::env::var("PHOTO_TO_SOLID_ONNXRUNTIME").unwrap();
-    // No library is where the catalogue says, so the runtime itself refuses each provider.
-    let open = |listed: Option<(&str, bool)>| {
-        let (library, listed) = (library.clone(), listed.map(stand_in));
-        let open = move || OnnxRuntime::open(&library, &Listed::default(), listed.as_ref());
-        NeuralBackend::new("onnx", open, Meter::new()).unwrap()
-    };
-    let plain = open(None);
+    let plain = onnx(None);
     let report = plain.device();
     println!("{report:?}");
     for named in [
@@ -1300,10 +1363,28 @@ fn onnx_graphs() {
     assert!(report.software && report.version.is_some());
     let far = shares(&plain, |case| reference("cpu_reference", &case.kernel));
     println!("{far:?}");
-    assert_eq!(far.len(), plain.kernels().len());
+    let operators = workload().cases;
+    let kernels = plain.kernels();
+    let taken = operators
+        .iter()
+        .filter(|case| kernels.contains(&case.kernel));
+    assert_eq!(far.len(), taken.count());
     assert!(far.values().all(|share| *share <= 1.0), "{far:?}");
     assert!(plain.take_ran().iter().all(|(_, device)| device == "CPU"));
-    chooses(open);
+    chooses(onnx);
+}
+
+/// The path of Windows ML on the ONNX Runtime of the test tools. No library is where the catalogue says, so the runtime itself refuses each provider.
+#[cfg(target_os = "linux")]
+fn onnx(
+    listed: Option<(&str, bool)>,
+) -> compute_backend::neural::NeuralBackend<compute_backend::neural::onnx::OnnxRuntime> {
+    use compute_backend::neural::NeuralBackend;
+    use compute_backend::neural::onnx::OnnxRuntime;
+    let library = std::env::var("PHOTO_TO_SOLID_ONNXRUNTIME").unwrap();
+    let listed = listed.map(stand_in);
+    let open = move || OnnxRuntime::open(&library, &Listed::default(), listed.as_ref());
+    NeuralBackend::new("onnx", open, Meter::new()).unwrap()
 }
 
 fn missing_runtime() {

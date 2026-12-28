@@ -216,8 +216,10 @@ impl MetalMachine {
                 encoder.setBuffer_offset_atIndex(Some(&buffers[buffer].0), 0, index);
             }
             let blocks = pass.step == Step::Multiply && self.path == MatrixPath::SimdGroup;
-            // Both keep numbers for each of 64 cells between their threads.
-            if blocks || pass.step == Step::Softmax {
+            let rows = [Operator::Softmax, Operator::Normalise, Operator::Summary];
+            let by_rows = rows.map(Step::Numbers).contains(&pass.step);
+            // Each keeps up to three numbers for each of 64 cells or threads between its threads.
+            if blocks || by_rows || pass.step == Step::Softmax {
                 for index in 0..3 {
                     encoder.setThreadgroupMemoryLength_atIndex(64 * 4, index);
                 }

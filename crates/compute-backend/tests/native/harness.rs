@@ -13,6 +13,10 @@ fn belongs(name: &str, in_application: bool) -> bool {
     if cfg!(target_os = "android") && IN_APPLICATION.contains(&name) != in_application {
         return false;
     }
+    let named = std::env::var("PHOTO_TO_SOLID_WORKLOAD");
+    if named.is_ok_and(|path| path.ends_with(cases::ADDED_WORKLOAD)) != (name == cases::ADDED) {
+        return false;
+    }
     let has_runtime = std::env::var_os("PHOTO_TO_SOLID_ONNXRUNTIME").is_some();
     name != ON_LINUX || (cfg!(target_os = "linux") && (has_runtime || environment("linux-ci")))
 }

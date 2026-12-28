@@ -178,7 +178,7 @@ pub struct Kernel {
 }
 
 impl Kernel {
-    /// Every kernel. The CPU registers all of them, and each GPU backend those of [`Kernel::all`].
+    /// Every kernel. The CPU and each GPU backend register all of them.
     pub fn every() -> impl Iterator<Item = Self> {
         Operator::ALL.iter().flat_map(|operator| {
             let taken = WeightPrecision::ALL.iter();
