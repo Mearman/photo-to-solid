@@ -302,6 +302,15 @@ impl MaskingModel {
     }
 }
 
+impl MaskingModel {
+    /// The same network on images of another side, as a synthetic one with its operators takes them.
+    #[must_use]
+    pub const fn at(mut self, side: usize) -> Self {
+        self.look.side = side;
+        self
+    }
+}
+
 impl Component for MaskingModel {
     fn info(&self) -> ComponentInfo {
         info(self.id, ComponentKind::Segmenter)
@@ -331,25 +340,36 @@ impl Segmenter for MaskingModel {
 
 /// The most clicks for which the converted decoder of `SAM 2.1 tiny` has steps.
 pub const CLICKS_MAX: usize = 16;
-/// The side of the masks that `SAM 2.1 tiny` gives.
-const CLICKED_SIDE: usize = 256;
 
 /// `SAM 2.1 tiny`: an encoder that sees the image, and a decoder that sees the clicks.
 pub struct ClickModel {
     runtime: Rc<dyn InferenceRuntime>,
+    look: Look,
+    /// The side of the masks that the decoder gives.
+    masks: usize,
 }
 
 impl ClickModel {
-    const LOOK: Look = Look {
-        side: 1024,
-        mean: IMAGENET.0,
-        deviation: IMAGENET.1,
-    };
-
     /// The model on a runtime.
     #[must_use]
     pub const fn new(runtime: Rc<dyn InferenceRuntime>) -> Self {
-        Self { runtime }
+        Self {
+            runtime,
+            look: Look {
+                side: 1024,
+                mean: IMAGENET.0,
+                deviation: IMAGENET.1,
+            },
+            masks: 256,
+        }
+    }
+
+    /// The same networks on images of another side with masks of another one, as synthetic ones with their operators have them.
+    #[must_use]
+    pub const fn at(mut self, side: usize, masks: usize) -> Self {
+        self.look.side = side;
+        self.masks = masks;
+        self
     }
 }
 
@@ -373,7 +393,7 @@ impl Segmenter for ClickModel {
                 return Err(unfit(StageKind::Ingestion, &reason));
             }
             let picture = Picture::read(context, image).await?;
-            let inputs = vec![("pixel_values", picture.seen(&Self::LOOK))];
+            let inputs = vec![("pixel_values", picture.seen(&self.look))];
             let runtime = self.runtime.as_ref();
             let mut seen = infer_once(runtime, context, &encoder, inputs).await?;
             let count = clicks.len() as u64;
@@ -381,7 +401,7 @@ impl Segmenter for ClickModel {
             let points = clicks.iter().flat_map(|click| {
                 [0, 1].map(|axis| {
                     let share = click.point.position[axis] / picture.size[axis] as f64;
-                    (share * Self::LOOK.side as f64 - 0.5) as f32
+                    (share * self.look.side as f64 - 0.5) as f32
                 })
             });
             let labels = clicks.iter().map(|click| f32::from(click.foreground));
@@ -420,10 +440,10 @@ impl Segmenter for ClickModel {
                 }
             };
             let best = (0..scores.len()).reduce(better).unwrap_or(0);
-            let area = CLICKED_SIDE * CLICKED_SIDE;
+            let area = self.masks * self.masks;
             let mask = masks.chunks_exact(area).nth(best);
             let mask = mask.ok_or_else(|| wrong("the network gave no mask"))?;
-            picture.mask(context, image, mask, CLICKED_SIDE, 0.0).await
+            picture.mask(context, image, mask, self.masks, 0.0).await
         })
     }
 }
@@ -431,10 +451,32 @@ impl Segmenter for ClickModel {
 /// `TripoSR`: a network that turns a photograph into three planes of features, and one that turns the features of a place into a density.
 pub struct TripoModel {
     runtime: Rc<dyn InferenceRuntime>,
+    sizes: TripoSizes,
 }
 
-/// The side of the image that `TripoSR` takes.
-const TRIPO_SIDE: usize = 512;
+/// The sizes of what the two networks of `TripoSR` take and give.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TripoSizes {
+    /// The side of the image.
+    pub side: usize,
+    /// The channels, height, and width of a plane.
+    pub plane: [usize; 3],
+    /// The places for which the converted decoder computes the density at once.
+    pub places: usize,
+    /// The samples of the field along each axis.
+    pub steps: usize,
+}
+
+impl TripoSizes {
+    /// Those of the published networks.
+    pub const PUBLISHED: Self = Self {
+        side: 512,
+        plane: [40, 64, 64],
+        places: 8192,
+        steps: 128,
+    };
+}
+
 /// The share of the image that the object fills.
 const TRIPO_SHARE: f64 = 0.85;
 /// The grey behind the object.
@@ -445,18 +487,20 @@ const TRIPO_RADIUS: f64 = 0.87;
 const TRIPO_DENSITY: f32 = 25.0;
 /// The distance of the camera from the middle of the cube, and the tangent of half its angle of view, which is 40 degrees.
 const TRIPO_CAMERA: (f64, f64) = (1.9, 0.363_970_234_266_202_4);
-/// The channels, height, and width of a plane.
-const TRIPO_PLANE: [usize; 3] = [40, 64, 64];
-/// The places for which the converted decoder computes the density at once.
-pub const TRIPO_PLACES: usize = 8192;
-/// The samples of the field along each axis.
-const TRIPO_STEPS: usize = 128;
 
 impl TripoModel {
     /// The model on a runtime.
     #[must_use]
     pub const fn new(runtime: Rc<dyn InferenceRuntime>) -> Self {
-        Self { runtime }
+        let sizes = TripoSizes::PUBLISHED;
+        Self { runtime, sizes }
+    }
+
+    /// The same networks with other sizes, as synthetic ones with their operators have them.
+    #[must_use]
+    pub const fn at(mut self, sizes: TripoSizes) -> Self {
+        self.sizes = sizes;
+        self
     }
 }
 
@@ -467,7 +511,12 @@ impl Component for TripoModel {
 }
 
 /// An object cut out of its photograph, as `TripoSR` takes it, with the square of the photograph that it shows.
-fn cut_out(pixels: &[u8], inside: &[u8], size: [usize; 2]) -> Option<(Tensor, Frame)> {
+fn cut_out(
+    pixels: &[u8],
+    inside: &[u8],
+    size: [usize; 2],
+    side_seen: usize,
+) -> Option<(Tensor, Frame)> {
     let mut low = [usize::MAX; 2];
     let mut high = [0; 2];
     for at in (0..inside.len()).filter(|at| inside[*at] >= 128) {
@@ -486,10 +535,10 @@ fn cut_out(pixels: &[u8], inside: &[u8], size: [usize; 2]) -> Option<(Tensor, Fr
         size: [side; 2],
     };
     let covered = |at: usize| f32::from(u8::from(inside[at] >= 128));
-    let to = [TRIPO_SIDE; 2];
+    let to = [side_seen; 2];
     let alpha: Vec<f32> = (0..inside.len()).map(covered).collect();
     let alpha = resampled(&alpha, size, frame, to, false);
-    let mut values = Vec::with_capacity(TRIPO_SIDE * TRIPO_SIDE * 3);
+    let mut values = Vec::with_capacity(side_seen * side_seen * 3);
     for channel in 0..3 {
         let own = (0..inside.len())
             .map(|at| f32::from(pixels[at * 3 + channel]) / 255.0 * covered(at))
@@ -498,14 +547,18 @@ fn cut_out(pixels: &[u8], inside: &[u8], size: [usize; 2]) -> Option<(Tensor, Fr
         let mixed = own.iter().zip(&alpha);
         values.extend(mixed.map(|(own, alpha)| own + (1.0 - alpha) * TRIPO_GREY));
     }
-    let side = TRIPO_SIDE as u64;
+    let side = side_seen as u64;
     let shape = vec![1, 3, side, side];
     Some((Tensor { shape, values }, frame))
 }
 
 /// The features of a place, whose coordinates run from -1 to 1, in one plane.
-fn features(plane: &[f32], [across, down]: [f64; 2], target: &mut Vec<f32>) {
-    let [_, height, width] = TRIPO_PLANE;
+fn features(
+    plane: &[f32],
+    [height, width]: [usize; 2],
+    [across, down]: [f64; 2],
+    target: &mut Vec<f32>,
+) {
     let place = |at: f64, side: usize| {
         let at = ((at + 1.0) * side as f64 - 1.0) / 2.0;
         let low = at.floor();
@@ -533,8 +586,8 @@ fn features(plane: &[f32], [across, down]: [f64; 2], target: &mut Vec<f32>) {
 }
 
 /// The sample of the field at `at`, whose axes run to the right, down, and into the scene, in the network's own frame: towards the camera, to its right, and up.
-fn towards_network(at: [usize; 3]) -> [f64; 3] {
-    let [right, down, into] = at.map(|index| 2.0 * index as f64 / (TRIPO_STEPS - 1) as f64 - 1.0);
+fn towards_network(at: [usize; 3], steps: usize) -> [f64; 3] {
+    let [right, down, into] = at.map(|index| 2.0 * index as f64 / (steps - 1) as f64 - 1.0);
     [-into, right, -down]
 }
 
@@ -550,6 +603,12 @@ impl ReconstructionModel for TripoModel {
         _: u64,
     ) -> ComponentFuture<'a, ReconstructionOutput> {
         Box::pin(async move {
+            let TripoSizes {
+                side,
+                plane: [channels, height, width],
+                places,
+                steps,
+            } = self.sizes;
             let [planes, decoder] = weights(context)?;
             let ([image], [mask]) = (views.images.as_slice(), views.masks.as_slice()) else {
                 return Err(wrong("the route takes one image"));
@@ -567,39 +626,39 @@ impl ReconstructionModel for TripoModel {
                 ));
             }
             let empty = || unfit(StageKind::Reconstruction, "The photo's mask is empty.");
-            let (seen, frame) = cut_out(&pixels, &inside, size).ok_or_else(empty)?;
+            let (seen, frame) = cut_out(&pixels, &inside, size, side).ok_or_else(empty)?;
             drop((pixels, inside));
             let runtime = self.runtime.as_ref();
             let mut found = infer_once(runtime, context, &planes, vec![("image", seen)]).await?;
             let planes = output(&mut found, "triplane")?.values;
-            let area: usize = TRIPO_PLANE.iter().product();
+            let area = channels * height * width;
             if planes.len() != area * 3 {
                 return Err(wrong("the network gave planes of another size"));
             }
-            let samples = TRIPO_STEPS * TRIPO_STEPS * TRIPO_STEPS;
+            let samples = steps * steps * steps;
             let place = |sample: usize| {
                 let [z, y, x] = [
-                    sample / (TRIPO_STEPS * TRIPO_STEPS),
-                    sample / TRIPO_STEPS % TRIPO_STEPS,
-                    sample % TRIPO_STEPS,
+                    sample / (steps * steps),
+                    sample / steps % steps,
+                    sample % steps,
                 ];
-                towards_network([x, y, z])
+                towards_network([x, y, z], steps)
             };
             let each = |turn: usize| {
-                let first = turn * TRIPO_PLACES;
+                let first = turn * places;
                 if first >= samples {
                     return None;
                 }
-                let mut values = Vec::with_capacity(TRIPO_PLACES * TRIPO_PLANE[0] * 3);
-                for sample in first..first + TRIPO_PLACES {
+                let mut values = Vec::with_capacity(places * channels * 3);
+                for sample in first..first + places {
                     // The last turn repeats the last place, whose further densities are left out.
                     let [x, y, z] = place(sample.min(samples - 1));
                     let pairs = [[x, y], [x, z], [y, z]];
                     for (plane, pair) in planes.chunks_exact(area).zip(pairs) {
-                        features(plane, pair, &mut values);
+                        features(plane, [height, width], pair, &mut values);
                     }
                 }
-                let shape = vec![TRIPO_PLACES as u64, TRIPO_PLANE[0] as u64 * 3];
+                let shape = vec![places as u64, channels as u64 * 3];
                 Some(vec![("features", Tensor { shape, values })])
             };
             let mut occupancies: Vec<u8> = Vec::with_capacity(samples * 4);
@@ -632,9 +691,9 @@ impl TripoModel {
         let middle = [0, 1].map(|axis| frame.corner[axis] + frame.size[axis] / 2.0);
         let grid = Grid {
             origin: [middle[0] - radius, middle[1] - radius, -radius],
-            spacing: 2.0 * radius / (TRIPO_STEPS - 1) as f64,
+            spacing: 2.0 * radius / (self.sizes.steps - 1) as f64,
         };
-        let shape = vec![TRIPO_STEPS as u64; 3];
+        let shape = vec![self.sizes.steps as u64; 3];
         let occupancies = array(context, occupancies, ElementType::F32, shape).await?;
         let field = OccupancyField { grid, occupancies };
         let field = write_artefact(context, &field).await?;

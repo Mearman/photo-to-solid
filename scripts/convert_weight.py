@@ -12,8 +12,10 @@ import argparse
 import hashlib
 import json
 import math
+import shutil
 import struct
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
@@ -133,6 +135,9 @@ class File:
 UNARY = {"Relu": "relu", "Sigmoid": "sigmoid", "Erf": "erf", "Exp": "exp", "Sqrt": "sqrt", "Sin": "sin", "Cos": "cos", "Floor": "floor", "Neg": "negate", "Not": "not"}
 BINARY = {"Add": "add", "Sum": "add", "Sub": "subtract", "Mul": "multiply", "Div": "divide", "Pow": "power", "Equal": "equal", "GreaterOrEqual": "at-least", "Greater": "above", "Less": "below", "And": "multiply", "Max": "largest", "Min": "smallest", "Mod": "modulo"}
 SAME = {"Identity", "Cast", "Dropout"}
+# What may read the codes of a quantised value: operators that take its zero point away as their first input says, and moves, whose results are codes again.
+CENTRED = {"ConvInteger", "MatMulInteger", "DequantizeLinear"}
+MOVES = {"Identity", "Transpose", "Reshape", "Flatten", "Squeeze", "Unsqueeze", "Slice", "Split", "Gather", "Expand"}
 
 
 def attributes(node: onnx.NodeProto) -> dict[str, Any]:
@@ -174,6 +179,8 @@ class Lowering:
         self.stored: dict[tuple[bytes, Shape], int] = {}
         # The zero points that DynamicQuantizeLinear gave. They have a number and no step.
         self.zeros: set[int] = set()
+        # The names of codes, which the steps hold without their zero point.
+        self.codes_of: set[str] = set()
         self.inputs = []
         for item in model.graph.input:
             if item.name in self.known:
@@ -308,6 +315,11 @@ class Lowering:
         """Lowers nodes in order."""
         for node in nodes:
             given = [name for name in node.input if name]
+            if self.codes_of.intersection(given):
+                if node.op_type in MOVES:
+                    self.codes_of.update(node.output)
+                elif node.op_type not in CENTRED or self.codes_of.intersection(node.input[1:]):
+                    raise Refused(f"{node.op_type} reads the codes of a quantised value with their zero point, which no step has")
             if node.op_type == "If":
                 branch = attributes(node)["then_branch" if bool(self.known[given[0]].reshape(-1)[0]) else "else_branch"]
                 self.known.update({item.name: numpy_helper.to_array(item) for item in branch.initializer})
@@ -627,6 +639,7 @@ class Lowering:
         # The zero point is only ever taken away again, so its value is never computed.
         zero = self.number()
         self.values[node.output[0]] = (centred, shape)
+        self.codes_of.add(node.output[0])
         self.values[node.output[1]] = (scale, ())
         self.values[node.output[2]] = (zero, ())
         self.zeros.add(zero)
@@ -867,6 +880,89 @@ def convert(path: Path, sizes: list[dict[str, Shape]], quantised: bool = True) -
     used = {step["tensor"] for graph in graphs for step in graph["steps"] if "tensor" in step}
     file.tensors = [item for item in file.tensors if item[0]["name"] in used]
     return file.encode(graphs), graphs
+
+
+# --- the weights of the component table ---------------------------------------------
+
+# The clicks for which the decoder of SAM 2.1 tiny has steps, as crates/orchestrator/src/adapters.rs states.
+CLICKS_MAX = 16
+# The thresholds `store_chunk_max` and `tile_min` of configs/limits.json.
+STORE_CHUNK, TILE = 4 << 20, 16 << 20
+# The sizes of the inputs of the published graphs.
+SIZES: dict[str, Shape] = {
+    "pixel_values": (1, 3, 1024, 1024),
+    "input_image": (1, 3, 1024, 1024),
+    "image": (1, 3, 512, 512),
+    "features": (8192, 120),
+    "image_embeddings.0": (1, 32, 256, 256),
+    "image_embeddings.1": (1, 64, 128, 128),
+    "image_embeddings.2": (1, 256, 64, 64),
+}
+
+
+def recipe(name: str, sizes: dict[str, Shape]) -> list[tuple[str, str, list[dict[str, Shape]]]]:
+    """The graphs of a weight in the order in which its component loads them, each with the name of its converted file and the sizes of its inputs. Where `sizes` gives none for the clicks, there are steps for each number of them."""
+    seen = {key: sizes[key] for key in sizes if key.startswith("image_embeddings.")}
+    if name.startswith("sam2.1-tiny-"):
+        form = name.removeprefix("sam2.1-tiny-")
+        counts = [sizes["input_points"][2]] if "input_points" in sizes else range(1, CLICKS_MAX + 1)
+        clicks = [{"input_points": (1, 1, count, 2), "input_labels": (1, 1, count), "input_boxes": (1, 0, 4), **seen} for count in counts]
+        return [(f"vision_encoder_{form}.onnx", "encoder", [{"pixel_values": sizes["pixel_values"]}]), (f"prompt_encoder_mask_decoder_{form}.onnx", "decoder", clicks)]
+    known: dict[str, list[tuple[str, str, str]]] = {
+        "ormbg": [("model_int8.onnx", "model", "pixel_values")],
+        "birefnet-lite": [("model_fp16.onnx", "model", "input_image")],
+        "triposr": [("triplane_q8.onnx", "triplane", "image"), ("decoder.onnx", "decoder", "features")],
+    }
+    if name not in known:
+        raise Refused(f"{name} is published without an operator graph, so nothing says how to compute it")
+    return [(path, part, [{port: sizes[port]}]) for path, part, port in known[name]]
+
+
+def peak(graph: dict[str, Any], tile: int = TILE) -> int:
+    """The bytes that a run holds at most, by the rule of `Graph::peak` in crates/orchestrator/src/graph.rs."""
+    moves = {"fill", "constant", "view", "join", "pick", "look-up"}
+
+    def read(step: Step) -> list[int]:
+        return [step[key] for key in ("source", "index", "left", "right", "extent") if key in step] + step.get("sources", [])
+
+    sizes = [math.prod(item["shape"]) * 4 for item in [*graph["inputs"], *graph["steps"]]]
+    kept = {item["value"] for item in graph["outputs"]}
+    last = {value: at for at, step in enumerate(graph["steps"]) for value in read(step) if value not in kept}
+    held = sum(sizes[: len(graph["inputs"])])
+    most = held
+    for at, step in enumerate(graph["steps"]):
+        held += sizes[step["to"]]
+        copies = 0 if step["op"] in moves else min(max((sizes[value] for value in read(step)), default=0), 2 * tile) + sizes[step["to"]] + 4 * tile
+        most = max(most, held + copies)
+        held -= sum(sizes[value] for value in set(read(step)) if last.get(value) == at)
+    return most
+
+
+def forms(name: str, files: dict[str, Path], sizes: dict[str, Shape]) -> list[dict[str, Any]]:
+    """A weight of the table in each precision that the governor can choose, the published one first. `files` are the published ones by their paths. Each form names its files with their content and the digests of the store's chunks."""
+    made: list[dict[str, Any]] = []
+    for quantised in (True, False):
+        converted: list[tuple[str, bytes]] = []
+        own, precisions = 0, set()
+        with tempfile.TemporaryDirectory() as folder:
+            # The tensors beside a graph are named from its own folder, and ONNX follows no link to them.
+            for path, source in files.items():
+                shutil.copyfile(source, Path(folder, Path(path).name))
+            for path, part, inputs in recipe(name, sizes):
+                content, graphs = convert(Path(folder, Path(path).name), inputs, quantised)
+                table = json.loads(content[12 : 12 + struct.unpack("<I", content[8:12])[0]])
+                precisions |= {tensor["precision"] for tensor in table}
+                converted.append((part, content))
+                own = max(own, *(peak(graph) for graph in graphs))
+        precision = next((kind for kind in ("int4", "int8") if any(item.startswith(kind) for item in precisions)), "fp16")
+        if any(form["precision"] == precision for form in made):
+            break
+        listed = []
+        for part, content in converted:
+            chunks = [hashlib.sha256(content[at : at + STORE_CHUNK]).hexdigest() for at in range(0, len(content), STORE_CHUNK)]
+            listed.append({"identifier": f"{name}/{part}@{precision}", "path": f"{name}-{part}-{precision}.p2sw", "chunks": chunks, "content": content})
+        made.append({"precision": precision, "weights": [file["identifier"] for file in listed], "peak": own, "files": listed})
+    return made
 
 
 def variants(sizes: list[tuple[str, Shape]]) -> list[dict[str, Shape]]:

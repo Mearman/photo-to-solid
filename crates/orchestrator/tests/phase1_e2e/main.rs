@@ -8,9 +8,12 @@ mod hybrids;
 mod jobs;
 mod native;
 mod networks;
+mod operators;
 mod parametric;
 mod routes;
 mod sets;
+#[path = "../common/synthetic.rs"]
+mod synthetic;
 mod units;
 mod weights;
 
@@ -90,11 +93,13 @@ const TOGETHER: &[Sentence] = &[
 
 tests! {
     blocked {
+        inflight_cap,
+        measured_peak,
+    }
+    operators {
         adapter_graphs,
         cpu_operators_cross_isa,
         cpu_operators_deterministic,
-        inflight_cap,
-        measured_peak,
         operators_within_limits,
         release_between_models,
         role_selection,
