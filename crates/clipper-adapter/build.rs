@@ -10,7 +10,7 @@ fn main() -> io::Result<()> {
     let own = env::var_os("CARGO_MANIFEST_DIR")
         .ok_or_else(|| io::Error::other("Cargo sets no folder"))?;
     let own = PathBuf::from(own);
-    let vendor = own.join("../../vendor/clipper2").canonicalize()?;
+    let vendor = own.join("../../vendor/clipper2");
     println!("cargo::rerun-if-changed={}", vendor.display());
     println!("cargo::rerun-if-changed=shim");
     let sources = ["engine", "offset", "rectclip", "triangulation"];
