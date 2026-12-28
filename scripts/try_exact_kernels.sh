@@ -18,7 +18,7 @@ scripts/native_occt.sh --build host "$folder/occt"
 trials=$PWD/target/exact-kernel-trials
 CARGO_TARGET_DIR=$trials cargo build --release --locked --manifest-path tests/exact-kernels/Cargo.toml
 cargo build --locked -p occt-adapter --example judge
-judge=$(cargo build --locked --message-format json -p occt-adapter --example judge | sed -n 's/.*"executable":"\([^"]*\)".*/\1/p' | tail -n 1)
+judge=$(cargo build --locked --message-format json-render-diagnostics -p occt-adapter --example judge | sed -n 's/.*"executable":"\([^"]*\)".*/\1/p' | tail -n 1)
 
 python3 - "$folder" "$report" "$trials/release/exact-kernel-trials" "$judge" <<'P'
 import hashlib, json, re, secrets, subprocess, sys, tomllib

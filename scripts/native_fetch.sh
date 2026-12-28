@@ -34,7 +34,7 @@ done
 address() { node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))[process.argv[2]])' "$work/addresses" "$1"; }
 
 failed=0
-program=$(cargo test --no-run --locked --message-format json -p fetch-native --test fetch | sed -n 's/.*"executable":"\([^"]*\)".*/\1/p' | tail -n 1)
+program=$(cargo test --no-run --locked --message-format json-render-diagnostics -p fetch-native --test fetch | sed -n 's/.*"executable":"\([^"]*\)".*/\1/p' | tail -n 1)
 HOME=$work/home TMPDIR=$work/temporary XDG_CACHE_HOME=$work/cache \
   PHOTO_TO_SOLID_FOLDERS="$work/home:$work/temporary:$work/cache" PHOTO_TO_SOLID_AUTHORITIES=$work/own.pem \
   PHOTO_TO_SOLID_REGISTRY=$(address registry) PHOTO_TO_SOLID_UNTRUSTED=$(address untrusted) PHOTO_TO_SOLID_REFUSED=$(address refused) \
