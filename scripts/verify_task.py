@@ -251,8 +251,8 @@ def faults_of(root: Path, task: plan.Task, entries: Json) -> dict[str, Fault]:
 LIBTEST = re.compile(r"^test (?P<name>[\w:]+)(?: \[(?P<host>[\w-]+)\])?(?: - should panic)? \.\.\. (?P<outcome>ok|FAILED|ignored)\b", re.M)
 # Python's runner gives a part of a test that does not pass a line of its own, two spaces in, and may then give the test none.
 UNITTEST = re.compile(r"^(?: {2})?(?P<name>test_\w+) \([\w.]+\).*? \.\.\. (?P<outcome>ok|FAIL|ERROR|skipped|expected failure)\b", re.M)
-# A step that a fault makes hang ends here, and its test then counts as not run.
-STEP_LIMIT_SECONDS = 3600
+# A step that a fault makes hang ends here, and its test then counts as not run. The limit is half of the 360 minutes that .github/workflows/verify.yml gives a job: a suite may first compile the native exact kernel for two places, and a job must outlive a step that hangs to report it.
+STEP_LIMIT_SECONDS = 180 * 60
 # The line with which `run_steps` ends what a suite printed.
 END = re.compile(r"\[exit ([^\]\n]+)\]\n\Z")
 # Where a Rust test panics, and the first line of its message.
