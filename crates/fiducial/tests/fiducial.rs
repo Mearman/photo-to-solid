@@ -2,6 +2,7 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
+use std::array::from_fn;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -209,9 +210,33 @@ fn sheet_of(family: Family, first: u32, turns: usize) -> (GreyImage, Vec<Known>)
     (GreyImage::new(side, side, pixels).unwrap(), known)
 }
 
+/// The fewest cells in which two markers of a family differ, or a marker and its own turned copy.
+fn least_difference(family: Family) -> u32 {
+    let markers = || (0..family.markers()).map(|identifier| family.cells(identifier).unwrap());
+    let packed = |cells: [[bool; CELLS]; CELLS]| {
+        let cells = cells.into_iter().flatten();
+        cells.fold(0_u64, |code, white| code << 1 | u64::from(white))
+    };
+    let upright: Vec<u64> = markers().map(packed).collect();
+    let mut least = u32::MAX;
+    for (own, mut cells) in markers().enumerate() {
+        for turns in 0..4 {
+            for (other, code) in upright.iter().enumerate() {
+                if (own, turns) != (other, 0) {
+                    least = least.min((packed(cells) ^ code).count_ones());
+                }
+            }
+            cells = from_fn(|row| from_fn(|column| cells[CELLS - 1 - column][row]));
+        }
+    }
+    least
+}
+
 #[test]
 fn whole_families() {
     for family in Family::ALL {
+        // Both families were chosen for this distance, so a wrong code comes too close to another. The images below are drawn from the same codes and cannot show one.
+        assert_eq!(least_difference(family), 11, "{}", family.name());
         assert_eq!(family.cells(family.markers()), None);
         assert_eq!(Family::named(family.name()), Some(family));
         for first in (0..family.markers()).step_by(16) {
