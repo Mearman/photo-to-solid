@@ -48,7 +48,9 @@ function bootAndroid(): void {
     const image = globSync('system-images/*/*/*', { cwd: process.env.ANDROID_HOME }).sort().at(-1)?.replaceAll('/', ';');
     if (image === undefined) throw new Error('no Android system image is installed');
     execFileSync('avdmanager', ['create', 'avd', '--force', '--name', 'photo-to-solid-web', '--package', image], { input: 'no\n' });
-    emulator = spawn('emulator', ['-avd', 'photo-to-solid-web', '-no-window', '-no-audio', '-no-boot-anim', '-gpu', 'swiftshader_indirect'], { stdio: 'ignore' });
+    // The memory is that of the mobile reference host.
+    const { reference_hosts: hosts } = JSON.parse(readFileSync(join(ROOT, 'configs/benchmark.json'), 'utf8')) as { reference_hosts: { mobile: { memory_gib: number } } };
+    emulator = spawn('emulator', ['-avd', 'photo-to-solid-web', '-memory', String(hosts.mobile.memory_gib * 1024), '-no-window', '-no-audio', '-no-boot-anim', '-gpu', 'swiftshader_indirect'], { stdio: 'ignore' });
   }
   const booted = 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done';
   execFileSync('adb', ['wait-for-device', 'shell', booted], { timeout: BOOT });
