@@ -16,6 +16,7 @@ import argparse
 import hashlib
 import io
 import json
+import logging
 import os
 import re
 import shutil
@@ -294,6 +295,7 @@ def run_environment(root: Path, task_id: str, environment: str) -> Report:
             clean = outcomes(printed, suite.name, prefixes)
             report["tests"][suite.name] = clean
             report["ends"][suite.name] = end_of(printed)
+            logging.info("%s: exit %s", suite.name, end_of(printed))
             if FILTERED.search(printed) or end_of(printed) != "0" or any("ok" != o for t in clean.values() for o in t.values()):
                 report["notes"].append(f"{suite.name}:\n{printed[-6000:]}")
             if FILTERED.search(printed):
@@ -311,6 +313,7 @@ def run_environment(root: Path, task_id: str, environment: str) -> Report:
                 seen = outcomes(printed, suite.name, prefixes).get(test, {})
                 result = {host: seen.get(host, "did not run") for host in hosts}
                 report["faults"].setdefault(suite.name, {})[patch] = result
+                logging.info("%s: %s", patch, ", ".join(f"{host} {outcome}" for host, outcome in result.items()))
                 if any(outcome in ("ok", "did not run") for outcome in result.values()):
                     report["notes"].append(f"{patch}:\n{printed[-3000:]}")
                 git(scratch, "checkout", "--quiet", "--force", commit)
@@ -565,6 +568,8 @@ def main() -> int:
     if arguments.jobs:
         print(json.dumps(hosted_jobs(ROOT)))
         return 0
+    # A job that is ended before its report still says how far it came.
+    logging.basicConfig(level=logging.INFO, format="%(message)s", stream=sys.stdout)
     try:
         if arguments.approvals:
             judged = None if arguments.root else judged_by_base(ROOT)

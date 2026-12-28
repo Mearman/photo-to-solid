@@ -247,6 +247,13 @@ def suite_that_fails_after_its_tests(world: World) -> None:
     world.approve()
 
 
+@case("T-001/sum/adds/2a.patch: native FAILED")
+def each_run_is_named_as_it_ends(world: World) -> None:
+    world.replace("scripts/toy_suite.py", "sys.exit(1 if failed else 0)", "sys.exit(1 if failed else 3)")
+    world.commit()
+    world.command = [sys.executable, "scripts/verify_task.py", "T-001", "--env", "linux-ci"]
+
+
 @case("linux-ci: the suite sum ended with exit 1")
 def later_step_that_fails(world: World) -> None:
     world.replace("PLAN.md", "`python3 scripts/toy_suite.py sum`", "`python3 scripts/toy_suite.py sum`, then `false`")
