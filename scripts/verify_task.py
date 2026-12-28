@@ -248,7 +248,8 @@ def faults_of(root: Path, task: plan.Task, entries: Json) -> dict[str, Fault]:
 # ---- Running suites
 
 LIBTEST = re.compile(r"^test (?P<name>[\w:]+)(?: \[(?P<host>[\w-]+)\])?(?: - should panic)? \.\.\. (?P<outcome>ok|FAILED|ignored)\b", re.M)
-UNITTEST = re.compile(r"^(?P<name>test_\w+) \([\w.]+\).*? \.\.\. (?P<outcome>ok|FAIL|ERROR|skipped|expected failure)\b", re.M)
+# Python's runner gives a part of a test that does not pass a line of its own, two spaces in, and may then give the test none.
+UNITTEST = re.compile(r"^(?: {2})?(?P<name>test_\w+) \([\w.]+\).*? \.\.\. (?P<outcome>ok|FAIL|ERROR|skipped|expected failure)\b", re.M)
 # A step that a fault makes hang ends here, and its test then counts as not run.
 STEP_LIMIT_SECONDS = 3600
 # The line with which `run_steps` ends what a suite printed.
