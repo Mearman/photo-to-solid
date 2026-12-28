@@ -63,7 +63,28 @@
      "clutter": 1
     }
    ],
-   "photographs": []
+   "photographs": [
+    {
+     "kind": "photograph",
+     "photo": "phase1/photographs/football.png",
+     "mask": "phase1/photographs/football-mask.png"
+    },
+    {
+     "kind": "photograph",
+     "photo": "phase1/photographs/bowl.png",
+     "mask": "phase1/photographs/bowl-mask.png"
+    },
+    {
+     "kind": "photograph",
+     "photo": "phase1/photographs/pumpkin.png",
+     "mask": "phase1/photographs/pumpkin-mask.png"
+    },
+    {
+     "kind": "photograph",
+     "photo": "phase1/photographs/mouse.png",
+     "mask": "phase1/photographs/mouse-mask.png"
+    }
+   ]
   },
   "click-guided-masking": {
    "metric": "one less the overlap of the masks",
@@ -119,7 +140,48 @@
      ]
     }
    ],
-   "photographs": []
+   "photographs": [
+    {
+     "kind": "photograph",
+     "photo": "phase1/photographs/football.png",
+     "mask": "phase1/photographs/football-mask.png",
+     "clicks": [
+      0.9,
+      0.1,
+      -0.1
+     ]
+    },
+    {
+     "kind": "photograph",
+     "photo": "phase1/photographs/bowl.png",
+     "mask": "phase1/photographs/bowl-mask.png",
+     "clicks": [
+      0.9,
+      0.1,
+      -0.1
+     ]
+    },
+    {
+     "kind": "photograph",
+     "photo": "phase1/photographs/pumpkin.png",
+     "mask": "phase1/photographs/pumpkin-mask.png",
+     "clicks": [
+      0.9,
+      0.1,
+      -0.1
+     ]
+    },
+    {
+     "kind": "photograph",
+     "photo": "phase1/photographs/flowerpot.png",
+     "mask": "phase1/photographs/flowerpot-mask.png",
+     "clicks": [
+      0.9,
+      0.1,
+      -0.1
+     ]
+    }
+   ]
   },
   "single-image": {
    "metric": "surface error (A-031)",
@@ -155,7 +217,108 @@
      "clutter": 0
     }
    ],
-   "photographs": []
+   "photographs": [
+    {
+     "kind": "photograph",
+     "photo": "phase1/photographs/part-5-00.png",
+     "mask": "phase1/photographs/part-5-00-mask.png",
+     "focal": 1074.777,
+     "scan": {
+      "places": "phase1/photographs/part-5.f32",
+      "rotation": [
+       0.99992719,
+       -0.00783109,
+       0.00912889,
+       0.00139644,
+       -0.67826933,
+       -0.73481269,
+       0.01194619,
+       0.73477241,
+       -0.67820836
+      ],
+      "translation": [
+       -13.51537432,
+       -12.83637031,
+       636.59120858
+      ]
+     }
+    },
+    {
+     "kind": "photograph",
+     "photo": "phase1/photographs/part-10-00.png",
+     "mask": "phase1/photographs/part-10-00-mask.png",
+     "focal": 1074.777,
+     "scan": {
+      "places": "phase1/photographs/part-10.f32",
+      "rotation": [
+       0.99894143,
+       0.03982512,
+       0.02303299,
+       0.04405462,
+       -0.6837877,
+       -0.72834942,
+       -0.0132569,
+       0.72859364,
+       -0.68481815
+      ],
+      "translation": [
+       -7.72594769,
+       -14.05248732,
+       628.49329005
+      ]
+     }
+    },
+    {
+     "kind": "photograph",
+     "photo": "phase1/photographs/part-24-00.png",
+     "mask": "phase1/photographs/part-24-00-mask.png",
+     "focal": 1074.777,
+     "scan": {
+      "places": "phase1/photographs/part-24.f32",
+      "rotation": [
+       0.99747494,
+       0.06984135,
+       0.0128746,
+       0.05650795,
+       -0.67071653,
+       -0.739558,
+       -0.04301652,
+       0.73841846,
+       -0.67297
+      ],
+      "translation": [
+       -3.57105401,
+       -17.54891449,
+       622.93900198
+      ]
+     }
+    },
+    {
+     "kind": "photograph",
+     "photo": "phase1/photographs/part-28-00.png",
+     "mask": "phase1/photographs/part-28-00-mask.png",
+     "focal": 1074.777,
+     "scan": {
+      "places": "phase1/photographs/part-28.f32",
+      "rotation": [
+       0.99977544,
+       0.01089617,
+       0.0181712,
+       0.02070829,
+       -0.68392057,
+       -0.729263,
+       0.00448148,
+       0.72947489,
+       -0.683993
+      ],
+      "translation": [
+       -15.13633324,
+       -8.52583711,
+       640.77310727
+      ]
+     }
+    }
+   ]
   },
   "relief": {
    "metric": "mean angular error of the normals",
@@ -173,7 +336,25 @@
      "lights": 4
     }
    ],
-   "photographs": []
+   "photographs": [
+    {
+     "kind": "ball",
+     "photos": "phase1/photographs/ball",
+     "lights": 8,
+     "mask": "phase1/photographs/ball-mask.png",
+     "corner": [
+      -0.066608088,
+      -0.108389525
+     ],
+     "step": 0.000807371,
+     "middle": [
+      0.019821914,
+      -0.022230548,
+      0.999556349
+     ],
+     "edge": 0.086037922
+    }
+   ]
   },
   "dense": {
    "metric": "surface error (A-031)",
@@ -195,7 +376,24 @@
      "size": 69
     }
    ],
-   "photographs": []
+   "photographs": [
+    {
+     "kind": "walk",
+     "photos": "phase1/photographs/part-10",
+     "views": 36,
+     "focal": 1074.777,
+     "places": "phase1/photographs/part-10.f32",
+     "size": 82.9
+    },
+    {
+     "kind": "walk",
+     "photos": "phase1/photographs/part-28",
+     "views": 36,
+     "focal": 1074.777,
+     "places": "phase1/photographs/part-28.f32",
+     "size": 100.4
+    }
+   ]
   }
  }
 }
