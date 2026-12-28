@@ -1,4 +1,5 @@
 The user agent decides whether a host is mobile.
+Environments: macos-ci
 
 diff --git a/crates/probe-web/src/lib.rs b/crates/probe-web/src/lib.rs
 --- a/crates/probe-web/src/lib.rs
