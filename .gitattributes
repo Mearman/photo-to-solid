@@ -3,3 +3,6 @@
 # Vendored sources keep the bytes of their release, which vendor/digests.json pins.
 vendor/manifold/** -text
 vendor/clipper2/** -text
+# What a network takes, gives, and holds is bytes, in which Git may read lines.
+tests/fixtures/weights/signatures/** -text
+tests/fixtures/weights/signatures/*.json text eol=lf
