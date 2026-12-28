@@ -1,0 +1,13 @@
+An excluded tool lies beside the native kernel.
+
+diff --git a/scripts/build_dist.py b/scripts/build_dist.py
+--- a/scripts/build_dist.py
++++ b/scripts/build_dist.py
+@@ -255,6 +255,7 @@ def build_exact_kernel(entry: dict[str, object], target: str, output: Path) -> N
+     for path in module["source"]["build_scripts"]:
+         source = next(source for source in (script, *(ROOT / "crates/occt-adapter/shim").iterdir()) if source.name == Path(path).name)
+         shutil.copy(source, output / path)
++    (folder / "meshfix.txt").write_text("", encoding="utf-8")
+     listed = Path(f"{folder}.opened")
+     opened = output / EVIDENCE / "compiled" / name
+     opened.mkdir(parents=True)

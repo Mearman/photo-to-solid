@@ -75,14 +75,15 @@ class ExactKernelLicences(unittest.TestCase):
                     names = packed.getnames()
                 self.assertTrue(any("OCCT" in name or "b8f597c677811d1f9f4d8a97f5ae2825c0353a42" in name for name in names), names[:5])
         # A bundle without the text of the exception, and one without the source, are refused.
-        name = KERNELS["pwa"]
+        target = TARGETS[0]
+        name = KERNELS[target]
         for path in (f"licences/{name}/EXCEPTION.txt", f"licences/{name}/SOURCE/source.tar.gz"):
             with self.subTest(path), tempfile.TemporaryDirectory() as scratch:
-                copy = copied(bundle("pwa"), scratch)
+                copy = copied(bundle(target), scratch)
                 (copy / path).unlink()
                 relisted(copy, {path: None})
-                self.assertEqual(lacking("pwa", copy), [path])
-                self.assertNotEqual(judged(copy, "pwa"), [])
+                self.assertEqual(lacking(target, copy), [path])
+                self.assertNotEqual(judged(copy, target), [])
 
     def test_excluded_tools(self) -> None:
         for target in TARGETS:
@@ -92,8 +93,8 @@ class ExactKernelLicences(unittest.TestCase):
                 self.assertEqual([line for line in judge(folder)[1] if line.startswith("A-062: ")], [])
         # One that is slipped in beside the kernel is found.
         with tempfile.TemporaryDirectory() as scratch:
-            copy = copied(bundle("pwa"), scratch)
-            tool = "photo-to-solid/brep-worker/cadquery.js"
+            copy = copied(bundle(TARGETS[0]), scratch)
+            tool = "photo-to-solid/cadquery.js"
             (copy / tool).write_text("export default 1;\n", encoding="utf-8")
             relisted(copy, {tool: "cadquery"})
             self.assertTrue(any("cadquery" in line for line in judge(copy)[1] if line.startswith("A-062: ")))
