@@ -5222,6 +5222,11 @@
      "clause": "In a copy of the manifest and of the baseline report with one synthetic weight cleared and scored above its slot's weight-free component, the rebuilt bundle ships that weight, and removing the clearance of it or of any ancestor, or its score, removes it",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/licence/phase1_lineage/2[a-z].patch"
+    },
+    {
+     "clause": "The anchor in each bundle holds the chunk digests that the manifest pins for the weights that ship, and no others",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-008/licence/phase1_lineage/3[a-z].patch"
     }
    ]
   },
