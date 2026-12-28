@@ -1,5 +1,6 @@
 // Configures the browser of a mobile host, through Appium. scripts/verify_task.py names the environment in PHOTO_TO_SOLID_ENVIRONMENT, which decides the browser.
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { existsSync, globSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import build, { ROOT } from './build';
@@ -107,9 +108,14 @@ export const configure = (specs: string) => ({
     await startAppium();
   },
 
-  onComplete(code: number): void {
+  async onComplete(code: number): Promise<void> {
     appium?.kill();
-    emulator?.kill();
+    // adb lists an emulator until its process has ended, and the next run would take one that is shutting down for its own.
+    if (emulator !== undefined && emulator.exitCode === null && emulator.signalCode === null) {
+      const ended = once(emulator, 'exit');
+      emulator.kill();
+      await ended;
+    }
     const lines = join(LINES, `${chosen.host}.txt`);
     // A session that never began leaves no lines, and must not look like an empty suite.
     console.log(existsSync(lines) ? readFileSync(lines, 'utf8') : 'the mobile browser ran no test');
