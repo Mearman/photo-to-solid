@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.licence.bundles import MANIFEST, TARGETS, bundle, files, judge
+from tests.licence.bundles import MANIFEST, TARGETS, bundle, files, judge, refusals
 
 # A function that only the library itself defines, by the native library.
 LIBRARIES = {"manifold": ("manifold-adapter", b"manifold_of_meshgl64"), "Clipper2": ("clipper-adapter", b"InflatePaths64")}
@@ -40,13 +40,11 @@ class SolidEngineLicences(unittest.TestCase):
             with self.subTest(target):
                 folder = bundle(target)
                 self.assertEqual(holds_kernels(target, folder), [])
-                status, lines = judge(folder)
-                self.assertEqual([line for line in lines if line.startswith("A-062: ")], [])
-                self.assertEqual(status, 0, "\n".join(lines[:40]))
+                self.assertEqual(refusals(judge(folder)[1]), [])
         # An excluded tool that is slipped into a copy has to be found.
         with tempfile.TemporaryDirectory() as name:
-            copy = Path(name, "pwa")
-            shutil.copytree(bundle("pwa"), copy)
+            copy = Path(name, TARGETS[0])
+            shutil.copytree(bundle(TARGETS[0]), copy)
             tool = copy / "photo-to-solid/imagetracerjs.js"
             tool.write_text("export default 1;\n", encoding="utf-8")
             listing = json.loads((copy / "bundle.json").read_text(encoding="utf-8"))
@@ -57,16 +55,13 @@ class SolidEngineLicences(unittest.TestCase):
             self.assertTrue(any("imagetracerjs" in line for line in lines), lines[:20])
 
     def test_browser_kernels(self) -> None:
-        # The bundler writes the chunk manifest for an application. Until there is one, the gate rightly refuses the bundle for that alone.
-        no_application = "evidence: chunks.json: is missing, so what the application loads at the start is unknown"
         folder = bundle("pwa")
         self.assertEqual(holds_kernels("pwa", folder), [])
         entries = {entry["name"]: entry for entry in json.loads(MANIFEST.read_text(encoding="utf-8"))["entries"]}
         for module in MODULES:
             # A file that the recipe leaves out would not be compared with what the build gives.
             self.assertEqual(set(entries[module]["prebuilt"]["products"]), {file["path"] for file in entries[module]["files"]})
-        _, lines = judge(folder)
-        self.assertEqual([line for line in lines if line != no_application and not line.startswith("check_licences.py: ")], [])
+        self.assertEqual(refusals(judge(folder)[1]), [])
 
 
 if __name__ == "__main__":
