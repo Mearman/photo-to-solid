@@ -1186,7 +1186,7 @@ fn check_core_tests(tasks: &BTreeMap<String, plan::PlanTask>, targets: &BTreeSet
             let package = command.strip_prefix("`cargo test -p ").unwrap_or_default();
             let package = package.split([' ', '`']).next().unwrap();
             if CORE.contains(&package) {
-                let shown = format!("{} {command}", test.clauses.join(" "));
+                let shown = format!("{} {} {command}", test.place, test.clauses.join(" "));
                 due.insert(test.name.clone(), (test, shown));
             }
         }
