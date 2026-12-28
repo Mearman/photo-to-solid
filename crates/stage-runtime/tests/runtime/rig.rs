@@ -12,7 +12,7 @@ use artefact_store::storage::Key;
 use runtime_testkit::rig::{AppId, Rig, RigFuture, Traits};
 use runtime_testkit::scenario::Scenario;
 
-use crate::app::{APP, Root, flip, path_of};
+use crate::app::{APP, Root, flip, notices, path_of};
 
 const POLL: Duration = Duration::from_millis(5);
 /// How long the harness waits for a line or an end that never comes. A loaded machine must stay below it, and a hung test must not stay above it.
@@ -34,7 +34,13 @@ fn shown(error: impl ToString) -> String {
 /// Sends a signal by name to processes.
 #[cfg(unix)]
 fn signal(name: &str, processes: &[u32]) -> Result<(), String> {
-    let mut command = Command::new("kill");
+    // An application on the iOS Simulator looks for programs in the folders of the simulated system, which has no `kill`.
+    let program = if cfg!(target_os = "ios") {
+        "/bin/kill"
+    } else {
+        "kill"
+    };
+    let mut command = Command::new(program);
     command
         .arg(format!("-{name}"))
         .args(processes.iter().map(ToString::to_string));
@@ -247,6 +253,24 @@ impl NativeRig {
     }
 }
 
+/// Has the suite's script open another application over this one for a time, and waits until the system has hidden this one and shown it again. An application in the background may not show itself, so the script does both.
+fn hide_for(milliseconds: u64) -> Result<(), String> {
+    let folder = notices().ok_or("no application is there to be hidden")?;
+    let (draft, request) = (folder.join("hide-draft"), folder.join("hide"));
+    fs::write(&draft, milliseconds.div_ceil(1000).to_string()).map_err(shown)?;
+    fs::rename(draft, request).map_err(shown)?;
+    for hidden in [true, false] {
+        let started = Instant::now();
+        while folder.join("hidden").exists() != hidden {
+            if started.elapsed() > PATIENCE {
+                return Err(format!("the system gave no notice that hidden is {hidden}"));
+            }
+            std::thread::sleep(POLL);
+        }
+    }
+    Ok(())
+}
+
 fn now<'a, T: 'a>(result: Result<T, String>) -> RigFuture<'a, T> {
     Box::pin(std::future::ready(result))
 }
@@ -266,7 +290,7 @@ impl Rig for NativeRig {
                 "fsync"
             },
             publish: "rename",
-            // Desktop hosts give no such notice (`A-112`). This program is no application that a mobile host would tell, so the clause fails there until one hosts it.
+            // Desktop hosts give no such notice (`A-112`).
             background: cfg!(any(target_os = "ios", target_os = "android")),
         }
     }
@@ -308,9 +332,8 @@ impl Rig for NativeRig {
         now(self.stop_for(app, Duration::from_millis(milliseconds)))
     }
 
-    /// Only the mobile host itself can put an application into the background, and this harness runs beside it.
-    fn hide(&self, _: AppId, _: u64) -> RigFuture<'_, ()> {
-        now(Err("no application is there to be hidden".to_owned()))
+    fn hide(&self, _: AppId, milliseconds: u64) -> RigFuture<'_, ()> {
+        now(hide_for(milliseconds))
     }
 
     fn cancel(&self, app: AppId) -> RigFuture<'_, ()> {

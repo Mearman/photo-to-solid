@@ -59,6 +59,12 @@ fn run(name: &str, folder: PathBuf) -> Result<(), String> {
     })
 }
 
+/// Whether this process can run a test. On a mobile host `host::suspended_time` needs an application, which runs nothing else.
+fn runs_here(name: &str) -> bool {
+    let mobile = cfg!(any(target_os = "ios", target_os = "android"));
+    !mobile || (name == "host::suspended_time") == app::notices().is_some()
+}
+
 fn harness(arguments: &[&str]) -> ExitCode {
     let host = host_cases::NAMES.iter().map(|name| format!("host::{name}"));
     let own = cases::NAMES.iter().map(|name| format!("runtime::{name}"));
@@ -79,7 +85,8 @@ fn harness(arguments: &[&str]) -> ExitCode {
     };
     let chosen = host
         .chain(own)
-        .filter(|name| filters.is_empty() || matches(name));
+        .filter(|name| filters.is_empty() || matches(name))
+        .filter(|name| runs_here(name));
     let chosen: VecDeque<_> = chosen.collect();
     let total = chosen.len();
     println!("\nrunning {total} tests");

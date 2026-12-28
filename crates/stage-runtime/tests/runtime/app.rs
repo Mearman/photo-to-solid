@@ -340,6 +340,11 @@ pub const APP: &str = "--app";
 pub const HELPER: &str = "--helper";
 pub const MEASURE: &str = "--measure";
 
+/// The folder in which the application of a mobile host passes on the system's notices, if one started this program (`hosted.rs`).
+pub fn notices() -> Option<PathBuf> {
+    std::env::var_os("PHOTO_TO_SOLID_NOTICES").map(PathBuf::from)
+}
+
 pub fn load(path: &Path) -> Result<Scenario, String> {
     let text = fs::read(path).map_err(|error| error.to_string())?;
     serde_json::from_slice(&text).map_err(|error| error.to_string())
@@ -432,14 +437,14 @@ pub fn app_main(root: Root, path: &Path, number: &str) -> Result<(), String> {
     })?;
     let remote = host.remote();
     let cancel = root.control(&format!("cancel-{number}"));
-    let background = root.control("background");
+    let background = notices().map(|folder| folder.join("hidden"));
     std::thread::spawn(move || {
         let mut hidden = false;
         loop {
             if cancel.exists() && fs::remove_file(&cancel).is_ok() {
                 remote.cancel();
             }
-            if background.exists() != hidden {
+            if background.as_ref().is_some_and(|flag| flag.exists()) != hidden {
                 hidden = !hidden;
                 remote.background(hidden);
             }
