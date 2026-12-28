@@ -12,6 +12,8 @@ mod operators;
 mod parametric;
 mod routes;
 mod sets;
+// The weights suite shares this module and uses parts of it that this suite does not.
+#[allow(dead_code)]
 #[path = "../common/synthetic.rs"]
 mod synthetic;
 mod units;

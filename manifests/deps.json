@@ -13773,7 +13773,7 @@
             "triposr/triplane@int8",
             "triposr/decoder@int8"
           ],
-          "peak": 1940917264,
+          "peak": 2008026128,
           "files": [
             {
               "identifier": "triposr/triplane@int8",
@@ -13922,7 +13922,7 @@
             "triposr/triplane@fp16",
             "triposr/decoder@fp16"
           ],
-          "peak": 1940917264,
+          "peak": 2008026128,
           "files": [
             {
               "identifier": "triposr/triplane@fp16",
