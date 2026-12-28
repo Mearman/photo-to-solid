@@ -261,9 +261,11 @@ fn better(one: vec3<u32>, two: vec3<u32>) -> vec3<u32> {
 @compute @workgroup_size(64)
 fn main(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_index) lane: u32) {
     let row = group.y * parameter(2u) + group.x;
-    if row >= parameter(0u) { return; }
+    // The compiler of Windows' software adapter crashes on a return before a barrier, so a group beyond the last row goes through the barrier with nothing to choose from.
+    let exists = row < parameter(0u);
+    let count = select(0u, parameter(1u), exists);
     var best = vec3<u32>(none);
-    for (var index = lane; index < parameter(1u); index += 64u) {
+    for (var index = lane; index < count; index += 64u) {
         var sum = 0u;
         for (var word = 0u; word < 32u; word++) {
             let one = queries[row * 32u + word];
@@ -278,13 +280,14 @@ fn main(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_index
     }
     found[lane] = best;
     workgroupBarrier();
-    if lane != 0u { return; }
-    for (var other = 1u; other < 64u; other++) {
-        best = better(best, found[other]);
+    if lane == 0u && exists {
+        for (var other = 1u; other < 64u; other++) {
+            best = better(best, found[other]);
+        }
+        result[row * 3u] = f32(best.x);
+        result[row * 3u + 1u] = f32(best.y);
+        result[row * 3u + 2u] = select(f32(best.z), 16777216.0, best.z == none);
     }
-    result[row * 3u] = f32(best.x);
-    result[row * 3u + 1u] = f32(best.y);
-    result[row * 3u + 2u] = select(f32(best.z), 16777216.0, best.z == none);
 }
 
 //:plane-cost
