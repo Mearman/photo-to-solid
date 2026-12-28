@@ -26,6 +26,8 @@ use crate::{Checked, ensure};
 const SHORT: u64 = 20_000;
 /// A `brep_timeout` that lets an export through which waits longer than [`SHORT`].
 const LONG: u64 = 600_000;
+/// A wait in milliseconds that outlasts [`SHORT`] on every host. The watchdog counts no more than one tick for each time it wakes up, and a host with a coarse timer wakes it up late, so its count runs behind the clock: a quarter or more on Windows, whose timer has steps of about 16 ms, with the tick of 50 ms that these tests have.
+const SLOW: u64 = 2 * SHORT;
 /// What the user is told of an export that hit its limit.
 const LATE: &str = "it did not finish in time";
 
@@ -301,7 +303,7 @@ async fn hung(rig: &dyn Rig) -> Checked {
 
 async fn slow(rig: &dyn Rig) -> Checked {
     rig.fresh().await?;
-    let slow = [("feature 1", Act::Waits(SHORT + SHORT / 4))];
+    let slow = [("feature 1", Act::Waits(SLOW))];
     let steps = vec![
         Step::Run,
         Step::Report,
