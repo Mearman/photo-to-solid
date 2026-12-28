@@ -3,7 +3,7 @@
 
 For every weight, `tests/fixtures/weights/signatures/<name>.json` holds its operators with the attributes that choose a kernel, its inputs, and its outputs, read from the published files, which are fetched by the digests in the manifest for inspection only. The folder `<name>` beside it is for a synthetic network with the same operators and small random values, the inputs that it is run on, and the outputs that its own runtime gives.
 
-`--write` writes the records and the synthetic networks again, and `--check` reads the published files and runs the synthetic networks again and compares. A weight whose published files hold no operator graph cannot be recorded. Its record says so, and the check fails for it by name until a graph is published or exported and pinned.
+`--write` writes the records and the synthetic networks again, and `--check` reads the published files and runs the synthetic networks again and compares. A weight whose published files hold no operator graph, or whose commercial terms are not cleared, cannot be recorded. Its record says which, and the check fails for it by name until a graph that may be used is published or exported and pinned.
 """
 
 from __future__ import annotations
@@ -150,6 +150,10 @@ def graphs(files: dict[str, Path]) -> dict[str, onnx.ModelProto]:
 
 def record(name: str, entry: Record, cache: Path) -> Record:
     """The record of a weight. One without an operator graph says what its files are."""
+    # A graph made with the publisher's code derives from it, so a weight whose commercial terms are not cleared gets none (`A-034`).
+    if slot_status.verdict(entry, "commercial") != "cleared":
+        term = entry["clearance"]["commercial"].get("term", "nothing states them")
+        return {"name": name, "source": entry["source"], "graphs": {}, "blocked": f"its commercial terms are not cleared, so no operator graph may be made with its publisher's code: {term}"}
     # A pack or a checkpoint is judged by the names of its files, which the manifest pins, so it is not fetched.
     if not any(file["path"].endswith(".onnx") for file in entry["files"]):
         kinds = sorted({Path(file["path"]).suffix for file in entry["files"]})

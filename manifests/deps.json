@@ -15304,6 +15304,16 @@
             "url": "https://raw.githubusercontent.com/houyuanchen111/LINO_UniPS/4ddb4113d0196b853978d2cc72de582611b01ebd/LICENSE",
             "retrieved": "2026-12-25",
             "sha256": "56258ee28ca5b4dcabba5a7bab9da009db3ae3beb51b77d911e6e0d139177e78"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/satoshi-ikehata/SDM-UniPS-CVPR2023/96e68f353173c2ae85bfe609e4728a19a2f8c92e/LICENSE",
+            "retrieved": "2026-12-28",
+            "sha256": "1ea22e4e6b3bc7ab3c3979116a81859ecd11e3a79d7f2b261579356e3d85e4c2"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/facebookresearch/vggt/a288dd0f14786c93483e45524328726ab7b1b4ce/LICENSE.txt",
+            "retrieved": "2026-12-28",
+            "sha256": "b94e46746792d1adfa0ebdbccada5d4576d244ae230be9de8a46b5868fff001b"
           }
         ],
         "territory": {
@@ -15311,16 +15321,8 @@
           "term": "Its training set PS-Verse is unreleased and has no published terms."
         },
         "commercial": {
-          "verdict": "cleared",
-          "grant": {
-            "commercial_use": true,
-            "redistribution": true,
-            "modification": true,
-            "output_use": true,
-            "worldwide": true,
-            "irrevocable": true,
-            "caps": []
-          }
+          "verdict": "conflicting",
+          "term": "Its publisher states MIT, but its network is code of others: src/models/utils/transformer.py bears the notice of SDM-UniPS, whose licence forbids commercial use of it and its derivatives, and src/models/aggregator is code of VGGT under Meta's VGGT licence, which can be terminated and restricts fields of use."
         }
       },
       "lineage": {
