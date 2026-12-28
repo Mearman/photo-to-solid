@@ -432,14 +432,17 @@ class CheckLicences(unittest.TestCase):
                 change(copied)
                 self.assertEqual({line.partition(": ")[0] for line in self.judge_built(copied)}, {rule})
 
+    def build(self, tree: pathlib.Path, *arguments: str) -> None:
+        """Build a bundle in `tree`. What the build prints must not come between a test's name and its outcome, which the verifier reads from one line, so only a failure shows it."""
+        built = subprocess.run(["bash", "scripts/build_dist.sh", *arguments], cwd=tree, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        self.assertEqual(built.returncode, 0, built.stdout)
+
     def test_built_bundle(self) -> None:
         with tempfile.TemporaryDirectory(prefix="licence-built-") as directory:
             tree = pathlib.Path(directory, "tree")
             # Even a quiet clone of a commit that no branch holds prints advice, unless this setting stops it.
             subprocess.run(["git", "-c", "advice.detachedHead=false", "clone", "--quiet", "--shared", str(ROOT), str(tree)], check=True)
-            # What the build prints must not come between the test's name and its outcome, which the verifier reads from one line.
-            build = subprocess.run(["bash", "scripts/build_dist.sh", "linux"], cwd=tree, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-            self.assertEqual(build.returncode, 0, build.stdout)
+            self.build(tree, "linux")
             built = tree / "dist" / "linux"
             library = next(str(obj(file)["path"]) for file in as_list(read(built / "bundle.json")["files"]) if str(obj(file)["path"]).endswith(".rlib"))
             compiled = pathlib.Path("evidence", "compiled", library)
@@ -462,7 +465,7 @@ class CheckLicences(unittest.TestCase):
             tree, listed = pathlib.Path(directory, "tree"), pathlib.Path(directory, "deps.json")
             listed.write_text(json.dumps(manifest), encoding="utf-8")
             subprocess.run(["git", "-c", "advice.detachedHead=false", "clone", "--quiet", "--shared", str(ROOT), str(tree)], check=True)
-            subprocess.run(["bash", "scripts/build_dist.sh", "pwa", "--manifest", str(listed)], cwd=tree, stdout=subprocess.DEVNULL, check=True)
+            self.build(tree, "pwa", "--manifest", str(listed))
             built = pathlib.Path(directory, "built")
             shutil.copytree(tree / "dist" / "pwa", built)
             # Terms of another version than the toolchain holds must stop the build, or the bundle would carry the wrong texts.
