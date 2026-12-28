@@ -233,7 +233,7 @@ libraries() {
 
 # Prints the path of the test program that Cargo builds for a target.
 program_for() {
-  cargo test --no-run --locked --message-format json -p occt-adapter --test occt --target "$1" |
+  cargo test --no-run --locked --message-format json-render-diagnostics -p occt-adapter --test occt --target "$1" |
     sed -n 's/.*"executable":"\([^"]*\)".*/\1/p' | tail -n 1
 }
 

@@ -25,7 +25,7 @@ failed=0
 
 # Prints the path of the test program that Cargo builds for a target.
 build() {
-  cargo test --no-run --locked --message-format json -p "$package" --test "$program_name" --target "$1" |
+  cargo test --no-run --locked --message-format json-render-diagnostics -p "$package" --test "$program_name" --target "$1" |
     sed -n 's/.*"executable":"\([^"]*\)".*/\1/p' | tail -n 1
 }
 
