@@ -38,7 +38,6 @@ fn main() -> io::Result<()> {
     }
     let variable = |name| env::var_os(name).ok_or_else(|| io::Error::other("Cargo sets no folder"));
     let vendor = PathBuf::from(variable("CARGO_MANIFEST_DIR")?).join("../../vendor/manifold");
-    let vendor = vendor.canonicalize()?;
     println!("cargo::rerun-if-changed={}", vendor.display());
     let out = PathBuf::from(variable("OUT_DIR")?);
     version_header(&vendor, &out)?;
