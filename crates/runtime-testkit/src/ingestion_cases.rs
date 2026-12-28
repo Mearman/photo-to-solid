@@ -142,6 +142,11 @@ fn count(log: &[String], start: &str) -> usize {
     log.iter().filter(|line| line.starts_with(start)).count()
 }
 
+/// A JPEG file whose first segment is whole, but is followed by no marker.
+pub const GAP: [u8; 14] = [
+    0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+];
+
 async fn pre_decode_rejection(rig: &dyn Rig) -> Outcome {
     let large = vec![0xFF; BOUNDS.bytes as usize + 1];
     let cases = [
@@ -153,7 +158,7 @@ async fn pre_decode_rejection(rig: &dyn Rig) -> Outcome {
         ("unsupported.avif", "convert the file to JPEG, PNG, or WebP"),
         ("too-many-pixels.png", "pixels"),
     ];
-    let mut files = vec![("large", large)];
+    let mut files = vec![("large", large), ("gap.jpg", GAP.to_vec())];
     for (name, _) in cases {
         files.push((name, file(name)?.to_vec()));
     }
@@ -162,6 +167,7 @@ async fn pre_decode_rejection(rig: &dyn Rig) -> Outcome {
     rig.fresh().await?;
     let log = complete(rig, &job(&files)).await?;
     ensure_rejected(&log, "large", "bytes")?;
+    ensure_rejected(&log, "gap.jpg", "cannot be read")?;
     for (name, reason) in cases {
         ensure_rejected(&log, name, reason)?;
     }
