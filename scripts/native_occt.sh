@@ -252,6 +252,7 @@ ios_simulator() {
     SIMCTL_CHILD_PHOTO_TO_SOLID_OCCT_OPENED="$build/opened-ios-simulator" xcrun simctl spawn "$simulator" "$program" ${only[@]+"${only[@]}"} || failed=1
 }
 
+# adb carries the two streams of a device apart, so a library's half-written message could cut a test's line in two: a program joins them on the device.
 android_emulator() {
   local folder=/data/local/tmp/photo-to-solid-occt program machine lacks linker abi triple
   if ! start_emulator; then
@@ -270,7 +271,7 @@ android_emulator() {
   adb push "$build/android-$abi/shipped" "$build/android-$abi/marked" "$folder/" >/dev/null
   adb push "$build/opened-android-$abi" "$folder/opened" >/dev/null
   if [ "${PHOTO_TO_SOLID_ONLY:-}" != occt::relink_kit ]; then
-    adb shell "cd $folder && TMPDIR=$folder/tmp PHOTO_TO_SOLID_HOST=android-emulator PHOTO_TO_SOLID_OCCT=$folder/shipped PHOTO_TO_SOLID_OCCT_MARKED=$folder/marked PHOTO_TO_SOLID_OCCT_OPENED=$folder/opened ./occt ${only[*]-}" || failed=1
+    adb shell "cd $folder && TMPDIR=$folder/tmp PHOTO_TO_SOLID_HOST=android-emulator PHOTO_TO_SOLID_OCCT=$folder/shipped PHOTO_TO_SOLID_OCCT_MARKED=$folder/marked PHOTO_TO_SOLID_OCCT_OPENED=$folder/opened ./occt ${only[*]-} 2>&1" || failed=1
   fi
   if [ ${#only[@]} -eq 0 ] || [ "$PHOTO_TO_SOLID_ONLY" = occt::relink_kit ]; then
     if ! relinked_on_android "$abi" "$machine"; then
@@ -339,7 +340,7 @@ relinked_on_android() {
   rm -rf "$kit"
   libraries=$(adb shell pm path "$package" | tr -d '\r' | sed -n 's/^package:\(.*\)\/base\.apk$/\1/p')/lib/$machine
   folder=/data/data/$package/files
-  adb shell "run-as $package sh -c 'mkdir -p $folder && cd $folder && TMPDIR=$folder PHOTO_TO_SOLID_HOST=android-emulator PHOTO_TO_SOLID_OCCT=$libraries $libraries/libprogram.so --exact occt::relink_kit'"
+  adb shell "run-as $package sh -c 'mkdir -p $folder && cd $folder && TMPDIR=$folder PHOTO_TO_SOLID_HOST=android-emulator PHOTO_TO_SOLID_OCCT=$libraries $libraries/libprogram.so --exact occt::relink_kit 2>&1'"
 }
 
 # The relink kit is a mobile host's alone.
