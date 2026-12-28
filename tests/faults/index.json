@@ -439,7 +439,7 @@
      "fault": "Each rejected case is an accepted one with one violation."
     },
     {
-     "clause": "Also accepts toolchain runtime objects and an `A-129` vendor library on complete terms",
+     "clause": "Also accepts toolchain runtime objects and an `A-129` vendor library on complete terms, and Visual C++'s runtime objects on terms that can be revoked",
      "fault": "Each rejected case is an accepted one with one violation."
     },
     {
@@ -447,7 +447,7 @@
      "fault": "Each rejected case is an accepted one with one violation."
     },
     {
-     "clause": "Rejects that vendor library without the right to modify it, a bundled Windows ML runtime under either kind, and default code or weights whose terms are missing, unknown, pending, or in conflict, or that are non-commercial, revocable, limited to some territories although these include the UK and the EU, capped by revenue, users, or usage, or restricted in output use, redistribution, or modification, including on-demand defaults and defaults mislabelled optional, and a default weight with a non-commercial base or teacher",
+     "clause": "Rejects that vendor library without the right to modify it, a bundled Windows ML runtime under either kind, another toolchain's runtime objects on terms that can be revoked, any other component on those of Visual C++, and default code or weights whose terms are missing, unknown, pending, or in conflict, or that are non-commercial, revocable, limited to some territories although these include the UK and the EU, capped by revenue, users, or usage, or restricted in output use, redistribution, or modification, including on-demand defaults and defaults mislabelled optional, and a default weight with a non-commercial base or teacher",
      "fault": "Each rejected case is an accepted one with one violation."
     }
    ]

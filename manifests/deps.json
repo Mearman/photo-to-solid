@@ -11146,9 +11146,9 @@
       "targets": [
         "windows"
       ],
-      "status": "recorded",
-      "reason": "uncleared",
+      "status": "shipped",
       "note": "What Visual C++ puts into every library that it builds: its start-up objects, and the inline functions of its runtime headers.",
+      "delivery": "bundled",
       "licence": "LicenseRef-Microsoft-Visual-Studio",
       "clearance": {
         "terms": [
@@ -11159,12 +11159,20 @@
           }
         ],
         "territory": {
-          "verdict": "unaudited",
-          "term": "The terms name no excluded country, and bind the licensee to the trade laws of the USA, the EU, and the UK."
+          "verdict": "cleared"
         },
         "commercial": {
-          "verdict": "unaudited",
-          "term": "The terms let applications that were built with the software be distributed. They do not call that right irrevocable, and Microsoft may end them where it believes that its own performance would break trade laws."
+          "verdict": "cleared",
+          "term": "The terms let applications that were built with the software be distributed. They do not call that right irrevocable, and Microsoft may end them where it believes that its own performance would break trade laws. User decision D4 of ARCHITECTURE.md accepts that for this code alone.",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": false,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": false,
+            "caps": []
+          }
         }
       },
       "owns": [
