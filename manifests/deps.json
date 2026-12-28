@@ -11300,6 +11300,128 @@
       ]
     },
     {
+      "name": "apple-sdk",
+      "kind": "platform",
+      "source": "https://developer.apple.com/documentation/xcode",
+      "targets": [
+        "macos",
+        "ios"
+      ],
+      "status": "host-provided",
+      "note": "The headers of Apple's systems and of their C library, which the system supplies at run time (A-016).",
+      "licence": "LicenseRef-Apple-SDK",
+      "clearance": {
+        "terms": [],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        },
+        "commercial": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        }
+      },
+      "owns": [
+        "*/SDKs/*.sdk/*"
+      ],
+      "provides": [
+        "/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit",
+        "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation",
+        "/System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics",
+        "/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation",
+        "/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit",
+        "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+        "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics",
+        "/System/Library/Frameworks/Foundation.framework/Foundation",
+        "/System/Library/Frameworks/IOKit.framework/IOKit",
+        "/System/Library/Frameworks/UIKit.framework/UIKit",
+        "/usr/lib/libSystem.B.dylib",
+        "/usr/lib/libc++.1.dylib",
+        "/usr/lib/libobjc.A.dylib"
+      ]
+    },
+    {
+      "name": "apple-libcxx",
+      "kind": "header-library",
+      "source": "https://github.com/llvm/llvm-project/tree/llvmorg-22.1.6/libcxx",
+      "targets": [
+        "macos",
+        "ios"
+      ],
+      "status": "shipped",
+      "note": "The C++ library in Apple's SDKs, whose templates every C++ library holds. Its headers name the version of LLVM's that they are, and each its licence.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 WITH LLVM-exception",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-22.1.6/libcxx/LICENSE.TXT",
+            "retrieved": "2026-12-28",
+            "sha256": "539dd7aed86e8a4f12cbdd0e6c50c189c7d74847e4fecc64ce2c6ee3a01da38b"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/SDKs/*.sdk/usr/include/c++/v1/*"
+      ]
+    },
+    {
+      "name": "apple-clang",
+      "kind": "header-library",
+      "source": "https://github.com/llvm/llvm-project/tree/llvmorg-21.1.0/clang",
+      "targets": [
+        "macos",
+        "ios"
+      ],
+      "status": "shipped",
+      "note": "What Apple's compiler reads and links of its own: its headers, each of which names its licence, and its arithmetic.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 WITH LLVM-exception",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-21.1.0/clang/LICENSE.TXT",
+            "retrieved": "2026-12-28",
+            "sha256": "ebcd9bbf783a73d05c53ba4d586b8d5813dcdf3bbec50265860ccc885e606f47"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/XcodeDefault.xctoolchain/usr/lib/clang/*",
+        "/Library/Developer/CommandLineTools/usr/lib/clang/*"
+      ]
+    },
+    {
       "name": "litert",
       "kind": "native-library",
       "source": "https://github.com/google-ai-edge/LiteRT/tree/5ae4deebf290bbf0d095cf4a2b91a1354778a134",
