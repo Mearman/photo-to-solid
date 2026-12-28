@@ -945,23 +945,55 @@ fn linked() {
     let program = std::env::current_exe().unwrap();
     let (tool, arguments): (&str, &[&str]) = if cfg!(target_vendor = "apple") {
         ("otool", &["-L"])
-    } else if cfg!(target_os = "linux") {
-        ("ldd", &[])
+    } else if cfg!(target_os = "android") {
+        ("readelf", &["-d"])
     } else {
-        // A Windows program lists its libraries by name near its start, which the text search below covers.
-        let bytes = std::fs::read(&program).unwrap();
-        let import = b"nvcuda.dll\0";
-        assert!(!bytes.windows(import.len()).any(|own| own == import));
+        ("ldd", &[])
+    };
+    let listed = if cfg!(windows) {
+        // Windows has no tool for this, and a search of the whole file would find the text that the backend loads the driver by.
+        imports(&std::fs::read(&program).unwrap()).join("\n")
+    } else if let Ok(listed) = Command::new(tool).args(arguments).arg(&program).output() {
+        String::from_utf8_lossy(&listed.stdout).into_owned()
+    } else {
         return;
     };
-    let listed = Command::new(tool).args(arguments).arg(&program).output();
-    if let Ok(listed) = listed {
-        let listed = String::from_utf8_lossy(&listed.stdout).to_lowercase();
-        assert!(!listed.is_empty());
-        for vendor in ["cuda", "nvidia", "nvrtc", "cudart"] {
-            assert!(!listed.contains(vendor), "{listed}");
+    let listed = listed.to_lowercase();
+    assert!(!listed.is_empty());
+    for vendor in ["cuda", "nvidia", "nvrtc", "cudart"] {
+        assert!(!listed.contains(vendor), "{listed}");
+    }
+}
+
+/// The libraries that a 64-bit Windows program names in its tables of imports and of delayed imports.
+fn imports(image: &[u8]) -> Vec<String> {
+    let half = |at: usize| usize::from(u16::from_le_bytes([image[at], image[at + 1]]));
+    let word = |at: usize| half(at) | (half(at + 2) << 16);
+    let header = word(0x3c);
+    let optional = header + 24;
+    assert_eq!(half(optional), 0x20b, "not a 64-bit program");
+    let sections = optional + half(header + 20);
+    // Where the file holds what Windows loads at an address.
+    let place = |address: usize| {
+        (0..half(header + 6)).find_map(|index| {
+            let section = sections + 40 * index;
+            let offset = address.checked_sub(word(section + 12))?;
+            (offset < word(section + 16)).then(|| word(section + 20) + offset)
+        })
+    };
+    let mut names = Vec::new();
+    // For each table: what holds its address, the length of a row, and where a row holds the address of a name.
+    for (table, row, name) in [(optional + 120, 20, 12), (optional + 216, 32, 4)] {
+        // A program without such a table gives the address 0, which no section holds.
+        let rows = place(word(table))
+            .into_iter()
+            .flat_map(|start| (start..).step_by(row));
+        for at in rows.map_while(|start| place(word(start + name))) {
+            let text = image[at..].iter().take_while(|byte| **byte != 0);
+            names.push(text.map(|byte| char::from(*byte)).collect());
         }
     }
+    names
 }
 
 /// Gives the backends drivers that the harness builds, and one that does not exist, so that a backend which never asks a driver cannot pass.
