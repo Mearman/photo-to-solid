@@ -6,6 +6,8 @@ import { NAMES, passes, serve } from './measured-recon';
 describe('measured-recon', () => {
   for (const name of NAMES) {
     it(`web::${name}`, async () => {
+      // The page of an earlier test goes first. After a test, a session that it broke would put an error of its own in the place of the test's.
+      await browser.url('about:blank');
       const { address, server } = await serve();
       try {
         const { port } = new URL(address);
@@ -17,7 +19,6 @@ describe('measured-recon', () => {
       } finally {
         server.closeAllConnections();
         server.close();
-        await browser.url('about:blank');
       }
     });
   }
