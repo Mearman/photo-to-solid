@@ -178,6 +178,13 @@ impl Bounds {
             weight_tier,
         }
     }
+
+    /// What a memory budget leaves for the pinned peak of a weight at these parameters. A pinned peak counts the smallest tiles, and larger ones take more.
+    #[must_use]
+    pub const fn left_for_weights(&self, parameters: &Parameters, budget: u64) -> u64 {
+        let wider = parameters.tile_bytes.saturating_sub(self.tile_min);
+        budget.saturating_sub(crate::graph::TILES_IN_PEAK * wider)
+    }
 }
 
 /// What one configuration of a stage is estimated to use.

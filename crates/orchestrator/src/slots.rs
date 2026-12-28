@@ -46,7 +46,7 @@ pub struct Form {
     pub precision: Precision,
     /// The exact identifiers of its files, in the order in which they load.
     pub weights: Vec<String>,
-    /// The memory in bytes that a run with it peaks at.
+    /// The memory in bytes that a run with it peaks at with the smallest tiles. [`Bounds::left_for_weights`](crate::governor::Bounds::left_for_weights) makes a budget comparable with it.
     pub peak: u64,
 }
 
@@ -106,7 +106,7 @@ impl Shipped {
 }
 
 impl SlotTable {
-    /// Fills a slot: with what the user selected, or else with the slot's default, or else with the best alternative, each only where the memory budget holds it, and with the weight-free component where nothing else is left.
+    /// Fills a slot: with what the user selected, or else with the slot's default, or else with the best alternative, each only where the memory budget holds its pinned peak, and with the weight-free component where nothing else is left.
     #[must_use]
     pub fn fill(
         &self,
