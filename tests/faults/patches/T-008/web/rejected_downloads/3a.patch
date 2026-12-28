@@ -1,5 +1,4 @@
 The client opens a cache of its own for what it fetches.
-Environments: linux-ci/webkit
 
 --- a/crates/fetch-web/src/lib.rs
 +++ b/crates/fetch-web/src/lib.rs
