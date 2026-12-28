@@ -53,7 +53,8 @@ unpack() {
     echo "the archive of OCCT $release has not its pinned digest" >&2
     return 1
   fi
-  tar -xzf "$archive" -C "$source" --strip-components 1
+  # The archive comes in as input, because a tar of Windows reads the letter of a drive in its name as a host.
+  tar -xzf - -C "$source" --strip-components 1 <"$archive"
   touch "$source/complete"
 }
 
