@@ -1,5 +1,7 @@
 A weight that no longer has its digest fails the stage without being named.
 
+Environments: linux-ci/native, macos-ci/native, mac-local
+
 diff --git a/crates/orchestrator/src/worker.rs b/crates/orchestrator/src/worker.rs
 --- a/crates/orchestrator/src/worker.rs
 +++ b/crates/orchestrator/src/worker.rs
