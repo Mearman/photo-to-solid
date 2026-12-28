@@ -298,6 +298,16 @@ def later_step_that_fails(world: World) -> None:
     world.approve()
 
 
+@case("adds [native] FAIL")
+def failing_part_of_a_test(world: World) -> None:
+    # Python's runner puts the outcome of a part that fails on a line of its own, and gives the test itself none.
+    world.write("src/parts.py", "import unittest\n\n\nclass Parts(unittest.TestCase):\n    def test_adds(self):\n        with self.subTest('a part'):\n            self.fail()\n")
+    world.replace("PLAN.md", "`python3 scripts/toy_suite.py sum`", "`python3 scripts/toy_suite.py sum`, then `python3 -m unittest -v src.parts`")
+    write_lists(world.root)
+    world.commit()
+    world.approve()
+
+
 @case("linux-ci: the suite sum did not state how it ended")
 def report_without_an_end(world: World) -> None:
     world.commit()
