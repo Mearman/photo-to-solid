@@ -364,6 +364,12 @@ pub fn role_selection() {
         runs(&build, Slot::ClickGuidedMasking, None),
         "sam2.1-tiny-int8"
     );
+    // The default comes before an alternative, whatever their scores.
+    let mut rival = build.clone();
+    let other = rival.shipped.iter_mut();
+    let other = other.filter(|own| own.id == "birefnet-lite");
+    other.for_each(|own| (own.role, own.score) = (Role::Alternative, 0.9));
+    assert_eq!(runs(&rival, masking, None), "ormbg");
     // With a slot's default withheld, the best one that is left and fits takes its place.
     let mut withheld = build.clone();
     withheld.shipped.retain(|own| own.role != Role::Default);
