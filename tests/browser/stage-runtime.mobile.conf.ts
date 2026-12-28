@@ -52,6 +52,9 @@ function bootAndroid(): void {
   }
   const booted = 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done';
   execFileSync('adb', ['wait-for-device', 'shell', booted], { timeout: BOOT });
+  // A test stops the browser's processes, which only root may do, and an emulator without the Play Store allows. Becoming root restarts the device's end of adb, which would end a session that had begun.
+  adb('root');
+  adb('wait-for-device');
 }
 
 async function startAppium(): Promise<void> {
