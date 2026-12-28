@@ -174,6 +174,8 @@ const module = () => require(join(BUILT, 'nodejs/web_test_host.js')) as { test_n
 describe('stage-runtime', () => {
   for (const name of JSON.parse(module().test_names()) as string[]) {
     it(name, async () => {
+      // The page of the last test goes first. After a test, a session that it broke would put an error of its own in the place of the test's.
+      await browser.url('about:blank');
       const device = browser.isAndroid ? new Android() : new Simulator(String((browser.capabilities as Record<string, unknown>)['udid']));
       const driver = new Driver(new Mobile(device));
       try {
@@ -181,7 +183,6 @@ describe('stage-runtime', () => {
         await module().run_test(name, driver);
       } finally {
         driver.close();
-        await browser.url('about:blank');
       }
     });
   }
