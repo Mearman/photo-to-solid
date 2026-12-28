@@ -150,11 +150,11 @@ class FakeGitHub:
     repository: str = "owner/toy"
     stored: list[dict[str, Any]] = field(default_factory=list)
 
-    def add(self, report: verify.Report, **changes: Any) -> None:
-        """Store a report as the artefact of a run of the verify workflow at the report's commit."""
+    def add(self, report: verify.Report, suite: str, **changes: Any) -> None:
+        """Store a report as the artefact on a suite of a run of the verify workflow at the report's commit."""
         run_ = {"head_sha": report["commit"], "path": verify.WORKFLOW, "repository": {"full_name": self.repository}, "head_repository": {"full_name": self.repository}} | changes
-        name = f"reports-{report['environment']}-{report['task']}/{report['task']}-{report['environment']}.json"
-        self.stored.insert(0, run_ | {"artefacts": {name: json.dumps(report).encode()}})
+        named = f"reports-{report['environment']}-{report['task']}-{suite}/{report['task']}-{report['environment']}-{suite}.json"
+        self.stored.insert(0, run_ | {"artefacts": {named: json.dumps(report).encode()}})
 
     def runs(self, commit: str) -> list[Any]:
         return self.stored
@@ -208,14 +208,14 @@ class World:
         if self.command:
             result = subprocess.run(self.command, cwd=self.root, capture_output=True, text=True)
             return result.stdout.splitlines() if result.returncode else []
-        for environment in ("linux-ci", "mac-local"):
+        for environment, suite in (("linux-ci", "sum"), ("linux-ci", "text"), ("linux-ci", "page"), ("mac-local", None)):
             try:
-                report = verify.run_environment(self.root, "T-001", environment)
+                report = verify.run_environment(self.root, "T-001", environment, suite)
             except verify.Refused as refusal:
                 return [str(refusal), *verify.approval_problems(self.root)]
-            if environment == "linux-ci":
-                if self.hosted is not None:
-                    self.github.add(report | self.hosted.get("report", {}), **self.hosted.get("run", {}))
+            if suite is not None:
+                if self.hosted is not None and suite != self.hosted.get("without"):
+                    self.github.add(report | self.hosted.get("report", {}), suite, **self.hosted.get("run", {}))
             elif self.publish_key is not None:
                 verify.publish(self.root, verify.write_report(self.root, report), report["commit"], self.publish_key)
         return verify.collect(self.root, "T-001", self.github)
@@ -430,43 +430,71 @@ def fault_not_run(world: World) -> None:
     world.hosted = {"report": {"faults": {}}}
 
 
-@case("linux-ci: no report from a run")
+@case("linux-ci: no report on the suite sum from a run")
 def hosted_report_missing(world: World) -> None:
     world.commit()
     world.hosted = None
 
 
-@case("linux-ci: no report from a run")
+@case("linux-ci: no report on the suite sum from a run")
 def hosted_report_from_unknown_workflow(world: World) -> None:
     world.commit()
     world.hosted = {"run": {"path": ".github/workflows/other.yml"}}
 
 
-@case("linux-ci: no report from a run")
+@case("linux-ci: no report on the suite sum from a run")
 def hosted_report_from_another_repository(world: World) -> None:
     world.commit()
     world.hosted = {"run": {"repository": {"full_name": "fork/toy"}}}
 
 
-@case("linux-ci: no report from a run")
+@case("linux-ci: no report on the suite sum from a run")
 def hosted_report_from_a_fork(world: World) -> None:
     world.commit()
     world.hosted = {"run": {"head_repository": {"full_name": "fork/toy"}}}
 
 
-@case("linux-ci: no report from a run")
+@case("linux-ci: no report on the suite sum from a run")
 def hosted_report_from_a_deleted_fork(world: World) -> None:
     world.commit()
     world.hosted = {"run": {"head_repository": None}}
 
 
-@case("linux-ci: no report from a run")
+@case("linux-ci: no report on the suite sum from a run")
 def hosted_run_at_another_commit(world: World) -> None:
     world.commit()
     world.hosted = {"run": {"head_sha": "0" * 40}}
 
 
-@case("linux-ci: the report is for T-001 in linux-ci at 000000000000")
+@case("linux-ci: no report on the suite text from a run")
+def hosted_report_on_one_suite_missing(world: World) -> None:
+    world.commit()
+    world.hosted = {"without": "text"}
+
+
+@case("linux-ci: the report is for the suite text of T-001 in linux-ci")
+def hosted_report_on_another_suite(world: World) -> None:
+    world.commit()
+    world.hosted = {"report": {"suite": "text"}}
+
+
+@case("linux-ci: the report is for every suite of T-001 in linux-ci")
+def hosted_report_that_names_no_suite(world: World) -> None:
+    world.commit()
+    world.hosted = {"report": {"suite": None}}
+
+
+@case('[{"task": "T-001", "environment": "linux-ci", "suite": "sum"}, {"task": "T-001", "environment": "linux-ci", "suite": "text"}, {"task": "T-001", "environment": "linux-ci", "suite": "page"}]')
+def each_suite_has_a_hosted_job(world: World) -> None:
+    world.command = ["sh", "-c", f"'{sys.executable}' scripts/verify_task.py --jobs; exit 1"]
+
+
+@case("T-001 has no suite page in mac-local")
+def suite_of_another_environment(world: World) -> None:
+    world.command = [sys.executable, "scripts/verify_task.py", "T-001", "--env", "mac-local", "--suite", "page"]
+
+
+@case("linux-ci: the report is for the suite sum of T-001 in linux-ci at 000000000000")
 def hosted_report_names_another_commit(world: World) -> None:
     world.commit()
     world.hosted = {"report": {"commit": "0" * 40}, "run": {"head_sha": world.commit()}}

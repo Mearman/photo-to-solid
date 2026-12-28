@@ -42,16 +42,29 @@ jobs:
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - id: list
-        name: List every landed task in each of its environments
+        name: List every suite of each landed task in each of its environments
         run: |
           matrix=$(python3 scripts/verify_task.py --jobs)
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
+  lint:
+    name: Format and lint
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Install the environment
+        run: scripts/setup_env.sh linux-ci
+      - run: cargo fmt --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
   environment:
-    name: ${{ matrix.task }} in ${{ matrix.environment }}
+    name: ${{ matrix.task }} ${{ matrix.suite }} in ${{ matrix.environment }}
     needs: jobs
     runs-on: ${{ fromJSON('{"linux-ci":"ubuntu-26.04","linux-arm-ci":"ubuntu-26.04-arm","windows-ci":"windows-2025","macos-ci":"xcode-27"}')[matrix.environment] }}
-    # The most that a hosted runner allows. A task's suites run once clean and once for each fault, in every browser of the environment, so each task has a job of its own.
+    # The most that a hosted runner allows. A suite runs once clean and once for each fault, in every browser of the environment, so each suite has a job of its own.
     timeout-minutes: 360
     strategy:
       fail-fast: false
@@ -67,23 +80,17 @@ jobs:
           fetch-depth: 0
       - name: Install the environment
         run: scripts/setup_env.sh ${{ matrix.environment }}
-      - name: Format and lint
-        # The workspace is the same in every job, and every branch has T-001.
-        if: matrix.environment == 'linux-ci' && matrix.task == 'T-001'
-        run: |
-          cargo fmt --check
-          cargo clippy --workspace --all-targets --locked -- -D warnings
-      - name: Run the task and its faults
-        run: $(command -v python3 || command -v python) scripts/verify_task.py ${{ matrix.task }} --env ${{ matrix.environment }}
+      - name: Run the suite and its faults
+        run: $(command -v python3 || command -v python) scripts/verify_task.py ${{ matrix.task }} --env ${{ matrix.environment }} --suite ${{ matrix.suite }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: reports-${{ matrix.environment }}-${{ matrix.task }}
+          name: reports-${{ matrix.environment }}-${{ matrix.task }}-${{ matrix.suite }}
           path: reports/verify/*.json
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: bundles-${{ matrix.environment }}-${{ matrix.task }}
+          name: bundles-${{ matrix.environment }}-${{ matrix.task }}-${{ matrix.suite }}
           path: dist/
           if-no-files-found: ignore
