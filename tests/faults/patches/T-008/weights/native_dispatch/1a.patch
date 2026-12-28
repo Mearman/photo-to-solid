@@ -1,0 +1,24 @@
+The GPU backends add up a blend without its weights.
+
+--- a/crates/compute-backend/src/gpu/steps.wgsl
++++ b/crates/compute-backend/src/gpu/steps.wgsl
+@@ -392,7 +392,7 @@
+     let start = index / length * parts * length + column;
+     var sum = 0.0;
+     for (var part = 0u; part < parts; part++) {
+-        sum += rows[start + part * length] * shared_by_all[part * length + column];
++        sum += rows[start + part * length];
+     }
+     result[index] = sum;
+ }
+--- a/crates/compute-backend/src/gpu/steps.ptx
++++ b/crates/compute-backend/src/gpu/steps.ptx
+@@ -827,7 +827,7 @@
+     mov.u32 %r9, 0;
+ next:
+     ld.global.f32 %f2, [%d4];
+-    ld.global.f32 %f3, [%d6];
++    mov.f32 %f3, 0f3F800000;
+     fma.rn.f32 %f1, %f2, %f3, %f1;
+     add.u64 %d4, %d4, %d5;
+     add.u64 %d6, %d6, %d5;

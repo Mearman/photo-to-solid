@@ -1,0 +1,13 @@
+The features of a place are read half a pixel beside it.
+
+--- a/crates/orchestrator/src/adapters.rs
++++ b/crates/orchestrator/src/adapters.rs
+@@ -562,7 +562,7 @@
+     target: &mut Vec<f32>,
+ ) {
+     let place = |at: f64, side: usize| {
+-        let at = ((at + 1.0) * side as f64 - 1.0) / 2.0;
++        let at = (at + 1.0) * side as f64 / 2.0;
+         let low = at.floor();
+         (low as i64, (at - low) as f32)
+     };

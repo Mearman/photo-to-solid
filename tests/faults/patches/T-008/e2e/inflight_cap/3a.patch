@@ -1,0 +1,12 @@
+An exact export asks for nothing before it begins.
+
+--- a/crates/cad-ir/src/exact.rs
++++ b/crates/cad-ir/src/exact.rs
+@@ -775,7 +775,6 @@
+                     "only a parametric part has an exact form".to_owned(),
+                 )),
+                 ExportInput::Part(input) => {
+-                    context.admit(EXACT_MEMORY)?;
+                     self.export(context, input).await
+                 }
+             }

@@ -1,0 +1,23 @@
+A synthetic network leaves out the last operator of its signature.
+
+--- a/scripts/make_synthetic_weight.py
++++ b/scripts/make_synthetic_weight.py
+@@ -429,7 +429,7 @@
+     """The synthetic network of a signature."""
+     maker = Maker(name, signature)
+     inputs = maker.begin(signature["inputs"])
+-    for record in signature["operators"]:
++    for record in signature["operators"][:-1]:
+         maker.cover(record)
+     outputs = maker.end(signature["outputs"])
+     graph = helper.make_graph(maker.nodes, f"synthetic {name}", inputs, outputs, maker.initializers)
+--- a/scripts/weight_signatures.py
++++ b/scripts/weight_signatures.py
+@@ -196,6 +196,7 @@
+     """What is wrong with the synthetic network of a weight."""
+     tolerance = json.loads(TOLERANCES.read_text(encoding="utf-8"))["tensor_outputs"]["values"]["FP32"]["value"]
+     folder, wrong = SIGNATURES / name, []
++    make_synthetic_weight.write(folder, name, stored["graphs"], outputs)
+     for graph, own in stored["graphs"].items():
+         path = folder / f"{graph}.onnx"
+         if not path.is_file():

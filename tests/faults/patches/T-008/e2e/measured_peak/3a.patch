@@ -1,0 +1,13 @@
+An exact export says that it needs a hundredth of what it holds.
+
+--- a/crates/cad-ir/src/exact.rs
++++ b/crates/cad-ir/src/exact.rs
+@@ -784,7 +784,7 @@
+ }
+ 
+ /// The memory that an exact export plans for, in bytes. The measurements that the kernels' suites record replace this figure once they exceed it.
+-pub const EXACT_MEMORY: u64 = 512 << 20;
++pub const EXACT_MEMORY: u64 = 5 << 20;
+ 
+ /// The export stage of a build with an exact kernel: exact files go to one stage and printable ones to the other.
+ #[derive(Clone)]

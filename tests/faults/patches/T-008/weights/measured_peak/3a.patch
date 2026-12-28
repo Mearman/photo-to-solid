@@ -1,0 +1,13 @@
+The plan of a graph counts a number as a single byte.
+
+--- a/crates/orchestrator/src/graph.rs
++++ b/crates/orchestrator/src/graph.rs
+@@ -300,7 +300,7 @@
+     /// The bytes that a run holds at most: the values that are still needed, and beside them the copies that the largest step makes of what it reads and gives, and `tile` bytes eight times: for the weights as they are stored and unpacked, the scratch, and what a device holds of the inputs and the output beside the host.
+     #[must_use]
+     pub fn peak(&self, tile: u64) -> u64 {
+-        let size = |shape: &[u64]| count(shape).unwrap_or(u64::MAX / 8) * 4;
++        let size = |shape: &[u64]| count(shape).unwrap_or(u64::MAX / 8);
+         let inputs = self.inputs.iter().map(|port| size(&port.shape));
+         let sizes: Vec<u64> = inputs
+             .chain(self.steps.iter().map(|step| size(&step.shape)))

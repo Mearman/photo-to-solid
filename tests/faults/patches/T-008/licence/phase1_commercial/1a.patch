@@ -1,0 +1,13 @@
+The commercial terms of a weight of the table are unknown.
+
+--- a/manifests/deps.json
++++ b/manifests/deps.json
+@@ -12791,7 +12791,7 @@
+           "verdict": "cleared"
+         },
+         "commercial": {
+-          "verdict": "cleared",
++          "verdict": "unknown",
+           "grant": {
+             "commercial_use": true,
+             "redistribution": true,

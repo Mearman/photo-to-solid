@@ -1,0 +1,14 @@
+A file of a weight has no precision.
+
+--- a/manifests/deps.json
++++ b/manifests/deps.json
+@@ -13309,8 +13309,7 @@
+         {
+           "path": "onnx/model_int8.onnx",
+           "sha256": "905f6c0d4e10d64e9ee54216ab2ae0f6ee01f5ee017dadedaba120c4eb854714",
+-          "bytes": 44315136,
+-          "precision": "int8"
++          "bytes": 44315136
+         }
+       ]
+     },

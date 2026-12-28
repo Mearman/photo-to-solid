@@ -1,6 +1,5 @@
 Every status is built.
 
-diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
 @@ -444,7 +444,7 @@

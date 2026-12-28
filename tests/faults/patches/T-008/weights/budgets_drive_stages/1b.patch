@@ -1,0 +1,13 @@
+The field has the same grid at every quality tier.
+
+--- a/crates/orchestrator/src/adapters.rs
++++ b/crates/orchestrator/src/adapters.rs
+@@ -684,7 +684,7 @@
+     /// The samples of the field along each axis in an attempt.
+     fn steps(&self, context: &dyn StageContext) -> usize {
+         let (resolution, _) = quality(context.configuration().quality_tier);
+-        self.sizes.steps.unwrap_or(resolution as usize)
++        self.sizes.steps.unwrap_or((resolution as usize).max(192))
+     }
+ 
+     /// Stores the field in the frame of the photograph, with one unit for each of its pixels and the middle of the object at a depth of zero, as every model for one photograph does.
