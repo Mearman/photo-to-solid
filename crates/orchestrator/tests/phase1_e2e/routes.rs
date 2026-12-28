@@ -847,6 +847,7 @@ pub fn manual_override() {
         for (route, photos, changes) in &cases {
             scope.spawn(move || {
                 let job = Job {
+                    changes: Vec::new(),
                     name: route.name(),
                     given: Given::organic(photos).by(*route),
                     setup: Setup::with(changes),

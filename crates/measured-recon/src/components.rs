@@ -9,6 +9,7 @@ use core_contracts::component::{
     Component, ComponentFuture, ComponentInfo, ReconstructionModel, ReconstructionViews, Segmenter,
     SegmenterImage, contract_version,
 };
+use core_contracts::ladder::MemoryTier;
 use core_contracts::limits::{LimitError, Limits};
 use core_contracts::names::{ComponentKind, ElementType, ProvenanceTag, Route, StageKind};
 use core_contracts::schema::{
@@ -37,8 +38,37 @@ use crate::support::SupportLimits;
 use crate::tracks::Matches;
 use crate::work::{ReconError, StageWork, finish_unit};
 
-/// The longest side in pixels at which a photo is worked on. A larger one is averaged down by a whole number.
-pub(crate) const LONGEST: usize = 1600;
+/// The longest side in pixels at which a photo is worked on at any tier. A larger one is averaged down by a whole number.
+const LONGEST: usize = 1600;
+
+/// The longest side in pixels at which each of `views` photos is worked on at a memory tier (`A-003`).
+///
+/// What a route holds grows with the pixels of all views together, so the lower tiers bound those, and a set of any size stays within the plan of its tier.
+#[must_use]
+pub fn working_side(tier: MemoryTier, views: usize) -> usize {
+    let all = match tier {
+        // What `planned` gives for any number of photos then stays within `inflight_cap`.
+        MemoryTier::Minimum => 2 << 20,
+        MemoryTier::Reduced => 8 << 20,
+        MemoryTier::Balanced => 32 << 20,
+        MemoryTier::Full => return LONGEST,
+    };
+    LONGEST.min(usize::isqrt(all / views.max(1)))
+}
+
+/// The bytes that reconstruction holds at most with `views` photos of at most `pixels` pixels each (`A-079`).
+///
+/// Beside the fields of a solid it holds, for each working pixel, the scale space of one photo and what matching, the depth maps, and their fusion keep of every photo. Reading a photo takes a chunk of the store twice.
+#[must_use]
+pub fn planned(tier: MemoryTier, views: usize, pixels: u64) -> u64 {
+    const FIELDS: u64 = 20 * (STEPS as u64).pow(3);
+    const OF_ONE: u64 = 96;
+    const OF_EACH: u64 = 88;
+    const READING: u64 = 16 << 20;
+    let side = working_side(tier, views) as u64;
+    FIELDS + READING + pixels.min(side * side) * (OF_ONE + OF_EACH * views as u64)
+}
+
 /// The most features of one photo.
 const FEATURES: usize = 8000;
 /// By which share a focal length may be wrong that no metadata gives.
@@ -297,6 +327,36 @@ impl Shot {
     }
 }
 
+/// The sums of the numbers of each square of `step` pixels in an image of `CHANNELS` bytes a pixel. The image is read chunk by chunk and never held, since it may be much larger than what is worked on.
+async fn summed<const CHANNELS: usize>(
+    context: &dyn StageContext,
+    image: ContentAddress,
+    [width, height]: [usize; 2],
+    step: usize,
+    number: impl Fn(u8) -> u32,
+) -> Result<Vec<u32>, StageError> {
+    if context.size(image).await? != (width * height * CHANNELS) as u64 {
+        return Err(wrong(
+            "an image or its mask has another size than its entry",
+        ));
+    }
+    let (across, down) = (width / step, height / step);
+    let mut sums = vec![0; across * down * CHANNELS];
+    let (mut at, mut index) = (0, 0);
+    while let Some(chunk) = context.read_chunk(image, index).await? {
+        for byte in chunk.iter() {
+            let (pixel, channel) = (at / CHANNELS, at % CHANNELS);
+            let (x, y) = (pixel % width / step, pixel / width / step);
+            if x < across && y < down {
+                sums[(y * across + x) * CHANNELS + channel] += number(*byte);
+            }
+            at += 1;
+        }
+        index += 1;
+    }
+    Ok(sums)
+}
+
 pub(crate) async fn shot(
     context: &dyn StageContext,
     image: ArtefactRef<RawInput>,
@@ -309,7 +369,6 @@ pub(crate) async fn shot(
         return Err(wrong("a mask belongs to another image"));
     }
     let (width, height) = (raw.width as usize, raw.height as usize);
-    let coverage = read_all(context, mask.coverage.address).await?;
     let decoded = context.decode(raw.image).await?;
     let decoded = decoded.map_err(|reason| {
         StageError::Diagnosed(Diagnostic {
@@ -318,32 +377,16 @@ pub(crate) async fn shot(
             subject: Some(raw.display_name.clone()),
         })
     })?;
-    let pixels = read_all(context, decoded).await?;
-    if coverage.len() != width * height || pixels.len() != width * height * 3 {
-        return Err(wrong(
-            "an image or its mask has another size than its entry",
-        ));
-    }
     let step = width.max(height).div_ceil(longest);
     let size = [width / step, height / step];
-    let mut small = Vec::with_capacity(size[0] * size[1] * 3);
-    let mut inside = Vec::with_capacity(size[0] * size[1]);
-    for y in 0..size[1] {
-        for x in 0..size[0] {
-            let covered = || {
-                (0..step * step)
-                    .map(move |at| (y * step + at / step) * width + x * step + at % step)
-            };
-            let count = (step * step) as u32;
-            small.extend((0..3).map(|channel| {
-                let sum: u32 = covered()
-                    .map(|at| u32::from(pixels[at * 3 + channel]))
-                    .sum();
-                ((sum + count / 2) / count) as u8
-            }));
-            inside.push(2 * covered().filter(|at| coverage[*at] >= 128).count() >= count as usize);
-        }
-    }
+    let from = [width, height];
+    let colours = summed::<3>(context, decoded, from, step, u32::from).await?;
+    let covered = |own: u8| u32::from(own >= 128);
+    let covered = summed::<1>(context, mask.coverage.address, from, step, covered).await?;
+    let count = (step * step) as u32;
+    let small = colours.iter().map(|sum| ((sum + count / 2) / count) as u8);
+    let small = small.collect();
+    let inside = covered.iter().map(|sum| 2 * sum >= count).collect();
     Ok(Shot {
         raw,
         size,
@@ -430,7 +473,8 @@ impl Matched {
         kept: &Kept,
     ) -> Result<Self, StageError> {
         let work = StageWork(context);
-        let shots = shots(context, given, LONGEST).await?;
+        let side = working_side(context.configuration().memory_tier, given.images.len());
+        let shots = shots(context, given, side).await?;
         let before = kept.of(&shots);
         let mut features: Vec<Features> = Vec::new();
         if let Some(before) = &before {
@@ -742,7 +786,8 @@ impl InflationModel {
         context: &dyn StageContext,
         views: &ReconstructionViews,
     ) -> Result<ReconstructionOutput, StageError> {
-        let shots = shots(context, views, LONGEST / 2).await?;
+        let side = working_side(context.configuration().memory_tier, views.images.len()) / 2;
+        let shots = shots(context, views, side).await?;
         let [shot] = shots.as_slice() else {
             return Err(wrong("the route takes one image"));
         };
@@ -767,7 +812,8 @@ impl ReliefModel {
         context: &dyn StageContext,
         views: &ReconstructionViews,
     ) -> Result<ReconstructionOutput, StageError> {
-        let shots = shots(context, views, LONGEST / 2).await?;
+        let side = working_side(context.configuration().memory_tier, views.images.len()) / 2;
+        let shots = shots(context, views, side).await?;
         let first = shots
             .first()
             .ok_or_else(|| wrong("the route takes at least one image"))?;

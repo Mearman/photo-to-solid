@@ -25,7 +25,7 @@ const PIECE: usize = 1 << 20;
 
 /// The memory in bytes that decoding an image holds at once: the encoded file, the pixels, and the decoder's own copy of the image where its encoding needs one.
 #[must_use]
-pub fn estimate(header: &Header, encoded: u64) -> u64 {
+pub fn estimate(header: &Header, encoded: u64, chunk: u64) -> u64 {
     let pixels = header.pixels();
     let own = match (header.encoding, header.holds_whole) {
         // Three coefficients of two bytes for each pixel.
@@ -39,7 +39,9 @@ pub fn estimate(header: &Header, encoded: u64) -> u64 {
         // Rows alone.
         (Encoding::Jpeg | Encoding::Png, false) => 0,
     };
-    OVERHEAD + encoded + CHANNELS as u64 * pixels + own
+    let decoded = CHANNELS as u64 * pixels;
+    // The store gathers a chunk of the pixels, and holds it a second time while it is written.
+    OVERHEAD + encoded + decoded + own + 2 * decoded.min(chunk)
 }
 
 /// An image whose header was sound and whose pixels are not.
@@ -186,11 +188,14 @@ impl ImageDecoder for Decoder {
             // The stage has read the header already. One that goes on after the first chunk is read again below, with the whole file.
             let early = probe(&start, start.len() as u64 == size)
                 .map_err(|refusal| diagnosed(image, refusal.to_string()))?;
+            // The estimate has room for the file once.
+            drop(start);
             let whole;
             let header = match early {
                 Probe::Header(header) => {
                     // Asked for in one piece, so that a refusal names all that the image needs and nothing is held while the host decides.
-                    drop(context.allocate(MemoryKind::Heap, estimate(&header, size))?);
+                    let needed = estimate(&header, size, context.chunk_size());
+                    drop(context.allocate(MemoryKind::Heap, needed)?);
                     whole = read_all(context, image).await?;
                     header
                 }
@@ -199,7 +204,8 @@ impl ImageDecoder for Decoder {
                     whole = read_all(context, image).await?;
                     match probe(&whole, true) {
                         Ok(Probe::Header(header)) => {
-                            drop(context.allocate(MemoryKind::Heap, estimate(&header, size))?);
+                            let needed = estimate(&header, size, context.chunk_size());
+                            drop(context.allocate(MemoryKind::Heap, needed)?);
                             header
                         }
                         Ok(Probe::Incomplete) => {

@@ -41,7 +41,7 @@ use ingestion_calibration::support::QualifiedSensors;
 use manifold_adapter::Manifold;
 use measured_recon::camera::Camera;
 use measured_recon::components::{
-    CarvingModel, Host, InflationModel, Kept, MeasuredModel, ReconLimits, ReliefModel,
+    CarvingModel, Host, InflationModel, Kept, MeasuredModel, ReconLimits, ReliefModel, planned,
 };
 use measured_recon::linear::{Vector, add, scale};
 use measured_recon::views::Cameras;
@@ -459,7 +459,7 @@ impl Setup {
                         host,
                         kept,
                     }),
-                    peak: |_, _| 1 << 30,
+                    peak: planned,
                 }),
                 solidification: Rc::new(SolidStage {
                     limits: solid,

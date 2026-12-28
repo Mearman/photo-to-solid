@@ -119,6 +119,7 @@ impl Calibration {
         context: &dyn StageContext,
         input: &CalibrationInput,
     ) -> Result<CalibrationOutput, StageError> {
+        context.admit(planned(input))?;
         let mut images = Vec::with_capacity(input.images.len());
         for image in &input.images {
             images.push(read_artefact(context, *image).await?);
@@ -168,16 +169,26 @@ impl Calibration {
     }
 }
 
+/// The images and signals of an input, which hold what the stage does.
+fn items(input: &CalibrationInput) -> u64 {
+    (input.images.len() + input.signals.len()).max(1) as u64
+}
+
+/// What the stage holds at most.
+fn planned(input: &CalibrationInput) -> u64 {
+    PER_ITEM * items(input)
+}
+
 impl CalibrationStage for Calibration {
     fn contract(&self) -> ContractVersion {
         STAGE_CONTRACT
     }
 
     fn declare(&self, input: &CalibrationInput, _: &Configuration) -> StageDeclaration {
-        let items = (input.images.len() + input.signals.len()).max(1) as u64;
+        let items = items(input);
         StageDeclaration {
             peak: PeakEstimate {
-                bytes: PER_ITEM * items,
+                bytes: planned(input),
                 derivation: format!(
                     "{PER_ITEM} bytes for the records and rows of each of {items} images and signals"
                 ),

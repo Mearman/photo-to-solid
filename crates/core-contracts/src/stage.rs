@@ -262,6 +262,12 @@ pub trait StageContext {
     /// Reads a scratch file of this attempt.
     fn read_scratch<'a>(&'a self, name: &'a str) -> LocalFuture<'a, Result<Vec<u8>, StageError>>;
 
+    /// Asks whether `bytes` more fit the attempt's budget, and allocates nothing. A step asks for all that it is about to hold by itself before it holds any of it, so that a budget it would pass is never passed (`A-121`).
+    ///
+    /// # Errors
+    /// Returns [`StageError::AllocationFailed`] if they do not.
+    fn admit(&self, bytes: u64) -> Result<(), StageError>;
+
     /// Allocates working memory within the attempt's budget.
     ///
     /// # Errors
@@ -303,7 +309,9 @@ pub async fn read_all(
     context: &dyn StageContext,
     address: ContentAddress,
 ) -> Result<Vec<u8>, StageError> {
-    let mut bytes = Vec::new();
+    let size = context.size(address).await?;
+    // Grown piece by piece, it would hold up to three times the payload while it moves.
+    let mut bytes = Vec::with_capacity(size as usize);
     let mut index = 0;
     while let Some(chunk) = context.read_chunk(address, index).await? {
         bytes.extend_from_slice(&chunk);
