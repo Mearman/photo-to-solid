@@ -72,7 +72,8 @@ export const config = {
   specs: [join(__dirname, 'stage-runtime.mobile.ts')],
   // The reporter names the host in each line.
   host: chosen.host,
-  capabilities: [chosen.capabilities],
+  // A test may wait for longer than any limit on the time between two commands, which would end the session.
+  capabilities: [{ ...chosen.capabilities, 'appium:newCommandTimeout': 0 }],
   maxInstances: 1,
   logLevel: 'error',
   connectionRetryTimeout: BOOT,
