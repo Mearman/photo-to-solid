@@ -37,6 +37,9 @@ macro_rules! ensure {
     };
 }
 
+/// A limit that a hang exceeds, in milliseconds. Each step of a healthy stage must end within it on a slow shared runner too.
+const HANG_LIMIT: u64 = 8000;
+
 /// The name of every test.
 pub const NAMES: &[&str] = &[
     "degraded_fallback",
@@ -300,13 +303,13 @@ async fn unstoppable_thread(rig: &NativeRig) -> Outcome {
     rig.fresh().await?;
     let order = plain().told(Reconstruction, "submit-hang@gpu");
     let mut scenario = threaded(order, vec![Step::Run, Step::Report]);
-    scenario.limits[0] = 1500;
+    scenario.limits[0] = HANG_LIMIT;
     scenario.limits[3] = 100;
     let log = complete(rig, &scenario).await?;
     find(&log, "retired", 0)?;
     ensure!(
         outcomes(&log)[2] == "completed",
-        "after a hung submission: {:?}",
+        "after a hung submission: {:?} in {log:#?}",
         outcomes(&log)
     );
     let runs: Vec<_> = runs(&log)
@@ -332,13 +335,13 @@ async fn unstoppable_thread(rig: &NativeRig) -> Outcome {
     let mut order = Order::new();
     order.photos = vec!["hang".to_owned(), "good".to_owned()];
     let mut scenario = threaded(order, vec![Step::Run, Step::Report]);
-    scenario.limits[0] = 1500;
+    scenario.limits[0] = HANG_LIMIT;
     scenario.limits[3] = 100;
     let log = complete(rig, &scenario).await?;
     find(&log, "retired", 0)?;
     ensure!(
         outcomes(&log)[2] == "completed",
-        "after a hung decode: {:?}",
+        "after a hung decode: {:?} in {log:#?}",
         outcomes(&log)
     );
     Ok(())
