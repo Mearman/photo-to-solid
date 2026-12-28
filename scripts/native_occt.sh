@@ -79,7 +79,12 @@ link_rule_of() {
   case $1 in android-*) flags="$flags -Wl,-rpath,'\$ORIGIN'" ;; esac
   link_rule=()
   case $1 in ios*) apple=1 ;; host) apple=$([ "$(uname)" = Darwin ] && echo 1 || true) ;; *) apple="" ;; esac
-  case $(uname) in MINGW* | MSYS* | CYGWIN*) return ;; esac
+  case $(uname) in
+    MINGW* | MSYS* | CYGWIN*)
+      # Visual Studio's generator takes no rule, only the linker's options. A hyphen keeps the shell from taking one for a path.
+      link_rule=("-DCMAKE_SHARED_LINKER_FLAGS_RELEASE=-INCREMENTAL:NO -MAP")
+      return ;;
+  esac
   if [ -n "$apple" ]; then
     link_rule=("-DCMAKE_CXX_CREATE_SHARED_LIBRARY=$start $flags -Wl,-map,<TARGET>.map -o <TARGET> <SONAME_FLAG> <TARGET_INSTALLNAME_DIR><TARGET_SONAME> <OBJECTS> <LINK_LIBRARIES>")
   else
@@ -127,6 +132,9 @@ shim() {
     android-arm64-v8a) cp "$(find "$(ndk)" -path '*aarch64-linux-android/libc++_shared.so')" "$folder/" ;;
   esac
 }
+
+# Prints a linker's map. Microsoft's linker names an object of the library itself without its folder, so it gets the one that CMake gives it elsewhere, by which the licence gate knows the owner.
+named() { sed -E "s#^( *[0-9a-fA-F]{4}:[0-9a-fA-F]{8} .* )([^ :]+\.obj)[[:space:]]*\$#\1CMakeFiles/$(basename "$1" .map).dir/\2#" "$1"; }
 
 # The name under which other libraries ask for one: `libTKernel.so.8.0` for `libTKernel.so.8.0.2`.
 soname() { basename "$1" | sed -E 's/(\.so\.[0-9]+\.[0-9]+)\.[0-9]+$/\1/; s/^(lib[A-Za-z0-9_]+\.[0-9]+\.[0-9]+)\.[0-9]+\.dylib$/\1.dylib/'; }
@@ -187,7 +195,7 @@ if [ "${1:-}" = --build ]; then
   # The licence gate reads what went into the libraries: every file that the compiler opened, and the linker's map of each.
   opened "$2" "shim-${PHOTO_TO_SOLID_MARKER:+marked}"
   cp "$build/opened-$2" "$3.opened"
-  find -H "$build/$release/$2/objects" "$build/$release/$2/shim-${PHOTO_TO_SOLID_MARKER:+marked}" -name '*.map' | sort | while IFS= read -r map; do cat "$map"; done >"$3.map"
+  find -H "$build/$release/$2/objects" "$build/$release/$2/shim-${PHOTO_TO_SOLID_MARKER:+marked}" -name '*.map' | sort | while IFS= read -r map; do named "$map"; done >"$3.map"
   exit
 fi
 
