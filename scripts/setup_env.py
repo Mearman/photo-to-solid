@@ -393,7 +393,8 @@ def reports(prefix: Path) -> dict[str, Callable[[], str]]:
         "firefox": lambda: browser_version("firefox", prefix),
         "webkit": lambda: browser_version("webkit", prefix),
         "webdriverio": lambda: package_version("webdriverio", prefix),
-        "appium": program(r"([\d.]+)", "node", str(prefix / "npm/node_modules/appium/index.js"), "--version"),
+        # Appium also prints lines about its cache, whose path can hold dots, so only a line that is a version counts.
+        "appium": program(r"(?m)^([\d.]+)$", "node", str(prefix / "npm/node_modules/appium/index.js"), "--version"),
         "appium-uiautomator2-driver": lambda: package_version("appium-uiautomator2-driver", prefix),
         "appium-xcuitest-driver": lambda: package_version("appium-xcuitest-driver", prefix),
         "java": program(r'version "([\d.]+)', "java", "-version"),
