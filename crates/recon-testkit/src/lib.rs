@@ -1,5 +1,8 @@
 //! Rendered scenes with known answers, and the checks of measured reconstruction that run natively and in WebAssembly.
 
+/// The backends, for tests of crates whose manifests name no default component (`A-007`).
+pub use compute_backend;
+
 pub mod carving;
 pub mod kernels;
 pub mod models;

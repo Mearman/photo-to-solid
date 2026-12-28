@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Record what each published weight of the Phase 1 component table computes, and check the records (`A-030`).
 
-For every weight, `tests/fixtures/weights/signatures/<name>.json` holds its operators with the attributes that choose a kernel, its inputs, and its outputs, read from the published files, which are fetched by the digests in the manifest for inspection only. The folder `<name>` beside it is for a synthetic network with the same operators and small random values, the inputs that it is run on, and the outputs that its own runtime gives. Until it is there the check fails for that weight.
+For every weight, `tests/fixtures/weights/signatures/<name>.json` holds its operators with the attributes that choose a kernel, its inputs, and its outputs, read from the published files, which are fetched by the digests in the manifest for inspection only. The folder `<name>` beside it is for a synthetic network with the same operators and small random values, the inputs that it is run on, and the outputs that its own runtime gives.
 
-`--write` writes the records again, and `--check` reads the published files and runs the synthetic networks again and compares. A weight whose published files hold no operator graph cannot be recorded. Its record says so, and the check fails for it by name until a graph is published or exported and pinned.
+`--write` writes the records and the synthetic networks again, and `--check` reads the published files and runs the synthetic networks again and compares. A weight whose published files hold no operator graph cannot be recorded. Its record says so, and the check fails for it by name until a graph is published or exported and pinned.
 """
 
 from __future__ import annotations
@@ -13,19 +13,31 @@ import hashlib
 import json
 import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import urllib.request
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import onnx
+import onnx.numpy_helper
 
+import build_dist
+import convert_weight
+import make_synthetic_weight
 import slot_status
+import verify_task
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+from tests.licence import bundles  # noqa: E402
+
 SIGNATURES = ROOT / "tests/fixtures/weights/signatures"
 TOLERANCES = ROOT / "configs/parity_tolerances.json"
+LIMITS = ROOT / "configs/limits.json"
 Record = dict[str, Any]
 
 # Attributes that give sizes or small numbers, by which no kernel is chosen.
@@ -201,6 +213,20 @@ def check_synthetic(name: str, stored: Record) -> list[str]:
     return wrong
 
 
+def synthetic_forms(name: str, folder: Path) -> list[Record]:
+    """The converted forms of a synthetic network, made as those of its weight are."""
+    own = make_synthetic_weight
+    return convert_weight.forms(name, {path.name: path for path in folder.glob("*.onnx*")}, {**own.INPUTS, **own.OUTPUTS})
+
+
+def check_converted(name: str) -> list[str]:
+    """The stored converted files of a synthetic network that the conversion does not give now."""
+    folder = SIGNATURES / name
+    made = {file["path"]: file["content"] for form in synthetic_forms(name, folder) for file in form["files"]}
+    stored = {path.name: path.read_bytes() for path in folder.glob("*.p2sw")}
+    return [f"{name}: {path} is not what the conversion gives" for path in sorted({*made, *stored}) if made.get(path) != stored.get(path)]
+
+
 def from_published(cache: Path) -> list[str]:
     """Every difference between the stored records and what the published files and runtimes give now."""
     by_name = {str(entry["name"]): entry for entry in slot_status.entries(slot_status.MANIFEST)}
@@ -217,17 +243,78 @@ def from_published(cache: Path) -> list[str]:
             wrong.append(f"{name}: {stored['blocked']}, so neither a signature nor a synthetic network can be made")
             continue
         wrong += check_synthetic(name, stored)
+        wrong += check_converted(name)
     return wrong
 
 
-def trust_anchor() -> list[str]:
-    """What keeps the anchor of the bundles from being proven."""
-    listed = slot_status.entries(slot_status.MANIFEST)
-    shipped = [name for name, (status, _) in slot_status.wanted(listed, slot_status.read_report(slot_status.REPORT)).items() if status == "shipped"]
-    wrong = [f"{name} ships, and nothing here converts its published files again" for name in shipped]
-    # The anchor is proven on a synthetic weight too, so that it is proven while no weight ships.
-    if not [path for name in table() for path in (SIGNATURES / name).glob("*.onnx")]:
-        wrong.append("there is no synthetic weight to mark as cleared, to convert, and to compare with the anchor of a bundle")
+def anchored(converted: list[Record]) -> dict[str, list[str]]:
+    """The digests of the store's chunks of each converted file, computed from its content."""
+    chunk = json.loads(LIMITS.read_text(encoding="utf-8"))["store_chunk_max"]["value"]
+    digests = {}
+    for form in converted:
+        for file in form["files"]:
+            content = file["content"]
+            digests[file["identifier"]] = [hashlib.sha256(content[at : at + chunk]).hexdigest() for at in range(0, len(content), chunk)]
+    return digests
+
+
+def pinned(converted: list[Record]) -> list[Record]:
+    """The forms as an entry of the manifest pins them."""
+    return [{**form, "files": [{"identifier": file["identifier"], "chunks": file["chunks"]} for file in form["files"]]} for form in converted]
+
+
+def beyond_fp16(name: str) -> bool:
+    """Whether the conversion refuses a copy of a synthetic network in which one real number lies beyond the range of FP16."""
+    with tempfile.TemporaryDirectory() as place:
+        folder = Path(place, name)
+        shutil.copytree(SIGNATURES / name, folder)
+        path = next(folder.glob("*.onnx"))
+        model = onnx.load(str(path))
+        kernel = next(item for item in model.graph.initializer if item.data_type == onnx.TensorProto.FLOAT and len(item.dims) == 4 and item.dims[0] > 1)
+        values = onnx.numpy_helper.to_array(kernel).copy()
+        values.reshape(-1)[0] = 70000.0
+        kernel.CopyFrom(onnx.numpy_helper.from_array(values, kernel.name))
+        path.write_bytes(model.SerializeToString())
+        try:
+            synthetic_forms(name, folder)
+        except convert_weight.Refused as refusal:
+            return "FP16 range" in str(refusal)
+    return False
+
+
+def trust_anchor(cache: Path) -> list[str]:
+    """Every difference between the anchors of the bundles and the chunk digests of files that are converted again."""
+    listed, report = slot_status.entries(slot_status.MANIFEST), slot_status.read_report(slot_status.REPORT)
+    by_name = {str(entry["name"]): entry for entry in listed}
+    expected: dict[str, list[str]] = {}
+    for name, (status, _) in slot_status.wanted(listed, report).items():
+        if status == "shipped":
+            expected |= anchored(convert_weight.forms(name, published(by_name[name], cache), convert_weight.SIZES))
+    wrong = []
+    for target in bundles.TARGETS:
+        try:
+            folder = bundles.bundle(target)
+        except (OSError, ValueError, verify_task.Refused, subprocess.CalledProcessError) as error:
+            wrong.append(f"{target}: there is no bundle to compare: {error}")
+            continue
+        found = json.loads((folder / build_dist.ANCHOR).read_text(encoding="utf-8"))["weights"]
+        if found != expected:
+            wrong.append(f"{target}: the anchor differs in {sorted(name for name in {*found, *expected} if found.get(name) != expected.get(name))}")
+    # A synthetic weight that is marked as cleared and kept goes the same way, so that the anchor is proven while no weight ships.
+    name, slot = "ormbg", "automatic-masking"
+    converted = synthetic_forms(name, SIGNATURES / name)
+    cleared = {part: {"verdict": "cleared"} for part in ("territory", "commercial")}
+    lineage = {"bases": {"none": "It is generated."}, "teachers": {"none": "It is generated."}, "datasets": []}
+    entry: Record = {"name": name, "kind": "weight", "clearance": cleared, "lineage": lineage, "converted": pinned(converted)}
+    scores = {"slots": {slot: {"components": {slot_status.SLOTS[slot][0]: {"score": 0.0}, name: {"score": 1.0}}}}}
+    with tempfile.TemporaryDirectory() as folder:
+        build_dist.write_slots([entry], scores, Path(folder))
+        found = json.loads(Path(folder, build_dist.ANCHOR).read_text(encoding="utf-8"))["weights"]
+        shipped = [weight["id"] for weight in json.loads(Path(folder, build_dist.SLOTS).read_text(encoding="utf-8"))["shipped"]]
+    if shipped != [name] or not found or found != anchored(converted):
+        wrong.append("the anchor of a synthetic weight that is cleared and kept is not that of its converted files")
+    if not beyond_fp16(name):
+        wrong.append("the conversion takes a value beyond the FP16 range")
     return wrong
 
 
@@ -238,6 +325,12 @@ def write(cache: Path) -> None:
     for name in table():
         own = record(name, by_name[name], cache)
         (SIGNATURES / f"{name}.json").write_text(json.dumps(own, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        if not own["graphs"]:
+            continue
+        make_synthetic_weight.write(SIGNATURES / name, name, own["graphs"], outputs)
+        for form in synthetic_forms(name, SIGNATURES / name):
+            for file in form["files"]:
+                (SIGNATURES / name / file["path"]).write_bytes(file["content"])
 
 
 def main() -> int:
@@ -253,7 +346,7 @@ def main() -> int:
         return 0
     only = os.environ.get("PHOTO_TO_SOLID_ONLY")
     failed = False
-    for test, run in (("from_published", lambda: from_published(arguments.cache)), ("trust_anchor", trust_anchor)):
+    for test, run in (("from_published", lambda: from_published(arguments.cache)), ("trust_anchor", lambda: trust_anchor(arguments.cache))):
         if only not in (None, f"signatures::{test}"):
             continue
         wrong = run()
