@@ -3,8 +3,8 @@ The user is not told what a mesh would lose.
 diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
 --- a/crates/orchestrator/src/supervisor.rs
 +++ b/crates/orchestrator/src/supervisor.rs
-@@ -666,7 +666,8 @@
-             JobState::AwaitingChoice if keeps_images(&manifest) => offers.push(Offer::Restart),
+@@ -759,7 +759,8 @@
+             }
              JobState::AwaitingChoice => {
                  let lost = self.lost_in_mesh(&manifest).await?;
 -                offers.extend([Offer::Faceted { lost }, Offer::Rerun]);
