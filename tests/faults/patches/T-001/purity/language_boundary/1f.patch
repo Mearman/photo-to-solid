@@ -1,0 +1,14 @@
+A shim may multiply in place.
+
+diff --git a/scripts/check_purity.py b/scripts/check_purity.py
+--- a/scripts/check_purity.py
++++ b/scripts/check_purity.py
+@@ -182,8 +182,6 @@ def shim_rule(name: str, text: str) -> Iterator[str]:
+     for match in re.finditer(r"(?:=|\breturn\b|[(,[?])\s*(?:const\s+)?([\w.:]+|\([^()]*\)|[\w.:]+\([^()]*\)|[\w.:]+\[[^\]]*\])\s*\*\s*[\w(.]", code):
+         if not re.fullmatch(r"(?:\w+::)*(?:void|bool|char|short|int|long|float|double|auto|[A-Z]\w*|\w+_t)", match[1]):
+             yield f"{name}:{line_of(code, match.start())}: multiplication"
+-    for match in re.finditer(r"[\w)\]]\s*[*&]=(?!=)", code):
+-        yield f"{name}:{line_of(code, match.start())}: arithmetic"
+ 
+ 
+ def language_rule(root: Path) -> list[str]:

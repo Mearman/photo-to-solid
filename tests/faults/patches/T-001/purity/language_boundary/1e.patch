@@ -1,0 +1,14 @@
+A folder named like build output hides a source file.
+
+diff --git a/scripts/check_purity.py b/scripts/check_purity.py
+--- a/scripts/check_purity.py
++++ b/scripts/check_purity.py
+@@ -47,7 +47,7 @@ def files(root: Path) -> Iterator[tuple[str, Path]]:
+     for name in sorted(set(listed.stdout.split("\0")) - {""}):
+         path = root / name
+         # The index still names a file that was deleted without a commit.
+-        if path.is_file():
++        if path.is_file() and not {"target", "dist"} & set(path.parts):
+             yield name, path
+ 
+ 

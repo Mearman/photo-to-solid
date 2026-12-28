@@ -42,12 +42,13 @@ CRATE_TESTS = {"core-contracts": "core_crates", "ingestion-calibration": "ingest
 
 
 def files(root: Path) -> Iterator[tuple[str, Path]]:
-    """Every file of the tree, with its path relative to `root`, build output aside."""
-    for folder, folders, names in os.walk(root):
-        folders[:] = sorted(name for name in folders if name not in ("target", "dist", ".git", ".setup", "node_modules", "__pycache__"))
-        for name in sorted(names):
-            path = Path(folder, name)
-            yield path.relative_to(root).as_posix(), path
+    """Every file below `root` that Git holds or would take, with its path relative to `root`. So build output stays out, and no folder's name hides a source file."""
+    listed = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"], cwd=root, check=True, capture_output=True, text=True, encoding="utf-8")
+    for name in sorted(set(listed.stdout.split("\0")) - {""}):
+        path = root / name
+        # The index still names a file that was deleted without a commit.
+        if path.is_file():
+            yield name, path
 
 
 def without_comments(text: str, strings: bool = True) -> str:
@@ -66,6 +67,10 @@ def shipped(path: str) -> bool:
 def line_of(text: str, position: int) -> int:
     """The number of the line that holds `position`."""
     return text.count("\n", 0, position) + 1
+
+
+# `use std as x`, `extern crate std as x`, and `use std::{self as x}`, after which a banned module goes by a path that does not begin with `std`.
+RENAMED_STD = re.compile(r"\bstd\s+as\b|\bstd\s*::\s*(?:\{[^;]*?)?\bself\s+as\b")
 
 
 def used_std_paths(code: str) -> Iterator[tuple[int, str]]:
@@ -111,6 +116,8 @@ def source_rule(root: Path, crate: str) -> Iterator[str]:
             gate = PLATFORM_GATE.search(code, match.end(), end)
             if gate:
                 yield f"{where}:{line_of(code, gate.start())}: platform gate {gate[0]}"
+        for match in RENAMED_STD.finditer(code):
+            yield f"{where}:{line_of(code, match.start())}: another name for std"
         for position, module in used_std_paths(code):
             if module in BANNED_MODULES:
                 yield f"{where}:{line_of(code, position)}: banned module std::{module}"
@@ -172,9 +179,11 @@ def shim_rule(name: str, text: str) -> Iterator[str]:
     for match in re.finditer(r"\+\+|--|[\w)\]](?<!return)\s*(?:[-+/%^|]|<<|>>)=?\s*[\w(.*&+-]", code):
         yield f"{name}:{line_of(code, match.start())}: arithmetic"
     # A star between two values multiplies, unless the first is a type: a built-in one, one with a capital, or one that ends in `_t`.
-    for match in re.finditer(r"(?:=|\breturn\b|[(,])\s*(?:const\s+)?([\w.:]+|\([^()]*\)|[\w.:]+\([^()]*\)|[\w.:]+\[[^\]]*\])\s*\*\s*[\w(.]", code):
+    for match in re.finditer(r"(?:=|\breturn\b|[(,[?])\s*(?:const\s+)?([\w.:]+|\([^()]*\)|[\w.:]+\([^()]*\)|[\w.:]+\[[^\]]*\])\s*\*\s*[\w(.]", code):
         if not re.fullmatch(r"(?:\w+::)*(?:void|bool|char|short|int|long|float|double|auto|[A-Z]\w*|\w+_t)", match[1]):
             yield f"{name}:{line_of(code, match.start())}: multiplication"
+    for match in re.finditer(r"[\w)\]]\s*[*&]=(?!=)", code):
+        yield f"{name}:{line_of(code, match.start())}: arithmetic"
 
 
 def language_rule(root: Path) -> list[str]:
@@ -211,6 +220,11 @@ def report(test: str, problems: list[str]) -> bool:
     return not problems
 
 
+def make_repository(folder: Path) -> None:
+    """Make a folder a Git repository, since `files` asks Git what a tree holds."""
+    subprocess.run(["git", "init", "--quiet"], cwd=folder, check=True)
+
+
 def scratch_workspace(folder: Path) -> None:
     """Copy what the rules read, with one small crate in place of the real ones."""
     shutil.copytree(ROOT / "configs", folder / "configs")
@@ -220,6 +234,7 @@ def scratch_workspace(folder: Path) -> None:
     (folder / "Cargo.toml").write_text('[workspace]\nresolver = "3"\nmembers = ["crates/*"]\n', encoding="utf-8")
     (crate / "Cargo.toml").write_text('[package]\nname = "sample"\nversion = "0.1.0"\nedition = "2024"\npublish = false\n', encoding="utf-8")
     (crate / "src/lib.rs").write_text("//! A crate without a violation.\n", encoding="utf-8")
+    make_repository(folder)
 
 
 def crate_violations() -> list[str]:
@@ -253,6 +268,7 @@ def tree_violations(rule: Callable[[Path], list[str]], fixtures: str) -> list[st
                 folder = Path(name)
                 shutil.copytree(case, folder, dirs_exist_ok=True)
                 shutil.copytree(ROOT / "configs", folder / "configs", dirs_exist_ok=True)
+                make_repository(folder)
                 problems = rule(folder)
             if (verdict == "bad") != bool(problems):
                 wrong.append(f"{fixtures}/{verdict}/{case.name}: {problems or 'not found'}")
