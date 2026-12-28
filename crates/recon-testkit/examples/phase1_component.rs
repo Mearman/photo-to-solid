@@ -1,4 +1,4 @@
-//! Scores one component of the Phase 1 table on one rendered fixture of `tests/fixtures/phase1/benchmark.json` (`A-030`): `phase1_component COMPONENT FIXTURE [WEIGHT=FILE]...`.
+//! Scores one component of the Phase 1 table on one fixture of `tests/fixtures/phase1/benchmark.json` (`A-030`): `phase1_component COMPONENT FIXTURE [WEIGHT=FILE]...`.
 //!
 //! `scripts/phase1_baseline.py` calls it. It prints one line of JSON with the error of the result, in the unit of the slot's metric, and the most memory that the component held at once.
 
@@ -18,10 +18,13 @@ use measured_recon::components::{
     GraphCutSegmenter, InflationModel, MeasuredModel, ReconLimits, planned,
 };
 use measured_recon::hull::Field;
-use measured_recon::linear::{Vector, add, apply, dot, norm, scale, subtract, unit};
+use measured_recon::linear::{Vector, add, apply, cross, dot, norm, scale, subtract, unit};
+use measured_recon::photometric::{Offer, Stack, brightness, offer};
 use measured_recon::silhouette::Mask;
+use measured_recon::work::ReconError;
 use orchestrator::adapters::{ClickModel, MaskingModel, TripoModel};
 use orchestrator::inference::GraphRuntime;
+use recon_testkit::Counter;
 use recon_testkit::models::{Bench, Stored};
 use recon_testkit::networks::{TestEngine, graphs};
 use recon_testkit::scene::{
@@ -37,7 +40,17 @@ static ALLOCATOR: Allocator = Allocator;
 
 type Failure = Box<dyn std::error::Error>;
 
-/// One rendered fixture.
+/// A model of a photographed object: places on its surface, and where it stands before the camera, whose axes run to the right, down, and into the scene.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Scan {
+    places: String,
+    /// The lines of the rotation, one after another.
+    rotation: [f64; 9],
+    translation: Vector,
+}
+
+/// One fixture. Files are named from `tests/fixtures`.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields, tag = "kind", rename_all = "kebab-case")]
 enum Fixture {
@@ -66,6 +79,109 @@ enum Fixture {
         step: f64,
         size: f64,
     },
+    /// One photograph of an object from an openly licensed source, with its mask.
+    Photograph {
+        photo: String,
+        mask: String,
+        /// The focal length in pixels, where the source states it.
+        focal: Option<f64>,
+        scan: Option<Scan>,
+        #[serde(default)]
+        clicks: Vec<f64>,
+    },
+    /// Photographs of a ball from one place, each under a light of its own.
+    Ball {
+        /// The start of the names of the photographs.
+        photos: String,
+        lights: usize,
+        mask: String,
+        /// Where the ray through the corner of the first pixel meets the plane at a distance of one, and how far apart pixels are there.
+        corner: [f64; 2],
+        step: f64,
+        /// The direction to the middle of the ball, and the angle between it and the ball's edge.
+        middle: Vector,
+        edge: f64,
+    },
+    /// Photographs from places around a small object, whose longest side has this many millimetres.
+    Walk {
+        photos: String,
+        views: usize,
+        focal: f64,
+        /// The places on the surface of its scanned model.
+        places: String,
+        size: f64,
+    },
+}
+
+/// Photographs of one size with their masks.
+struct Taken {
+    size: [usize; 2],
+    photos: Vec<Vec<u8>>,
+    masks: Vec<Mask>,
+}
+
+fn file(name: &str) -> String {
+    format!("{}/../../tests/fixtures/{name}", env!("CARGO_MANIFEST_DIR"))
+}
+
+/// The size and the bytes of an image.
+fn image(name: &str, colour: png::ColorType) -> Result<([usize; 2], Vec<u8>), Failure> {
+    let source = std::io::BufReader::new(std::fs::File::open(file(name))?);
+    let mut reader = png::Decoder::new(source).read_info()?;
+    let length = reader.output_buffer_size().ok_or("an image is too large")?;
+    let mut bytes = vec![0; length];
+    let info = reader.next_frame(&mut bytes)?;
+    if (info.color_type, info.bit_depth) != (colour, png::BitDepth::Eight) {
+        return Err(format!("{name} has another kind of pixels").into());
+    }
+    bytes.truncate(info.buffer_size());
+    Ok(([info.width as usize, info.height as usize], bytes))
+}
+
+fn taken(names: &[(String, String)]) -> Result<Taken, Failure> {
+    let mut size = None;
+    let (mut photos, mut masks) = (Vec::new(), Vec::new());
+    for (photo, mask) in names {
+        let (own, pixels) = image(photo, png::ColorType::Rgb)?;
+        let (other, inside) = image(mask, png::ColorType::Grayscale)?;
+        if own != other || own != *size.get_or_insert(own) {
+            return Err(format!("{photo} and its mask or the other photos differ in size").into());
+        }
+        photos.push(pixels);
+        masks.push(Mask {
+            width: own[0],
+            height: own[1],
+            inside: inside.iter().map(|own| *own >= 128).collect(),
+        });
+    }
+    let size = size.ok_or("a fixture has no photograph")?;
+    Ok(Taken {
+        size,
+        photos,
+        masks,
+    })
+}
+
+/// The places on the surface of a scanned model.
+fn places(name: &str) -> Result<Vec<Vector>, Failure> {
+    let bytes = std::fs::read(file(name))?;
+    let numbers = bytes.as_chunks::<4>().0.iter();
+    let numbers: Vec<f64> = numbers
+        .map(|own| f64::from(f32::from_le_bytes(*own)))
+        .collect();
+    Ok(numbers.as_chunks::<3>().0.to_vec())
+}
+
+impl Scan {
+    /// The surface as the camera sees it.
+    fn seen(&self) -> Result<Vec<Vector>, Failure> {
+        let [a, b, c, d, e, f, g, h, i] = self.rotation;
+        let rotation = [[a, b, c], [d, e, f], [g, h, i]];
+        let turned = places(&self.places)?.into_iter();
+        Ok(turned
+            .map(|own| add(&apply(&rotation, &own), &self.translation))
+            .collect())
+    }
 }
 
 /// The size of a tile, which is the threshold `tile_min`.
@@ -73,6 +189,8 @@ const TILE: u64 = 16 << 20;
 const SIZE: [usize; 2] = [640, 480];
 const FOCAL: f64 = 900.0;
 const DISTANCE: f64 = 230.0;
+/// The error in degrees of a normal that points the other way, which a relief without any shape has throughout.
+const OPPOSITE: f64 = 180.0;
 
 /// Balls that run into each other, with nothing flat.
 fn pebble(point: &Vector) -> f64 {
@@ -268,6 +386,34 @@ fn fit(pairs: &[(Vector, Vector)]) -> ([Vector; 3], f64, Vector) {
     (rotation, factor, shift)
 }
 
+/// The turns that bring the axes onto each other.
+fn turns() -> Vec<[Vector; 3]> {
+    let mut found = Vec::new();
+    for first in 0..3 {
+        for second in (0..3).filter(|own| *own != first) {
+            for signs in 0..4 {
+                let axis = |at: usize, back: bool| {
+                    let mut own = [0.0; 3];
+                    own[at] = if back { -1.0 } else { 1.0 };
+                    own
+                };
+                let (one, two) = (axis(first, signs & 1 > 0), axis(second, signs & 2 > 0));
+                found.push([one, two, cross(&one, &two)]);
+            }
+        }
+    }
+    found
+}
+
+/// The surface error of a result in a frame of its own, which nothing ties to that of the reference: the least one over turns of the result from which the fit starts.
+fn unposed_error(result: &[Vector], reference: &[Vector]) -> f64 {
+    let turned = turns().into_iter().map(|turn| {
+        let turned: Vec<Vector> = result.iter().map(|own| apply(&turn, own)).collect();
+        surface_error(&turned, reference)
+    });
+    turned.fold(f64::INFINITY, f64::min)
+}
+
 /// The surface error of `A-031` as a share of the reference's diagonal: the mean distance to the other surface over places of both, after the motion and scale that fit the result best.
 fn surface_error(result: &[Vector], reference: &[Vector]) -> f64 {
     let (own, reference) = (some(result, 2500), some(reference, 2500));
@@ -307,11 +453,15 @@ fn surface_error(result: &[Vector], reference: &[Vector]) -> f64 {
         }
         best = best.min(error(&moved));
     }
-    let bounds = |axis: usize| {
-        let along = reference.iter().map(|place| place[axis]);
+    best / norm(&sides(&reference))
+}
+
+/// How far some places reach along each axis.
+fn sides(places: &[Vector]) -> Vector {
+    [0, 1, 2].map(|axis| {
+        let along = places.iter().map(|place| place[axis]);
         along.clone().fold(f64::NEG_INFINITY, f64::max) - along.fold(f64::INFINITY, f64::min)
-    };
-    best / norm(&[0, 1, 2].map(bounds))
+    })
 }
 
 /// The surface of an object as a camera sees it, or in its own frame.
@@ -338,12 +488,7 @@ fn reference(solid: Solid, camera: Option<&Camera>) -> Vec<Vector> {
 }
 
 /// The bytes that a component states that it holds at most: the plan of the stage for its photographs, and for a network beside it the largest of its graphs.
-fn estimate(fixture: &Fixture, weights: &[String]) -> Result<u64, Failure> {
-    let views = match fixture {
-        Fixture::Photo { .. } => 1,
-        Fixture::Lights { lights, .. } => *lights,
-        Fixture::Round { views, .. } => *views,
-    };
+fn estimate(views: usize, [width, height]: [usize; 2], weights: &[String]) -> Result<u64, Failure> {
     let mut largest = 0;
     for weight in weights {
         let (_, path) = weight.split_once('=').ok_or("a weight has no file")?;
@@ -351,8 +496,161 @@ fn estimate(fixture: &Fixture, weights: &[String]) -> Result<u64, Failure> {
             largest = largest.max(graph.peak(TILE));
         }
     }
-    let pixels = (SIZE[0] * SIZE[1]) as u64;
-    Ok(planned(MemoryTier::Balanced, views, pixels) + largest)
+    Ok(planned(MemoryTier::Balanced, views, (width * height) as u64) + largest)
+}
+
+/// What a component made of its photographs: the error, the most bytes that it held, and the number and size of the photographs.
+struct Scored {
+    error: f64,
+    peak: usize,
+    views: usize,
+    size: [usize; 2],
+}
+
+/// Scores a component on one photograph with its mask, against the surface that the camera sees where it gives a shape.
+fn one_photo(
+    component: &str,
+    weights: &[String],
+    runtime: &Rc<dyn InferenceRuntime>,
+    taken: &Taken,
+    focal: Option<f64>,
+    clicks: &[f64],
+    seen: impl FnOnce() -> Result<Vec<Vector>, Failure>,
+) -> Result<Scored, Failure> {
+    let ([pixels], [shown]) = (taken.photos.as_slice(), taken.masks.as_slice()) else {
+        return Err("the slot takes one photograph".into());
+    };
+    let size = taken.size;
+    let stored = Stored::new(size, &taken.photos, &taken.masks, focal)?;
+    for weight in weights {
+        let (name, path) = weight.split_once('=').ok_or("a weight has no file")?;
+        stored.memory.give_weight(name, &std::fs::read(path)?);
+    }
+    let model: Option<Box<dyn ReconstructionModel>> = match component {
+        "silhouette-inflation" => Some(Box::new(InflationModel)),
+        "triposr" => Some(Box::new(TripoModel::new(Rc::clone(runtime)))),
+        _ => None,
+    };
+    let (error, peak) = if let Some(model) = model {
+        let (output, peak) = most(|| stored.reconstruct(model.as_ref()));
+        let output = output?.map_err(|error| error.to_string())?;
+        let own = surface(&field(&stored, &output)?);
+        (surface_error(&own, &seen()?), peak)
+    } else {
+        let runtime = Rc::clone(runtime);
+        let segmenter: Box<dyn Segmenter> = match component {
+            "graph-cut-segmenter" => Box::new(GraphCutSegmenter),
+            "ormbg" => Box::new(MaskingModel::ormbg(runtime)),
+            "birefnet-lite" => Box::new(MaskingModel::birefnet_lite(runtime)),
+            name if name.starts_with("sam2.1-tiny-") => Box::new(ClickModel::new(runtime)),
+            name => return Err(format!("no component is called {name}").into()),
+        };
+        let raw = stored.memory.load(stored.views.images[0])?;
+        let image = SegmenterImage {
+            image: stored.views.images[0],
+            pixels: ArrayRef {
+                address: stored.memory.put(pixels)?,
+                element: ElementType::U8,
+                shape: vec![size[1] as u64, size[0] as u64, 3],
+            },
+        };
+        let RawInput { image: own, .. } = raw;
+        let clicks: Vec<Click> = clicked(shown, clicks)
+            .into_iter()
+            .map(|(position, foreground)| Click {
+                point: ImagePoint {
+                    image: own,
+                    position,
+                },
+                foreground,
+            })
+            .collect();
+        let (found, peak) = most(|| finish(segmenter.segment(&stored.memory, &image, &clicks)));
+        match found? {
+            Ok(found) => {
+                let found = stored.memory.load(found)?;
+                let coverage = stored.memory.bytes(found.coverage.address)?;
+                let found = Mask {
+                    width: size[0],
+                    height: size[1],
+                    inside: coverage.iter().map(|own| *own >= 128).collect(),
+                };
+                (1.0 - overlap(&found, shown), peak)
+            }
+            // A segmenter that finds no object has nothing in common with the mask.
+            Err(StageError::Diagnosed(diagnostic)) => {
+                eprintln!("{}", diagnostic.reason);
+                (1.0, peak)
+            }
+            Err(error) => return Err(error.to_string().into()),
+        }
+    };
+    Ok(Scored {
+        error,
+        peak,
+        views: 1,
+        size,
+    })
+}
+
+/// Scores the dense route on photographs around an object, against its surface in a frame of its own.
+fn many_photos(
+    component: &str,
+    limits: ReconLimits,
+    taken: &Taken,
+    focal: f64,
+    reference: &[Vector],
+    size: f64,
+) -> Result<Scored, Failure> {
+    // The places lie on the surface, so they reach nearly as far as the object does.
+    let longest = sides(reference).into_iter().fold(0.0, f64::max);
+    if (longest - size).abs() > 0.03 * size {
+        return Err(format!("the object is {longest} mm long, and the fixture says {size}").into());
+    }
+    if component != "websfm" {
+        return Err(format!("no component is called {component}").into());
+    }
+    let stored = Stored::new(taken.size, &taken.photos, &taken.masks, Some(focal))?;
+    let model = MeasuredModel {
+        limits,
+        host: Bench::new(),
+        kept: Default::default(),
+    };
+    let (output, peak) = most(|| stored.reconstruct(&model));
+    let error = match output? {
+        Ok(output) => unposed_error(&surface(&field(&stored, &output)?), reference),
+        // A route that finds no shape misses all of the object, which is an error of its whole size.
+        Err(StageError::Diagnosed(diagnostic)) => {
+            eprintln!("{}", diagnostic.reason);
+            1.0
+        }
+        Err(error) => return Err(error.to_string().into()),
+    };
+    Ok(Scored {
+        error,
+        peak,
+        views: taken.photos.len(),
+        size: taken.size,
+    })
+}
+
+/// The mean angle in degrees between the true normals and those of the best shape that is offered, which is the one that the user picks because it looks right. A pixel without a true normal does not count.
+fn relief_error(offer: Offer, truth: &[Option<Vector>]) -> f64 {
+    let errors = offer.shapes.into_iter().map(|shape| {
+        let own = shape.normals.as_chunks::<3>().0.iter();
+        let far = own.zip(truth).filter_map(|(own, truth)| {
+            let own = unit(&own.map(f64::from));
+            Some(
+                dot(&own, truth.as_ref()?)
+                    .clamp(-1.0, 1.0)
+                    .acos()
+                    .to_degrees(),
+            )
+        });
+        let (sum, count) = far.fold((0.0, 0), |(sum, count), own| (sum + own, count + 1));
+        sum / f64::from(count.max(1))
+    });
+    errors.fold(OPPOSITE, f64::min)
 }
 
 fn main() -> Result<(), Failure> {
@@ -372,7 +670,7 @@ fn main() -> Result<(), Failure> {
     let engine = TestEngine::new(&[Rc::new(backend)], TILE, None);
     let runtime: Rc<dyn InferenceRuntime> =
         Rc::new(GraphRuntime::new(engine, Rc::new(StoredModels)));
-    let (error, peak) = match &fixture {
+    let scored = match &fixture {
         Fixture::Photo {
             object: name,
             turn,
@@ -381,70 +679,32 @@ fn main() -> Result<(), Failure> {
             clicks,
         } => {
             let (solid, camera) = (object(name)?, towards(*turn, *height));
-            let pixels = colours(solid, &camera, *clutter);
-            let shown = mask(solid, &camera, SIZE);
-            let stored = Stored::new(
-                SIZE,
-                std::slice::from_ref(&pixels),
-                std::slice::from_ref(&shown),
-                Some(FOCAL),
-            )?;
-            for weight in weights {
-                let (name, path) = weight.split_once('=').ok_or("a weight has no file")?;
-                stored.memory.give_weight(name, &std::fs::read(path)?);
-            }
-            let model: Option<Box<dyn ReconstructionModel>> = match component.as_str() {
-                "silhouette-inflation" => Some(Box::new(InflationModel)),
-                "triposr" => Some(Box::new(TripoModel::new(Rc::clone(&runtime)))),
-                _ => None,
+            let taken = Taken {
+                size: SIZE,
+                photos: vec![colours(solid, &camera, *clutter)],
+                masks: vec![mask(solid, &camera, SIZE)],
             };
-            if let Some(model) = model {
-                let (output, peak) = most(|| stored.reconstruct(model.as_ref()));
-                let output = output?.map_err(|error| error.to_string())?;
-                let own = surface(&field(&stored, &output)?);
-                (surface_error(&own, &reference(solid, Some(&camera))), peak)
-            } else {
-                let runtime = Rc::clone(&runtime);
-                let segmenter: Box<dyn Segmenter> = match component.as_str() {
-                    "graph-cut-segmenter" => Box::new(GraphCutSegmenter),
-                    "ormbg" => Box::new(MaskingModel::ormbg(runtime)),
-                    "birefnet-lite" => Box::new(MaskingModel::birefnet_lite(runtime)),
-                    name if name.starts_with("sam2.1-tiny-") => Box::new(ClickModel::new(runtime)),
-                    name => return Err(format!("no component is called {name}").into()),
-                };
-                let raw = stored.memory.load(stored.views.images[0])?;
-                let image = SegmenterImage {
-                    image: stored.views.images[0],
-                    pixels: ArrayRef {
-                        address: stored.memory.put(&pixels)?,
-                        element: ElementType::U8,
-                        shape: vec![SIZE[1] as u64, SIZE[0] as u64, 3],
-                    },
-                };
-                let RawInput { image: own, .. } = raw;
-                let clicks: Vec<Click> = clicked(&shown, clicks)
-                    .into_iter()
-                    .map(|(position, foreground)| Click {
-                        point: ImagePoint {
-                            image: own,
-                            position,
-                        },
-                        foreground,
-                    })
-                    .collect();
-                let (found, peak) =
-                    most(|| finish(segmenter.segment(&stored.memory, &image, &clicks)));
-                let found = stored
-                    .memory
-                    .load(found?.map_err(|error| error.to_string())?)?;
-                let coverage = stored.memory.bytes(found.coverage.address)?;
-                let found = Mask {
-                    width: SIZE[0],
-                    height: SIZE[1],
-                    inside: coverage.iter().map(|own| *own >= 128).collect(),
-                };
-                (1.0 - overlap(&found, &shown), peak)
-            }
+            let seen = || Ok(reference(solid, Some(&camera)));
+            one_photo(
+                component,
+                weights,
+                &runtime,
+                &taken,
+                Some(FOCAL),
+                clicks,
+                seen,
+            )?
+        }
+        Fixture::Photograph {
+            photo,
+            mask,
+            focal,
+            scan,
+            clicks,
+        } => {
+            let taken = taken(&[(photo.clone(), mask.clone())])?;
+            let seen = || scan.as_ref().ok_or("the photograph has no scan")?.seen();
+            one_photo(component, weights, &runtime, &taken, *focal, clicks, seen)?
         }
         Fixture::Lights { form, lights } => {
             if component != "photometric-stereo" {
@@ -456,17 +716,64 @@ fn main() -> Result<(), Failure> {
                 form => return Err(format!("no relief is called {form}").into()),
             };
             let (offer, peak) = most(|| offered(form, *lights, &limits.relief));
-            let truth = normals(form);
-            // The user picks the shape that looks right among those offered.
-            let errors = offer?.shapes.into_iter().map(|shape| {
-                let own = shape.normals.as_chunks::<3>().0.iter();
-                let far = own.zip(&truth).map(|(own, truth)| {
-                    let own = unit(&own.map(f64::from));
-                    dot(&own, truth).clamp(-1.0, 1.0).acos().to_degrees()
-                });
-                far.sum::<f64>() / truth.len() as f64
+            let truth: Vec<_> = normals(form).into_iter().map(Some).collect();
+            Scored {
+                error: relief_error(offer?, &truth),
+                peak,
+                views: *lights,
+                size: SIZE,
+            }
+        }
+        Fixture::Ball {
+            photos,
+            lights,
+            mask,
+            corner,
+            step,
+            middle,
+            edge,
+        } => {
+            if component != "photometric-stereo" {
+                return Err(format!("no component is called {component}").into());
+            }
+            let names = (0..*lights).map(|at| (format!("{photos}-{at:02}.png"), mask.clone()));
+            let taken = taken(&names.collect::<Vec<_>>())?;
+            let [width, height] = taken.size;
+            let shown = &taken.masks[0].inside;
+            // Where the ray through a pixel meets a ball of any size, seen from its middle.
+            let truth = (0..width * height).map(|at| {
+                let place = [at % width, at / width];
+                let place = [0, 1].map(|axis| corner[axis] + (place[axis] as f64 + 0.5) * step);
+                let along = unit(&[place[0], place[1], 1.0]);
+                let near = dot(&along, middle);
+                let inner = near * near - edge.cos().powi(2);
+                let far = (inner >= 0.0 && shown[at]).then(|| near - inner.sqrt())?;
+                Some(unit(&subtract(&scale(&along, far), middle)))
             });
-            (errors.fold(180.0, f64::min), peak)
+            let truth: Vec<_> = truth.collect();
+            let (found, peak) = most(|| {
+                let stack = Stack {
+                    width,
+                    height,
+                    mask: shown.clone(),
+                    photos: taken.photos.iter().map(|own| brightness(own)).collect(),
+                };
+                offer(&stack, &limits.relief, &Counter::new())
+            });
+            let error = match found {
+                Ok(offer) => relief_error(offer, &truth),
+                Err(ReconError::Unfit(reason)) => {
+                    eprintln!("{reason}");
+                    OPPOSITE
+                }
+                Err(error) => return Err(error.to_string().into()),
+            };
+            Scored {
+                error,
+                peak,
+                views: *lights,
+                size: taken.size,
+            }
         }
         Fixture::Round {
             object: name,
@@ -474,42 +781,50 @@ fn main() -> Result<(), Failure> {
             step,
             size,
         } => {
-            if component != "websfm" {
-                return Err(format!("no component is called {component}").into());
-            }
             let solid = object(name)?;
-            let _ = size;
             let cameras: Vec<Camera> = around(*views, *step, 30.0, DISTANCE, FOCAL, SIZE);
-            let photos: Vec<_> = cameras
-                .iter()
-                .map(|camera| colours(solid, camera, 0.0))
-                .collect();
-            let masks: Vec<_> = cameras
-                .iter()
-                .map(|camera| mask(solid, camera, SIZE))
-                .collect();
-            let stored = Stored::new(SIZE, &photos, &masks, Some(FOCAL))?;
-            let model = MeasuredModel {
-                limits,
-                host: Bench::new(),
-                kept: Default::default(),
+            let taken = Taken {
+                size: SIZE,
+                photos: cameras
+                    .iter()
+                    .map(|camera| colours(solid, camera, 0.0))
+                    .collect(),
+                masks: cameras
+                    .iter()
+                    .map(|camera| mask(solid, camera, SIZE))
+                    .collect(),
             };
-            let (output, peak) = most(|| stored.reconstruct(&model));
-            match output? {
-                Ok(output) => {
-                    let own = surface(&field(&stored, &output)?);
-                    (surface_error(&own, &reference(solid, None)), peak)
-                }
-                // A route that finds no shape misses all of the object, which is an error of its whole size.
-                Err(StageError::Diagnosed(diagnostic)) => {
-                    eprintln!("{}", diagnostic.reason);
-                    (1.0, peak)
-                }
-                Err(error) => return Err(error.to_string().into()),
-            }
+            many_photos(
+                component,
+                limits,
+                &taken,
+                FOCAL,
+                &reference(solid, None),
+                *size,
+            )?
+        }
+        Fixture::Walk {
+            photos,
+            views,
+            focal,
+            places: own,
+            size,
+        } => {
+            let names = (0..*views).map(|at| {
+                let name = format!("{photos}-{at:02}");
+                (format!("{name}.png"), format!("{name}-mask.png"))
+            });
+            let taken = taken(&names.collect::<Vec<_>>())?;
+            many_photos(component, limits, &taken, *focal, &places(own)?, *size)?
         }
     };
-    let estimate = estimate(&fixture, weights)?;
+    let Scored {
+        error,
+        peak,
+        views,
+        size,
+    } = scored;
+    let estimate = estimate(views, size, weights)?;
     println!("{{\"error\": {error}, \"peak\": {peak}, \"estimate\": {estimate}}}");
     Ok(())
 }
