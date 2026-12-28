@@ -10,13 +10,15 @@ import { Frames } from './frames';
 
 const sleep = (milliseconds: number) => new Promise((done) => setTimeout(done, milliseconds));
 
+// The page is driven by WebDriver BiDi, which knows neither the system's own controls nor a `mobile:` command. Both go by the commands of classic WebDriver, which `$` and `execute` would translate.
+const ELEMENT = 'element-6066-11e4-a52e-4f735466cecf';
+
 /** Presses a button of the browser itself, where it shows one. */
-async function press(selector: string): Promise<void> {
+async function press(using: string, value: string): Promise<void> {
   const page = await browser.getContext();
   await browser.switchContext('NATIVE_APP');
   try {
-    const button = browser.$(selector);
-    if (await button.isExisting()) await button.click();
+    for (const button of await browser.findElements(using, value)) await browser.elementClick(button[ELEMENT]);
   } finally {
     await browser.switchContext(String(page));
   }
@@ -60,12 +62,13 @@ class Android implements Device {
   }
 
   remove(name: string): void {
-    this.adb('shell', 'rm', '-f', `'${this.folder}/${name}'`);
+    // The media store deletes the file with its record. A record without a file would have Chrome give the next file of that name another one.
+    this.adb('shell', `content delete --uri content://media/external/downloads --where "_display_name='${name}'"`);
   }
 
   /** Chrome asks before the second download of a page. */
   agree(): Promise<void> {
-    return press('android=new UiSelector().text("Allow")');
+    return press('-android uiautomator', 'new UiSelector().text("Allow")');
   }
 
   signal(name: 'STOP' | 'CONT'): void {
@@ -112,7 +115,7 @@ class Simulator implements Device {
   }
 
   agree(): Promise<void> {
-    return press('~Download');
+    return press('accessibility id', 'Download');
   }
 
   signal(name: 'STOP' | 'CONT'): void {
@@ -171,7 +174,7 @@ class Mobile implements Browser {
 
   // The whole browser goes to the background, which hides every page of it.
   async hide(_tab: Tab, milliseconds: number): Promise<void> {
-    await browser.execute('mobile: backgroundApp', { seconds: milliseconds / 1000 });
+    await browser.executeScript('mobile: backgroundApp', [{ seconds: milliseconds / 1000 }]);
   }
 }
 
