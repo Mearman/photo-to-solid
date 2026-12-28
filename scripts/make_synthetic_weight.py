@@ -78,6 +78,9 @@ class Maker:
         self.kind = TensorProto.FLOAT16 if self.half else TensorProto.FLOAT
         self.count = 0
         self.body = ""
+        # The sum of what every block gave, and how many blocks there were.
+        self.sum = ""
+        self.blocks = 0
 
     def name(self) -> str:
         self.count += 1
@@ -136,6 +139,10 @@ class Maker:
         turned = self.constant(self.random.choice([-1.0, 1.0], (*BODY[:3], 1)))
         total = self.node("Add", [self.node("Mul", [moved, turned]), shaped])
         self.body = self.node("Mul", [total, self.constant(0.7)])
+        # The body forgets a block after some others, so the sum keeps each with the same share.
+        signed = self.node("Mul", [shaped, turned])
+        self.sum = self.node("Add", [self.sum, signed]) if self.sum else signed
+        self.blocks += 1
 
     def quantised(self, shape: Shape) -> tuple[str, str, str]:
         """The codes, scale, and zero point of a value that the network computes."""
@@ -402,8 +409,10 @@ class Maker:
         return listed
 
     def end(self, outputs: list[Record]) -> list[onnx.ValueInfoProto]:
-        """Gives the outputs from the body."""
+        """Gives the outputs from the body and the sum of all blocks."""
         listed = []
+        shares = self.node("Mul", [self.sum, self.constant(1.0 / math.sqrt(self.blocks))])
+        self.body = self.node("Add", [self.body, shares])
         for port in outputs:
             name, shape = port["name"], OUTPUTS[port["name"]]
             count = math.prod(shape)
