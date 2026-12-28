@@ -19,7 +19,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from check_licences import EXCLUDED_TOOL
-from check_purity import files, without_comments
+from check_purity import files, make_repository, without_comments
 
 ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "tests/fixtures/boundary"
@@ -198,6 +198,7 @@ def self_test() -> dict[str, list[str]]:
                 shutil.copytree(case, folder, dirs_exist_ok=True, ignore=shutil.ignore_patterns("bundle", "expected"))
                 (folder / "configs").mkdir(exist_ok=True)
                 shutil.copy(ROOT / CONFIGURATION, folder / CONFIGURATION)
+                make_repository(folder)
                 # A built bundle is no part of the tree that it was built from, and Git would ignore it under its real name.
                 output = case / "bundle" if (case / "bundle").is_dir() else None
                 workspace = Workspace(folder)
