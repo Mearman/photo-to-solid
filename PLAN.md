@@ -172,7 +172,7 @@ Implement the `ComputeBackend` contract of `T-001` in the adapter crate `crates/
 
 | Suite | Command | Environments |
 | --- | --- | --- |
-| `backend` | `cargo test -p compute-backend` | `linux-ci`, `linux-arm-ci`, `windows-ci`, `mac-local`, `slurm-gpu` |
+| `backend` | `cargo test -p compute-backend --test backend` | `linux-ci`, `linux-arm-ci`, `windows-ci`, `mac-local`, `slurm-gpu` |
 | `governor` | `cargo test -p orchestrator --test governor` | `linux-ci` |
 | `native` | `scripts/native_dispatch.sh tests/fixtures/compute/dispatch_workload.json` | Real GPUs, `linux-ci`, `windows-ci`, Android Emulator, iOS Simulator |
 | `web` | `compute-backend` | Chromium, Firefox, and WebKit on `linux-ci` and `mac-local` |
