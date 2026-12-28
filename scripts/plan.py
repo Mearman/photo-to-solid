@@ -295,11 +295,21 @@ def fault_index(tasks: dict[str, Task]) -> dict[str, object]:
     }
 
 
+# The folders that hold only checks, and the other files that are checks. Cargo takes from the root's own files which tools, lints, and settings every test runs with, down to the program that runs a test.
+CHECK_FOLDERS = ("configs/", "scripts/", "tests/", ".github/workflows/", ".cargo/")
+CHECK_FILES = ("PLAN.md", "apps/android/jni.json", "Cargo.toml", "clippy.toml", "rust-toolchain.toml")
+
+
+def is_check(path: str) -> bool:
+    """Whether a path is one of the project's checks."""
+    return path in CHECK_FILES or path.startswith(CHECK_FOLDERS)
+
+
 def check_paths(root: Path) -> set[str]:
-    """Every file under a folder that holds only checks."""
-    folders = ("configs", "scripts", "tests", ".github/workflows")
-    files = (path for folder in folders for path in (root / folder).rglob("*"))
-    return {path.relative_to(root).as_posix() for path in files if path.is_file() and "__pycache__" not in path.parts}
+    """Every check in a tree but the plan itself."""
+    files = (path for folder in CHECK_FOLDERS for path in (root / folder).rglob("*"))
+    found = {path.relative_to(root).as_posix() for path in files if path.is_file() and "__pycache__" not in path.parts}
+    return found | {path for path in CHECK_FILES if path != "PLAN.md" and (root / path).is_file()}
 
 
 def check_files(root: Path, text: str) -> dict[str, list[str]]:

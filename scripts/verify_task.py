@@ -65,11 +65,6 @@ def at(root: Path, commit: str, path: str) -> str | None:
 # ---- The project's checks
 
 
-def is_check(path: str) -> bool:
-    """Whether a path is one of the project's checks."""
-    return path in ("PLAN.md", "apps/android/jni.json") or path.startswith(("configs/", "scripts/", "tests/", ".github/workflows/"))
-
-
 def records(root: Path, commit: str) -> set[str]:
     """Every clearance, item of support evidence, and withholding at a commit, each as text that holds its content."""
     found: set[str] = set()
@@ -135,7 +130,7 @@ def approval_problems(root: Path) -> list[str]:
     problems = []
     for line in git(root, "diff", "--name-status", "--no-renames", base, head).splitlines():
         kind, path = line.split("\t", 1)
-        if not is_check(path):
+        if not plan.is_check(path):
             continue
         if kind != "A":
             problems.append(f"{path}: a check is {'removed' if kind == 'D' else 'edited'} without approval")

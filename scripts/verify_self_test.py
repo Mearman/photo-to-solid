@@ -377,6 +377,22 @@ def check_removed(world: World) -> None:
     world.commit()
 
 
+def build_setting(path: str, kind: str) -> None:
+    """Register a case that changes a file by which Cargo chooses the tools and settings of every test."""
+
+    def change(world: World) -> None:
+        world.write(path, "# another setting\n")
+        world.commit()
+
+    change.__name__ = f"build_setting_{path.strip('.').replace('/', '_').replace('.', '_').replace('-', '_')}"
+    case(f"{path}: {kind} without approval")(change)
+
+
+build_setting("Cargo.toml", "a check is edited")
+for new_setting in ("clippy.toml", "rust-toolchain.toml", ".cargo/config.toml", ".cargo/config"):
+    build_setting(new_setting, "an unlisted check is added")
+
+
 @case("scripts/unlisted.py: an unlisted check is added without approval")
 def unlisted_check(world: World) -> None:
     world.write("scripts/unlisted.py", "")
@@ -539,6 +555,7 @@ def make_template(root: Path, keys: Path) -> None:
         "scripts/toy_suite.py": SUITE,
         "scripts/verify_task.py": Path(verify.__file__).read_text(encoding="utf-8"),
         "scripts/plan.py": Path(plan.__file__).read_text(encoding="utf-8"),
+        "Cargo.toml": "[workspace]\n",
         "src/toy.py": CODE,
         "src/toy_tests.py": TESTS,
         "tests/fixtures/toy.json": '{"known": true}\n',
