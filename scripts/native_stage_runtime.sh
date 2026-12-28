@@ -87,15 +87,19 @@ ios_uncover() {
 
 ios_simulator() {
   local simulator=photo-to-solid-t004 application=org.phototosolid.runtime own program
-  local runtime
-  runtime=$(xcrun simctl list runtimes available | sed -n 's/^iOS .* - \(com\.apple\.[^ ]*\).*/\1/p' | tail -n 1)
+  local runtime device=com.apple.CoreSimulator.SimDeviceType.iPhone-17
+  # The newest runtime may be one for a later device alone.
+  runtime=$(xcrun simctl list runtimes available --json | python3 -c '
+import json, sys
+fit = [r for r in json.load(sys.stdin)["runtimes"] if any(d["identifier"] == sys.argv[1] for d in r["supportedDeviceTypes"])]
+print(max(fit, key=lambda r: [int(part) for part in r["version"].split(".")])["identifier"] if fit else "")' "$device")
   if [ -z "$runtime" ]; then
-    missing ios-simulator "no iOS simulator runtime is installed"
+    missing ios-simulator "no iOS simulator runtime for $device is installed"
     return
   fi
   program=$(build aarch64-apple-ios-sim)
   xcrun simctl delete "$simulator" >/dev/null 2>&1 || true
-  xcrun simctl create "$simulator" com.apple.CoreSimulator.SimDeviceType.iPhone-17 "$runtime" >/dev/null
+  xcrun simctl create "$simulator" "$device" "$runtime" >/dev/null
   xcrun simctl bootstatus "$simulator" -b >/dev/null
   # A program that simctl starts sees the variables whose names begin with SIMCTL_CHILD_.
   SIMCTL_CHILD_PHOTO_TO_SOLID_HOST=ios-simulator SIMCTL_CHILD_PHOTO_TO_SOLID_FILES="$PWD" \
