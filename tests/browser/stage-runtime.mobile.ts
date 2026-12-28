@@ -10,6 +10,18 @@ import { Frames } from './frames';
 
 const sleep = (milliseconds: number) => new Promise((done) => setTimeout(done, milliseconds));
 
+/** Presses a button of the browser itself, where it shows one. */
+async function press(selector: string): Promise<void> {
+  const page = await browser.getContext();
+  await browser.switchContext('NATIVE_APP');
+  try {
+    const button = browser.$(selector);
+    if (await button.isExisting()) await button.click();
+  } finally {
+    await browser.switchContext(String(page));
+  }
+}
+
 /** What differs between the two mobile hosts below their browsers. */
 interface Device {
   /** Makes a port of this machine reachable as the device's own. */
@@ -51,7 +63,10 @@ class Android implements Device {
     this.adb('shell', 'rm', '-f', `'${this.folder}/${name}'`);
   }
 
-  async agree(): Promise<void> {}
+  /** Chrome asks before the second download of a page. */
+  agree(): Promise<void> {
+    return press('android=new UiSelector().text("Allow")');
+  }
 
   signal(name: 'STOP' | 'CONT'): void {
     // Only root may signal another application's processes, which an emulator without the Play Store allows.
@@ -98,15 +113,8 @@ class Simulator implements Device {
     rmSync(this.path(name), { force: true });
   }
 
-  async agree(): Promise<void> {
-    const page = await browser.getContext();
-    await browser.switchContext('NATIVE_APP');
-    try {
-      const button = browser.$('~Download');
-      if (await button.isExisting()) await button.click();
-    } finally {
-      await browser.switchContext(String(page));
-    }
+  agree(): Promise<void> {
+    return press('~Download');
   }
 
   signal(name: 'STOP' | 'CONT'): void {
