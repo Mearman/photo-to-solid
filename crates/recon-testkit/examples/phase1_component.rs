@@ -8,19 +8,22 @@ use compute_backend::cpu::CpuBackend;
 use compute_backend::cpu::steal::StealOrder;
 use compute_backend::model::StoredModels;
 use core_contracts::component::{InferenceRuntime, ReconstructionModel, Segmenter, SegmenterImage};
+use core_contracts::ladder::MemoryTier;
 use core_contracts::limits::Limits;
 use core_contracts::names::ElementType;
 use core_contracts::schema::{ArrayRef, Click, ImagePoint, RawInput};
-use core_contracts::stage::{ReconstructedShape, ReconstructionOutput};
+use core_contracts::stage::{ReconstructedShape, ReconstructionOutput, StageError};
 use measured_recon::camera::Camera;
-use measured_recon::components::{GraphCutSegmenter, InflationModel, MeasuredModel, ReconLimits};
+use measured_recon::components::{
+    GraphCutSegmenter, InflationModel, MeasuredModel, ReconLimits, planned,
+};
 use measured_recon::hull::Field;
 use measured_recon::linear::{Vector, add, apply, dot, norm, scale, subtract, unit};
 use measured_recon::silhouette::Mask;
-use orchestrator::adapters::TripoModel;
+use orchestrator::adapters::{ClickModel, MaskingModel, TripoModel};
 use orchestrator::inference::GraphRuntime;
 use recon_testkit::models::{Bench, Stored};
-use recon_testkit::networks::TestEngine;
+use recon_testkit::networks::{TestEngine, graphs};
 use recon_testkit::scene::{
     Solid, around, block, bowl, hit, looking, mask, normal, paint, surface,
 };
@@ -51,7 +54,11 @@ enum Fixture {
         clicks: Vec<f64>,
     },
     /// Photographs of a relief under several lights.
-    Lights { form: String },
+    Lights {
+        form: String,
+        /// The number of photographs, each under a light of its own.
+        lights: usize,
+    },
     /// Many photographs around a small object, whose longest side has this many millimetres.
     Round {
         object: String,
@@ -61,6 +68,8 @@ enum Fixture {
     },
 }
 
+/// The size of a tile, which is the threshold `tile_min`.
+const TILE: u64 = 16 << 20;
 const SIZE: [usize; 2] = [640, 480];
 const FOCAL: f64 = 900.0;
 const DISTANCE: f64 = 230.0;
@@ -328,6 +337,24 @@ fn reference(solid: Solid, camera: Option<&Camera>) -> Vec<Vector> {
     }
 }
 
+/// The bytes that a component states that it holds at most: the plan of the stage for its photographs, and for a network beside it the largest of its graphs.
+fn estimate(fixture: &Fixture, weights: &[String]) -> Result<u64, Failure> {
+    let views = match fixture {
+        Fixture::Photo { .. } => 1,
+        Fixture::Lights { lights, .. } => *lights,
+        Fixture::Round { views, .. } => *views,
+    };
+    let mut largest = 0;
+    for weight in weights {
+        let (_, path) = weight.split_once('=').ok_or("a weight has no file")?;
+        for graph in graphs(&std::fs::read(path)?)? {
+            largest = largest.max(graph.peak(TILE));
+        }
+    }
+    let pixels = (SIZE[0] * SIZE[1]) as u64;
+    Ok(planned(MemoryTier::Balanced, views, pixels) + largest)
+}
+
 fn main() -> Result<(), Failure> {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let [component, fixture, weights @ ..] = arguments.as_slice() else {
@@ -342,7 +369,7 @@ fn main() -> Result<(), Failure> {
     let limits = ReconLimits::read(&limits)?;
     let workers = std::thread::available_parallelism()?.get().min(32) as u32;
     let backend = CpuBackend::new().with_workers(workers, StealOrder::Even);
-    let engine = TestEngine::new(&[Rc::new(backend)], 16 << 20, None);
+    let engine = TestEngine::new(&[Rc::new(backend)], TILE, None);
     let runtime: Rc<dyn InferenceRuntime> =
         Rc::new(GraphRuntime::new(engine, Rc::new(StoredModels)));
     let (error, peak) = match &fixture {
@@ -377,8 +404,12 @@ fn main() -> Result<(), Failure> {
                 let own = surface(&field(&stored, &output)?);
                 (surface_error(&own, &reference(solid, Some(&camera))), peak)
             } else {
+                let runtime = Rc::clone(&runtime);
                 let segmenter: Box<dyn Segmenter> = match component.as_str() {
                     "graph-cut-segmenter" => Box::new(GraphCutSegmenter),
+                    "ormbg" => Box::new(MaskingModel::ormbg(runtime)),
+                    "birefnet-lite" => Box::new(MaskingModel::birefnet_lite(runtime)),
+                    name if name.starts_with("sam2.1-tiny-") => Box::new(ClickModel::new(runtime)),
                     name => return Err(format!("no component is called {name}").into()),
                 };
                 let raw = stored.memory.load(stored.views.images[0])?;
@@ -415,7 +446,7 @@ fn main() -> Result<(), Failure> {
                 (1.0 - overlap(&found, &shown), peak)
             }
         }
-        Fixture::Lights { form } => {
+        Fixture::Lights { form, lights } => {
             if component != "photometric-stereo" {
                 return Err(format!("no component is called {component}").into());
             }
@@ -424,7 +455,7 @@ fn main() -> Result<(), Failure> {
                 "sunk" => Form::Sunk,
                 form => return Err(format!("no relief is called {form}").into()),
             };
-            let (offer, peak) = most(|| offered(form, &limits.relief));
+            let (offer, peak) = most(|| offered(form, *lights, &limits.relief));
             let truth = normals(form);
             // The user picks the shape that looks right among those offered.
             let errors = offer?.shapes.into_iter().map(|shape| {
@@ -464,11 +495,21 @@ fn main() -> Result<(), Failure> {
                 kept: Default::default(),
             };
             let (output, peak) = most(|| stored.reconstruct(&model));
-            let output = output?.map_err(|error| error.to_string())?;
-            let own = surface(&field(&stored, &output)?);
-            (surface_error(&own, &reference(solid, None)), peak)
+            match output? {
+                Ok(output) => {
+                    let own = surface(&field(&stored, &output)?);
+                    (surface_error(&own, &reference(solid, None)), peak)
+                }
+                // A route that finds no shape misses all of the object, which is an error of its whole size.
+                Err(StageError::Diagnosed(diagnostic)) => {
+                    eprintln!("{}", diagnostic.reason);
+                    (1.0, peak)
+                }
+                Err(error) => return Err(error.to_string().into()),
+            }
         }
     };
-    println!("{{\"error\": {error}, \"peak\": {peak}}}");
+    let estimate = estimate(&fixture, weights)?;
+    println!("{{\"error\": {error}, \"peak\": {peak}, \"estimate\": {estimate}}}");
     Ok(())
 }

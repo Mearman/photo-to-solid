@@ -144,7 +144,7 @@ fn weight_free_repeatable() {
         (
             weight_free::masks().unwrap(),
             weight_free::inflated().unwrap().1,
-            weight_free::offered(weight_free::Form::Raised, &limits).unwrap(),
+            weight_free::offered(weight_free::Form::Raised, limits.images_min, &limits).unwrap(),
         )
     };
     let first = all();

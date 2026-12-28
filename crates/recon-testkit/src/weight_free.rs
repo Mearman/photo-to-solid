@@ -305,12 +305,8 @@ pub fn apart(count: usize) -> Vec<Light> {
 ///
 /// # Errors
 /// Returns the refusal.
-pub fn offered(form: Form, limits: &ReliefLimits) -> Checked<Offer> {
-    told(offer(
-        &stack(form, &apart(limits.images_min)),
-        limits,
-        &Counter::new(),
-    ))
+pub fn offered(form: Form, lights: usize, limits: &ReliefLimits) -> Checked<Offer> {
+    told(offer(&stack(form, &apart(lights)), limits, &Counter::new()))
 }
 
 /// The mean angle in degrees between a shape's normals and the true ones.
@@ -334,7 +330,7 @@ fn error(shape: &[f32], form: Form) -> f64 {
 /// Names the first stack that is judged wrongly.
 pub fn reliefs(limits: &ReliefLimits) -> Checked {
     for form in [Form::Raised, Form::Sunk] {
-        let offer = offered(form, limits)?;
+        let offer = offered(form, limits.images_min, limits)?;
         ensure(offer.notice == NOTICE, || {
             "the offer has no notice".to_owned()
         })?;
