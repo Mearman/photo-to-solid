@@ -222,9 +222,12 @@ impl WebCompute {
             live.free_memory().is_none(),
             "a browser reported free memory"
         );
-        let alone = live.throughput().await.ok_or("no throughput")?;
-        // The load is work of this very worker between the parts of the measurement, since a browser schedules other workers as it likes.
-        let loaded = probe(2.0).throughput().await.ok_or("no throughput")?;
+        // The load is work of this very worker between the parts of the measurement, since a browser schedules other workers as it likes. Other programs only ever slow a measurement down, so the fastest of several is the one that they disturbed least.
+        let (mut alone, mut loaded) = (0, 0);
+        for _ in 0..5 {
+            alone = alone.max(live.throughput().await.ok_or("no throughput")?);
+            loaded = loaded.max(probe(2.0).throughput().await.ok_or("no throughput")?);
+        }
         log(&format!("throughput {alone} alone, {loaded} under load"));
         ensure!(loaded * 4 < alone * 3, "{loaded} under load, {alone} alone");
         let bounds = bounds()?;
