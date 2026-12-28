@@ -253,6 +253,8 @@ UNITTEST = re.compile(r"^(?P<name>test_\w+) \([\w.]+\).*? \.\.\. (?P<outcome>ok|
 STEP_LIMIT_SECONDS = 3600
 # The line with which `run_steps` ends what a suite printed.
 END = re.compile(r"\[exit ([^\]\n]+)\]\n\Z")
+# Where a Rust test panics, and the first line of its message.
+PANIC = re.compile(r"^.*\bpanicked at .*\n.*", re.M)
 FILTERED = re.compile(r"^test result: .* ([1-9]\d*) filtered out", re.M)
 
 
@@ -270,6 +272,13 @@ def outcomes(output: str, suite: str, prefixes: set[str]) -> dict[str, dict[str,
         if known.get(host, "ok") == "ok":
             known[host] = outcome
     return found
+
+
+def excerpt(output: str, size: int) -> str:
+    """The last `size` characters of an output, after the reason of each panic before them, which a long log in the panic's own message would otherwise push out."""
+    cut = max(len(output) - size, 0)
+    reasons = [match[0][:1000] for match in PANIC.finditer(output, 0, cut)]
+    return "\n".join([*reasons, output[cut:]])
 
 
 def host_environment(environment: str) -> dict[str, str]:
@@ -343,7 +352,7 @@ def run_environment(root: Path, task_id: str, environment: str) -> Report:
             report["ends"][suite.name] = end_of(printed)
             logging.info("%s: exit %s", suite.name, end_of(printed))
             if FILTERED.search(printed) or end_of(printed) != "0" or any("ok" != o for t in clean.values() for o in t.values()):
-                report["notes"].append(f"{suite.name}:\n{printed[-6000:]}")
+                report["notes"].append(f"{suite.name}:\n{excerpt(printed, 6000)}")
             if FILTERED.search(printed):
                 report["tests"][suite.name]["(filtered out)"] = {"native": "ignored"}
             keep_bundles(scratch, root, report)
@@ -362,7 +371,7 @@ def run_environment(root: Path, task_id: str, environment: str) -> Report:
                 report["faults"].setdefault(suite.name, {})[patch] = result
                 logging.info("%s: %s", patch, ", ".join(f"{host} {outcome}" for host, outcome in result.items()))
                 if any(outcome in ("ok", "did not run") for outcome in result.values()):
-                    report["notes"].append(f"{patch}:\n{printed[-3000:]}")
+                    report["notes"].append(f"{patch}:\n{excerpt(printed, 3000)}")
                 git(scratch, "checkout", "--quiet", "--force", commit)
                 git(scratch, "clean", "--quiet", "-d", "--force")
     return report
@@ -384,7 +393,7 @@ def run_own_command(root: Path, task: plan.Task, environment: str, commit: str) 
     printed = run_steps(root, plan.steps(suite.command), environment, ["native"], host_environment(environment))
     report: Report = {"task": task.id, "environment": environment, "commit": commit, "tests": {suite.name: outcomes(printed, suite.name, {suite.name})}, "ends": {suite.name: end_of(printed)}, "faults": {}, "notes": [], "bundles": {}}
     if end_of(printed) != "0":
-        report["notes"].append(printed[-6000:])
+        report["notes"].append(excerpt(printed, 6000))
     return report
 
 

@@ -675,6 +675,12 @@ def no_github_remote(world: World) -> None:
     collect_with(world, "echo no GitHub host >&2; exit 1")
 
 
+@case("the reason")
+def panic_before_a_long_log(world: World) -> None:
+    shown = "import sys, verify_task; print(verify_task.excerpt(\"thread 'main' panicked at src/toy.rs:1:2:\\nthe reason\\n\" + 99 * 'log\\n' + 'last', 4))"
+    world.command = ["env", "PYTHONPATH=scripts", sys.executable, "-c", f"{shown}; sys.exit(1)"]
+
+
 def write_lists(root: Path) -> None:
     """Write the lists that follow from the toy plan."""
     text = (root / "PLAN.md").read_text(encoding="utf-8")
