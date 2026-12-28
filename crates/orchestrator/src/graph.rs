@@ -250,6 +250,9 @@ pub fn count(shape: &[u64]) -> Option<u64> {
     numbers.filter(|numbers| *numbers <= u64::from(u32::MAX))
 }
 
+/// By how many bytes [`Graph::peak`] grows at most with each byte of a tile: the eight tiles that it counts, and the two up to which it counts the copy of an input.
+pub const TILES_IN_PEAK: u64 = 10;
+
 impl Graph {
     /// Reads the steps and checks that every value is given before it is read.
     ///

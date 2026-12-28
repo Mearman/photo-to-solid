@@ -31,7 +31,7 @@ use recon_testkit::compute_backend::meter::Meter;
 use recon_testkit::compute_backend::workload::Workload;
 use recon_testkit::models::{Bench, Stored, carving_set, coloured, dense_set};
 use recon_testkit::networks::TestEngine;
-use recon_testkit::registering::Still;
+use recon_testkit::registering::{Still, TILE_BYTES};
 use recon_testkit::scene::{self, block, mask, photograph};
 use serde_json::Value;
 use solid_testkit::counting::{Allocator, most};
@@ -115,9 +115,9 @@ fn native(tile: u64) -> Vec<Opened> {
     found
 }
 
-fn portable() -> Opened {
+fn portable(tile: u64) -> Opened {
     let meter = Meter::new();
-    let opened = pollster::block_on(PortableBackend::new(Settings::new(TILE), meter.clone()));
+    let opened = pollster::block_on(PortableBackend::new(Settings::new(tile), meter.clone()));
     let backend = opened.unwrap_or_else(|error| panic!("wgpu: {error}"));
     (WGPU, Rc::new(backend), meter)
 }
@@ -145,17 +145,41 @@ fn shipped() -> BTreeMap<String, BTreeMap<String, Vec<String>>> {
     .collect()
 }
 
-/// The first form of a weight that ships, from the provisioned files, each checked against the manifest.
-fn provisioned(name: &str) -> Form {
+/// The pinned peak of each form of a weight that ships, by its precision, on which the choice for a slot rests.
+fn pinned_forms() -> BTreeMap<String, BTreeMap<String, u64>> {
+    let manifest = json("manifests/deps.json");
+    let entries = manifest["entries"].as_array().unwrap().iter();
+    let own = entries.filter(|entry| entry["status"] == "shipped" && entry["converted"].is_array());
+    own.map(|entry| {
+        let forms = entry["converted"].as_array().unwrap().iter();
+        let peaks = forms.map(|form| {
+            let precision = form["precision"].as_str().unwrap().to_owned();
+            (precision, form["peak"].as_u64().unwrap())
+        });
+        (entry["name"].as_str().unwrap().to_owned(), peaks.collect())
+    })
+    .collect()
+}
+
+/// The form of a weight that ships with the largest precision up to `most`, or else its smallest one, from the provisioned files, each checked against the manifest.
+fn provisioned(name: &str, most: Precision) -> Form {
     let folder = std::env::var_os("PHOTO_TO_SOLID_WEIGHTS").unwrap_or_else(|| {
         panic!("{name} ships: run scripts/phase1_baseline.py --provision FOLDER and name the folder in PHOTO_TO_SOLID_WEIGHTS")
     });
     let chunk = limits().scalar("store_chunk_max", "bytes").unwrap() as usize;
     let pinned = &shipped()[name];
-    let precision = ["int4", "int8", "fp16"]
+    let kinds = [
+        ("int4", Precision::Int4),
+        ("int8", Precision::Int8),
+        ("fp16", Precision::Fp16),
+    ];
+    let mut own = kinds
         .into_iter()
-        .find(|own| pinned.keys().any(|file| file.ends_with(&format!("@{own}"))))
-        .unwrap();
+        .filter(|(own, _)| pinned.keys().any(|file| file.ends_with(&format!("@{own}"))));
+    let (mut precision, _) = own.next().unwrap();
+    for (larger, _) in own.filter(|(_, kind)| *kind <= most) {
+        precision = larger;
+    }
     // The larger network of each weight loads before the one that reads its output.
     let parts = ["model", "encoder", "triplane", "decoder"];
     let files = parts.iter().filter_map(|part| {
@@ -398,7 +422,7 @@ fn component_roles() {
             None => assert_eq!(filled.id, slot.weight_free()),
             Some(entry) => {
                 assert_eq!(filled.id, entry.id);
-                assert!(!provisioned(&entry.id).files.is_empty());
+                assert!(!provisioned(&entry.id, Precision::Int4).files.is_empty());
             }
         }
         let none = own.fill(slot, None, Precision::Fp16, 1).choice;
@@ -464,7 +488,7 @@ fn real_inference() {
             "{name} loses its slot"
         );
         assert_eq!(name, "triposr", "no photograph is ready for {name}");
-        let form = provisioned(name);
+        let form = provisioned(name, Precision::Int4);
         let _one = devices();
         let ((backend, ..), engine, runtime) = published(16 << 20);
         let model = TripoModel::new(runtime);
@@ -533,7 +557,7 @@ fn native_dispatch() {
     };
     #[allow(unused_mut)]
     let mut every = native(TILE);
-    every.push(portable());
+    every.push(portable(TILE));
     #[cfg(target_os = "macos")]
     {
         use recon_testkit::compute_backend::neural::core_ml::{CORE_ML, backend};
@@ -556,7 +580,10 @@ fn native_dispatch() {
 }
 
 /// The distances of the shape that each organic route gives on these backends. The route of a relief has no kernel.
-fn routes(backends: &[Rc<dyn ComputeBackend>], on: &str) -> BTreeMap<&'static str, Vec<f32>> {
+fn routes(
+    backends: &[Rc<dyn ComputeBackend>],
+    on: &str,
+) -> BTreeMap<&'static str, (Vec<f32>, BTreeSet<String>)> {
     let limits = ReconLimits::read(&limits()).unwrap();
     let host = Bench::on(backends);
     let measured = MeasuredModel {
@@ -584,6 +611,7 @@ fn routes(backends: &[Rc<dyn ComputeBackend>], on: &str) -> BTreeMap<&'static st
             stored.views.images.truncate(1);
             stored.views.masks.truncate(1);
         }
+        host.computed.take();
         let output = pollster::block_on(model.reconstruct(&stored.memory, &stored.views, 7));
         let output = output.unwrap_or_else(|error| panic!("{name} on {on}: {error}"));
         let ReconstructedShape::SignedDistance(field) = output.shape else {
@@ -600,7 +628,7 @@ fn routes(backends: &[Rc<dyn ComputeBackend>], on: &str) -> BTreeMap<&'static st
         let diagonal = field.grid.spacing * sides.sum::<f64>().sqrt();
         let words = bytes.as_chunks::<4>().0.iter();
         let shares = words.map(|word| (f64::from(f32::from_le_bytes(*word)) / diagonal) as f32);
-        (name, shares.collect())
+        (name, (shares.collect(), host.computed.take()))
     });
     shapes.collect()
 }
@@ -614,13 +642,20 @@ fn stage_parity() {
         .as_f64()
         .unwrap();
     let reference = routes(&[cpu()], "cpu");
-    let mut every = native(TILE);
-    every.push(portable());
-    for (name, backend, meter) in every {
+    assert!(!reference["measured"].1.is_empty(), "no route has a kernel");
+    let mut every = native(TILE_BYTES);
+    every.push(portable(TILE_BYTES));
+    for (name, backend, _) in every {
         let shapes = routes(&[cpu(), backend], name);
-        assert!(meter.peak() > 0, "{name} computed nothing");
-        for (route, own) in shapes {
-            let expected = &reference[route];
+        for (route, (own, computed)) in shapes {
+            let (expected, on_cpu) = &reference[route];
+            // Carving and inflation have no kernel, and what has one computes nowhere else.
+            let wanted = if on_cpu.is_empty() {
+                vec![]
+            } else {
+                vec![name.to_owned()]
+            };
+            assert_eq!(Vec::from_iter(computed), wanted, "{name} {route}");
             assert_eq!(own.len(), expected.len(), "{name} {route}");
             // Near the surface, where the distance says where it lies.
             let near = own.iter().zip(expected).filter(|(_, own)| own.abs() < 0.02);
@@ -650,7 +685,7 @@ fn pinned_seed() {
     let table = synthetic::table();
     let entry = table.iter().find(|entry| entry.name == "triposr").unwrap();
     let mut every = native(TILE);
-    every.push(portable());
+    every.push(portable(TILE));
     every.push(("cpu", cpu(), Meter::new()));
     for form in &entry.forms {
         for (name, backend, _) in &every {
@@ -710,14 +745,14 @@ fn measured_peak() {
         let tile = small.parameters(*tier, QualityTier::Balanced).tile_bytes;
         for (entry, form) in forms(&table) {
             // Each backend is opened anew, since it keeps a log of every dispatch, which is no part of a run.
-            let mut backends = native(TILE);
+            let mut backends = native(tile);
             backends.push(("cpu", cpu(), Meter::new()));
             for (name, backend, meter) in backends {
                 let own = match name {
                     "cpu" => vec![cpu()],
                     _ => vec![cpu(), backend],
                 };
-                let (_, runtime) = runtime(&own, tile, None);
+                let (engine, runtime) = runtime(&own, tile, None);
                 for (weight, file) in &form.files {
                     let around = around(entry, weight, file, runtime.as_ref());
                     let longest = longest(entry, weight, file);
@@ -728,30 +763,36 @@ fn measured_peak() {
                     let place = tier.name();
                     assert!(held <= plan, "{name} {weight} at {place}: {held} of {plan}");
                 }
+                assert!(engine.ran_only_on(name), "{name}: {:?}", engine.asked);
             }
         }
     }
-    for name in shipped().keys() {
-        let form = provisioned(name);
-        let tile = bounds
-            .parameters(MemoryTier::Minimum, QualityTier::Minimum)
-            .tile_bytes;
-        let plan = form
-            .files
-            .iter()
-            .map(|(_, file)| synthetic::steps(file).peak(tile))
-            .max()
-            .unwrap();
-        let ((backend, _, meter), engine, runtime) = published(tile);
-        // The store holds the weights on a disk outside a test, so they are no part of a run.
-        let stored = stored(&form, 0.0, backend);
-        meter.reset();
-        let (_, heap) = most(|| field(&TripoModel::new(runtime), &stored));
-        let held = heap as u64 + meter.peak();
-        let beside = measured_recon::components::planned(MemoryTier::Balanced, 1, 320 * 240);
-        println!("{name} on {backend}: {held} of {}", plan + beside);
-        assert!(held <= plan + beside, "{name}: {held} of {}", plan + beside);
-        assert!(engine.ran_only_on(backend), "{name}: {:?}", engine.asked);
+    let pinned = pinned_forms();
+    for (name, own) in &pinned {
+        for tier in MemoryTier::ALL {
+            let parameters = bounds.parameters(*tier, QualityTier::Minimum);
+            let form = provisioned(name, parameters.precision);
+            let peak = own[&form.precision];
+            let ((backend, _, meter), engine, runtime) = published(parameters.tile_bytes);
+            // The store holds the weights on a disk outside a test, so they are no part of a run.
+            let stored = stored(&form, 0.0, backend);
+            meter.reset();
+            let (_, heap) = most(|| field(&TripoModel::new(runtime), &stored));
+            let held = heap as u64 + meter.peak();
+            let beside = measured_recon::components::planned(MemoryTier::Balanced, 1, 320 * 240);
+            // The smallest budget with which the slot takes this form at this tier.
+            let wider = u64::MAX - bounds.left_for_weights(&parameters, u64::MAX);
+            let budget = peak + wider;
+            assert_eq!(bounds.left_for_weights(&parameters, budget), peak);
+            let place = format!("{name} {} at {} on {backend}", form.precision, tier.name());
+            println!("{place}: {held} of {}", budget + beside);
+            assert!(
+                held <= budget + beside,
+                "{place}: {held} of {}",
+                budget + beside
+            );
+            assert!(engine.ran_only_on(backend), "{place}: {:?}", engine.asked);
+        }
     }
     complete(&table);
 }

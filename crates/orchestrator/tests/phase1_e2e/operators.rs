@@ -3,9 +3,10 @@
 use std::rc::Rc;
 
 use core_contracts::component::ComputeBackend;
+use core_contracts::ladder::{MemoryTier, QualityTier};
 use core_contracts::model_slot::SlotEvent;
 use orchestrator::compute::{Layer, OUTPUT_TAIL, TileBounds};
-use orchestrator::governor::Precision;
+use orchestrator::governor::{Bounds, Precision};
 use orchestrator::slots::{Form as Fits, Role, Shipped, Slot, SlotTable};
 use recon_testkit::compute_backend::cpu::CpuBackend;
 use recon_testkit::compute_backend::cpu::steal::StealOrder;
@@ -15,7 +16,7 @@ use recon_testkit::compute_backend::kernel::{Kernel, WeightPrecision};
 use recon_testkit::compute_backend::meter::Meter;
 use recon_testkit::compute_backend::workload::{Case, Workload, deviation};
 
-use crate::bench::{limit, text};
+use crate::bench::{limit, limits, text};
 use crate::synthetic::{self, Entry, complete, runtime, tolerance};
 
 /// The memory of a tile in most of these tests. It divides the larger tensors of the synthetic weights.
@@ -332,6 +333,24 @@ pub fn role_selection() {
     let build = SlotTable {
         shipped: shipped.collect(),
     };
+    // A budget with which a slot takes a form also holds the larger tiles of every memory tier.
+    let bounds = Bounds {
+        tile_min: TILE,
+        ..Bounds::read(&limits(&[])).unwrap()
+    };
+    for tier in MemoryTier::ALL {
+        let parameters = bounds.parameters(*tier, QualityTier::Balanced);
+        let tile = parameters.tile_bytes;
+        each(&table, |entry, form| {
+            for (weight, file) in &form.files {
+                let steps = synthetic::steps(file);
+                let budget = steps.peak(tile);
+                let left = bounds.left_for_weights(&parameters, budget);
+                let place = format!("{} {weight} at {}", entry.name, tier.name());
+                assert!(left <= steps.peak(TILE), "{place}: {left}");
+            }
+        });
+    }
     let fill = |build: &SlotTable, slot, chosen, budget| {
         build.fill(slot, chosen, Precision::Fp16, budget).choice.id
     };
