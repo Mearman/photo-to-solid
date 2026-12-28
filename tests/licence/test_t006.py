@@ -54,14 +54,17 @@ class SolidEngineLicences(unittest.TestCase):
             self.assertEqual(status, 1)
             self.assertTrue(any("imagetracerjs" in line for line in lines), lines[:20])
 
-    def test_browser_kernels(self) -> None:
-        folder = bundle("pwa")
-        self.assertEqual(holds_kernels("pwa", folder), [])
-        entries = {entry["name"]: entry for entry in json.loads(MANIFEST.read_text(encoding="utf-8"))["entries"]}
-        for module in MODULES:
-            # A file that the recipe leaves out would not be compared with what the build gives.
-            self.assertEqual(set(entries[module]["prebuilt"]["products"]), {file["path"] for file in entries[module]["files"]})
-        self.assertEqual(refusals(judge(folder)[1]), [])
+    # Only the system that builds the browser bundle has the tools to rebuild its modules.
+    if "pwa" in TARGETS:
+
+        def test_browser_kernels(self) -> None:
+            folder = bundle("pwa")
+            self.assertEqual(holds_kernels("pwa", folder), [])
+            entries = {entry["name"]: entry for entry in json.loads(MANIFEST.read_text(encoding="utf-8"))["entries"]}
+            for module in MODULES:
+                # A file that the recipe leaves out would not be compared with what the build gives.
+                self.assertEqual(set(entries[module]["prebuilt"]["products"]), {file["path"] for file in entries[module]["files"]})
+            self.assertEqual(refusals(judge(folder)[1]), [])
 
 
 if __name__ == "__main__":
