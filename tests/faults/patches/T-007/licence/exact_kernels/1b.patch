@@ -1,4 +1,5 @@
 The scripts that build the kernel are left out.
+Environments: linux-ci
 
 diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 --- a/scripts/build_dist.py
