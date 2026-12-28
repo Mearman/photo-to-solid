@@ -1002,7 +1002,9 @@ fn drivers() {
             ],
         ),
     ] {
-        let library = folder.0.join(format!("driver{devices}"));
+        // Windows adds an ending to a name without one before it looks for the file.
+        let suffix = std::env::consts::DLL_SUFFIX;
+        let library = folder.0.join(format!("driver{devices}{suffix}"));
         let mut compiler = Command::new("rustc");
         compiler.args(["--edition", "2024", "--crate-type", "cdylib", "-o"]);
         compiler.arg(&library).arg(&source);
