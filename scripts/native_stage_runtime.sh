@@ -52,7 +52,8 @@ android_emulator() {
     # The name of a package is its folder with semicolons.
     image=$(cd "${ANDROID_HOME:?}" && find system-images -mindepth 3 -maxdepth 3 -type d | sort | tail -n 1 | tr / ';')
     echo no | avdmanager create avd --force --name photo-to-solid --package "$image" >/dev/null
-    emulator -avd photo-to-solid -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect >/dev/null 2>&1 &
+    # The memory is that of the mobile reference host in configs/benchmark.json, since the browser suite goes on with this emulator.
+    emulator -avd photo-to-solid -memory 4096 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect >/dev/null 2>&1 &
     adb wait-for-device
   fi
   until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 1; done
