@@ -168,7 +168,10 @@ for tree in [made / "objects", *made.glob(sys.argv[4])]:
         if ": " in text:
             named |= {(tree, name) for name in re.split(r"(?<!\\)\s+", text.split(": ", 1)[1]) if name}
     for log in tree.rglob("CL.read.*.tlog"):
-        found |= {Path(line) for line in log.read_text(encoding="utf-16", errors="replace").splitlines() if not line.startswith("^") and Path(line).suffix.lower() not in (".dll", ".nls", ".exe", ".mui")}
+        # A line that starts with ^ names the sources of one call, and those that follow it what the compiler read for them. All are in capitals, and `resolve` gives each the case that it has on the disk.
+        lines = log.read_text(encoding="utf-16", errors="replace").splitlines()
+        read = {Path(name) for line in lines for name in line.removeprefix("^").split("|")}
+        found |= {path.resolve() for path in read if path.suffix.lower() not in (".dll", ".nls", ".exe", ".mui")}
 # Thousands of objects open the same headers, and each path is looked up once.
 found |= {(tree / name.replace("\\ ", " ")).resolve() for tree, name in named}
 for folder in dict.fromkeys(path.resolve() for path in allowed):
