@@ -88,7 +88,10 @@ link_rule_of() {
       return ;;
   esac
   if [ -n "$apple" ]; then
-    link_rule=("-DCMAKE_CXX_CREATE_SHARED_LIBRARY=$start $flags -Wl,-map,<TARGET>.map -o <TARGET> <SONAME_FLAG> <TARGET_INSTALLNAME_DIR><TARGET_SONAME> <OBJECTS> <LINK_LIBRARIES>")
+    # For Apple's systems CMake sets its own rule over one that it was given, and reads this file afterwards.
+    mkdir -p "$build"
+    echo "set(CMAKE_CXX_CREATE_SHARED_LIBRARY \"$start $flags -Wl,-map,<TARGET>.map -o <TARGET> <SONAME_FLAG> <TARGET_INSTALLNAME_DIR><TARGET_SONAME> <OBJECTS> <LINK_LIBRARIES>\")" >"$build/link_rule.cmake"
+    link_rule=("-DCMAKE_USER_MAKE_RULES_OVERRIDE_CXX=$build/link_rule.cmake")
   else
     link_rule=("-DCMAKE_CXX_CREATE_SHARED_LIBRARY=$start <CMAKE_SHARED_LIBRARY_CXX_FLAGS> $flags -Wl,-Map=<TARGET>.map <SONAME_FLAG><TARGET_SONAME> -o <TARGET> <OBJECTS> <LINK_LIBRARIES>")
   fi
