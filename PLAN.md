@@ -21,7 +21,7 @@ Threshold names and numbered rows are those of the architecture's tables.
 - Before `T-010`, native suites run on mobile hosts in the `T-004` test-host applications.
 - In every `A-007` test, a replacement from a separate crate is selected by configuration and used, no neighbouring crate is edited or names the default's crate, and a replacement built for another major version is rejected.
 - `scripts/build_dist.sh <target> [--manifest <file>] [--profile <profile>]` empties `dist/<target>/`, builds there everything that the manifest (by default `manifests/deps.json`) ships for that target at the current commit, and lists each file with its digest and entry in `bundle.json`. It writes that list, and beside it the evidence that the licence gate reads, in the layout that the head of `scripts/check_licences.py` gives, and lists the evidence with its digests too. The profile is `shipped` unless a research build names `research`. It reads four fields of each entry: `name`, `source`, `targets`, and `status`. An entry whose source is not in the workspace yet is listed as absent, which `T-010` no longer allows. The targets are `pwa`, `linux`, and `android`, built on `linux-ci`, `windows` on `windows-ci`, and `macos` and `ios` on `macos-ci`.
-- `licence` suites run on `linux-ci`, which rebuilds its own targets and accepts another environment's bundle only if its digests and commit match that environment's report. Each is a Python test module, `tests.licence.test_t<NNN>`, in which every `licence::` test that speaks of a bundle calls `scripts/check_licences.py` on every target's, first requiring that it contains the files the text concerns; any other reads the manifest or record it names. A test that adds or removes something does so on a copy.
+- `licence` suites run on `linux-ci`, `windows-ci`, and `macos-ci`. Each environment builds and judges the bundles of its own targets, so no result rests on a bundle that another machine made. Each suite is a Python test module, `tests.licence.test_t<NNN>`, in which every `licence::` test that speaks of a bundle calls `scripts/check_licences.py` on that of each target, first requiring that it contains the files the text concerns; any other reads the manifest or record it names. A test that adds or removes something does so on a copy.
 - Unless a table says otherwise, `purity` runs `scripts/check_purity.sh --self-test <crates>` on `linux-ci` and proves that those crates pass every purity rule, and `targets` runs `scripts/check_targets.sh <crates>` on `linux-ci`, `windows-ci`, and `macos-ci` and proves that they compile for every target. `boundary` runs `python3 scripts/check_geometry_boundary.py --self-test`, builds `pwa`, and runs the script on the workspace and that bundle, which must hold the modules that the task ships, on `linux-ci`.
 - Unless a table says otherwise, a `web` suite named `X` runs `playwright test tests/browser/X.spec.ts` in Chromium, Firefox, and WebKit on `linux-ci`, and a `webmobile` suite named `X` runs `wdio tests/browser/X.mobile.conf.ts` in Mobile Safari on `macos-ci` and Chrome on the Android Emulator, since Playwright drives desktop engines only. Both programs are those of the environment's pinned packages. `npx` does not search `PATH`, and would download the latest release instead. Both suites build the WebAssembly module under test themselves, with `wasm-bindgen`. Where a task has both, `web::` tests run in both suites, and `webmobile::` tests only in the second.
 - A clean-room record names its component's directory and entry point, every source file covered, the sources consulted with their licences, and the confirmation that none was copyleft code. Its test fails on an empty field, a missing file, or a source file or entry point in that directory that the record omits.
@@ -290,7 +290,7 @@ Implement ingestion and calibration in `crates/ingestion-calibration` and the sc
 | `fiducial` | `cargo test -p fiducial` | `linux-ci` |
 | `web`, `webmobile` | `ingestion` | Conventions |
 | `native` | `scripts/native_ingestion.sh` | All hosts |
-| `licence` | Conventions | `linux-ci` |
+| `licence` | Conventions | Conventions |
 | `purity`, `targets` | On `ingestion-calibration`, `fiducial` | Conventions |
 
 Claim tests:
@@ -339,7 +339,7 @@ Implement field extraction, repair, the topological gate, the printability analy
 | `kernels` | `scripts/native_kernels.sh` (Boolean, offset, and serialiser fixtures) | All hosts |
 | `wasm` | `node --test tests/solid-wasm.test.mjs` | `linux-ci` |
 | `web`, `webmobile` | `solid-kernels` | Conventions |
-| `boundary`, `licence` | Conventions | `linux-ci` |
+| `boundary`, `licence` | Conventions | Conventions |
 | `purity`, `targets` | On `solid-engine`, `orchestrator` | Conventions |
 
 Claim tests:
@@ -390,7 +390,7 @@ Implement the parametric representation, its canonical serialisation, the contou
 | `web`, `webmobile` | `brep-worker` | Conventions |
 | `kernelslot` | `scripts/try_exact_kernels.sh`, then `cargo test -p cad-ir --test kernel_slot` | `linux-ci` |
 | `sinks` | `python3 scripts/check_brep_sources.py --self-test`, then the same script on the workspace | `linux-ci` |
-| `boundary`, `licence` | Conventions | `linux-ci` |
+| `boundary`, `licence` | Conventions | Conventions |
 | `purity`, `targets` | On `cad-ir` | Conventions |
 
 Claim tests:
@@ -456,7 +456,7 @@ Port the measured route of `WebSfM` `v1.2.0` (MIT) into the core crate `crates/m
 | `mobile` | `scripts/native_measured_recon.sh` | iOS Simulator, Android Emulator |
 | `reference` | `scripts/measured_references.sh --check` | `linux-ci` |
 | `boundary` | `python3 scripts/check_recon_boundary.py --self-test`, then the same script on the workspace | `linux-ci` |
-| `licence` | Conventions | `linux-ci` |
+| `licence` | Conventions | Conventions |
 | `purity`, `targets` | On `measured-recon` | Conventions |
 
 Claim tests:
@@ -499,7 +499,7 @@ Build the dispatcher and the inference runtime in `crates/orchestrator`, the reg
 | `operators` | `scripts/native_dispatch.sh tests/fixtures/compute/operators.json` | Real GPUs, `linux-ci`, `windows-ci`, Android Emulator, iOS Simulator |
 | `fetch` | `scripts/native_fetch.sh` against a local mock HTTPS registry | All hosts |
 | `web`, `webmobile` | `registry-fetch`, against the same registry | Conventions |
-| `boundary`, `licence` | Conventions | `linux-ci` |
+| `boundary`, `licence` | Conventions | Conventions |
 | `purity`, `targets` | On `orchestrator` | Conventions |
 
 A further test, `e2e::work_units`: inference, contour intersection, composition, the placing of a generated model in the primary camera, the scale and silhouette checks of secondary views, and photo rectification.
@@ -576,7 +576,7 @@ Build the reproducible training, distillation, reinforcement-learning, and quant
 | `evaltest` | `python3 -m unittest -v tests.test_eval_custom_models`, with synthetic passing and failing candidates and the stored results | `linux-ci` |
 | `pipeline` | `python3 -m unittest -v tests.test_training_pipeline`, on a tiny generated model and dataset | `linux-ci` |
 | `runtime` | `scripts/run_custom_checkpoints.sh`, with Playwright or WebdriverIO in browsers | All hosts, all browsers, `linux-arm-ci`, `mac-local`, `slurm-gpu` |
-| `licence` | Conventions, and on `training/` with its Python lockfile | `linux-ci` |
+| `licence` | Conventions, and on `training/` with its Python lockfile | Conventions |
 
 In the `runtime` suite a mock checkpoint of each kind, in the `A-057` format, stands in wherever none is promoted.
 
@@ -628,7 +628,7 @@ Build the shells of `A-032`: the Progressive Web App in `apps/pwa`, and the desk
 | `parity` | `scripts/parity.sh --target <target>` | Chromium, Firefox, and WebKit on `linux-ci` and `mac-local`; Chromium and Firefox on `windows-ci`; Mobile Safari on `macos-ci`; Chrome on the Android Emulator; Tauri on `linux-ci`, `windows-ci`, `macos-ci`, and `mac-local`; iOS Simulator; Android Emulator |
 | `aggregate` | `scripts/parity.sh --aggregate` | `collected` |
 | `shells` | `python3 scripts/check_shells.py --self-test`, then the same script on the workspace (dependency allowlist, and source rules over shell Rust and every language that the `T-001` language rule names) | `linux-ci` |
-| `licence` | Conventions, with each target's lockfiles and on-demand entries | `linux-ci` |
+| `licence` | Conventions, with each target's lockfiles and on-demand entries | Conventions |
 | `support` | `python3 -m unittest -v tests.test_support_matrix` | `linux-ci`, `windows-ci`, `macos-ci` |
 | `bench` | `scripts/benchmark_job.sh configs/benchmark.json`, which writes the committed `reports/benchmark/<environment>.json` | `mac-local`, iOS Simulator, Android Emulator |
 
