@@ -663,7 +663,16 @@ async fn delivery_repeat(rig: &dyn Rig) -> Outcome {
         found.sort();
         let mut expected = expected.clone();
         expected.sort();
-        ensure!(found == expected, "the repeat delivered other bytes");
+        let sizes = |files: &[(String, Vec<u8>)]| -> Vec<(String, usize)> {
+            let size = |(name, bytes): &(String, Vec<u8>)| (name.clone(), bytes.len());
+            files.iter().map(size).collect()
+        };
+        ensure!(
+            found == expected,
+            "the repeat delivered {:?} and not {:?}",
+            sizes(&found),
+            sizes(&expected)
+        );
     }
     Ok(())
 }
