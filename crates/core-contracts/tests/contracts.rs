@@ -950,7 +950,7 @@ fn check_suites(id: &str, task: &plan::PlanTask, landed: &Value) {
                 ("linux-ci", "android-chrome"),
                 ("macos-ci", "mobile-safari"),
             ],
-            "targets" => &[
+            "licence" | "targets" => &[
                 ("linux-ci", "native"),
                 ("windows-ci", "native"),
                 ("macos-ci", "native"),
