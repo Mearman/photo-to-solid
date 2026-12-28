@@ -169,9 +169,9 @@
    }
   },
   "web": {
-   "command": "npx playwright test tests/browser/compute-backend.spec.ts",
+   "command": "playwright test tests/browser/compute-backend.spec.ts",
    "steps": [
-    "npx playwright test tests/browser/compute-backend.spec.ts"
+    "playwright test tests/browser/compute-backend.spec.ts"
    ],
    "environments": {
     "linux-ci": [
@@ -187,9 +187,9 @@
    }
   },
   "webmobile": {
-   "command": "npx wdio tests/browser/compute-backend.mobile.conf.ts",
+   "command": "wdio tests/browser/compute-backend.mobile.conf.ts",
    "steps": [
-    "npx wdio tests/browser/compute-backend.mobile.conf.ts"
+    "wdio tests/browser/compute-backend.mobile.conf.ts"
    ],
    "environments": {
     "linux-ci": [
@@ -264,9 +264,9 @@
    }
   },
   "web": {
-   "command": "npx playwright test tests/browser/stage-runtime.spec.ts",
+   "command": "playwright test tests/browser/stage-runtime.spec.ts",
    "steps": [
-    "npx playwright test tests/browser/stage-runtime.spec.ts"
+    "playwright test tests/browser/stage-runtime.spec.ts"
    ],
    "environments": {
     "linux-ci": [
@@ -277,9 +277,9 @@
    }
   },
   "webmobile": {
-   "command": "npx wdio tests/browser/stage-runtime.mobile.conf.ts",
+   "command": "wdio tests/browser/stage-runtime.mobile.conf.ts",
    "steps": [
-    "npx wdio tests/browser/stage-runtime.mobile.conf.ts"
+    "wdio tests/browser/stage-runtime.mobile.conf.ts"
    ],
    "environments": {
     "linux-ci": [
@@ -349,9 +349,9 @@
    }
   },
   "web": {
-   "command": "npx playwright test tests/browser/ingestion.spec.ts",
+   "command": "playwright test tests/browser/ingestion.spec.ts",
    "steps": [
-    "npx playwright test tests/browser/ingestion.spec.ts"
+    "playwright test tests/browser/ingestion.spec.ts"
    ],
    "environments": {
     "linux-ci": [
@@ -362,9 +362,9 @@
    }
   },
   "webmobile": {
-   "command": "npx wdio tests/browser/ingestion.mobile.conf.ts",
+   "command": "wdio tests/browser/ingestion.mobile.conf.ts",
    "steps": [
-    "npx wdio tests/browser/ingestion.mobile.conf.ts"
+    "wdio tests/browser/ingestion.mobile.conf.ts"
    ],
    "environments": {
     "linux-ci": [
@@ -494,9 +494,9 @@
    }
   },
   "web": {
-   "command": "npx playwright test tests/browser/solid-kernels.spec.ts",
+   "command": "playwright test tests/browser/solid-kernels.spec.ts",
    "steps": [
-    "npx playwright test tests/browser/solid-kernels.spec.ts"
+    "playwright test tests/browser/solid-kernels.spec.ts"
    ],
    "environments": {
     "linux-ci": [
@@ -507,9 +507,9 @@
    }
   },
   "webmobile": {
-   "command": "npx wdio tests/browser/solid-kernels.mobile.conf.ts",
+   "command": "wdio tests/browser/solid-kernels.mobile.conf.ts",
    "steps": [
-    "npx wdio tests/browser/solid-kernels.mobile.conf.ts"
+    "wdio tests/browser/solid-kernels.mobile.conf.ts"
    ],
    "environments": {
     "linux-ci": [
@@ -620,9 +620,9 @@
    }
   },
   "web": {
-   "command": "npx playwright test tests/browser/brep-worker.spec.ts",
+   "command": "playwright test tests/browser/brep-worker.spec.ts",
    "steps": [
-    "npx playwright test tests/browser/brep-worker.spec.ts"
+    "playwright test tests/browser/brep-worker.spec.ts"
    ],
    "environments": {
     "linux-ci": [
@@ -633,9 +633,9 @@
    }
   },
   "webmobile": {
-   "command": "npx wdio tests/browser/brep-worker.mobile.conf.ts",
+   "command": "wdio tests/browser/brep-worker.mobile.conf.ts",
    "steps": [
-    "npx wdio tests/browser/brep-worker.mobile.conf.ts"
+    "wdio tests/browser/brep-worker.mobile.conf.ts"
    ],
    "environments": {
     "linux-ci": [
@@ -749,9 +749,9 @@
    }
   },
   "web": {
-   "command": "npx playwright test tests/browser/measured-recon.spec.ts",
+   "command": "playwright test tests/browser/measured-recon.spec.ts",
    "steps": [
-    "npx playwright test tests/browser/measured-recon.spec.ts"
+    "playwright test tests/browser/measured-recon.spec.ts"
    ],
    "environments": {
     "linux-ci": [
@@ -767,9 +767,9 @@
    }
   },
   "webmobile": {
-   "command": "npx wdio tests/browser/measured-recon.mobile.conf.ts",
+   "command": "wdio tests/browser/measured-recon.mobile.conf.ts",
    "steps": [
-    "npx wdio tests/browser/measured-recon.mobile.conf.ts"
+    "wdio tests/browser/measured-recon.mobile.conf.ts"
    ],
    "environments": {
     "linux-ci": [
@@ -928,9 +928,9 @@
    }
   },
   "web": {
-   "command": "npx playwright test tests/browser/registry-fetch.spec.ts",
+   "command": "playwright test tests/browser/registry-fetch.spec.ts",
    "steps": [
-    "npx playwright test tests/browser/registry-fetch.spec.ts"
+    "playwright test tests/browser/registry-fetch.spec.ts"
    ],
    "environments": {
     "linux-ci": [
@@ -941,9 +941,9 @@
    }
   },
   "webmobile": {
-   "command": "npx wdio tests/browser/registry-fetch.mobile.conf.ts",
+   "command": "wdio tests/browser/registry-fetch.mobile.conf.ts",
    "steps": [
-    "npx wdio tests/browser/registry-fetch.mobile.conf.ts"
+    "wdio tests/browser/registry-fetch.mobile.conf.ts"
    ],
    "environments": {
     "linux-ci": [

@@ -49,8 +49,8 @@ PROGRAMS = {
     "tauri": "tauri",
 }
 CONVENTIONAL_COMMANDS = {
-    "web": "npx playwright test tests/browser/{names}.spec.ts",
-    "webmobile": "npx wdio tests/browser/{names}.mobile.conf.ts",
+    "web": "playwright test tests/browser/{names}.spec.ts",
+    "webmobile": "wdio tests/browser/{names}.mobile.conf.ts",
     "purity": "scripts/check_purity.sh --self-test {names}",
     "targets": "scripts/check_targets.sh {names}",
     "licence": "python3 -m unittest -v tests.licence.test_t{number}",

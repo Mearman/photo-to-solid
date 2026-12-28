@@ -1,6 +1,6 @@
 // The suite `webmobile` of T-004: the tests of stage-runtime.spec.ts in the browser of a mobile host, through Appium. scripts/verify_task.py names the environment in PHOTO_TO_SOLID_ENVIRONMENT, which decides the browser.
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, globSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import build, { ROOT } from './build';
 
@@ -44,7 +44,8 @@ let emulator: ChildProcess | undefined;
 function bootAndroid(): void {
   const adb = (...parameters: string[]) => execFileSync('adb', parameters, { encoding: 'utf8' }).trim();
   if (!/\tdevice$/m.test(adb('devices'))) {
-    const image = execFileSync('sdkmanager', ['--list_installed'], { encoding: 'utf8' }).match(/system-images;\S+/)?.[0];
+    // The name of a package is its folder with semicolons.
+    const image = globSync('system-images/*/*/*', { cwd: process.env.ANDROID_HOME }).sort().at(-1)?.replaceAll('/', ';');
     if (image === undefined) throw new Error('no Android system image is installed');
     execFileSync('avdmanager', ['create', 'avd', '--force', '--name', 'photo-to-solid-web', '--package', image], { input: 'no\n' });
     emulator = spawn('emulator', ['-avd', 'photo-to-solid-web', '-no-window', '-no-audio', '-no-boot-anim', '-gpu', 'swiftshader_indirect'], { stdio: 'ignore' });
