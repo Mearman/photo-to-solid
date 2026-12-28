@@ -11182,22 +11182,15 @@
         "?:/*/VC/Tools/MSVC/*/include/concurrencysal.h",
         "?:/*/VC/Tools/MSVC/*/include/crtdefs.h",
         "?:/*/VC/Tools/MSVC/*/include/eh.h",
-        "?:/*/VC/Tools/MSVC/*/include/emmintrin.h",
         "?:/*/VC/Tools/MSVC/*/include/excpt.h",
-        "?:/*/VC/Tools/MSVC/*/include/immintrin.h",
         "?:/*/VC/Tools/MSVC/*/include/intrin.h",
         "?:/*/VC/Tools/MSVC/*/include/intrin0.h",
         "?:/*/VC/Tools/MSVC/*/include/intrin0.inl.h",
         "?:/*/VC/Tools/MSVC/*/include/limits.h",
-        "?:/*/VC/Tools/MSVC/*/include/mmintrin.h",
-        "?:/*/VC/Tools/MSVC/*/include/nmmintrin.h",
-        "?:/*/VC/Tools/MSVC/*/include/pmmintrin.h",
         "?:/*/VC/Tools/MSVC/*/include/sal.h",
         "?:/*/VC/Tools/MSVC/*/include/setjmp.h",
-        "?:/*/VC/Tools/MSVC/*/include/smmintrin.h",
         "?:/*/VC/Tools/MSVC/*/include/stdarg.h",
         "?:/*/VC/Tools/MSVC/*/include/stdint.h",
-        "?:/*/VC/Tools/MSVC/*/include/tmmintrin.h",
         "?:/*/VC/Tools/MSVC/*/include/vadefs.h",
         "?:/*/VC/Tools/MSVC/*/include/vcruntime.h",
         "?:/*/VC/Tools/MSVC/*/include/vcruntime_exception.h",
@@ -11205,7 +11198,57 @@
         "?:/*/VC/Tools/MSVC/*/include/vcruntime_new_debug.h",
         "?:/*/VC/Tools/MSVC/*/include/vcruntime_startup.h",
         "?:/*/VC/Tools/MSVC/*/include/vcruntime_string.h",
-        "?:/*/VC/Tools/MSVC/*/include/vcruntime_typeinfo.h",
+        "?:/*/VC/Tools/MSVC/*/include/vcruntime_typeinfo.h"
+      ]
+    },
+    {
+      "name": "msvc-intrinsics",
+      "kind": "header-library",
+      "source": "https://visualstudio.microsoft.com/vs2026-ga-pro-enterprise/",
+      "targets": [
+        "windows"
+      ],
+      "status": "shipped",
+      "note": "Intel's headers of vector instructions, which Visual C++ includes from its own. Each names its licence by its SPDX identifier.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 WITH LLVM-exception",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.27.0/text/Apache-2.0.txt",
+            "retrieved": "2026-12-28",
+            "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.27.0/text/LLVM-exception.txt",
+            "retrieved": "2026-12-28",
+            "sha256": "e34c58338bd89d43e709e226610d8f32b3e3c47f4ad9a99a8dc1d4ac7842488e"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "?:/*/VC/Tools/MSVC/*/include/emmintrin.h",
+        "?:/*/VC/Tools/MSVC/*/include/immintrin.h",
+        "?:/*/VC/Tools/MSVC/*/include/mmintrin.h",
+        "?:/*/VC/Tools/MSVC/*/include/nmmintrin.h",
+        "?:/*/VC/Tools/MSVC/*/include/pmmintrin.h",
+        "?:/*/VC/Tools/MSVC/*/include/smmintrin.h",
+        "?:/*/VC/Tools/MSVC/*/include/tmmintrin.h",
         "?:/*/VC/Tools/MSVC/*/include/wmmintrin.h",
         "?:/*/VC/Tools/MSVC/*/include/xmmintrin.h",
         "?:/*/VC/Tools/MSVC/*/include/zmmintrin.h"
@@ -11221,7 +11264,7 @@
       "status": "shipped",
       "note": "The C++ standard library of Visual C++, whose templates every C++ library holds.",
       "delivery": "bundled",
-      "licence": "Apache-2.0 WITH LLVM-exception",
+      "licence": "Apache-2.0 WITH LLVM-exception AND BSL-1.0",
       "clearance": {
         "terms": [
           {

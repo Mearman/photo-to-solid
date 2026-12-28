@@ -93,12 +93,12 @@ link_rule_of() {
   fi
 }
 
-# Compiles what CMake has set up in the folder $1. Visual Studio's own record of what its compiler reads leaves out every file below the system's temporary folder, so the compiler writes a list for each source to `reads`. MSBuild's processes would outlive the build and keep the output of this script open.
+# Compiles what CMake has set up in the folder $1. Visual Studio's own record of what its compiler reads leaves out every file below the system's temporary folder, so the compiler writes a list for each source to `reads`. The compiler also defines the identifiers of Windows interfaces that a source names, which would otherwise come as an object of Microsoft's out of the SDK. MSBuild's processes would outlive the build and keep the output of this script open.
 compile() {
   case $(uname) in
     MINGW* | MSYS* | CYGWIN*)
       mkdir -p "$1/reads"
-      CL="-sourceDependencies \"$(cygpath -am "$1/reads")\"" MSBUILDDISABLENODEREUSE=1 cmake --build "$1" --config Release --parallel "$jobs" >&2 ;;
+      CL="-DINITGUID -sourceDependencies \"$(cygpath -am "$1/reads")\"" MSBUILDDISABLENODEREUSE=1 cmake --build "$1" --config Release --parallel "$jobs" >&2 ;;
     *) cmake --build "$1" --config Release --parallel "$jobs" >&2 ;;
   esac
 }
@@ -144,8 +144,8 @@ shim() {
   esac
 }
 
-# Prints a linker's map. Microsoft's linker names an object of the library itself without its folder, so it gets the one that CMake gives it elsewhere, by which the licence gate knows the owner.
-named() { sed -E "s#^( *[0-9a-fA-F]{4}:[0-9a-fA-F]{8} .* )([^ :]+\.obj)[[:space:]]*\$#\1CMakeFiles/$(basename "$1" .map).dir/\2#" "$1"; }
+# Prints a linker's map. Microsoft's linker names an object of the library itself, its table of exports, and its version resource without their folder, so each gets the one that CMake gives an object elsewhere, by which the licence gate knows the owner.
+named() { sed -E "s#^( *[0-9a-fA-F]{4}:[0-9a-fA-F]{8} .* )([^ :]+\.(obj|exp|res))[[:space:]]*\$#\1CMakeFiles/$(basename "$1" .map).dir/\2#" "$1"; }
 
 # The name under which other libraries ask for one: `libTKernel.so.8.0` for `libTKernel.so.8.0.2`.
 soname() { basename "$1" | sed -E 's/(\.so\.[0-9]+\.[0-9]+)\.[0-9]+$/\1/; s/^(lib[A-Za-z0-9_]+\.[0-9]+\.[0-9]+)\.[0-9]+\.dylib$/\1.dylib/'; }
