@@ -297,7 +297,7 @@ impl Graph {
         last
     }
 
-    /// The bytes that a run holds at most: the values that are still needed, and beside them the copies that the largest step makes of what it reads and gives, and `tile` bytes four times, for the weights, the output, and the scratch of a backend.
+    /// The bytes that a run holds at most: the values that are still needed, and beside them the copies that the largest step makes of what it reads and gives, and `tile` bytes eight times: for the weights as they are stored and unpacked, the scratch, and what a device holds of the inputs and the output beside the host.
     #[must_use]
     pub fn peak(&self, tile: u64) -> u64 {
         let size = |shape: &[u64]| count(shape).unwrap_or(u64::MAX / 8) * 4;
@@ -313,7 +313,7 @@ impl Graph {
             let copies = if step.operation.is_computed() {
                 let read = step.operation.reads();
                 let largest = read.iter().map(|value| sizes[*value]).max();
-                largest.unwrap_or_default().min(2 * tile) + sizes[step.to] + 4 * tile
+                largest.unwrap_or_default().min(2 * tile) + sizes[step.to] + 8 * tile
             } else {
                 0
             };

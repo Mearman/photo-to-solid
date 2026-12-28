@@ -3,14 +3,16 @@ The number of sampling steps does not follow the tier.
 diff --git a/crates/orchestrator/src/governor.rs b/crates/orchestrator/src/governor.rs
 --- a/crates/orchestrator/src/governor.rs
 +++ b/crates/orchestrator/src/governor.rs
-@@ -161,7 +161,7 @@
-         let (grid_resolution, sampling_steps) = match quality {
-             QualityTier::Minimum => (64, 4),
--            QualityTier::Reduced => (128, 8),
--            QualityTier::Balanced => (192, 16),
--            QualityTier::Full => (256, 32),
-+            QualityTier::Reduced => (128, 4),
-+            QualityTier::Balanced => (192, 4),
-+            QualityTier::Full => (256, 4),
-         };
-         Parameters {
+@@ -153,9 +153,9 @@
+ pub const fn quality(tier: QualityTier) -> (u32, u32) {
+     match tier {
+         QualityTier::Minimum => (64, 4),
+-        QualityTier::Reduced => (128, 8),
+-        QualityTier::Balanced => (192, 16),
+-        QualityTier::Full => (256, 32),
++        QualityTier::Reduced => (128, 4),
++        QualityTier::Balanced => (192, 4),
++        QualityTier::Full => (256, 4),
+     }
+ }
+ 

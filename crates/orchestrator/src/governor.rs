@@ -148,22 +148,28 @@ pub struct Parameters {
     pub weight_tier: u8,
 }
 
+/// The grid resolution and the number of sampling steps at a quality tier.
+#[must_use]
+pub const fn quality(tier: QualityTier) -> (u32, u32) {
+    match tier {
+        QualityTier::Minimum => (64, 4),
+        QualityTier::Reduced => (128, 8),
+        QualityTier::Balanced => (192, 16),
+        QualityTier::Full => (256, 32),
+    }
+}
+
 impl Bounds {
     /// The parameters of one configuration. The memory tier sets the size of tiles and weights, and the quality tier the resolution and the number of steps.
     #[must_use]
-    pub fn parameters(&self, memory: MemoryTier, quality: QualityTier) -> Parameters {
+    pub fn parameters(&self, memory: MemoryTier, tier: QualityTier) -> Parameters {
         let (precision, scale, weight_tier) = match memory {
             MemoryTier::Minimum => (Precision::Int4, 1, 0),
             MemoryTier::Reduced => (Precision::Int8, 2, 1),
             MemoryTier::Balanced => (Precision::Fp16, 4, 2),
             MemoryTier::Full => (Precision::Fp32, 8, 3),
         };
-        let (grid_resolution, sampling_steps) = match quality {
-            QualityTier::Minimum => (64, 4),
-            QualityTier::Reduced => (128, 8),
-            QualityTier::Balanced => (192, 16),
-            QualityTier::Full => (256, 32),
-        };
+        let (grid_resolution, sampling_steps) = quality(tier);
         Parameters {
             grid_resolution,
             precision,

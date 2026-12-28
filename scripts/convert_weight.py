@@ -932,7 +932,7 @@ def peak(graph: dict[str, Any], tile: int = TILE) -> int:
     most = held
     for at, step in enumerate(graph["steps"]):
         held += sizes[step["to"]]
-        copies = 0 if step["op"] in moves else min(max((sizes[value] for value in read(step)), default=0), 2 * tile) + sizes[step["to"]] + 4 * tile
+        copies = 0 if step["op"] in moves else min(max((sizes[value] for value in read(step)), default=0), 2 * tile) + sizes[step["to"]] + 8 * tile
         most = max(most, held + copies)
         held -= sum(sizes[value] for value in set(read(step)) if last.get(value) == at)
     return most

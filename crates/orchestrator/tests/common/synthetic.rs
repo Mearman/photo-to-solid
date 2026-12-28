@@ -10,7 +10,7 @@ use core_contracts::component::{
 use core_contracts::ladder::{MemoryTier, QualityTier};
 use core_contracts::names::ElementType;
 use core_contracts::schema::{ArrayRef, Click, ImagePoint};
-use core_contracts::stage::{ReconstructedShape, StageContext as _};
+use core_contracts::stage::{ReconstructedShape, StageContext as _, StageError};
 use measured_recon::silhouette::Mask;
 use orchestrator::adapters::{ClickModel, MaskingModel, TripoModel, TripoSizes};
 use orchestrator::graph::Graph;
@@ -25,11 +25,13 @@ use solid_testkit::context::Memory;
 const SIDE: usize = 64;
 const MASKS: usize = 16;
 /// The sizes of the synthetic networks of `TripoSR`.
+/// The samples of the stored field along each axis.
+const STEPS: usize = 6;
 const TRIPO: TripoSizes = TripoSizes {
     side: SIDE,
     plane: [4, 8, 8],
     places: 216,
-    steps: 6,
+    steps: Some(STEPS),
 };
 /// The density at the surface that `TripoSR` was trained with.
 const DENSITY: f32 = 25.0;
@@ -155,6 +157,32 @@ pub fn surroundings(backend: &str) -> Memory {
 
 type Named = BTreeMap<String, Vec<f32>>;
 
+/// The names of what a network takes, in order.
+fn takes(graph: &Graph) -> Vec<String> {
+    let mut names: Vec<String> = graph.inputs.iter().map(|port| port.name.clone()).collect();
+    names.sort_unstable();
+    names
+}
+
+fn computed(
+    memory: &Memory,
+    weight: &str,
+    file: &[u8],
+    runtime: &dyn InferenceRuntime,
+    inputs: &[(String, Tensor)],
+) -> Result<Vec<(String, Tensor)>, StageError> {
+    memory.give_weight(weight, file);
+    let inputs = inputs
+        .iter()
+        .map(|(name, own)| (name.as_str(), own.clone()));
+    let inputs: Vec<_> = inputs.collect();
+    pollster::block_on(async {
+        let lease = memory.model_slot(weight)?;
+        let model = runtime.load(memory, weight, lease).await?;
+        model.run(memory, &inputs).await
+    })
+}
+
 impl Entry {
     fn numbers(&self, file: &str) -> Vec<f32> {
         let bytes = std::fs::read(self.folder.join(file)).unwrap();
@@ -185,6 +213,111 @@ impl Entry {
             .collect()
     }
 
+    /// What a network takes of the stored inputs, by the ports of its converted file.
+    fn inputs(&self, graph: &Graph) -> Vec<(String, Tensor)> {
+        let given = self.stored(&takes(graph), ".in.f32");
+        let ports = graph.inputs.iter().map(|port| {
+            let (shape, values) = (port.shape.clone(), given[&port.name].clone());
+            (port.name.clone(), Tensor { shape, values })
+        });
+        ports.collect()
+    }
+
+    /// Runs one network on its stored inputs, within a budget of working memory where one is given.
+    ///
+    /// # Errors
+    /// Returns what ended the run.
+    pub fn within(
+        &self,
+        weight: &str,
+        file: &[u8],
+        runtime: &dyn InferenceRuntime,
+        budget: Option<u64>,
+    ) -> Result<Vec<(String, Tensor)>, StageError> {
+        let memory = surroundings("cpu");
+        memory.budget.set(budget);
+        computed(&memory, weight, file, runtime, &self.inputs(&steps(file)))
+    }
+
+    /// Runs one network on its stored inputs on a backend.
+    pub fn alone(&self, weight: &str, file: &[u8], runtime: &dyn InferenceRuntime, backend: &str) {
+        let inputs = self.inputs(&steps(file));
+        let ended = computed(&surroundings(backend), weight, file, runtime, &inputs);
+        ended.unwrap_or_else(|error| panic!("{weight}: {error}"));
+    }
+
+    /// Loads one network and runs it on nothing.
+    pub fn loaded(&self, weight: &str, file: &[u8], runtime: &dyn InferenceRuntime) {
+        let _inputs = self.inputs(&steps(file));
+        let memory = surroundings("cpu");
+        memory.give_weight(weight, file);
+        let lease = memory.model_slot(weight).unwrap();
+        let loaded = pollster::block_on(runtime.load(&memory, weight, lease));
+        assert!(loaded.is_ok(), "{weight}");
+    }
+
+    /// What the first network of a form gives for the stored image, or for one that is turned over.
+    pub fn seen(&self, form: &Form, runtime: &dyn InferenceRuntime, over: bool) -> Vec<f32> {
+        let (weight, file) = &form.files[0];
+        let mut inputs = self.inputs(&steps(file));
+        if over {
+            inputs[0].1.values.reverse();
+        }
+        let ended = computed(&surroundings("cpu"), weight, file, runtime, &inputs);
+        ended.unwrap().remove(0).1.values
+    }
+
+    /// The shape of the field that the adapter samples at a quality tier.
+    pub fn grid(
+        &self,
+        form: &Form,
+        runtime: &Rc<dyn InferenceRuntime>,
+        quality: QualityTier,
+    ) -> Vec<u64> {
+        let mut stored = self.shown();
+        stored.memory = Memory::new(MemoryTier::Balanced, quality, 1 << 20);
+        let own = self.shown();
+        // The same photograph, in surroundings with another tier.
+        for (image, pixels) in own.memory.pixels.borrow().iter() {
+            let pixels = own.memory.bytes(*pixels).unwrap();
+            let pixels = stored.memory.put(&pixels).unwrap();
+            stored.memory.pixels.borrow_mut().insert(*image, pixels);
+        }
+        let raw = own.memory.load(own.views.images[0]).unwrap();
+        stored.views.images = vec![stored.memory.store(&raw).unwrap()];
+        let mask = own.memory.load(own.views.masks[0]).unwrap();
+        stored
+            .memory
+            .put(&own.memory.bytes(mask.coverage.address).unwrap())
+            .unwrap();
+        stored.views.masks = vec![stored.memory.store(&mask).unwrap()];
+        for (weight, file) in &form.files {
+            stored.memory.give_weight(weight, file);
+        }
+        let sizes = TripoSizes {
+            steps: None,
+            ..TRIPO
+        };
+        let model = TripoModel::new(Rc::clone(runtime)).at(sizes);
+        let output = pollster::block_on(model.reconstruct(&stored.memory, &stored.views, 7));
+        let ReconstructedShape::Occupancy(field) = output.unwrap().shape else {
+            panic!("{} gave no field", self.name);
+        };
+        stored.memory.load(field).unwrap().occupancies.shape
+    }
+
+    /// The stored image with its mask, as a stage gets them.
+    fn shown(&self) -> Stored {
+        let pixels = std::fs::read(self.folder.join("image.u8")).unwrap();
+        let inside = std::fs::read(self.folder.join("mask.u8")).unwrap();
+        let shown = Mask {
+            width: SIDE,
+            height: SIDE,
+            inside: inside.iter().map(|own| *own > 0).collect(),
+        };
+        Stored::new([SIDE; 2], &[pixels], &[shown], None).unwrap()
+    }
+
     /// Runs every network of a form on its stored inputs, and returns the bytes of all outputs with how far the farthest one is from the stored one.
     pub fn run(
         &self,
@@ -196,27 +329,15 @@ impl Entry {
         let mut farthest = 0.0_f64;
         for (weight, file) in &form.files {
             let graph = steps(file);
-            let mut names: Vec<String> =
-                graph.inputs.iter().map(|port| port.name.clone()).collect();
-            names.sort_unstable();
-            let given = self.stored(&names, ".in.f32");
-            let inputs: Vec<(&str, Tensor)> = graph
-                .inputs
-                .iter()
-                .map(|port| {
-                    let (shape, values) = (port.shape.clone(), given[&port.name].clone());
-                    (port.name.as_str(), Tensor { shape, values })
-                })
-                .collect();
-            let memory = surroundings(backend);
-            memory.give_weight(weight, file);
-            let outputs = pollster::block_on(async {
-                let lease = memory.model_slot(weight)?;
-                let model = runtime.load(&memory, weight, lease).await?;
-                model.run(&memory, &inputs).await
-            });
+            let outputs = computed(
+                &surroundings(backend),
+                weight,
+                file,
+                runtime,
+                &self.inputs(&graph),
+            );
             let outputs = outputs.unwrap_or_else(|error| panic!("{weight}: {error}"));
-            let expected = self.stored(&names, ".out.f32");
+            let expected = self.stored(&takes(&graph), ".out.f32");
             assert_eq!(outputs.len(), expected.len(), "{weight}");
             for (name, tensor) in outputs {
                 let far = deviation(&tensor.values, &expected[&name]);
@@ -239,14 +360,7 @@ impl Entry {
         backend: &str,
     ) -> Memory {
         let pixels = std::fs::read(self.folder.join("image.u8")).unwrap();
-        let inside = std::fs::read(self.folder.join("mask.u8")).unwrap();
-        let shown = Mask {
-            width: SIDE,
-            height: SIDE,
-            inside: inside.iter().map(|own| *own > 0).collect(),
-        };
-        let photos = [pixels.clone()];
-        let mut stored = Stored::new([SIDE; 2], &photos, &[shown], None).unwrap();
+        let mut stored = self.shown();
         stored.memory = stored.memory.on(backend);
         for (weight, file) in &form.files {
             stored.memory.give_weight(weight, file);
@@ -268,7 +382,7 @@ impl Entry {
             panic!("{} gave no field", self.name);
         };
         let field = stored.memory.load(field).unwrap();
-        assert_eq!(field.occupancies.shape, [TRIPO.steps as u64; 3]);
+        assert_eq!(field.occupancies.shape, [STEPS as u64; 3]);
         assert_eq!(field.occupancies.element, ElementType::F32);
         let bytes = stored.memory.bytes(field.occupancies.address).unwrap();
         let words = bytes.as_chunks::<4>().0.iter();
