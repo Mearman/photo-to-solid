@@ -67,8 +67,9 @@ options_of() {
     host) place_options=() ;;
     # Android loads no library whose name ends in a version, which CMake leaves out there by itself.
     android-*) place_options=("-DCMAKE_TOOLCHAIN_FILE=$(ndk)/build/cmake/android.toolchain.cmake" "-DANDROID_ABI=${1#android-}" -DANDROID_PLATFORM=android-35 -DANDROID_STL=c++_shared) ;;
-    ios) place_options=(-DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0) ;;
-    ios-simulator) place_options=(-DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphonesimulator -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0) ;;
+    # OCCT names UIKit alone, and takes classes of Foundation that UIKit does not pass on.
+    ios) place_options=(-DCMAKE_SYSTEM_NAME=iOS "-DCMAKE_CXX_STANDARD_LIBRARIES=-framework Foundation" -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0) ;;
+    ios-simulator) place_options=(-DCMAKE_SYSTEM_NAME=iOS "-DCMAKE_CXX_STANDARD_LIBRARIES=-framework Foundation" -DCMAKE_OSX_SYSROOT=iphonesimulator -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=17.0) ;;
     *) echo "no place $1" >&2; return 2 ;;
   esac
 }
