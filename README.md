@@ -59,11 +59,11 @@ This reads the counted reports from GitHub. It needs the [GitHub CLI](https://cl
 It prints nothing and exits 0 when the task is verified. Otherwise it prints one line for each problem and exits 1, which is normal for a commit that has not been through every environment:
 
 ```text
-linux-ci: no report from a run of .github/workflows/verify.yml in <owner>/photo-to-solid at <commit>
+linux-ci: no report on the suite <suite> from a run of .github/workflows/verify.yml in <owner>/photo-to-solid at <commit>
 mac-local: no signed report for <commit> on verify-reports
 ```
 
-An environment that no line names has a report that counts.
+An environment that no line names has every report that counts: one for each suite in a hosted environment, and one for the task on a private host.
 
 ## Change a check
 
