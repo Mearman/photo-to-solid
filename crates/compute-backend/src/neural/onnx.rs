@@ -131,6 +131,16 @@ fn message(fields: &[(u64, Value<'_>)]) -> Vec<u8> {
     bytes
 }
 
+/// An attribute that is a list of whole numbers.
+fn whole(name: &str, numbers: impl Iterator<Item = i64>) -> Vec<u8> {
+    let mut attribute = message(&[(1, Value::Bytes(name.as_bytes()))]);
+    for number in numbers {
+        field(&mut attribute, 8, Value::Number(number));
+    }
+    field(&mut attribute, 20, Value::Number(7));
+    attribute
+}
+
 /// The name of a node's output in the model.
 fn named(node: usize) -> String {
     format!("n{node}")
@@ -167,15 +177,15 @@ impl Writer {
         self.constant(I64, &[values.len() as i64], &bytes)
     }
 
-    fn node(&mut self, kind: &str, inputs: &[&str], output: &str, attribute: Option<Vec<u8>>) {
+    fn node(&mut self, kind: &str, inputs: &[&str], output: &str, attributes: &[Vec<u8>]) {
         let mut node = Vec::new();
         for input in inputs {
             field(&mut node, 1, Value::Bytes(input.as_bytes()));
         }
         field(&mut node, 2, Value::Bytes(output.as_bytes()));
         field(&mut node, 4, Value::Bytes(kind.as_bytes()));
-        if let Some(attribute) = attribute {
-            field(&mut node, 5, Value::Bytes(&attribute));
+        for attribute in attributes {
+            field(&mut node, 5, Value::Bytes(attribute));
         }
         field(&mut self.graph, 1, Value::Bytes(&node));
     }
@@ -208,29 +218,25 @@ fn write(graph: &Graph) -> Vec<u8> {
                     names[side] = named(sides[side]);
                     if turned[side] {
                         let axes = graph.0[sides[side]].1.len() as i64;
-                        let mut order = message(&[(1, Value::Bytes(b"perm"))]);
-                        for axis in (0..axes - 2).chain([axes - 1, axes - 2]) {
-                            field(&mut order, 8, Value::Number(axis));
-                        }
-                        // The attribute is a list of whole numbers.
-                        field(&mut order, 20, Value::Number(7));
+                        let order = (0..axes - 2).chain([axes - 1, axes - 2]);
+                        let order = whole("perm", order);
                         let turned = format!("{own}t{side}");
-                        writer.node("Transpose", &[&names[side]], &turned, Some(order));
+                        writer.node("Transpose", &[&names[side]], &turned, &[order]);
                         names[side] = turned;
                     }
                 }
-                writer.node("MatMul", &[&names[0], &names[1]], &own, None);
+                writer.node("MatMul", &[&names[0], &names[1]], &own, &[]);
             }
             Node::Part { of, index } => {
                 let from = writer.list(&[*index as i64]);
                 let to = writer.list(&[*index as i64 + 1]);
                 let axis = writer.list(&[1]);
-                writer.node("Slice", &[&named(*of), &from, &to, &axis], &own, None);
+                writer.node("Slice", &[&named(*of), &from, &to, &axis], &own, &[]);
             }
             Node::Scale { of, by } => {
                 let by = crate::half::narrow(*by).to_le_bytes();
                 let by = writer.constant(F16, &[1], &by);
-                writer.node("Mul", &[&named(*of), &by], &own, None);
+                writer.node("Mul", &[&named(*of), &by], &own, &[]);
             }
             Node::Softmax { of } => {
                 let axis = message(&[
@@ -239,7 +245,16 @@ fn write(graph: &Graph) -> Vec<u8> {
                     // The attribute is a whole number.
                     (20, Value::Number(2)),
                 ]);
-                writer.node("Softmax", &[&named(*of)], &own, Some(axis));
+                writer.node("Softmax", &[&named(*of)], &own, &[axis]);
+            }
+            Node::Convolution(slide) => {
+                let sides = |sides: &[[u64; 2]]| sides.concat().into_iter().map(|side| side as i64);
+                let attributes = [
+                    whole("strides", sides(&[slide.strides])),
+                    whole("dilations", sides(&[slide.dilations])),
+                    whole("pads", sides(&[slide.before, slide.after])),
+                ];
+                writer.node("Conv", &[&named(1), &named(0)], &own, &attributes);
             }
         }
     }

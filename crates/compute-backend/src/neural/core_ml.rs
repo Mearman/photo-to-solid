@@ -209,6 +209,22 @@ fn write(graph: &Graph) -> Vec<u8> {
                 vec![("x", of(*source))],
                 vec![("axis", integers(&[], &[shape.len() as i64 - 1]))],
             ),
+            Node::Convolution(slide) => {
+                let pair = |sides: [u64; 2]| integers(&[2], &sides.map(|side| side as i64));
+                let [[top, left], [bottom, right]] = [slide.before, slide.after];
+                let around = [top, bottom, left, right].map(|side| side as i64);
+                (
+                    "conv",
+                    vec![("x", of(1)), ("weight", of(0))],
+                    vec![
+                        ("strides", pair(slide.strides)),
+                        ("pad_type", text("custom")),
+                        ("pad", integers(&[4], &around)),
+                        ("dilations", pair(slide.dilations)),
+                        ("groups", integers(&[], &[1])),
+                    ],
+                )
+            }
         };
         let mut operation = Wire::default().text(1, kind);
         for (parameter, source) in &sources {
@@ -222,6 +238,11 @@ fn write(graph: &Graph) -> Vec<u8> {
                 (Node::Product { .. }, _) => array_type(Element::Bool, &[]),
                 (Node::Part { .. }, _) => array_type(Element::Integer, &[4]),
                 (Node::Scale { .. }, _) => array_type(Element::Half, &[]),
+                (Node::Convolution(_), "pad") => array_type(Element::Integer, &[4]),
+                (Node::Convolution(_), "pad_type") => array_type(Element::Text, &[]),
+                (Node::Convolution(_), "strides" | "dilations") => {
+                    array_type(Element::Integer, &[2])
+                }
                 _ => array_type(Element::Integer, &[]),
             };
             let made = Wire::default()

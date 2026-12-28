@@ -23,11 +23,27 @@ const PRODUCT: i32 = 126;
 const SLICE: i32 = 65;
 const MULTIPLY: i32 = 18;
 const SOFTMAX: i32 = 25;
-const OPERATORS: [i32; 4] = [PRODUCT, SLICE, MULTIPLY, SOFTMAX];
+const CONVOLUTION: i32 = 3;
+const PAD: i32 = 34;
+const TRANSPOSE: i32 = 39;
+const OPERATORS: [i32; 7] = [
+    PRODUCT,
+    SLICE,
+    MULTIPLY,
+    SOFTMAX,
+    CONVOLUTION,
+    PAD,
+    TRANSPOSE,
+];
 const PRODUCT_OPTIONS: u8 = 101;
 const SLICE_OPTIONS: u8 = 48;
 const MULTIPLY_OPTIONS: u8 = 21;
 const SOFTMAX_OPTIONS: u8 = 9;
+const CONVOLUTION_OPTIONS: u8 = 1;
+const PAD_OPTIONS: u8 = 22;
+const TRANSPOSE_OPTIONS: u8 = 26;
+/// The number of the padding with which a convolution adds no zeros itself.
+const VALID: i8 = 1;
 const F16: i8 = 1;
 const I32: i8 = 2;
 
@@ -121,6 +137,7 @@ fn write(graph: &Graph) -> Vec<u8> {
     let mut tensors: Vec<(Vec<i32>, i8, u32)> = Vec::new();
     let mut operators: Vec<(i32, Vec<i32>, i32)> = Vec::new();
     let mut turned_sides = Vec::new();
+    let mut slides = Vec::new();
     let sides = |shape: &[u64]| -> Vec<i32> { shape.iter().map(|side| *side as i32).collect() };
     let mut constant = |tensors: &mut Vec<_>, shape: Vec<i32>, kind: i8, bytes: Vec<u8>| -> i32 {
         contents.push(bytes);
@@ -155,6 +172,33 @@ fn write(graph: &Graph) -> Vec<u8> {
                 Some((MULTIPLY, vec![placed[*of], by]))
             }
             Node::Softmax { of } => Some((SOFTMAX, vec![placed[*of]])),
+            Node::Convolution(slide) => {
+                slides.push(*slide);
+                let mut moved = |kind: i32, from: i32, by: (Vec<i32>, Vec<i32>), to: Vec<u64>| {
+                    let given = constant(&mut tensors, by.0, I32, numbers(&by.1));
+                    tensors.push((sides(&to), F16, 0));
+                    let own = tensors.len() as i32 - 1;
+                    operators.push((kind, vec![from, given], own));
+                    own
+                };
+                // This runtime has the channels last, in the images and in the kernels.
+                let last = || (vec![4], vec![0, 2, 3, 1]);
+                let [weights, image] = [&graph.0[0].1, &graph.0[1].1];
+                let turned = |shape: &[u64]| vec![shape[0], shape[2], shape[3], shape[1]];
+                let weights = moved(TRANSPOSE, placed[0], last(), turned(weights));
+                let mut wide = turned(image);
+                let image = moved(TRANSPOSE, placed[1], last(), wide.clone());
+                let ([top, left], [bottom, right]) = (slide.before, slide.after);
+                wide[1] += top + bottom;
+                wide[2] += left + right;
+                let around = [0, 0, top, bottom, left, right, 0, 0].map(|side| side as i32);
+                let image = moved(PAD, image, (vec![4, 2], around.to_vec()), wide);
+                tensors.push((sides(&turned(shape)), F16, 0));
+                let output = tensors.len() as i32 - 1;
+                operators.push((CONVOLUTION, vec![image, weights], output));
+                let first = constant(&mut tensors, vec![4], I32, numbers(&[0, 3, 1, 2]));
+                Some((TRANSPOSE, vec![output, first]))
+            }
         };
         tensors.push((sides(shape), F16, 0));
         let own = tensors.len() as i32 - 1;
@@ -165,6 +209,7 @@ fn write(graph: &Graph) -> Vec<u8> {
     }
 
     let mut turned_sides = turned_sides.into_iter();
+    let mut slides = slides.into_iter();
     let operators: Vec<Table<'_>> = operators
         .into_iter()
         .map(|(kind, inputs, output)| {
@@ -180,6 +225,19 @@ fn write(graph: &Graph) -> Vec<u8> {
                     file.push_slot(field(0), 1.0f32, 0.0);
                     SOFTMAX_OPTIONS
                 }
+                CONVOLUTION => {
+                    file.push_slot(field(0), VALID, 0);
+                    if let Some(slide) = slides.next() {
+                        let ([down, across], [apart, aside]) = (slide.strides, slide.dilations);
+                        file.push_slot(field(1), across as i32, 0);
+                        file.push_slot(field(2), down as i32, 0);
+                        file.push_slot(field(4), aside as i32, 1);
+                        file.push_slot(field(5), apart as i32, 1);
+                    }
+                    CONVOLUTION_OPTIONS
+                }
+                PAD => PAD_OPTIONS,
+                TRANSPOSE => TRANSPOSE_OPTIONS,
                 SLICE => SLICE_OPTIONS,
                 _ => MULTIPLY_OPTIONS,
             };
