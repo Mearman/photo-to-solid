@@ -310,7 +310,9 @@ mod windows {
 
     #[allow(unsafe_code)]
     pub(crate) fn free_space(path: &Path) -> io::Result<u64> {
-        let path = wide(path);
+        // The call takes a folder only, and refuses the path of a file.
+        let folder = path.parent().filter(|_| !path.is_dir()).unwrap_or(path);
+        let path = wide(folder);
         let mut free = 0;
         let none = std::ptr::null_mut();
         // SAFETY: `path` ends in a zero, `free` is writable, and the call accepts null for the figures that are not wanted.
