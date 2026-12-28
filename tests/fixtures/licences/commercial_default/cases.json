@@ -59,6 +59,19 @@
         }
       }
     },
+    "runtime objects of Visual C++ on terms that can be revoked": {
+      "patch": {
+        "manifest": {
+          "toolchain": { "use": "shipped", "kind": "toolchain-runtime", "licence": "LicenseRef-Microsoft-Visual-Studio", "owns": ["*/startup.lib"], "clearance": { "commercial": { "grant": { "modification": false, "irrevocable": false } } } }
+        },
+        "files": { "licences/toolchain/LICENSE": { "entry": "toolchain", "text": "Terms of the toolchain\nCopyright the vendor\n" } },
+        "evidence": {
+          "linked/bin/app.map": "Linker script and memory map\n\nLOAD /usr/lib/crt1.o\nLOAD /sdk/startup.lib\nLOAD /w/target/release/app.o\nLOAD /w/libsolid.a\n",
+          "linked/bin/export-helper.map": "Linker script and memory map\n\nLOAD /sdk/startup.lib\nLOAD /w/target/release/helper.o\n",
+          "linked/lib/libkernel.so.map": "Linker script and memory map\n\nLOAD /sdk/startup.lib\nLOAD /w/libkernel.a\n"
+        }
+      }
+    },
     "a {vendor} on complete terms": { "each": { "vendor": "vendor" } },
     "a header and a start-up object of the platform's C library": {}
   },
@@ -86,6 +99,39 @@
         },
         "files": { "licences/toolchain/LICENSE": { "entry": "toolchain", "text": "Terms of the toolchain\nCopyright the vendor\n" } },
         "evidence": { "linked/bin/app.map": "Linker script and memory map\n\nLOAD /sdk/startup.lib\nLOAD /w/target/release/app.o\nLOAD /w/libsolid.a\n" }
+      },
+      "rules": ["A-034"]
+    },
+    "runtime objects of another toolchain on terms that can be revoked": {
+      "patch": {
+        "manifest": {
+          "toolchain": { "use": "shipped", "kind": "toolchain-runtime", "licence": "LicenseRef-Toolchain", "owns": ["*/startup.lib"], "clearance": { "commercial": { "grant": { "modification": false, "irrevocable": false } } } }
+        },
+        "files": { "licences/toolchain/LICENSE": { "entry": "toolchain", "text": "Terms of the toolchain\nCopyright the vendor\n" } },
+        "evidence": {
+          "linked/bin/app.map": "Linker script and memory map\n\nLOAD /usr/lib/crt1.o\nLOAD /sdk/startup.lib\nLOAD /w/target/release/app.o\nLOAD /w/libsolid.a\n",
+          "linked/bin/export-helper.map": "Linker script and memory map\n\nLOAD /sdk/startup.lib\nLOAD /w/target/release/helper.o\n",
+          "linked/lib/libkernel.so.map": "Linker script and memory map\n\nLOAD /sdk/startup.lib\nLOAD /w/libkernel.a\n"
+        }
+      },
+      "rules": ["A-034"]
+    },
+    "a bundled library of Microsoft's as {kind} on the terms of Visual C++": {
+      "base": "windows",
+      "each": { "kind": ["vendor-library", "toolchain-runtime"] },
+      "patch": {
+        "manifest": {
+          "crt": {
+            "use": "shipped", "kind": "{kind}", "licence": "LicenseRef-Microsoft-Visual-Studio", "loaded_by": "crt",
+            "clearance": { "commercial": { "grant": { "irrevocable": false } } },
+            "statement": { "url": "https://example.com/crt", "retrieved": "2026-01-02", "sha256": "$sha:evidence/statements/crt.txt", "source_published": false, "items": [] }
+          }
+        },
+        "files": {
+          "lib/vcruntime140.dll": { "entry": "crt", "binary": { "format": "elf", "type": 3, "needed": [] } },
+          "licences/crt/LICENSE": { "entry": "crt", "text": "Terms of the runtime\nCopyright the vendor\n" }
+        },
+        "evidence": { "statements/crt.txt": "No third-party code." }
       },
       "rules": ["A-034"]
     },
