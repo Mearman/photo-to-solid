@@ -3,8 +3,9 @@ A key has no limit.
 diff --git a/configs/signers b/configs/signers
 --- a/configs/signers
 +++ b/configs/signers
-@@ -1,3 +1,3 @@
- joseph@mearman.co.uk namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILvEFIxaoX6AMx3D24x2g6YVMao4P3tbMRIzZ1waaHLf
+@@ -2,4 +2,4 @@ joseph@mearman.co.uk namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILvEFI
  mac-local namespaces="report" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIqjo0Y6IJZrNHNGABU0ECjh1qJzWD/C7M5052+rGsf2
+ mac-local namespaces="report" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAMjkc7yYro1tU6e/evW1JCacP0EOT0BxxvTK2DAgDzh
+ mac-local namespaces="report" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKmsYlHP1hfYgfuy9twEAMa7BFrRNabLAaFYVLDABf8l
 -slurm-gpu namespaces="report" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMKFMOQoW9XX63Za4mukOn/b510Ra/akHC4hcrqYBEW5
 +slurm-gpu ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMKFMOQoW9XX63Za4mukOn/b510Ra/akHC4hcrqYBEW5
