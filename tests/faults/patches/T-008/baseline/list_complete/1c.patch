@@ -1,0 +1,34 @@
+A slot has no photographs.
+
+--- a/tests/fixtures/phase1/benchmark.json
++++ b/tests/fixtures/phase1/benchmark.json
+@@ -63,28 +63,7 @@
+      "clutter": 1
+     }
+    ],
+-   "photographs": [
+-    {
+-     "kind": "photograph",
+-     "photo": "phase1/photographs/football.png",
+-     "mask": "phase1/photographs/football-mask.png"
+-    },
+-    {
+-     "kind": "photograph",
+-     "photo": "phase1/photographs/bowl.png",
+-     "mask": "phase1/photographs/bowl-mask.png"
+-    },
+-    {
+-     "kind": "photograph",
+-     "photo": "phase1/photographs/pumpkin.png",
+-     "mask": "phase1/photographs/pumpkin-mask.png"
+-    },
+-    {
+-     "kind": "photograph",
+-     "photo": "phase1/photographs/mouse.png",
+-     "mask": "phase1/photographs/mouse-mask.png"
+-    }
+-   ]
++   "photographs": []
+   },
+   "click-guided-masking": {
+    "metric": "one less the overlap of the masks",
