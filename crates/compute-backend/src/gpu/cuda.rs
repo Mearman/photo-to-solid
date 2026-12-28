@@ -182,26 +182,39 @@ pub const PLAIN: &str = "multiply-plain";
 pub fn ptx(capability: i32) -> String {
     let matrix = capability >= MATRIX_CAPABILITY;
     let target = if matrix { "sm_80" } else { "sm_60" };
-    let blocks = |words, shift, code| {
+    let unpack = |name, words, shift, code| {
         let names = [("words", words), ("shift", shift), ("code", code)];
-        fill(part("unpack-blocks"), &names)
+        fill(part(name), &names)
     };
     let (row, store) = (part("row"), part("store-half"));
     let mut text = fill(part("head"), &[("target", target)]);
     let nibble = "and.b32 %r12, %r3, 1;\n    shl.b32 %r12, %r12, 2;\n    shr.u32 %r10, %r9, %r12;\n    and.b32 %r10, %r10, 15;";
-    let int8 = blocks("18", "0", "mov.u32 %r10, %r9;");
-    let int4 = blocks("10", "1", nibble);
+    let byte = "mov.u32 %r10, %r9;";
+    let int8 = unpack("unpack-blocks", "18", "0", byte);
+    let int4 = unpack("unpack-blocks", "10", "1", nibble);
+    let int8_fine = unpack("unpack-fine", "10", "0", byte);
+    let int4_fine = unpack("unpack-fine", "6", "1", nibble);
     for (step, body) in [
         ("unpack-fp16", part("unpack-fp16")),
         ("unpack-int8", &int8),
         ("unpack-int4", &int4),
+        ("unpack-int8-32", &int8_fine),
+        ("unpack-int4-32", &int4_fine),
         ("gather-plain", part("gather-plain")),
         ("gather-dense", part("gather-dense")),
         ("gather-sparse", part("gather-sparse")),
+        ("gather-image", part("gather-image")),
         ("halve", part("halve")),
     ] {
         text += &entry(step, &[row, body, store]);
     }
+    for step in ["map", "combine", "blend", "quantise"] {
+        text += &entry(step, &[part("place"), part(step)]);
+    }
+    for step in ["shares", "normalise", "summary"] {
+        text += &entry(step, &[part("one-row"), part(step)]);
+    }
+    text += &entry("product", &[part("product")]);
     text += &entry("softmax", &[part("softmax")]);
     text += &entry("nearest", &[part("nearest")]);
     text += &entry("plane-cost", &[part("plane-cost")]);
@@ -223,13 +236,24 @@ pub struct CudaMachine {
     matrix: bool,
 }
 
-const STEPS: [&str; 13] = [
+const STEPS: [&str; 24] = [
     "unpack-fp16",
     "unpack-int8",
     "unpack-int4",
+    "unpack-int8-32",
+    "unpack-int4-32",
     "gather-plain",
     "gather-dense",
     "gather-sparse",
+    "gather-image",
+    "map",
+    "combine",
+    "blend",
+    "quantise",
+    "shares",
+    "normalise",
+    "summary",
+    "product",
     "halve",
     "softmax",
     "nearest",
@@ -402,19 +426,21 @@ impl CudaMachine {
             Step::Halve => ("halve", 64, [second.div_ceil(64), first]),
             Step::Unpack(WeightPrecision::Fp16) => ("unpack-fp16", 64, pass.groups),
             Step::Unpack(WeightPrecision::Int8) => ("unpack-int8", 64, pass.groups),
-            // Words that are read as they are need no such step, and blocks of 32 have none.
-            Step::Unpack(
-                WeightPrecision::Fp32 | WeightPrecision::Int8Fine | WeightPrecision::Int4Fine,
-            ) => {
-                return Err(BackendError::Pipeline(format!(
-                    "no step is called {}",
-                    pass.step.name()
-                )));
+            // Words that are read as they are need no such step.
+            Step::Unpack(WeightPrecision::Fp32) => {
+                let reason = "words that are read as they are have no step".to_owned();
+                return Err(BackendError::Pipeline(reason));
             }
             Step::Unpack(WeightPrecision::Int4) => ("unpack-int4", 64, pass.groups),
+            Step::Unpack(WeightPrecision::Int8Fine) => ("unpack-int8-32", 64, pass.groups),
+            Step::Unpack(WeightPrecision::Int4Fine) => ("unpack-int4-32", 64, pass.groups),
             Step::Gather(Operator::DenseConvolution) => ("gather-dense", 64, pass.groups),
             Step::Gather(Operator::SparseConvolution) => ("gather-sparse", 64, pass.groups),
+            Step::Gather(Operator::Convolution) => ("gather-image", 64, pass.groups),
             Step::Gather(_) => ("gather-plain", 64, pass.groups),
+            Step::Numbers(Operator::Product) => ("product", 64, [columns.div_ceil(64), first]),
+            // A thread takes one number, or one row, by its place along the first axis.
+            Step::Numbers(_) => (pass.step.name(), 64, [first.div_ceil(64), 1]),
         };
         let function = self.functions.get(step).copied();
         let function = function.ok_or_else(|| BackendError::Pipeline(format!("no step {step}")))?;
