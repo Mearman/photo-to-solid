@@ -125,18 +125,18 @@ def incomplete() -> list[str]:
         for kind in KINDS:
             if not given.get(kind):
                 wrong.append(f"{slot} has no {kind}" + (": it needs openly licensed ones with known masks, normals, poses, or scans, and none is recorded" if kind == "photographs" else ""))
-    clicks = [fixture.get("clicks", []) for fixture in slots.get("click-guided-masking", {}).get("rendered", [])]
-    if not any(min(own, default=0) < 0 < max(own, default=0) for own in clicks):
-        wrong.append("no fixture has clicks on both sides of an object's edge")
-    rounds = slots.get("dense", {}).get("rendered", [])
-    if not any(fixture.get("size", 0) > 0 for fixture in rounds):
-        wrong.append("no dense set shows an object of known size")
     limits = json.loads(LIMITS.read_text(encoding="utf-8"))
-    if any(fixture.get("views", 0) < limits["dense_views_min"]["value"] for fixture in rounds):
-        wrong.append("a dense set has fewer than dense_views_min photos")
-    stacks = slots.get("relief", {}).get("rendered", [])
-    if not stacks or any(fixture.get("lights", 0) < limits["relief_images_min"]["value"] for fixture in stacks):
-        wrong.append("a lighting stack has fewer than relief_images_min images")
+    for kind in KINDS:
+        own = {slot: slots.get(slot, {}).get(kind, []) for slot in SLOTS}
+        clicks = [fixture.get("clicks", []) for fixture in own["click-guided-masking"]]
+        if not any(min(places, default=0) < 0 < max(places, default=0) for places in clicks):
+            wrong.append(f"no fixture of the {kind} has clicks on both sides of an object's edge")
+        if not any(fixture.get("size", 0) > 0 for fixture in own["dense"]):
+            wrong.append(f"no dense set of the {kind} shows an object of known size")
+        if any(fixture.get("views", 0) < limits["dense_views_min"]["value"] for fixture in own["dense"]):
+            wrong.append(f"a dense set of the {kind} has fewer than dense_views_min photos")
+        if any(fixture.get("lights", 0) < limits["relief_images_min"]["value"] for fixture in own["relief"]):
+            wrong.append(f"a lighting stack of the {kind} has fewer than relief_images_min images")
     return wrong
 
 
