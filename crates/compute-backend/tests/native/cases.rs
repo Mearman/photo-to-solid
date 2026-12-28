@@ -16,7 +16,10 @@ use compute_backend::testing::{Faulty, Script, tile_bytes};
 use compute_backend::weights::{Header, VERSION, WeightError};
 use compute_backend::workload::{Case, Workload, deviation, weight_file};
 use core_contracts::LocalFuture;
-use core_contracts::component::{BackendError, BackendRank, ComputeBackend};
+use core_contracts::component::{
+    BackendError, BackendRank, Component, ComponentInfo, ComputeBackend, DeviceReport, KernelCall,
+    KernelOutput,
+};
 use core_contracts::ladder::{MemoryTier, QualityTier};
 use core_contracts::limits::Limits;
 use core_contracts::names::StageKind;
@@ -593,6 +596,52 @@ fn measured_peak() {
     assert!(raised > 0 || present().is_empty());
 }
 
+/// A backend that does the work of its baseline twice before its own, so it is slower than any baseline. A pause alone is short beside a baseline that computes on a software adapter.
+struct Behind {
+    inner: Faulty,
+    baseline: Rc<dyn ComputeBackend>,
+}
+
+impl Component for Behind {
+    fn info(&self) -> ComponentInfo {
+        self.inner.info()
+    }
+}
+
+impl ComputeBackend for Behind {
+    fn kernels(&self) -> Vec<String> {
+        self.inner.kernels()
+    }
+
+    fn device(&self) -> DeviceReport {
+        self.inner.device()
+    }
+
+    fn largest_buffer(&self) -> Option<u64> {
+        self.inner.largest_buffer()
+    }
+
+    fn footprint(&self, call: &KernelCall<'_>) -> u64 {
+        self.inner.footprint(call)
+    }
+
+    fn reacquire(&self) -> LocalFuture<'_, Result<(), BackendError>> {
+        self.inner.reacquire()
+    }
+
+    fn dispatch<'a>(
+        &'a self,
+        call: KernelCall<'a>,
+    ) -> LocalFuture<'a, Result<KernelOutput, BackendError>> {
+        Box::pin(async move {
+            for _ in 0..2 {
+                self.baseline.dispatch(call).await?;
+            }
+            self.inner.dispatch(call).await
+        })
+    }
+}
+
 /// Runs a measuring process: `--measure <backend> <how>`. It prints what the workbench found.
 pub fn measure_main(name: &str, how: &str) -> Result<(), String> {
     let clock = MonotonicClock::new();
@@ -620,11 +669,24 @@ pub fn measure_main(name: &str, how: &str) -> Result<(), String> {
     }
     let quiet: Rc<dyn Fn(&str)> = Rc::new(|_: &str| {});
     let backend = Faulty::new(native.backend, &script, quiet);
-    let portable = portable(&Meter::new());
-    let portable = portable.as_ref().map(|portable| portable.backend.as_ref());
-    let cpu = CpuBackend::new();
-    let baseline = portable.unwrap_or(&cpu);
-    let measured = pollster::block_on(bench.measure(&backend, Some(baseline), portable))?;
+    let portable = portable(&Meter::new()).map(|portable| portable.backend);
+    let baseline = portable
+        .clone()
+        .unwrap_or_else(|| Rc::new(CpuBackend::new()));
+    let backend: Rc<dyn ComputeBackend> = if how.starts_with("slow") {
+        Rc::new(Behind {
+            inner: backend,
+            baseline: Rc::clone(&baseline),
+        })
+    } else {
+        Rc::new(backend)
+    };
+    let measured = bench.measure(
+        backend.as_ref(),
+        Some(baseline.as_ref()),
+        portable.as_deref(),
+    );
+    let measured = pollster::block_on(measured)?;
     let text = serde_json::to_string(&measured).map_err(|error| error.to_string())?;
     finished(&text).map_err(|error| error.to_string())
 }
