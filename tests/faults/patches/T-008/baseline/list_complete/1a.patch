@@ -1,0 +1,13 @@
+A lighting stack has fewer images than a relief needs.
+
+--- a/tests/fixtures/phase1/benchmark.json
++++ b/tests/fixtures/phase1/benchmark.json
+@@ -165,7 +165,7 @@
+     {
+      "kind": "lights",
+      "form": "raised",
+-     "lights": 4
++     "lights": 3
+     },
+     {
+      "kind": "lights",

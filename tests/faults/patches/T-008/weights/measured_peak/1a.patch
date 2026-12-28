@@ -1,0 +1,13 @@
+The plan of a graph leaves out the values that it still needs.
+
+--- a/crates/orchestrator/src/graph.rs
++++ b/crates/orchestrator/src/graph.rs
+@@ -317,7 +317,7 @@
+             } else {
+                 0
+             };
+-            peak = peak.max(held + copies);
++            peak = peak.max(copies);
+             let mut read = step.operation.reads();
+             read.sort_unstable();
+             read.dedup();

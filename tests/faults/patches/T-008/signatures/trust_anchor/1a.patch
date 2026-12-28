@@ -1,0 +1,13 @@
+The anchor holds the first chunk of each file alone.
+
+--- a/scripts/build_dist.py
++++ b/scripts/build_dist.py
+@@ -422,7 +422,7 @@
+     forms = [form for weight in shipped for form in weight["forms"]] if isinstance(shipped, list) else []
+     for form in forms:
+         for file in form.pop("files"):
+-            anchor[file["identifier"]] = file["chunks"]
++            anchor[file["identifier"]] = file["chunks"][:0]
+         if sorted(form["weights"]) != sorted(set(form["weights"]) & set(anchor)):
+             raise SystemExit(f"a form names a weight without pinned chunks: {form['weights']}")
+     for path, content in ((SLOTS, table), (ANCHOR, {"weights": anchor})):

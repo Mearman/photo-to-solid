@@ -1,0 +1,13 @@
+A network widens its steps to a gigabyte before it runs.
+
+--- a/crates/orchestrator/src/inference.rs
++++ b/crates/orchestrator/src/inference.rs
+@@ -330,6 +330,8 @@
+         inputs: &[(&str, Tensor)],
+     ) -> Result<Option<Vec<(String, Tensor)>>, StageError> {
+         let graph = self.graph;
++        let wide = vec![1_u8; 1 << 30];
++        drop(std::hint::black_box(wide));
+         for port in &graph.inputs {
+             let mut given = inputs.iter();
+             let given = given.find(|(name, _)| *name == port.name);

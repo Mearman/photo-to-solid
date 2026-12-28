@@ -1,0 +1,13 @@
+The gathered inputs of a convolution lie in one buffer, whatever the device grants.
+
+--- a/crates/compute-backend/src/gpu/mod.rs
++++ b/crates/compute-backend/src/gpu/mod.rs
+@@ -460,7 +460,7 @@
+         };
+         let [depth, height, width] = call.shape;
+         let mut gathered = None;
+-        for (start, count) in ranges(common, columns, real, scratch)? {
++        for (start, count) in ranges(common, columns, real, u64::MAX)? {
+             // Every range but the last is as wide as the first, so one buffer serves them all.
+             let gathered = *gathered.get_or_insert_with(|| self.matrix(common, count, real));
+             self.pass(

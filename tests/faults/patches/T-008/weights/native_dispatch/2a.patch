@@ -1,0 +1,13 @@
+The gate leaves out the kernels that take single numbers.
+
+--- a/crates/compute-backend/src/measure.rs
++++ b/crates/compute-backend/src/measure.rs
+@@ -101,7 +101,7 @@
+         let cpu = CpuBackend::new();
+         let mut kernels = BTreeMap::new();
+         for case in &self.workload.cases {
+-            if !registered.contains(&case.kernel) {
++            if !registered.contains(&case.kernel) || case.kernel.ends_with("fp32") {
+                 continue;
+             }
+             let bound = (self.tolerance)(case.kernel()?.precision);

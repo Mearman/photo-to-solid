@@ -1,9 +1,9 @@
 Every part of a tensor is its first one.
 
-diff --git a/crates/compute-backend/src/neural/onnx.rs b/crates/compute-backend/src/neural/onnx.rs
 --- a/crates/compute-backend/src/neural/onnx.rs
 +++ b/crates/compute-backend/src/neural/onnx.rs
-@@ -223,6 +223,6 @@
+@@ -228,8 +228,8 @@
+                 writer.node("MatMul", &[&names[0], &names[1]], &own, &[]);
              }
              Node::Part { of, index } => {
 -                let from = writer.list(&[*index as i64]);
@@ -11,4 +11,5 @@ diff --git a/crates/compute-backend/src/neural/onnx.rs b/crates/compute-backend/
 +                let from = writer.list(&[(*index / 8) as i64]);
 +                let to = writer.list(&[(*index / 8) as i64 + 1]);
                  let axis = writer.list(&[1]);
-                 writer.node("Slice", &[&named(*of), &from, &to, &axis], &own, None);
+                 writer.node("Slice", &[&named(*of), &from, &to, &axis], &own, &[]);
+             }

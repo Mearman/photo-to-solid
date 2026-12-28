@@ -1,0 +1,13 @@
+A value is kept after its last use.
+
+--- a/crates/orchestrator/src/inference.rs
++++ b/crates/orchestrator/src/inference.rs
+@@ -362,7 +362,7 @@
+             let mut values = self.values.borrow_mut();
+             values.insert(step.to, Rc::new(RefCell::new(held)));
+             for value in step.operation.reads() {
+-                if self.last[value] == Some(index) {
++                if self.last[value] == Some(index) && index == usize::MAX {
+                     values.remove(&value);
+                 }
+             }

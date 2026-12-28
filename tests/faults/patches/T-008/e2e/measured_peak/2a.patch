@@ -1,0 +1,13 @@
+The decoder leaves out what the store gathers of its pixels.
+
+--- a/crates/ingestion-calibration/src/decode.rs
++++ b/crates/ingestion-calibration/src/decode.rs
+@@ -41,7 +41,7 @@
+     };
+     let decoded = CHANNELS as u64 * pixels;
+     // The store gathers a chunk of the pixels, and holds it a second time while it is written.
+-    OVERHEAD + encoded + decoded + own + 2 * decoded.min(chunk)
++    OVERHEAD + encoded + decoded + own
+ }
+ 
+ /// An image whose header was sound and whose pixels are not.

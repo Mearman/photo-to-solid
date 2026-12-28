@@ -1,0 +1,13 @@
+An alternative runs before the default of its slot.
+
+--- a/crates/orchestrator/src/slots.rs
++++ b/crates/orchestrator/src/slots.rs
+@@ -142,7 +142,7 @@
+             let mut order: Vec<&Shipped> =
+                 own().filter(|entry| entry.role != Role::Selected).collect();
+             order.sort_by(|one, two| {
+-                let rank = |entry: &Shipped| entry.role != Role::Default;
++                let rank = |entry: &Shipped| entry.role == Role::Default;
+                 rank(one)
+                     .cmp(&rank(two))
+                     .then(two.score.total_cmp(&one.score))

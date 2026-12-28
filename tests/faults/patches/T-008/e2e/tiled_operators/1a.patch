@@ -1,0 +1,13 @@
+A tile takes a whole matrix, whatever its size.
+
+--- a/crates/orchestrator/src/compute.rs
++++ b/crates/orchestrator/src/compute.rs
+@@ -107,7 +107,7 @@
+                 granted: written,
+             });
+         }
+-        let tile = bounds.tile_bytes;
++        let tile = bounds.tile_bytes << 20;
+         let mut rows = least;
+         while rows < self.rows
+             && fits(rows + least, written.min(tile), buffer.min(tile))

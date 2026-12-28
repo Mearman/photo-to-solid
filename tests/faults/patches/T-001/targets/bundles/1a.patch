@@ -1,6 +1,5 @@
 The folder keeps what an earlier build left.
 
-diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
 @@ -434,9 +434,7 @@

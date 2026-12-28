@@ -1,6 +1,5 @@
 No job can export.
 
-diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
 --- a/crates/orchestrator/src/supervisor.rs
 +++ b/crates/orchestrator/src/supervisor.rs
 @@ -800,7 +800,7 @@
