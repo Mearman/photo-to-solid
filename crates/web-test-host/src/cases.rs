@@ -8,7 +8,7 @@ use artefact_store::storage::{BLOBS, JOBS, Key};
 use core_contracts::names::StageKind::{Ingestion, Reconstruction};
 use core_contracts::names::{JobState, StageKind};
 use runtime_testkit::fixture::Order;
-use runtime_testkit::host_cases::Outcome;
+use runtime_testkit::host_cases::{Outcome, SHORT};
 use runtime_testkit::rig::{AppId, Rig, complete, find, finish, outcomes, stored_manifest};
 use runtime_testkit::scenario::{Action, Rule, Scenario, Step, reported};
 
@@ -303,7 +303,7 @@ async fn one_worker_per_stage(rig: &WebRig) -> Outcome {
         let act = command.split(' ').next().unwrap_or_default();
         let mut scenario = Scenario::job(plain().told(Reconstruction, act), steps.clone());
         if command == "hang" {
-            scenario.limits = [1500, 1500, 1500, 100];
+            scenario.limits = [SHORT, SHORT, SHORT, 100];
         }
         let app = rig.start(&scenario).await?;
         if command == "hang cancelled" {
