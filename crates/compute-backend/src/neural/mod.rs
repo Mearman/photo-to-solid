@@ -26,13 +26,13 @@ use crate::kernel::{Checked, Kernel, Operator, WeightPrecision, bytes, floats};
 use crate::meter::Meter;
 
 /// Declares the functions of a runtime's library as fields that are loaded by name.
+///
+/// The library stays loaded until the process ends. A runtime may leave threads and callbacks behind that Windows calls later, and code that is unloaded under them ends the process.
 #[cfg(not(target_vendor = "apple"))]
 macro_rules! interface {
     ($name:ident { $($field:ident = $symbol:literal: $kind:ty,)+ }) => {
         struct $name {
             $($field: $kind,)+
-            /// Keeps the code of the functions loaded.
-            _library: libloading::Library,
         }
 
         impl $name {
@@ -43,12 +43,12 @@ macro_rules! interface {
                 };
                 // SAFETY: loading a runtime runs its initialisers, as every program that uses it does.
                 let library = unsafe { libloading::Library::new(name) }.map_err(missing)?;
+                let library = std::mem::ManuallyDrop::new(library);
                 Ok(Self {
                     $(
-                        // SAFETY: the runtime's header declares the symbol with this signature.
+                        // SAFETY: the runtime's header declares the symbol with this signature, and the library is never unloaded.
                         $field: *unsafe { library.get::<$kind>($symbol) }.map_err(missing)?,
                     )+
-                    _library: library,
                 })
             }
         }
