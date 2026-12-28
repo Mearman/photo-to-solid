@@ -1,8 +1,8 @@
 // The tests of the suite `webmobile` of T-004. stage-runtime.mobile.conf.ts starts them.
 import { execFileSync } from 'node:child_process';
-import { readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { browser } from '@wdio/globals';
 import { BUILT } from './build';
 import { type Browser, Driver, type Tab } from './driver';
@@ -39,7 +39,8 @@ interface Device {
 }
 
 class Android implements Device {
-  private readonly folder = '/sdcard/Download';
+  // The folder itself, which root may read. The view of it at /sdcard still leads from a name to a deleted file after a new one has taken the name.
+  private readonly folder = '/data/media/0/Download';
 
   private adb(...parameters: string[]): Buffer {
     return execFileSync('adb', parameters, { maxBuffer: 1 << 30 });
@@ -58,7 +59,12 @@ class Android implements Device {
   }
 
   bytes(name: string): Uint8Array {
-    return new Uint8Array(this.adb('exec-out', 'cat', `'${this.folder}/${name}'`));
+    const copy = join(mkdtempSync(join(tmpdir(), 'delivered-')), 'file');
+    // Unlike a program that prints the file, this fails where the file cannot be read.
+    this.adb('pull', `${this.folder}/${name}`, copy);
+    const bytes = new Uint8Array(readFileSync(copy));
+    rmSync(dirname(copy), { recursive: true });
+    return bytes;
   }
 
   remove(name: string): void {
