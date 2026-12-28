@@ -3,12 +3,12 @@ A native bundle leaves out the crate that holds the Boolean kernel.
 diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
-@@ -314,7 +314,7 @@ def build(target: str, manifest: Path, profile: str) -> list[str]:
+@@ -432,7 +432,7 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool) -> list
          elif (source / "Cargo.toml").is_file():
-             objects |= build_crate(source, TRIPLES[target], output, entry["name"])
+             objects |= build_crate(source, TRIPLES[target], output, entry["name"], [])
          elif any(source.glob("*/Cargo.toml")):
 -            for crate in crates_for(target, source):
 +            for crate in (own for own in crates_for(target, source) if own.name != "manifold-adapter"):
-                 objects |= build_crate(crate, TRIPLES[target], output, f"{entry['name']}/{crate.name}")
-         elif source.is_dir():
-             shutil.copytree(source, output / entry["name"])
+                 if store_signed and crate.name == KERNEL_ADAPTER:
+                     continue
+                 settings = store_signed_slot() if store_signed and crate.name == KERNEL_SLOT else []
