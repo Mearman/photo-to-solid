@@ -4733,7 +4733,7 @@
    ],
    "faults": [
     {
-     "clause": "on `linux-ci`, `mac-local`, and `slurm-gpu`, with native backends disabled, both kernels run through `wgpu` on the GPU adapter",
+     "clause": "with native backends disabled, both kernels run through `wgpu` on the GPU adapter",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-011/recon/matching_on_wgpu/1[a-z].patch"
     }
@@ -4745,7 +4745,7 @@
    ],
    "faults": [
     {
-     "clause": "on `linux-ci`, `mac-local`, and `slurm-gpu`, with the granted limits reduced to the defaults and to `tile_min`, both kernels keep every allocation within them",
+     "clause": "with the granted limits reduced to the defaults and to `tile_min`, both kernels keep every allocation within them",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-011/recon/matching_within_limits/1[a-z].patch"
     }
