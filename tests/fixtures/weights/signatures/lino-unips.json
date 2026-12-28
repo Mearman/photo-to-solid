@@ -1,5 +1,5 @@
 {
- "blocked": "the published files (.pth) hold tensors and no operator graph",
+ "blocked": "its commercial terms are not cleared, so no operator graph may be made with its publisher's code: Its publisher states MIT, but its network is code of others: src/models/utils/transformer.py bears the notice of SDM-UniPS, whose licence forbids commercial use of it and its derivatives, and src/models/aggregator is code of VGGT under Meta's VGGT licence, which can be terminated and restricts fields of use.",
  "graphs": {},
  "name": "lino-unips",
  "source": "https://huggingface.co/houyuanchen/lino/tree/f005ff42cd990d0ddc56dc8b85583d2676860d32"
