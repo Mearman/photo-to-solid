@@ -121,7 +121,7 @@ class FakeGitHub:
     def add(self, report: verify.Report, **changes: Any) -> None:
         """Store a report as the artefact of a run of the verify workflow at the report's commit."""
         run_ = {"head_sha": report["commit"], "path": verify.WORKFLOW, "repository": {"full_name": self.repository}, "head_repository": {"full_name": self.repository}} | changes
-        name = f"reports-{report['environment']}/{report['task']}-{report['environment']}.json"
+        name = f"reports-{report['environment']}-{report['task']}/{report['task']}-{report['environment']}.json"
         self.stored.insert(0, run_ | {"artefacts": {name: json.dumps(report).encode()}})
 
     def runs(self, commit: str) -> list[Any]:

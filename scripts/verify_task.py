@@ -3,7 +3,7 @@
 
     verify_task.py T-NNN --env ENVIRONMENT [--publish]   run the task's suites and faults here and write a report
     verify_task.py T-NNN                                 collect every report of the current commit and judge the task
-    verify_task.py --landed --env ENVIRONMENT            as the first form, for every task whose faults are in the tree
+    verify_task.py --jobs                                list the hosted jobs that the tasks in the tree need, as JSON
     verify_task.py --approvals                           only judge the change's edits to the project's checks
     verify_task.py --self-test                           prove that each rejected case is rejected
 
@@ -420,7 +420,7 @@ def hosted_report(hosting: Hosting, commit: str, task_id: str, environment: str)
         genuine = run["head_sha"] == commit and run["path"].split("@")[0] == WORKFLOW and run["repository"]["full_name"] == hosting.repository
         # GitHub attributes a fork's pull request to the repository that it asks to change, and to the fork only here. It names no head repository once the fork is deleted.
         genuine = genuine and (run["head_repository"] or {}).get("full_name") == hosting.repository
-        content = hosting.artefact(run, f"reports-{environment}", f"{task_id}-{environment}.json") if genuine else None
+        content = hosting.artefact(run, f"reports-{environment}-{task_id}", f"{task_id}-{environment}.json") if genuine else None
         if content is not None:
             report: Report = json.loads(content)
             return report
@@ -510,6 +510,12 @@ def landed(root: Path) -> list[str]:
     return sorted(found)
 
 
+def hosted_jobs(root: Path) -> list[dict[str, str]]:
+    """Each landed task with each hosted environment that one of its suites runs in, which is the matrix of the workflow."""
+    suites = json.loads((root / "configs/suites.json").read_text(encoding="utf-8"))
+    return [{"task": name, "environment": environment} for name in landed(root) for environment in plan.HOSTED if any(environment in suite["environments"] for suite in suites[name].values())]
+
+
 def run_here(root: Path, task_id: str, environment: str, key: Path | None) -> list[str]:
     """Run one task in this environment, store its report, and return what is wrong with it."""
     report = run_environment(root, task_id, environment)
@@ -529,7 +535,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("task", nargs="?", help="a task of PLAN.md, such as T-001")
     parser.add_argument("--env", choices=(*plan.HOSTED, *plan.PRIVATE), help="run here what the plan asks of this environment")
-    parser.add_argument("--landed", action="store_true", help="with --env: every task whose faults are in the tree")
+    parser.add_argument("--jobs", action="store_true", help="list the hosted jobs of the tasks in the tree")
     parser.add_argument("--publish", action="store_true", help=f"with --env: sign the report with the key at {KEY_VARIABLE} and push it")
     parser.add_argument("--approvals", action="store_true", help="only judge the change's edits to checks")
     parser.add_argument("--self-test", action="store_true", help="prove what this script rejects")
@@ -546,21 +552,19 @@ def main() -> int:
         import verify_self_test
 
         return verify_self_test.main()
+    if arguments.jobs:
+        print(json.dumps(hosted_jobs(ROOT)))
+        return 0
     try:
         if arguments.approvals:
             judged = None if arguments.root else judged_by_base(ROOT)
             problems = approval_problems(arguments.root or ROOT) if judged is None else judged
+        elif arguments.task is None:
+            parser.error("name a task")
         elif arguments.env is None:
-            if arguments.task is None:
-                parser.error("name a task")
             problems = collect(ROOT, arguments.task, GitHub(ROOT))
         else:
-            tasks = [arguments.task] if arguments.task else landed(ROOT)
-            suites = json.loads((ROOT / "configs/suites.json").read_text(encoding="utf-8"))
-            here = [name for name in tasks if any(arguments.env in suite["environments"] for suite in suites.get(name, {}).values())]
-            if not here:
-                raise Refused(f"no suite of {', '.join(tasks) or 'any task'} runs in {arguments.env}")
-            problems = [problem for name in here for problem in run_here(ROOT, name, arguments.env, key)]
+            problems = run_here(ROOT, arguments.task, arguments.env, key)
     except Refused as refusal:
         problems = [str(refusal)]
     for problem in problems:

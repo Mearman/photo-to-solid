@@ -31,23 +31,32 @@ jobs:
       - name: Require approval of every change to a check
         run: python3 scripts/verify_task.py --approvals
 
+  jobs:
+    name: List the jobs
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.list.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - id: list
+        name: List every landed task in each of its environments
+        run: |
+          matrix=$(python3 scripts/verify_task.py --jobs)
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
   environment:
-    name: ${{ matrix.environment }}
-    runs-on: ${{ matrix.runner }}
-    # The most that a hosted runner allows. A task's suites run once clean and once for each fault, in every browser of the environment.
+    name: ${{ matrix.task }} in ${{ matrix.environment }}
+    needs: jobs
+    runs-on: ${{ fromJSON('{"linux-ci":"ubuntu-26.04","linux-arm-ci":"ubuntu-26.04-arm","windows-ci":"windows-2025","macos-ci":"xcode-27"}')[matrix.environment] }}
+    # The most that a hosted runner allows. A task's suites run once clean and once for each fault, in every browser of the environment, so each task has a job of its own.
     timeout-minutes: 360
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - environment: linux-ci
-            runner: ubuntu-26.04
-          - environment: linux-arm-ci
-            runner: ubuntu-26.04-arm
-          - environment: windows-ci
-            runner: windows-2025
-          - environment: macos-ci
-            runner: xcode-27
+        include: ${{ fromJSON(needs.jobs.outputs.matrix) }}
     defaults:
       run:
         shell: bash
@@ -59,21 +68,22 @@ jobs:
       - name: Install the environment
         run: scripts/setup_env.sh ${{ matrix.environment }}
       - name: Format and lint
-        if: matrix.environment == 'linux-ci'
+        # The workspace is the same in every job, and every branch has T-001.
+        if: matrix.environment == 'linux-ci' && matrix.task == 'T-001'
         run: |
           cargo fmt --check
           cargo clippy --workspace --all-targets --locked -- -D warnings
-      - name: Run every landed task and its faults
-        run: $(command -v python3 || command -v python) scripts/verify_task.py --landed --env ${{ matrix.environment }}
+      - name: Run the task and its faults
+        run: $(command -v python3 || command -v python) scripts/verify_task.py ${{ matrix.task }} --env ${{ matrix.environment }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: reports-${{ matrix.environment }}
+          name: reports-${{ matrix.environment }}-${{ matrix.task }}
           path: reports/verify/*.json
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: bundles-${{ matrix.environment }}
+          name: bundles-${{ matrix.environment }}-${{ matrix.task }}
           path: dist/
           if-no-files-found: ignore
