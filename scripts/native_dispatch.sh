@@ -90,6 +90,7 @@ ios_simulator() {
     xcrun simctl spawn "$simulator" "$program" ${only[@]+"${only[@]}"} || failed=1
 }
 
+# adb carries the two streams of a device apart, so a library's half-written message could cut a test's line in two: a program joins them on the device.
 android_emulator() {
   local folder=/data/local/tmp/photo-to-solid program machine lacks litert examples
   if ! start_emulator; then
@@ -113,7 +114,7 @@ android_emulator() {
   printf 'PHOTO_TO_SOLID_WORKLOAD=%s\nPHOTO_TO_SOLID_HOST=android-emulator\n' "$workload" >"$litert/application.env"
   if [ -n "${PHOTO_TO_SOLID_ONLY:-}" ]; then echo "PHOTO_TO_SOLID_ONLY=$PHOTO_TO_SOLID_ONLY" >>"$litert/application.env"; fi
   adb push "$litert/application.env" "$folder/" >/dev/null
-  adb shell "cd $folder && TMPDIR=$folder/tmp PHOTO_TO_SOLID_FILES=$folder PHOTO_TO_SOLID_WORKLOAD=$workload PHOTO_TO_SOLID_HOST=android-emulator ./native ${only[*]-}" || failed=1
+  adb shell "cd $folder && TMPDIR=$folder/tmp PHOTO_TO_SOLID_FILES=$folder PHOTO_TO_SOLID_WORKLOAD=$workload PHOTO_TO_SOLID_HOST=android-emulator ./native ${only[*]-} 2>&1" || failed=1
   application "$litert/application/tests.apk" || failed=1
 }
 
