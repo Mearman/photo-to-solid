@@ -683,10 +683,17 @@ fn stale_token_rejected() {
             assert_eq!(unfinished.marker.map(|marker| marker.token), Some(named));
             job.retire(named, unfinished.state).await.unwrap();
             tokens.push(named);
-            let current = job
-                .begin(StageKind::Export, StepKind::Stage, &configuration())
-                .await
-                .unwrap();
+            let settings = configuration();
+            let begun = job.begin(StageKind::Export, StepKind::Stage, &settings);
+            tokens.push(begun.await.unwrap());
+
+            // An attempt that starts straight after a fall back does not get the token of the damaged manifest again.
+            let stored = job.store().load_manifest(&id).await.unwrap().unwrap();
+            let key = Key::manifest(&id, stored.generation);
+            host.flip_bit(&key, 70).await.unwrap();
+            let job = open(&host).await;
+            let begun = job.begin(StageKind::Export, StepKind::Stage, &settings);
+            let current = begun.await.unwrap();
             tokens.push(current);
             assert!(tokens.is_sorted_by(|earlier, later| earlier < later));
 
