@@ -619,6 +619,7 @@ impl SolidStage {
         context: &dyn StageContext,
         input: &SolidificationInput,
     ) -> Result<SolidificationOutput, StageError> {
+        context.admit(planned(context.configuration().memory_tier))?;
         let Shaped {
             mut mesh,
             mut compilation,
@@ -840,6 +841,7 @@ impl ExportStage for FileStage {
         input: &'a ExportInput,
     ) -> LocalFuture<'a, Result<ExportOutput, StageError>> {
         Box::pin(async move {
+            context.admit(self.limits.export_buffer_max)?;
             let refused = || {
                 StageError::Diagnosed(Diagnostic {
                     stage: StageKind::Export,

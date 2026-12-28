@@ -348,6 +348,11 @@ impl StageContext for Memory {
         ))))
     }
 
+    /// These surroundings have no budget.
+    fn admit(&self, _: u64) -> Result<(), StageError> {
+        Ok(())
+    }
+
     fn allocate(&self, _: MemoryKind, bytes: u64) -> Result<Box<dyn Allocation>, StageError> {
         Ok(Box::new(Bytes(vec![0; bytes as usize])))
     }

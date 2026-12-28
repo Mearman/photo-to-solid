@@ -144,11 +144,14 @@ pub struct Job {
     pub route: Option<Route>,
     /// The mode.
     pub mode: JobMode,
+    /// The thresholds that its setup changes.
+    pub changes: Vec<(&'static str, f64)>,
 }
 
 /// Every route in the modes that reach it.
 pub fn all() -> Vec<Job> {
-    let job = |name, given: Given, changes: &[(&str, f64)], route| Job {
+    let job = |name, given: Given, changes: &[(&'static str, f64)], route| Job {
+        changes: changes.to_vec(),
         name,
         mode: given.mode.unwrap(),
         given,
@@ -250,6 +253,7 @@ pub fn hybrid(count: usize) -> Job {
         mode: JobMode::Hybrid,
         given,
         setup: Setup::new(),
+        changes: Vec::new(),
     }
 }
 

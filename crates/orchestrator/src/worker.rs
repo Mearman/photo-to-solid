@@ -349,14 +349,19 @@ impl StageContext for AttemptContext<'_> {
         })
     }
 
-    fn allocate(&self, kind: MemoryKind, bytes: u64) -> Result<Box<dyn Allocation>, StageError> {
-        let refused = StageError::AllocationFailed { requested: bytes };
+    fn admit(&self, bytes: u64) -> Result<(), StageError> {
         let total = self.allocated.get().checked_add(bytes);
-        let Some(total) = total.filter(|total| *total <= self.assignment.budget) else {
-            return Err(refused);
-        };
+        match total.filter(|total| *total <= self.assignment.budget) {
+            Some(_) => Ok(()),
+            None => Err(StageError::AllocationFailed { requested: bytes }),
+        }
+    }
+
+    fn allocate(&self, kind: MemoryKind, bytes: u64) -> Result<Box<dyn Allocation>, StageError> {
+        self.admit(bytes)?;
+        let refused = StageError::AllocationFailed { requested: bytes };
         let inner = self.memory.allocate(kind, bytes).ok_or(refused)?;
-        self.allocated.set(total);
+        self.allocated.set(self.allocated.get() + bytes);
         Ok(Box::new(Budgeted {
             inner,
             bytes,
