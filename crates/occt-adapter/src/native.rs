@@ -96,7 +96,10 @@ impl Occt {
                     $($field: {
                         // SAFETY: `shim/occt.cpp` defines the symbol with the type of this field.
                         let symbol = unsafe { library.get($symbol) };
-                        *symbol.map_err(|error| missing(&error))?
+                        // Windows does not say which symbol a library lacks.
+                        let name = String::from_utf8_lossy($symbol);
+                        let name = name.trim_end_matches('\0');
+                        *symbol.map_err(|error| missing(&format!("{name}: {error}")))?
                     },)+
                 }
             };
