@@ -773,6 +773,10 @@ fn measured_peak() {
             let parameters = bounds.parameters(*tier, QualityTier::Minimum);
             let form = provisioned(name, parameters.precision);
             let peak = own[&form.precision];
+            // What is pinned is what the graphs of the files plan with the smallest tiles.
+            let plans = form.files.iter();
+            let plans = plans.map(|(_, file)| synthetic::steps(file).peak(bounds.tile_min));
+            assert_eq!(plans.max(), Some(peak), "{name} {}", form.precision);
             let ((backend, _, meter), engine, runtime) = published(parameters.tile_bytes);
             // The store holds the weights on a disk outside a test, so they are no part of a run.
             let stored = stored(&form, 0.0, backend);
