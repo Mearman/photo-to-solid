@@ -6,8 +6,8 @@ import { join } from 'node:path';
 export const ROOT = join(__dirname, '../..');
 export const BUILT = join(ROOT, 'target/web-test-host');
 
-/** The compute module's release form, which a test measures. */
-export const RELEASE = join(ROOT, 'target/compute-web');
+/** The compute module's release form, which a test measures. Playwright's workers build it at the same time, so each has a folder of its own, and none reads a file that another is writing. */
+export const RELEASE = join(ROOT, 'target/compute-web', process.env.TEST_PARALLEL_INDEX ?? 'alone');
 // The instructions of the build that engines with vectors load.
 const SIMD = '-Ctarget-feature=+simd128';
 
