@@ -402,6 +402,12 @@
    "environments": {
     "linux-ci": [
      "native"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
+     "native"
     ]
    }
   },
@@ -538,6 +544,12 @@
    ],
    "environments": {
     "linux-ci": [
+     "native"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
      "native"
     ]
    }
@@ -689,6 +701,12 @@
    "environments": {
     "linux-ci": [
      "native"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
+     "native"
     ]
    }
   },
@@ -824,6 +842,12 @@
    ],
    "environments": {
     "linux-ci": [
+     "native"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
      "native"
     ]
    }
@@ -997,6 +1021,12 @@
    "environments": {
     "linux-ci": [
      "native"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
+     "native"
     ]
    }
   },
@@ -1104,6 +1134,12 @@
    "environments": {
     "linux-ci": [
      "native"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
+     "native"
     ]
    }
   }
@@ -1171,6 +1207,12 @@
    ],
    "environments": {
     "linux-ci": [
+     "native"
+    ],
+    "windows-ci": [
+     "native"
+    ],
+    "macos-ci": [
      "native"
     ]
    }
