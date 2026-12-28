@@ -107,7 +107,7 @@ Further tests:
 
 - `contracts::expected_names`: every schema listed above, the nine component contracts, the capabilities, routes, and signal types that `A-001`, `A-008`, `A-084`, and `A-011` define, and the job states exist under the names in `tests/fixtures/contracts/expected.json`, with nothing further, and a populated example of each schema survives a round trip.
 - `contracts::limits_match_architecture`: both threshold files equal the architecture's tables.
-- `contracts::signers`: the committed `configs/signers` holds one key for the maintainer, limited to `git`, one for each private host, limited to `report`, with no key twice and nothing else.
+- `contracts::signers`: the committed `configs/signers` holds one key for the maintainer, limited to `git`, one for each machine of a private host, limited to `report`, with no key twice and nothing else.
 - `contracts::benchmark_jobs`: `configs/benchmark.json` equals the expected list in every value stated above.
 - `contracts::stage_declarations`: each of the five stage contracts gives a peak estimate with its derivation and a work count, a mock without either is rejected, and so is a heavy stage without work-unit progress.
 - `contracts::tier_step_down`: each tier has exactly the four levels of `A-003` and steps down one at a time to its minimum while the other and the chosen backend stay unchanged.

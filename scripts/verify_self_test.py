@@ -104,6 +104,8 @@ PATCHES = {
 MATRIX: dict[str, list[str]] = {"records": []}
 MANIFEST = {"entries": [{"name": "sample", "status": "recorded"}]}
 MAINTAINER, HOST, INTRUDER = "maintainer", "mac-local", "intruder"
+# The key of another machine that reports for the same host.
+SECOND = "second"
 
 
 def run(folder: Path, *command: str) -> str:
@@ -371,6 +373,12 @@ def private_report_missing(world: World) -> None:
     world.publish_key = None
 
 
+@case(None)
+def private_report_signed_by_another_machine_of_the_host(world: World) -> None:
+    world.commit()
+    world.publish_key = world.keys / SECOND
+
+
 @case("mac-local: the report is not signed by that host's key")
 def private_report_signed_by_intruder(world: World) -> None:
     world.commit()
@@ -605,7 +613,7 @@ def make_template(root: Path, keys: Path) -> None:
         (root / path).write_text(original)
     run(root, "git", "add", "--all")
     run(root, "git", "commit", "--quiet", "-m", "land the task")
-    lines = (f'{name} namespaces="{role}" {" ".join((keys / f"{name}.pub").read_text().split()[:2])}\n' for name, role in ((MAINTAINER, "git"), (HOST, "report")))
+    lines = (f'{principal} namespaces="{role}" {" ".join((keys / f"{name}.pub").read_text().split()[:2])}\n' for name, principal, role in ((MAINTAINER, MAINTAINER, "git"), (HOST, HOST, "report"), (SECOND, HOST, "report")))
     (root / verify.SIGNERS).write_text("".join(lines), encoding="utf-8")
     run(root, "git", "add", "--all")
     run(root, "git", "commit", "--quiet", "-m", "add the signers")
@@ -645,7 +653,7 @@ def main() -> int:
         keys, template = folder / "keys", folder / "template"
         keys.mkdir()
         isolate(folder)
-        for key in (MAINTAINER, HOST, INTRUDER):
+        for key in (MAINTAINER, HOST, SECOND, INTRUDER):
             run(keys, "ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", key, "-f", str(keys / key))
         make_template(template, keys)
 

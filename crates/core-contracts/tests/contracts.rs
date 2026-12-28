@@ -600,6 +600,10 @@ fn signers() {
         assert!(keys.insert(key), "{principal} shares its key");
         roles.push((principal, namespaces));
     }
+    let maintainer = |role: &&(&str, &str)| role.1 == "namespaces=\"git\"";
+    assert_eq!(roles.iter().filter(maintainer).count(), 1, "one approves");
+    // Several machines may report for one host, each with its own key.
+    roles.dedup();
     assert_eq!(
         roles,
         [

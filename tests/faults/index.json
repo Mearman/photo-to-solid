@@ -228,7 +228,7 @@
    "claims": [],
    "faults": [
     {
-     "clause": "the committed `configs/signers` holds one key for the maintainer, limited to `git`, one for each private host, limited to `report`, with no key twice and nothing else",
+     "clause": "the committed `configs/signers` holds one key for the maintainer, limited to `git`, one for each machine of a private host, limited to `report`, with no key twice and nothing else",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-001/contracts/signers/1[a-z].patch"
     }

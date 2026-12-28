@@ -54,6 +54,8 @@
   "tests/faults/patches/T-001/contracts/signers/1b.patch",
   "tests/faults/patches/T-001/contracts/signers/1c.patch",
   "tests/faults/patches/T-001/contracts/signers/1d.patch",
+  "tests/faults/patches/T-001/contracts/signers/1e.patch",
+  "tests/faults/patches/T-001/contracts/signers/1f.patch",
   "tests/faults/patches/T-001/contracts/stage_declarations/1a.patch",
   "tests/faults/patches/T-001/contracts/stage_declarations/1b.patch",
   "tests/faults/patches/T-001/contracts/stage_declarations/1c.patch",

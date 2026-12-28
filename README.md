@@ -46,7 +46,7 @@ python3 scripts/verify_task.py T-001 --env mac-local
 
 The second command ends with a line such as `T-001 in mac-local: 1 tests, 2 runs under a fault, 0 problems`.
 
-This run is a check for you alone and does not count towards the task. A report counts only if it comes from a run of this repository's workflow on GitHub, or if a private host (`mac-local` or `slurm-gpu`) published it with `--publish`, signed by the key that [`configs/signers`](configs/signers) registers for that host. Only a maintainer can register a key.
+This run is a check for you alone and does not count towards the task. A report counts only if it comes from a run of this repository's workflow on GitHub, or if a private host (`mac-local` or `slurm-gpu`) published it with `--publish`, signed by a key that [`configs/signers`](configs/signers) registers for that host. Each machine that reports for a host has a key of its own there. Only a maintainer can register a key.
 
 ## See whether a task is verified
 
