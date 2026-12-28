@@ -270,7 +270,6 @@ pub struct OnnxRuntime {
     sessions: RefCell<BTreeMap<Vec<u8>, Handle>>,
     environment: Handle,
     table: Table,
-    _entry: Entry,
 }
 
 /// The path of a library as the runtime takes it.
@@ -294,7 +293,7 @@ impl OnnxRuntime {
         stand_in: Option<&StandIn>,
     ) -> Result<Self, BackendError> {
         let entry = Entry::load(library)?;
-        // SAFETY: the library keeps both structures for as long as it is loaded, which this value sees to.
+        // SAFETY: the library keeps both structures for as long as it is loaded, and it is never unloaded.
         let (table, version) = unsafe {
             let base = &*(entry.base)();
             let version = CStr::from_ptr((base.version)())
@@ -314,7 +313,6 @@ impl OnnxRuntime {
             sessions: RefCell::default(),
             environment: null_mut(),
             table,
-            _entry: entry,
         };
         let unavailable = |error: BackendError| BackendError::Unavailable(error.to_string());
         // Only errors are logged.
