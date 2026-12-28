@@ -19,6 +19,8 @@ use core_contracts::stage::{
     write_artefact,
 };
 
+use crate::governor::quality;
+
 fn wrong(what: impl Into<String>) -> StageError {
     StageError::Artefact(what.into())
 }
@@ -463,8 +465,8 @@ pub struct TripoSizes {
     pub plane: [usize; 3],
     /// The places for which the converted decoder computes the density at once.
     pub places: usize,
-    /// The samples of the field along each axis.
-    pub steps: usize,
+    /// The samples of the field along each axis, or `None` for the grid resolution of the attempt's quality tier (`A-003`).
+    pub steps: Option<usize>,
 }
 
 impl TripoSizes {
@@ -473,7 +475,7 @@ impl TripoSizes {
         side: 512,
         plane: [40, 64, 64],
         places: 8192,
-        steps: 128,
+        steps: None,
     };
 }
 
@@ -607,8 +609,9 @@ impl ReconstructionModel for TripoModel {
                 side,
                 plane: [channels, height, width],
                 places,
-                steps,
+                ..
             } = self.sizes;
+            let steps = self.steps(context);
             let [planes, decoder] = weights(context)?;
             let ([image], [mask]) = (views.images.as_slice(), views.masks.as_slice()) else {
                 return Err(wrong("the route takes one image"));
@@ -672,17 +675,24 @@ impl ReconstructionModel for TripoModel {
                 Ok(())
             };
             infer(runtime, context, &decoder, each, take).await?;
-            self.publish(context, &occupancies, frame).await
+            self.publish(context, &occupancies, steps, frame).await
         })
     }
 }
 
 impl TripoModel {
+    /// The samples of the field along each axis in an attempt.
+    fn steps(&self, context: &dyn StageContext) -> usize {
+        let (resolution, _) = quality(context.configuration().quality_tier);
+        self.sizes.steps.unwrap_or(resolution as usize)
+    }
+
     /// Stores the field in the frame of the photograph, with one unit for each of its pixels and the middle of the object at a depth of zero, as every model for one photograph does.
     async fn publish(
         &self,
         context: &dyn StageContext,
         occupancies: &[u8],
+        steps: usize,
         frame: Frame,
     ) -> Result<ReconstructionOutput, StageError> {
         let (distance, slope) = TRIPO_CAMERA;
@@ -691,9 +701,9 @@ impl TripoModel {
         let middle = [0, 1].map(|axis| frame.corner[axis] + frame.size[axis] / 2.0);
         let grid = Grid {
             origin: [middle[0] - radius, middle[1] - radius, -radius],
-            spacing: 2.0 * radius / (self.sizes.steps - 1) as f64,
+            spacing: 2.0 * radius / (steps - 1) as f64,
         };
-        let shape = vec![self.sizes.steps as u64; 3];
+        let shape = vec![steps as u64; 3];
         let occupancies = array(context, occupancies, ElementType::F32, shape).await?;
         let field = OccupancyField { grid, occupancies };
         let field = write_artefact(context, &field).await?;
