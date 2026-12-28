@@ -143,8 +143,17 @@ export class Driver {
     await this.harness('gone', number);
   }
 
-  kill(number: number): Promise<void> {
-    return this.finish(number);
+  /** What an application's page has handed over to the browser. */
+  private async handedOver(app: App): Promise<[string, Uint8Array][]> {
+    const count = await within(app.tab.evaluate<number>('window.downloads'), 'counting downloads');
+    return count > 0 ? within(this.browser.downloaded(count), 'downloading') : [];
+  }
+
+  async kill(number: number): Promise<void> {
+    const app = this.apps.get(number);
+    // The browser goes on with a download when its page is gone, so its file could otherwise come among those of a later application.
+    if (app) await this.handedOver(app);
+    await this.finish(number);
   }
 
   async ended(number: number): Promise<void> {
@@ -157,10 +166,7 @@ export class Driver {
       }
       await sleep(10);
     }
-    const count = await within(app.tab.evaluate<number>('window.downloads'), 'counting downloads');
-    if (count > 0) {
-      this.files.push(...(await within(this.browser.downloaded(count), 'downloading')));
-    }
+    this.files.push(...(await this.handedOver(app)));
     await this.finish(number);
   }
 
