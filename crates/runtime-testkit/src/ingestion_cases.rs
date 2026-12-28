@@ -336,7 +336,7 @@ async fn faults_stay_apart(rig: &dyn Rig, place: Isolation) -> Outcome {
     Ok(())
 }
 
-/// The memory that a decoder asks for at first for an image of the fixtures' size with this many encoded bytes.
+/// The memory that a decoder asks for at first for an image of the fixtures' size, whose pixels fit any chunk, with this many encoded bytes.
 fn estimated(encoded: usize) -> u64 {
     let header = ingestion_calibration::header::Header {
         encoding: ingestion_calibration::header::Encoding::Png,
@@ -344,7 +344,7 @@ fn estimated(encoded: usize) -> u64 {
         height: 32,
         holds_whole: false,
     };
-    ingestion_calibration::decode::estimate(&header, encoded as u64)
+    ingestion_calibration::decode::estimate(&header, encoded as u64, u64::MAX)
 }
 
 async fn memory_comes_back(rig: &dyn Rig, place: Isolation) -> Outcome {

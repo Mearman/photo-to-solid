@@ -21,7 +21,7 @@ use solid_engine::mesh::Mesh;
 use solid_engine::stage::{Attempt, read_shape, stage_error};
 
 use crate::camera::{Camera, triangulate};
-use crate::components::{Host, Kept, LONGEST, Matched, ReconLimits, Shot, shot};
+use crate::components::{Host, Kept, Matched, ReconLimits, Shot, shot, working_side};
 use crate::hull::{Posed, spread};
 use crate::linear::{Vector, add, angle, cross, scale, unit};
 use crate::placing::{Surface, agreement, middle, moved, place};
@@ -63,7 +63,16 @@ async fn seen(
     let (Some(image), Some(mask)) = (views.images.get(view), views.masks.get(view)) else {
         return Err(StageError::Artefact("there is no such view".to_owned()));
     };
-    let shot = shot(context, *image, *mask, LONGEST).await?;
+    let shot = {
+        let tier = context.configuration().memory_tier;
+        shot(
+            context,
+            *image,
+            *mask,
+            working_side(tier, views.images.len()),
+        )
+        .await?
+    };
     let camera = match views.poses {
         Some(poses) => {
             let poses = read_artefact(context, poses).await?;

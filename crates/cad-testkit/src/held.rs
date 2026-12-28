@@ -146,6 +146,10 @@ impl StageContext for Held<'_> {
         self.inner.read_scratch(name)
     }
 
+    fn admit(&self, bytes: u64) -> Result<(), StageError> {
+        self.inner.admit(bytes)
+    }
+
     fn allocate(&self, kind: MemoryKind, bytes: u64) -> Result<Box<dyn Allocation>, StageError> {
         self.inner.allocate(kind, bytes)
     }

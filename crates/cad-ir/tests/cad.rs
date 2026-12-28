@@ -101,6 +101,8 @@ impl Bench {
     /// The next process on the same machine, which opens the job that is there.
     fn reopened(world: &World, plan: &Rc<Plan>) -> Self {
         world.workshop.replace(plan.workshop());
+        // The stages here are the real ones, which need more than the mock stages that the host plans for.
+        world.budget.set(4 << 30);
         let weight = pollster::block_on(anchor(&Sha256, "mock/weight-1")).unwrap();
         let (host, orchestrator) = pollster::block_on(world.start(vec![weight])).unwrap();
         let owned = pollster::block_on(own(&orchestrator)).unwrap();

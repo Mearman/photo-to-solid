@@ -14,6 +14,7 @@ use orchestrator::host::Host;
 use orchestrator::host::Isolation;
 use orchestrator::supervisor::{Opened, Orchestrator, OwnedJob};
 use orchestrator::watchdog::TimeLimits;
+use orchestrator::worker::Memory;
 use recon_testkit::models;
 use stage_runtime::native::host::{NativeHost, Setup as HostSetup};
 use stage_runtime::native::memory::HostMemory;
@@ -22,6 +23,7 @@ use store_native::locks::FileLocks;
 use store_native::storage::{Folders, NativeStorage};
 
 use crate::bench::{Given, Setup, exact_kernel_in, limit};
+use crate::memory::{self, Capped, Plan};
 use crate::parametric::beside_a_target;
 
 /// The first argument of a helper process.
@@ -33,16 +35,26 @@ fn chunk() -> usize {
 
 /// What the application and each of its helpers build for themselves. `place` is where the kernel says that it runs.
 fn parts(folder: &Path, place: &str, held: Arc<AtomicU64>) -> Parts {
-    let mut setup = Setup::new();
+    let plan = Plan::read(folder);
+    let mut setup = match &plan {
+        Some(plan) => Setup::with(&plan.changes()),
+        None => Setup::new(),
+    };
     setup.kernel = Some(exact_kernel_in(place));
+    let workshop = setup.workshop(&models::Bench::new(), &Rc::default());
+    let memory = Rc::new(HostMemory::new(held));
+    let (workshop, memory) = match &plan {
+        Some(plan) => memory::watch(workshop, memory, folder, plan),
+        None => (workshop, memory as Rc<dyn Memory>),
+    };
     Parts {
         storage: NativeStorage::new(Folders {
             durable: folder.join("durable"),
             purgeable: folder.join("purgeable"),
             user_visible: false,
         }),
-        workshop: setup.workshop(&models::Bench::new(), &Rc::default()),
-        memory: Rc::new(HostMemory::new(held)),
+        workshop,
+        memory,
     }
 }
 
@@ -54,13 +66,14 @@ pub fn helper(folder: &Path, lock: &str) -> Result<(), String> {
     })
 }
 
-struct Native {
+pub struct Native {
     orchestrator: Orchestrator,
     job: Box<OwnedJob>,
 }
 
 impl Native {
-    fn new(folder: &Path) -> Self {
+    /// Opens an application on this folder.
+    pub fn new(folder: &Path) -> Self {
         for name in ["durable", "purgeable", "locks"] {
             std::fs::create_dir_all(folder.join(name)).unwrap();
         }
@@ -79,7 +92,12 @@ impl Native {
             exit_limit: Duration::from_secs(60),
             recorder: Arc::new(Unrecorded),
         });
-        let host: Rc<dyn Host> = Rc::new(host.unwrap());
+        let mut host: Rc<dyn Host> = Rc::new(host.unwrap());
+        let mut budget = 4 << 30;
+        if let Some(plan) = Plan::read(folder) {
+            budget = plan.budget;
+            host = Rc::new(Capped { inner: host, plan });
+        }
         let stages = parts(folder, "application", Arc::default()).workshop.stages;
         // A loaded machine must not end a stage that gets on.
         let limits = TimeLimits {
@@ -89,7 +107,7 @@ impl Native {
             tick: 5000,
         };
         pollster::block_on(async {
-            let opened = Orchestrator::open(host, stages, Vec::new(), limits, 4 << 30, chunk());
+            let opened = Orchestrator::open(host, stages, Vec::new(), limits, budget, chunk());
             let orchestrator = opened.await.unwrap();
             let opened = orchestrator
                 .open_job("native".parse().unwrap(), false)
@@ -101,7 +119,8 @@ impl Native {
         })
     }
 
-    fn submit(&self, given: &Given) {
+    /// Starts a job and runs it as far as it goes.
+    pub fn submit(&self, given: &Given) {
         let put = |bytes: &[u8]| {
             pollster::block_on(self.orchestrator.add_input(&self.job, bytes)).unwrap()
         };
@@ -131,8 +150,13 @@ impl Native {
         self.read::<CalibrationResult>(own.address()).status()
     }
 
+    /// Whether a stage of the job has ended.
+    pub fn has(&self, stage: StageKind) -> bool {
+        self.job.manifest().stages.contains_key(&stage)
+    }
+
     /// The exact file that the job exports, if it does.
-    fn step(&self) -> Option<Export> {
+    pub fn step(&self) -> Option<Export> {
         let ended = self.orchestrator.export(&self.job, ExportFormat::Step);
         pollster::block_on(ended).unwrap();
         let manifest = self.job.manifest();

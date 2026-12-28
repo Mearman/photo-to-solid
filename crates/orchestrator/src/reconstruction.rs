@@ -183,8 +183,8 @@ pub struct Reconstruction {
     pub routes: Routes,
     /// The camera geometry.
     pub geometry: Rc<dyn ViewGeometry>,
-    /// The memory in bytes that the stage plans for at a tier, for a number of views.
-    pub peak: fn(MemoryTier, usize) -> u64,
+    /// The memory in bytes that the stage holds at most at a tier, with a number of photos of at most so many pixels each.
+    pub peak: fn(MemoryTier, usize, u64) -> u64,
 }
 
 /// An organic shape with all that its job is told about it.
@@ -692,6 +692,13 @@ impl Reconstruction {
         context: &dyn StageContext,
         input: &ReconstructionInput,
     ) -> Result<ReconstructionOutput, StageError> {
+        let mut largest = 0;
+        for image in &input.images {
+            let raw = read_artefact(context, *image).await?;
+            largest = largest.max(u64::from(raw.width) * u64::from(raw.height));
+        }
+        let tier = context.configuration().memory_tier;
+        context.admit((self.peak)(tier, input.images.len(), largest))?;
         let choices = match input.choices {
             Some(choices) => read_artefact(context, choices).await?,
             None => UserChoices::default(),
@@ -745,12 +752,13 @@ impl ReconstructionStage for Reconstruction {
 
     fn declare(&self, input: &ReconstructionInput, own: &Configuration) -> StageDeclaration {
         let views = input.images.len().max(1);
-        let bytes = (self.peak)(own.memory_tier, views);
+        // The input names its photos by address, so their sizes are known only once the stage reads them.
+        let bytes = (self.peak)(own.memory_tier, views, u64::MAX);
         StageDeclaration {
             peak: PeakEstimate {
                 bytes,
                 derivation: format!(
-                    "the largest route's plan at the memory tier {} for {views} views",
+                    "the fields of a solid and the working pixels of {views} photos at the memory tier {}",
                     own.memory_tier.name()
                 ),
             },

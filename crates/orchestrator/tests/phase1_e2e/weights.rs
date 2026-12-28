@@ -349,6 +349,7 @@ pub fn offline_routes() {
     let asked = mock.asked.borrow().len();
     bench.run();
     let (ends, length) = Job {
+        changes: Vec::new(),
         name: "one photo",
         given: job(),
         setup: build(),

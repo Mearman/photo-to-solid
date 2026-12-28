@@ -3,9 +3,9 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
 mod bench;
-mod blocked;
 mod hybrids;
 mod jobs;
+mod memory;
 mod native;
 mod networks;
 mod operators;
@@ -20,6 +20,9 @@ mod weights;
 use std::process::ExitCode;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
+
+#[global_allocator]
+static ALLOCATOR: solid_testkit::counting::Whole = solid_testkit::counting::Whole;
 
 /// A test by its name.
 type Test = (&'static str, fn());
@@ -92,7 +95,7 @@ const TOGETHER: &[Sentence] = &[
 ];
 
 tests! {
-    blocked {
+    memory {
         inflight_cap,
         measured_peak,
     }
@@ -148,6 +151,12 @@ fn main() -> ExitCode {
     {
         let ended = native::helper(folder.as_ref(), lock);
         return ExitCode::from(u8::from(ended.is_err()));
+    }
+    if let [first, folder, name, tier] = arguments.as_slice()
+        && first == memory::MEASURED
+    {
+        memory::application(folder.as_ref(), name, tier);
+        return ExitCode::SUCCESS;
     }
     let further: [Test; 2] = [
         ("registry_answers", weights::answers),

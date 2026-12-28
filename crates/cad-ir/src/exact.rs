@@ -774,7 +774,10 @@ impl ExportStage for ExactStage {
                 ExportInput::Solid(_) => Err(StageError::NoExactFile(
                     "only a parametric part has an exact form".to_owned(),
                 )),
-                ExportInput::Part(input) => self.export(context, input).await,
+                ExportInput::Part(input) => {
+                    context.admit(EXACT_MEMORY)?;
+                    self.export(context, input).await
+                }
             }
         })
     }
