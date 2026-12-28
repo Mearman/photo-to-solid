@@ -61,6 +61,8 @@ GPL_PAIRS = {
 }
 RESEARCH_ONLY = frozenset({"CC-BY-NC-4.0", "CC-BY-NC-SA-4.0"})
 CUSTOM_TERMS_KINDS = frozenset({"purchased-grant", "toolchain-runtime", "vendor-library"})
+# A-034, user decision D4: the terms of the only toolchain whose runtime objects pass without an irrevocable grant.
+REVOCABLE_TOOLCHAIN = "LicenseRef-Microsoft-Visual-Studio"
 STRONG = re.compile(r"A?GPL-\d")
 WEAK = re.compile(r"LGPL-\d")
 MPL = "MPL-2.0"
@@ -819,7 +821,9 @@ class Gate:
             self.report.add("A-034", subject, f"{name} records no grant")
             return
         grant = table(commercial["grant"])
-        needed = ["commercial_use", "irrevocable", "output_use", "redistribution", "worldwide"]
+        needed = ["commercial_use", "output_use", "redistribution", "worldwide"]
+        if (entry["kind"], entry.get("licence")) != ("toolchain-runtime", REVOCABLE_TOOLCHAIN):
+            needed.append("irrevocable")
         if entry["kind"] not in {"purchased-grant", "toolchain-runtime"}:
             needed.append("modification")
         for term in needed:
