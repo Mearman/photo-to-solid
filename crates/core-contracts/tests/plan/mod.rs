@@ -10,6 +10,8 @@ pub const LICENCE_MODULE: &str = "test_check_licences";
 pub struct PlanTest {
     pub name: String,
     pub claims: Vec<String>,
+    /// The words between the names and the colon, which limit where the test applies.
+    pub place: String,
     pub clauses: Vec<String>,
     pub faults: Vec<String>,
 }
@@ -147,9 +149,9 @@ fn clauses_and_faults(sentences: &[&str]) -> (Vec<String>, Vec<String>) {
 fn item_tests(text: &str) -> Vec<PlanTest> {
     let mut tests = Vec::new();
     let mut claims = Vec::new();
-    let mut open: Option<(Named, Vec<&str>)> = None;
-    let mut close = |open: Option<(Named, Vec<&str>)>| {
-        let Some((names, sentences)) = open else {
+    let mut open: Option<(Named, &str, Vec<&str>)> = None;
+    let mut close = |open: Option<(Named, &str, Vec<&str>)>| {
+        let Some((names, place, sentences)) = open else {
             return;
         };
         let (clauses, faults) = clauses_and_faults(&sentences);
@@ -172,6 +174,7 @@ fn item_tests(text: &str) -> Vec<PlanTest> {
             tests.push(PlanTest {
                 name,
                 claims,
+                place: place.to_owned(),
                 clauses: own,
                 faults: faults.clone(),
             });
@@ -182,10 +185,11 @@ fn item_tests(text: &str) -> Vec<PlanTest> {
             Some((names, leading, rest)) => {
                 close(open.take());
                 claims = leading;
-                // Words between the names and the colon say where the test applies.
-                let text = match rest.split_once(':') {
-                    Some((place, text)) if place.is_empty() || place.starts_with(", ") => text,
-                    _ => rest,
+                let (place, text) = match rest.split_once(':') {
+                    Some((place, text)) if place.is_empty() || place.starts_with(", ") => {
+                        (place, text)
+                    }
+                    _ => ("", rest),
                 };
                 let text = text.trim();
                 let body = if text.trim_matches('.').is_empty() {
@@ -193,10 +197,10 @@ fn item_tests(text: &str) -> Vec<PlanTest> {
                 } else {
                     vec![text]
                 };
-                open = Some((names, body));
+                open = Some((names, place, body));
             }
             None => {
-                if let Some((_, sentences)) = &mut open {
+                if let Some((_, _, sentences)) = &mut open {
                     sentences.push(sentence);
                 }
             }
