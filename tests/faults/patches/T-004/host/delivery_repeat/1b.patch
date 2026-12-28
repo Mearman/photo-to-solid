@@ -1,0 +1,15 @@
+A file is handed over as text, so Android gives it another name.
+Environments: linux-ci/android-chrome
+
+diff --git a/crates/store-web/src/delivery.rs b/crates/store-web/src/delivery.rs
+--- a/crates/store-web/src/delivery.rs
++++ b/crates/store-web/src/delivery.rs
+@@ -14,7 +14,7 @@
+ use crate::js::{Copied, exception, reason};
+ 
+ /// The type of every file that is handed over. A browser guesses that of a file without one, and Android then adds the extension of its guess to the file's name.
+-const TYPE: &str = "application/octet-stream";
++const TYPE: &str = "text/plain";
+ 
+ /// Gets a finished file with its name.
+ pub type Deliver = Box<dyn Fn(&str, &Blob)>;
