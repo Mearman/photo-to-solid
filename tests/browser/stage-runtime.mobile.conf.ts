@@ -20,6 +20,10 @@ const HOSTS = {
       platformName: 'Android',
       browserName: 'Chrome',
       'appium:automationName': 'UiAutomator2',
+      // Appium's own limits are for a real device, and an emulator without an accelerated processor or screen can take longer.
+      'appium:adbExecTimeout': BOOT,
+      'appium:uiautomator2ServerInstallTimeout': BOOT,
+      'appium:uiautomator2ServerLaunchTimeout': BOOT,
       'goog:chromeOptions': { args: ['--disable-fre', '--no-first-run', '--disable-popup-blocking'] },
     },
   },
