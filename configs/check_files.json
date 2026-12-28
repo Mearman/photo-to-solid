@@ -194,6 +194,7 @@
   "tests/faults/patches/T-004/host/delivery_failure/1a.patch",
   "tests/faults/patches/T-004/host/delivery_failure/1b.patch",
   "tests/faults/patches/T-004/host/delivery_repeat/1a.patch",
+  "tests/faults/patches/T-004/host/delivery_repeat/1b.patch",
   "tests/faults/patches/T-004/host/late_reply/1a.patch",
   "tests/faults/patches/T-004/host/late_reply/1b.patch",
   "tests/faults/patches/T-004/host/marker_before_launch/1a.patch",

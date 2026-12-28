@@ -65,3 +65,13 @@ runtime-testkit.workspace = true
 [[test]]
 name = "runtime"
 harness = false
+
+# The applications in which a mobile host runs the one test that needs an application there.
+[[example]]
+name = "runtime_android"
+path = "tests/runtime/android_host.rs"
+crate-type = ["cdylib"]
+
+[[example]]
+name = "runtime_ios"
+path = "tests/runtime/ios_host.rs"
