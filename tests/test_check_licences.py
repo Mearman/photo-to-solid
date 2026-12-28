@@ -418,7 +418,8 @@ class CheckLicences(unittest.TestCase):
         without_entry = re.compile(r"undeclared: (evidence/Cargo\.lock: pkg:cargo/\S+ has no entry|pkg:cargo/\S+: is (linked|used by the build) without an entry.*)")
         with tempfile.TemporaryDirectory(prefix="licence-built-") as directory:
             tree = pathlib.Path(directory, "tree")
-            subprocess.run(["git", "clone", "--quiet", "--shared", str(ROOT), str(tree)], check=True)
+            # Even a quiet clone of a commit that no branch holds prints advice, unless this setting stops it.
+            subprocess.run(["git", "-c", "advice.detachedHead=false", "clone", "--quiet", "--shared", str(ROOT), str(tree)], check=True)
             # What the build prints must not come between the test's name and its outcome, which the verifier reads from one line.
             build = subprocess.run(["bash", "scripts/build_dist.sh", "linux"], cwd=tree, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
             self.assertEqual(build.returncode, 0, build.stdout)
