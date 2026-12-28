@@ -1,0 +1,59 @@
+# Finds why Appium sometimes refuses a session on a hosted machine. This branch is never merged.
+name: Diagnose
+
+on:
+  push:
+    branches: [diag/appium]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  appium:
+    name: appium ${{ matrix.part }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - run: git checkout --quiet --detach bc0ae3cf573555527f2a9e5ddc693a9b55e3f7fc
+      - run: scripts/setup_env.sh linux-ci
+      - name: Run the suite until it has failed twice
+        run: |
+          python3 - <<'END'
+          import pathlib, re, subprocess, sys, tempfile, time
+          sys.path.insert(0, "scripts")
+          import verify_task as v
+          conf = pathlib.Path("tests/browser/mobile.conf.ts")
+          text = conf.read_text()
+          old = "stdio: ['ignore', 'inherit', 'inherit'] });"
+          assert old in text and "'--log-level', 'error'" in text
+          text = text.replace("'--log-level', 'error'", "'--log-level', 'info:debug', '--log-timestamp'")
+          text = text.replace(old, old + "\n  const at = () => new Date().toISOString();\n  console.log(`${at()} DIAG appium ${appium.pid} started; before it: ${execFileSync('sh', ['-c', 'ss -ltnp | grep 4723 || echo free'], { encoding: 'utf8' }).trim()}`);\n  appium.on('exit', (code, signal) => console.log(`${at()} DIAG appium ended ${code} ${signal}`));")
+          text = text.replace("if (ready) return;", "if (ready) { console.log(`${new Date().toISOString()} DIAG ready ${execFileSync('sh', ['-c', 'ss -ltnp | grep 4723'], { encoding: 'utf8' }).trim()}`); return; }")
+          conf.write_text(text)
+          variables = v.host_environment("linux-ci") | {"CARGO_TARGET_DIR": str(pathlib.Path("target/verify").resolve()), "CARGO_TERM_COLOR": "never"}
+          step = ["wdio tests/browser/ingestion.mobile.conf.ts"]
+          failed = 0
+          began = time.monotonic()
+          for number in range(60):
+              if time.monotonic() - began > 30 * 60 or failed == 2:
+                  break
+              start = time.monotonic()
+              printed = v.run_steps(pathlib.Path("."), step, "linux-ci", ["android-chrome"], variables, only="web::corrupt_while_decoding")
+              bad = "Unable to connect" in printed or "ran no test" in printed
+              print(number, "BAD" if bad else "fine", round(time.monotonic() - start), v.end_of(printed), *re.findall(r".*DIAG.*", printed), sep="\n  ", flush=True)
+              if bad:
+                  failed += 1
+                  print(printed[-30000:], flush=True)
+                  subprocess.run("dmesg | tail -20; ps aux --sort=-rss | head -8", shell=True)
+          END
