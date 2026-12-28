@@ -7,7 +7,7 @@ use compute_backend::cpu::CpuBackend;
 use core_contracts::artefact::ArtefactRef;
 use core_contracts::choices::{Question, UserChoices};
 use core_contracts::component::{
-    ReconstructionModel, ReconstructionViews, Segmenter, SegmenterImage,
+    ComputeBackend, ReconstructionModel, ReconstructionViews, Segmenter, SegmenterImage,
 };
 use core_contracts::ladder::{MemoryTier, QualityTier};
 use core_contracts::names::{ElementType, ProvenanceTag, StageKind};
@@ -45,8 +45,16 @@ impl Bench {
     /// A host that computes on the CPU.
     #[must_use]
     pub fn new() -> Rc<Self> {
+        Self::on(&[Rc::new(CpuBackend::new())])
+    }
+
+    /// A host that computes on these backends, whose kernels are all enabled.
+    #[must_use]
+    pub fn on(backends: &[Rc<dyn ComputeBackend>]) -> Rc<Self> {
         let dispatcher = Dispatcher::default();
-        dispatcher.add(Rc::new(CpuBackend::new()), &Permission::All);
+        for backend in backends {
+            dispatcher.add(Rc::clone(backend), &Permission::All);
+        }
         Rc::new(Self {
             dispatcher,
             reports: RefCell::default(),
@@ -268,7 +276,9 @@ fn dense_cameras() -> Vec<Camera> {
         .collect()
 }
 
-fn coloured(photo: &[f32]) -> Vec<u8> {
+/// Red, green, and blue of a photograph in shades of grey.
+#[must_use]
+pub fn coloured(photo: &[f32]) -> Vec<u8> {
     photo
         .iter()
         .flat_map(|value| [(value * 255.0).round() as u8; 3])
@@ -391,11 +401,11 @@ fn span(line: &str) -> Option<f64> {
     Some(high.parse::<f64>().ok()? - low.parse::<f64>().ok()?)
 }
 
-/// Carving through its contract: with stored poses no registration runs, and poses that the photos contradict are replaced and reported.
+/// Photos from all around the painted block with their poses, as carving takes them.
 ///
 /// # Errors
-/// Names what does not hold.
-pub fn carves(limits: &ReconLimits) -> Checked {
+/// Returns the refusal of the store.
+pub fn carving_set() -> Checked<Stored> {
     let cameras = crate::carving::cameras();
     let size = crate::carving::SIZE;
     let photos: Vec<Vec<u8>> = cameras
@@ -408,6 +418,15 @@ pub fn carves(limits: &ReconLimits) -> Checked {
         .collect();
     let mut set = Stored::new(size, &photos, &masks, Some(cameras[0].focal))?;
     set.views.poses = Some(set.poses(&cameras)?);
+    Ok(set)
+}
+
+/// Carving through its contract: with stored poses no registration runs, and poses that the photos contradict are replaced and reported.
+///
+/// # Errors
+/// Names what does not hold.
+pub fn carves(limits: &ReconLimits) -> Checked {
+    let set = carving_set()?;
     let host = Bench::new();
     let model = CarvingModel {
         limits: *limits,

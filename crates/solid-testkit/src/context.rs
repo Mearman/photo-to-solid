@@ -98,6 +98,10 @@ pub struct Memory {
     pub sink: RefCell<Sink>,
     /// The weights that the component may read, each with its chunks.
     weights: RefCell<Vec<Weight>>,
+    /// The working memory in bytes that the stage may allocate, or `None` for any.
+    pub budget: Cell<Option<u64>>,
+    /// The working memory that it has allocated.
+    taken: Rc<Cell<u64>>,
 }
 
 impl Memory {
@@ -132,6 +136,8 @@ impl Memory {
             pixels: RefCell::default(),
             sink: RefCell::new(Sink::Store),
             weights: RefCell::default(),
+            budget: Cell::new(None),
+            taken: Rc::default(),
         }
     }
 
@@ -151,6 +157,13 @@ impl Memory {
     #[must_use]
     pub fn on(mut self, backend: &str) -> Self {
         backend.clone_into(&mut self.configuration.backend);
+        self
+    }
+
+    /// The same surroundings at another quality tier.
+    #[must_use]
+    pub const fn at(mut self, quality: QualityTier) -> Self {
+        self.configuration.quality_tier = quality;
         self
     }
 
@@ -235,11 +248,20 @@ impl Memory {
     }
 }
 
-struct Bytes(Vec<u8>);
+struct Bytes {
+    bytes: Vec<u8>,
+    taken: Rc<Cell<u64>>,
+}
 
 impl Allocation for Bytes {
     fn bytes(&mut self) -> Option<&mut [u8]> {
-        Some(&mut self.0)
+        Some(&mut self.bytes)
+    }
+}
+
+impl Drop for Bytes {
+    fn drop(&mut self) {
+        self.taken.set(self.taken.get() - self.bytes.len() as u64);
     }
 }
 
@@ -348,13 +370,21 @@ impl StageContext for Memory {
         ))))
     }
 
-    /// These surroundings have no budget.
-    fn admit(&self, _: u64) -> Result<(), StageError> {
+    fn admit(&self, bytes: u64) -> Result<(), StageError> {
+        let total = self.taken.get() + bytes;
+        if self.budget.get().is_some_and(|budget| total > budget) {
+            return Err(StageError::AllocationFailed { requested: bytes });
+        }
         Ok(())
     }
 
     fn allocate(&self, _: MemoryKind, bytes: u64) -> Result<Box<dyn Allocation>, StageError> {
-        Ok(Box::new(Bytes(vec![0; bytes as usize])))
+        self.admit(bytes)?;
+        self.taken.set(self.taken.get() + bytes);
+        Ok(Box::new(Bytes {
+            bytes: vec![0; bytes as usize],
+            taken: Rc::clone(&self.taken),
+        }))
     }
 
     fn create<'a>(&'a self) -> LocalFuture<'a, Result<Box<dyn ArtefactWriter + 'a>, StageError>> {

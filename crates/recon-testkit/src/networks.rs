@@ -73,6 +73,8 @@ pub struct Asked {
     pub ran: RefCell<BTreeMap<(String, String), u64>>,
     /// The largest single buffer of any dispatch in bytes.
     pub largest: Cell<u64>,
+    /// The largest tile of weights of any dispatch in bytes.
+    pub weights: Cell<u64>,
 }
 
 /// A backend that notes each call before it passes it on, and grants no more than it is told to.
@@ -122,6 +124,10 @@ impl ComputeBackend for Watched {
         let inputs = call.inputs.iter().map(|input| input.len() as u64);
         let largest = inputs.chain([call.output_bytes, self.asked.largest.get()]);
         self.asked.largest.set(largest.max().unwrap_or_default());
+        let weights = call.inputs.get(1).map_or(0, |weights| weights.len() as u64);
+        self.asked
+            .weights
+            .set(self.asked.weights.get().max(weights));
         self.inner.dispatch(call)
     }
 }
