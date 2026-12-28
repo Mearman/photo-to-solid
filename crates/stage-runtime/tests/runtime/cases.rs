@@ -18,7 +18,7 @@ use core_contracts::names::{ExportFormat, JobState, MemoryKind, StageKind};
 use core_contracts::stage::Chunk;
 use orchestrator::host::Isolation;
 use runtime_testkit::fixture::Order;
-use runtime_testkit::host_cases::Outcome;
+use runtime_testkit::host_cases::{Outcome, SHORT};
 use runtime_testkit::mocks::peak;
 use runtime_testkit::rig::{Rig, complete, find, finish, outcomes, runs, stored_manifest};
 use runtime_testkit::scenario::{Action, Rule, Scenario, Step, WEIGHT, reported};
@@ -36,9 +36,6 @@ macro_rules! ensure {
         }
     };
 }
-
-/// A limit that a hang exceeds, in milliseconds. Each step of a healthy stage must end within it on a slow shared runner too.
-const HANG_LIMIT: u64 = 8000;
 
 /// The name of every test.
 pub const NAMES: &[&str] = &[
@@ -303,7 +300,7 @@ async fn unstoppable_thread(rig: &NativeRig) -> Outcome {
     rig.fresh().await?;
     let order = plain().told(Reconstruction, "submit-hang@gpu");
     let mut scenario = threaded(order, vec![Step::Run, Step::Report]);
-    scenario.limits[0] = HANG_LIMIT;
+    scenario.limits[0] = SHORT;
     scenario.limits[3] = 100;
     let log = complete(rig, &scenario).await?;
     find(&log, "retired", 0)?;
@@ -335,7 +332,7 @@ async fn unstoppable_thread(rig: &NativeRig) -> Outcome {
     let mut order = Order::new();
     order.photos = vec!["hang".to_owned(), "good".to_owned()];
     let mut scenario = threaded(order, vec![Step::Run, Step::Report]);
-    scenario.limits[0] = HANG_LIMIT;
+    scenario.limits[0] = SHORT;
     scenario.limits[3] = 100;
     let log = complete(rig, &scenario).await?;
     find(&log, "retired", 0)?;

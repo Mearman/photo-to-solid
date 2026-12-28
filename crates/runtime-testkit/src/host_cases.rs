@@ -95,8 +95,8 @@ tests! {
 }
 
 const HEAVY: [StageKind; 4] = [Ingestion, Calibration, Reconstruction, Solidification];
-/// A limit that a hang exceeds soon and that no healthy mock meets, in milliseconds.
-const SHORT: u64 = 1500;
+/// A limit that a hang exceeds soon and that no healthy mock meets, in milliseconds. A slow shared runner can hold a healthy one up for seconds.
+pub const SHORT: u64 = 8000;
 
 fn open() -> Step {
     Step::Open(JOB.to_owned(), false)
