@@ -13,6 +13,9 @@ use crate::database::{BYTES, Database};
 use crate::files::{Files, Handle};
 use crate::js::{Copied, exception, reason};
 
+/// The type of every file that is handed over. A browser guesses that of a file without one, and Android then adds the extension of its guess to the file's name.
+const TYPE: &str = "application/octet-stream";
+
 /// Gets a finished file with its name.
 pub type Deliver = Box<dyn Fn(&str, &Blob)>;
 
@@ -134,7 +137,9 @@ impl Download {
             }
             _ => Blob::new_with_blob_sequence(&assembly.parts)?,
         };
-        (self.deliver)(name, &blob);
+        // The same bytes, not a copy of them.
+        let typed = blob.slice_with_f64_and_f64_and_content_type(0.0, blob.size(), TYPE)?;
+        (self.deliver)(name, &typed);
         Ok(())
     }
 }
