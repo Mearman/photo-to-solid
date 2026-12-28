@@ -1,0 +1,13 @@
+A refused allocation of a network is told as another error.
+
+--- a/crates/orchestrator/src/inference.rs
++++ b/crates/orchestrator/src/inference.rs
+@@ -354,7 +354,7 @@
+                 return Err(StageError::Cancelled);
+             }
+             let size = count(&step.shape).ok_or_else(|| wrong("a value has no size"))?;
+-            let mut held = self.fresh(size)?;
++            let mut held = self.fresh(size).map_err(|_| wrong("no memory"))?;
+             self.step(step, buffer(held.as_mut())?).await?;
+             if self.run.configuration().backend != self.began {
+                 return Ok(None);

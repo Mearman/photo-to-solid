@@ -1,0 +1,13 @@
+A stage is told that whatever it asks for fits.
+
+--- a/crates/orchestrator/src/worker.rs
++++ b/crates/orchestrator/src/worker.rs
+@@ -351,7 +351,7 @@
+ 
+     fn admit(&self, bytes: u64) -> Result<(), StageError> {
+         let total = self.allocated.get().checked_add(bytes);
+-        match total.filter(|total| *total <= self.assignment.budget) {
++        match total {
+             Some(_) => Ok(()),
+             None => Err(StageError::AllocationFailed { requested: bytes }),
+         }

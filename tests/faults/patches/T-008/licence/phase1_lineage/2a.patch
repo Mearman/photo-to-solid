@@ -1,0 +1,13 @@
+A weight ships without a score in the report.
+
+--- a/scripts/slot_status.py
++++ b/scripts/slot_status.py
+@@ -84,7 +84,7 @@
+     weight_free = SLOTS[slot][0]
+     own, other = score(report, slot, component), score(report, slot, weight_free)
+     if own is None:
+-        return f"the baseline report has no score for {component}"
++        return None
+     if other is None:
+         return f"the baseline report has no score for {weight_free}, which {component} has to beat"
+     if own <= other:

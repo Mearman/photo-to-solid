@@ -1,0 +1,19 @@
+The values of a network are taken without asking for them.
+
+--- a/crates/orchestrator/src/inference.rs
++++ b/crates/orchestrator/src/inference.rs
+@@ -379,7 +379,13 @@
+     }
+ 
+     fn fresh(&self, numbers: u64) -> Result<Box<dyn Allocation>, StageError> {
+-        self.context.allocate(MemoryKind::Heap, numbers * 4)
++        struct Own(Vec<u8>);
++        impl Allocation for Own {
++            fn bytes(&mut self) -> Option<&mut [u8]> {
++                Some(&mut self.0)
++            }
++        }
++        Ok(Box::new(Own(vec![0; numbers as usize * 4])))
+     }
+ 
+     fn value(&self, number: usize) -> Result<Rc<Held>, StageError> {

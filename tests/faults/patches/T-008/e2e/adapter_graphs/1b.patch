@@ -1,0 +1,13 @@
+The GPU backends compute the logistic function of the number with the other sign.
+
+--- a/crates/compute-backend/src/gpu/steps.wgsl
++++ b/crates/compute-backend/src/gpu/steps.wgsl
+@@ -319,7 +319,7 @@
+     let high = bitcast<f32>(parameter(5u));
+     switch parameter(3u) {
+         case 0u: { return max(number, 0.0); }
+-        case 1u: { return 1.0 / (1.0 + exp(-number)); }
++        case 1u: { return 1.0 / (1.0 + exp(number)); }
+         case 2u: { return error_function(number); }
+         case 3u: { return exp(number); }
+         case 4u: { return sqrt(number); }

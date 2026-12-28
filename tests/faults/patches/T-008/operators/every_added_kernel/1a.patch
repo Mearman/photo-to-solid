@@ -1,0 +1,13 @@
+The number of the pair of a product is left out.
+
+--- a/crates/compute-backend/src/gpu/mod.rs
++++ b/crates/compute-backend/src/gpu/mod.rs
+@@ -418,7 +418,7 @@
+         let all = rows * length;
+         let (parameters, groups) = match operator {
+             Operator::Product => (
+-                [rows, second, length, 0, 0, 0],
++                [rows, second - 1, length, 0, 0, 0],
+                 [length.div_ceil(8), rows.div_ceil(8)],
+             ),
+             Operator::Softmax | Operator::Normalise | Operator::Summary => (

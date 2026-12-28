@@ -1,6 +1,5 @@
 The orchestrator does not compile for the browser.
 
-diff --git a/crates/orchestrator/src/lib.rs b/crates/orchestrator/src/lib.rs
 --- a/crates/orchestrator/src/lib.rs
 +++ b/crates/orchestrator/src/lib.rs
 @@ -1,4 +1,7 @@

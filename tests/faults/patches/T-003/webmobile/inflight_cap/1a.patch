@@ -1,12 +1,13 @@
 The budget is not checked before the allocation.
 
-diff --git a/crates/orchestrator/src/worker.rs b/crates/orchestrator/src/worker.rs
 --- a/crates/orchestrator/src/worker.rs
 +++ b/crates/orchestrator/src/worker.rs
-@@ -344,5 +344,5 @@
-         let refused = StageError::AllocationFailed { requested: bytes };
+@@ -351,7 +351,7 @@
+ 
+     fn admit(&self, bytes: u64) -> Result<(), StageError> {
          let total = self.allocated.get().checked_add(bytes);
--        let Some(total) = total.filter(|total| *total <= self.assignment.budget) else {
-+        let Some(total) = total else {
-             return Err(refused);
-         };
+-        match total.filter(|total| *total <= self.assignment.budget) {
++        match total {
+             Some(_) => Ok(()),
+             None => Err(StageError::AllocationFailed { requested: bytes }),
+         }

@@ -1,0 +1,13 @@
+A slot takes the largest form of its weight at every precision.
+
+--- a/crates/orchestrator/src/slots.rs
++++ b/crates/orchestrator/src/slots.rs
+@@ -99,7 +99,7 @@
+         let fits = |form: &&Form| form.peak <= budget;
+         let own = self.forms.iter().filter(fits);
+         own.clone()
+-            .filter(|form| form.precision <= precision)
++            .filter(|form| form.precision <= precision.max(Precision::Fp32))
+             .max_by_key(|form| form.precision)
+             .or_else(|| own.min_by_key(|form| form.precision))
+     }

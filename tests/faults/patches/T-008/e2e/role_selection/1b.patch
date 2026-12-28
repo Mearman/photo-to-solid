@@ -1,0 +1,17 @@
+A component that only the user selects runs by itself.
+
+--- a/crates/orchestrator/src/slots.rs
++++ b/crates/orchestrator/src/slots.rs
+@@ -139,10 +139,9 @@
+             });
+         }
+         if selected != Some(slot.weight_free()) {
+-            let mut order: Vec<&Shipped> =
+-                own().filter(|entry| entry.role != Role::Selected).collect();
++            let mut order: Vec<&Shipped> = own().collect();
+             order.sort_by(|one, two| {
+-                let rank = |entry: &Shipped| entry.role != Role::Default;
++                let rank = |entry: &Shipped| entry.role != Role::Selected;
+                 rank(one)
+                     .cmp(&rank(two))
+                     .then(two.score.total_cmp(&one.score))

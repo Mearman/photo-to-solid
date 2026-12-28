@@ -1,0 +1,24 @@
+The GPU backends move the plane of a pixel away from the camera.
+
+--- a/crates/compute-backend/src/gpu/steps.wgsl
++++ b/crates/compute-backend/src/gpu/steps.wgsl
+@@ -662,7 +662,7 @@
+     var value = unseen;
+     if column < parameter(2u) {
+         let plane = vec4<f32>(planes[index * 4u], planes[index * 4u + 1u], planes[index * 4u + 2u], planes[index * 4u + 3u]);
+-        value = cost(vec2<i32>(i32(column), i32(line)), plane.x, plane.yzw);
++        value = cost(vec2<i32>(i32(column), i32(line)), plane.x * 1.05, plane.yzw);
+     }
+     result[index] = value;
+ }
+--- a/crates/compute-backend/src/gpu/mod.rs
++++ b/crates/compute-backend/src/gpu/mod.rs
+@@ -378,7 +378,7 @@
+             self.pass(Step::Nearest, &parameters, sources, output, spread(rows));
+         } else {
+             let [width, height, parity] = call.shape;
+-            let parameters = [rows, outputs, width, height, parity];
++            let parameters = [rows, outputs, width, height, parity ^ 1];
+             let groups = [outputs.div_ceil(ROWS), rows];
+             self.pass(Step::PlaneCost, &parameters, sources, output, groups);
+         }

@@ -1,0 +1,13 @@
+A value beyond the FP16 range is stored as an infinity.
+
+--- a/scripts/convert_weight.py
++++ b/scripts/convert_weight.py
+@@ -51,7 +51,7 @@
+ def fp16(name: str, values: Array) -> Array:
+     """The values in FP16, or a refusal where one lies beyond its range."""
+     wide = values.astype(np.float64)
+-    if not np.isfinite(wide).all() or (np.abs(wide) > FP16_MAX).any():
++    if not np.isfinite(wide).all():
+         raise Refused(f"{name} holds a value whose magnitude exceeds the FP16 range")
+     return values.astype(np.float16)
+ 

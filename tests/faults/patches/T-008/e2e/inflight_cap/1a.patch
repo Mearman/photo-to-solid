@@ -1,0 +1,13 @@
+The lowest tier plans for as many pixels as the balanced one.
+
+--- a/crates/measured-recon/src/components.rs
++++ b/crates/measured-recon/src/components.rs
+@@ -48,7 +48,7 @@
+ pub fn working_side(tier: MemoryTier, views: usize) -> usize {
+     let all = match tier {
+         // What `planned` gives for any number of photos then stays within `inflight_cap`.
+-        MemoryTier::Minimum => 2 << 20,
++        MemoryTier::Minimum => 32 << 20,
+         MemoryTier::Reduced => 8 << 20,
+         MemoryTier::Balanced => 32 << 20,
+         MemoryTier::Full => return LONGEST,

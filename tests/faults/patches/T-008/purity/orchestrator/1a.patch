@@ -1,0 +1,17 @@
+An adapter of the orchestrator reads a file by itself.
+
+--- a/crates/orchestrator/src/adapters.rs
++++ b/crates/orchestrator/src/adapters.rs
+@@ -20,6 +20,12 @@
+ };
+ 
+ use crate::governor::quality;
++
++/// The size of a file.
++#[must_use]
++pub fn size(path: &str) -> u64 {
++    std::fs::metadata(path).map_or(0, |own| own.len())
++}
+ 
+ fn wrong(what: impl Into<String>) -> StageError {
+     StageError::Artefact(what.into())

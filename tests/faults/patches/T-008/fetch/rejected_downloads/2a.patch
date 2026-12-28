@@ -1,0 +1,13 @@
+A request names nothing that keeps a copy between here and the registry from answering.
+
+--- a/crates/fetch-native/src/curl.rs
++++ b/crates/fetch-native/src/curl.rs
+@@ -199,7 +199,7 @@
+         // Nothing between here and the registry may answer from a copy, or keep one.
+         // SAFETY: the text ends with a zero, and the library copies it.
+         own.headers =
+-            unsafe { (curl.append)(null_mut(), c"Cache-Control: no-cache, no-store".as_ptr()) };
++            unsafe { (curl.append)(null_mut(), c"Accept: */*".as_ptr()) };
+         let target: *const RefCell<Vec<u8>> = &raw const *own.arrived;
+         let writer: extern "C" fn(*const u8, usize, usize, *mut c_void) -> usize = write;
+         // SAFETY: the list and the buffer live as long as the transfer, and the function has the signature that the option asks for.

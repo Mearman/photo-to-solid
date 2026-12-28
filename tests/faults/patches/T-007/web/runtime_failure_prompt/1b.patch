@@ -1,6 +1,5 @@
 The user is not told what a mesh would lose.
 
-diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
 --- a/crates/orchestrator/src/supervisor.rs
 +++ b/crates/orchestrator/src/supervisor.rs
 @@ -759,7 +759,8 @@
