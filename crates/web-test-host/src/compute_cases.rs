@@ -40,6 +40,8 @@ pub const NAMES: &[&str] = &[
 pub const MOBILE: &[&str] = &["inflight_cap", "chunk_bound"];
 
 const LOWEST: &str = "computed geometry-reconstruction on cpu at minimum minimum";
+/// Longer than a whole case takes in one of several browsers that share a slow machine, in milliseconds. A case reports no progress before it ends. The runner's own patience is longer, so a case that hangs is still told as timed out.
+const PATIENT: u64 = 150_000;
 /// Makes a desktop engine count as mobile.
 const AS_MOBILE: &str = "desktop";
 
@@ -83,7 +85,8 @@ async fn inside(
     absent: &[&str],
     budget: Option<u64>,
 ) -> Result<Vec<String>, String> {
-    let (log, outcome) = job(rig, ordered(&format!("case={case}")), absent, None, budget).await?;
+    let order = ordered(&format!("case={case}"));
+    let (log, outcome) = job(rig, order, absent, Some(PATIENT), budget).await?;
     let wrong: Vec<_> = log
         .iter()
         .filter(|line| line.starts_with("wrong "))
