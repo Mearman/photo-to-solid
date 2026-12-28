@@ -101,6 +101,2442 @@
         ],
         "reduced_by": 1
       }
+    },
+    {
+      "file": "phase1/photographs/football.png",
+      "sha256": "783d58cbd02aefb6c385511e9bf99082a174fe0318c902891b397174183f53a1",
+      "publisher": "https://www.flickr.com/photos/chingster23/11174202354",
+      "author": "Lee Davy",
+      "licence": "CC-BY-2.0",
+      "title": "football-is-a-business",
+      "source": "https://open-images-dataset.s3.amazonaws.com/validation/118a6246888728ca.jpg",
+      "answer": {
+        "what": "mask",
+        "publisher": "https://storage.googleapis.com/openimages/web/index.html",
+        "author": "Google LLC",
+        "licence": "CC-BY-4.0",
+        "source": "https://storage.googleapis.com/openimages/v5/validation-masks/validation-masks-1.zip",
+        "member": "118a6246888728ca_m01226z_75a550e8.png",
+        "source_sha256": "27409b7b82f637ed0fd59d5e7779de0eb9cde3e7602f235b8bebbf62c4b79cf1"
+      },
+      "source_sha256": "c5081e1bdf51d0fbad50965fdf5c8f864863804ea57ab0d15c31f40933073c9c",
+      "changes": {
+        "grey": false,
+        "resized": [
+          512,
+          289
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/bowl.png",
+      "sha256": "b4e2db67436d98cb0a38fcf85e264460f93cabb22f14ca1ca4ebaeb2c3e34641",
+      "publisher": "https://www.flickr.com/photos/debspottery/6589797517",
+      "author": "Deborah Schwartzkopf",
+      "licence": "CC-BY-2.0",
+      "title": "Oval Serving Dish",
+      "source": "https://open-images-dataset.s3.amazonaws.com/validation/1a164284f6016581.jpg",
+      "answer": {
+        "what": "mask",
+        "publisher": "https://storage.googleapis.com/openimages/web/index.html",
+        "author": "Google LLC",
+        "licence": "CC-BY-4.0",
+        "source": "https://storage.googleapis.com/openimages/v5/validation-masks/validation-masks-1.zip",
+        "member": "1a164284f6016581_m04kkgm_be19e33c.png",
+        "source_sha256": "20c35f03ff567084fce737a9de022c678a76f15b87f1fadf0f29f471cccf4340"
+      },
+      "source_sha256": "08b235658954970c568eec509badc472c8b3540fa56c9a680100f30035ac8373",
+      "changes": {
+        "grey": false,
+        "resized": [
+          512,
+          384
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/pumpkin.png",
+      "sha256": "c691e5a9a0667795ec564c63f0a31ec9ec8451805f3cdeb353e3e8cf1b865406",
+      "publisher": "https://www.flickr.com/photos/28685147@N04/5120971844",
+      "author": "ShellVacationsHospitality",
+      "licence": "CC-BY-2.0",
+      "title": "The Carriage Pumpkin for tiny Cinderalla.",
+      "source": "https://open-images-dataset.s3.amazonaws.com/validation/1bea26c3c656a0aa.jpg",
+      "answer": {
+        "what": "mask",
+        "publisher": "https://storage.googleapis.com/openimages/web/index.html",
+        "author": "Google LLC",
+        "licence": "CC-BY-4.0",
+        "source": "https://storage.googleapis.com/openimages/v5/validation-masks/validation-masks-1.zip",
+        "member": "1bea26c3c656a0aa_m05zsy_0296d527.png",
+        "source_sha256": "a0e6105d221d7df7a9ad3ffbff8aa6e5ec47e68c9b07c5b1ae6e611088e63070"
+      },
+      "source_sha256": "ba0d91570dc69f2810cc63491133fd8d1a89fff27f8b3b51a9560419f0097eff",
+      "changes": {
+        "grey": false,
+        "resized": [
+          512,
+          384
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/mouse.png",
+      "sha256": "6dda79cedcfd500caa17af0f01498b9ed8b9cc7314609dfa464df1dc397a4051",
+      "publisher": "https://www.flickr.com/photos/free-stock/4817557344",
+      "author": "Emilian Robert Vicol",
+      "licence": "CC-BY-2.0",
+      "title": "Notebook-Mouse_26022-480x360",
+      "source": "https://open-images-dataset.s3.amazonaws.com/validation/398328305b2ed3d7.jpg",
+      "answer": {
+        "what": "mask",
+        "publisher": "https://storage.googleapis.com/openimages/web/index.html",
+        "author": "Google LLC",
+        "licence": "CC-BY-4.0",
+        "source": "https://storage.googleapis.com/openimages/v5/validation-masks/validation-masks-3.zip",
+        "member": "398328305b2ed3d7_m020lf_ef29ab48.png",
+        "source_sha256": "aa505e5949266e33a307c989d80681288e01803afa3922d3ee9e1327a862bafa"
+      },
+      "source_sha256": "dd0ab83c6fbcdc6bf0b1c0ef873b65f4e61672339adc4b4c4fbe2d0a608a970a",
+      "changes": {
+        "grey": false,
+        "resized": [
+          512,
+          384
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/flowerpot.png",
+      "sha256": "71733555fb1b513fa31ed15491fdb3f06da5f1cac294142d4f7e1f0265880677",
+      "publisher": "https://www.flickr.com/photos/rictor-and-david/4372371137",
+      "author": "Rictor Norton & David Allen",
+      "licence": "CC-BY-2.0",
+      "title": "Benington Lordship Garden",
+      "source": "https://open-images-dataset.s3.amazonaws.com/validation/1a65ac537f92de02.jpg",
+      "answer": {
+        "what": "mask",
+        "publisher": "https://storage.googleapis.com/openimages/web/index.html",
+        "author": "Google LLC",
+        "licence": "CC-BY-4.0",
+        "source": "https://storage.googleapis.com/openimages/v5/validation-masks/validation-masks-1.zip",
+        "member": "1a65ac537f92de02_m0fm3zh_4e973358.png",
+        "source_sha256": "2197ee654e708fa379c3ffb04bb869aff41bfc4fa48262ee5674e388679f9f69"
+      },
+      "source_sha256": "cd46a414bb934aa9736f019b9cff6a2fe576987fd6d95a3788814c24813cc99a",
+      "changes": {
+        "grey": false,
+        "resized": [
+          375,
+          512
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-5-00.png",
+      "sha256": "4453f8cf469d272ff608ff51204c5155931067430f71cb66b0715f45b100a078",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 5, training image 288",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000005/rgb/000288.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000005.ply",
+        "source_sha256": "d1e2fdc731e77f074cf1b87cc601853be30d780e53ec3a75c6d2fde1de0bd98a"
+      },
+      "source_sha256": "347078c85eeaacd91020528f7c71fb5c711f8f9292c4e5514b5966fea3c176aa",
+      "changes": {
+        "grey": false,
+        "crop": [
+          64,
+          62,
+          384,
+          382
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-00.png",
+      "sha256": "c202b97c6013f27f5f5f5cf99e0a4efa696af945cedc2d9c7cb7c002ab629b85",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 288",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000288.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "4cd512f0039f4e5ed5be1246ad8d63f0dae07c893ac6cabca49e44aa67721fb2",
+      "changes": {
+        "grey": false,
+        "crop": [
+          54,
+          64,
+          374,
+          384
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-01.png",
+      "sha256": "f04c262ed683185ebb6a3479467942494d7fdf1884f6dc86bbbf992c024cadba",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 290",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000290.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "cc884fa6e7a03409212cb861b6dd65cb48a4c862eb139b7917167eb9e021814e",
+      "changes": {
+        "grey": false,
+        "crop": [
+          54,
+          65,
+          374,
+          385
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-02.png",
+      "sha256": "7a514b1d060688b47bff960d173e96bb51d6463e7af84bb166fdb1991012c255",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 292",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000292.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "70d5f804272493f41e3093ada0e79b6ca0cc67ec339050b5eaff7b2a17152a6c",
+      "changes": {
+        "grey": false,
+        "crop": [
+          54,
+          65,
+          374,
+          385
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-03.png",
+      "sha256": "b7017a0fdeb9394894b6d5c1438c8c1ddd11ea2cbf3483cfd1496ccb335b6673",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 294",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000294.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "55c339c1f24b82ea9727f5ab674183d64d61ab62daaca68b5ad6494c09143d14",
+      "changes": {
+        "grey": false,
+        "crop": [
+          54,
+          66,
+          374,
+          386
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-04.png",
+      "sha256": "e242aee9d587ccfaa5a8a4b0493e7d98fc64d2037630a62e5f90c4789013fd39",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 296",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000296.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "591f5de7ff562ca06480de989dea0aac98565f26f6c99eae7afa32ba20cbdc45",
+      "changes": {
+        "grey": false,
+        "crop": [
+          54,
+          67,
+          374,
+          387
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-05.png",
+      "sha256": "bf4670826d807eee2d9906160dfdb6a50507fbb44abd3e66776480c5dfa18ebf",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 298",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000298.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "f164d127fd7a87654f94740fb1a2f5b07a83ca9e143622517c4e10b7e7d680db",
+      "changes": {
+        "grey": false,
+        "crop": [
+          53,
+          67,
+          373,
+          387
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-06.png",
+      "sha256": "841714afa2a8bec6bbd5c2adc65acd73c8f64f85fd4b433bf2fb1872822b6e08",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 300",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000300.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "61e02ec47540d468ef94bf213c63aaf611506e4dcf21e7895883be8005400c78",
+      "changes": {
+        "grey": false,
+        "crop": [
+          53,
+          68,
+          373,
+          388
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-07.png",
+      "sha256": "a87949a4276d29fd81843f19076a7e98655bb9d36c0f0335e6bf08e741bf29be",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 302",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000302.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "df8a90c25dddc85698a0deea90eb3a8a09b5813a9e3e344733c57c280bc9330d",
+      "changes": {
+        "grey": false,
+        "crop": [
+          52,
+          68,
+          372,
+          388
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-08.png",
+      "sha256": "fce0d75a093f4489fdebcd3d9464ebd3c70e2b006b7cdff122cf9ab5621068c7",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 304",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000304.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "25ea71f6d3dacaaf90de846637ea283fb8bc84f8f58713db6c3d377b98e6a2f5",
+      "changes": {
+        "grey": false,
+        "crop": [
+          52,
+          68,
+          372,
+          388
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-09.png",
+      "sha256": "34c460ab25bbb954e2f4153408dfeba82e98f219e51daed0c22cbd02b7e36ef2",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 306",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000306.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "3658de459e4a5134d01b3e6a3427223ed038cdddac4404e7880a2db858b996de",
+      "changes": {
+        "grey": false,
+        "crop": [
+          51,
+          68,
+          371,
+          388
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-10.png",
+      "sha256": "cfd3d45ce5548fca5636ca28f9b6f49e1debfddda5e3a5828384799f6e91a051",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 308",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000308.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "e64dc4b994e01235d4858265426f70c577e0eb8312d212bc781b9e599ee4e253",
+      "changes": {
+        "grey": false,
+        "crop": [
+          50,
+          68,
+          370,
+          388
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-11.png",
+      "sha256": "54baf2e87d6a4ed54ddc1080e958fec358bd2ad040fbc374ceb553f72b55b532",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 310",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000310.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "a1e87141404e0281a958897e79a7a6686a14c0ba9da94b16a3c1fde2766ae988",
+      "changes": {
+        "grey": false,
+        "crop": [
+          49,
+          68,
+          369,
+          388
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-12.png",
+      "sha256": "cab1f1a4221791069efc8e508762c34e23ca45669fa953296d0ee4b71fe52ef6",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 312",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000312.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "d3276ed392dd0a909da559f1804e024650303505715b7fd3c5d24219a7f272cd",
+      "changes": {
+        "grey": false,
+        "crop": [
+          48,
+          68,
+          368,
+          388
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-13.png",
+      "sha256": "8432ddbd7b095d300dcdaa8d528e3f9d7b9aee1f9035957d2c3d134231ee3c1f",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 314",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000314.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "0beb2ae9e33a8eacda82274e6e21924f5482e5919c04f4c669ab920433449381",
+      "changes": {
+        "grey": false,
+        "crop": [
+          47,
+          68,
+          367,
+          388
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-14.png",
+      "sha256": "8a51b594dcfcad205cd68dcaf30b603f10ef9a454f13613a9f48b2440ab374ba",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 316",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000316.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "5a4e5f22655f06632d404ba282c8bfd00ae319c5169823c63b39b8d6e585239d",
+      "changes": {
+        "grey": false,
+        "crop": [
+          47,
+          68,
+          367,
+          388
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-15.png",
+      "sha256": "3a2bf5758d91e3b06a5718b99eb8cd0758051d9d7d27d90fc8fd672f04f90c3d",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 318",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000318.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "2fb05329b1c016a313e1d5f55142703ca9613cf97d19afbc364980ba22bd1e1c",
+      "changes": {
+        "grey": false,
+        "crop": [
+          46,
+          67,
+          366,
+          387
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-16.png",
+      "sha256": "9e7c33b78812c66427cfddb83340d200a5d833433a5dbeabbd36f35ffc98848a",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 320",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000320.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "9841f4dbdd7bc599e7945c185a9996f58e57407186f017f91975103ade04c208",
+      "changes": {
+        "grey": false,
+        "crop": [
+          45,
+          67,
+          365,
+          387
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-17.png",
+      "sha256": "20f27237858d6812788f582a6c96d4d9b80818bf1f467a415a496a625a59f583",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 322",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000322.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "db95fd8d7ca3ba94165b066429894ad4661d49f0f304a34618c7e8c998faea18",
+      "changes": {
+        "grey": false,
+        "crop": [
+          45,
+          66,
+          365,
+          386
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-18.png",
+      "sha256": "7d1420df1043d6d65f45b5e753dd54003d15eb51ccc15c2e3e36b4f6c21d8260",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 324",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000324.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "9ec01e42b2f9ec794056e890db0ae2f3dfb43c378959ec7caf2bdb6ef7733c19",
+      "changes": {
+        "grey": false,
+        "crop": [
+          45,
+          66,
+          365,
+          386
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-19.png",
+      "sha256": "209cbd69dd713e4ce6bba9030376a6a22a8064e0ed20ce162b626d68704b8e74",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 326",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000326.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "35ec3c5a21641039ef994cdf56b85e96f7c5a27cd18ff47baee55dccb09e8ba9",
+      "changes": {
+        "grey": false,
+        "crop": [
+          44,
+          65,
+          364,
+          385
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-20.png",
+      "sha256": "aedba45e4bbd6e3fbabd1616fb05c3c844c3e61119db250b263240d8239518c0",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 328",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000328.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "d88c6226d7a0451140973d15f57bb94bec694900f9f7f527d6ccefc6cb1a00fe",
+      "changes": {
+        "grey": false,
+        "crop": [
+          44,
+          65,
+          364,
+          385
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-21.png",
+      "sha256": "1d60df63c35ea9d789c2385494b404f5af8719ba7e69a79d1fcff543abcf75a1",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 330",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000330.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "ed8b95c6a7751139c2acacc1ca715d1419833facf2539a8edd251b845b10811e",
+      "changes": {
+        "grey": false,
+        "crop": [
+          45,
+          64,
+          365,
+          384
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-22.png",
+      "sha256": "926c0dbb558ca86535425cf105fb99e42ceb5dea47540d88e7dbdc4af1e64b22",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 332",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000332.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "43813154ec2fc014b04f0adbdb385b61442c461e38b000e4840bc81b667f83ab",
+      "changes": {
+        "grey": false,
+        "crop": [
+          45,
+          64,
+          365,
+          384
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-23.png",
+      "sha256": "73a5b45d990a99fec4557a6ef74147904b85329b1bfd1fdb46fc39810f5d9154",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 334",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000334.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "1cbe58014c017b0131901cb79429d14bbd972a97307feead57014fc6ef97d2a1",
+      "changes": {
+        "grey": false,
+        "crop": [
+          45,
+          63,
+          365,
+          383
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-24.png",
+      "sha256": "2eec3ffd7e81d74ad4374a76b78a20b0c3ee9be796a91e56953167576ce994ca",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 336",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000336.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "cb76240bab8697c07d8ba351a448e2ba3e55491e52bb1a4e265134e1be90d8c8",
+      "changes": {
+        "grey": false,
+        "crop": [
+          46,
+          63,
+          366,
+          383
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-25.png",
+      "sha256": "9ec606633454d1d6621536caa2120d0e4f1572b05f07d50750852974c75bcd2f",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 338",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000338.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "47c187fa769a43c0fad1aa9313116a81e5b345219291534e4f20c34202d0f313",
+      "changes": {
+        "grey": false,
+        "crop": [
+          47,
+          63,
+          367,
+          383
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-26.png",
+      "sha256": "9dedecd69185f417c86a9d7e20c7c1460f561ce534ba9acce6483c3c5ed8e8ac",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 340",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000340.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "092083a62ef3ce594264071d2f791f718dc95f3e747003624943aab8e9ba2174",
+      "changes": {
+        "grey": false,
+        "crop": [
+          47,
+          62,
+          367,
+          382
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-27.png",
+      "sha256": "4f59a6c939606883256a6d71873dc14b3e567404ec3234471114bef21aaebe4e",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 342",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000342.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "308e6aebd9f880f7a603b0fc1dd246fb6f9ce0adb5c5431c9f14d0fe82b9e11a",
+      "changes": {
+        "grey": false,
+        "crop": [
+          48,
+          62,
+          368,
+          382
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-28.png",
+      "sha256": "1357366b9a5961ef097b4b41ba8107661c9962f78049a252398be477dca37987",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 344",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000344.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "46bc66a5f171f683712610ae69249a2dccfb0d16fd0caf129a5adc08a1d793be",
+      "changes": {
+        "grey": false,
+        "crop": [
+          49,
+          62,
+          369,
+          382
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-29.png",
+      "sha256": "43a08c5d3bd2c3e211f64d82af45360f7a66e0ba2b77b339fdb59860d0b8392b",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 346",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000346.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "b74f144eabf30ba1b842d2e46727a4401cded85195bbde8c87ff588e03563eb7",
+      "changes": {
+        "grey": false,
+        "crop": [
+          50,
+          62,
+          370,
+          382
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-30.png",
+      "sha256": "c50019d5c6d5ce4516d991b9461382777c14cfe4fb624a4bfa86f02344fff079",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 348",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000348.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "d12ad31150ba3819fdf0626664397015b25947da79f1a5e0fac67e5561f3071b",
+      "changes": {
+        "grey": false,
+        "crop": [
+          51,
+          62,
+          371,
+          382
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-31.png",
+      "sha256": "d3727760970b7b111e17cd3193a963059e2915d881c1578132210c8aa0f38211",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 350",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000350.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "419469d437553fc2531b042b3192c1b7aea797f2d8ae1939054f871bd7d42857",
+      "changes": {
+        "grey": false,
+        "crop": [
+          52,
+          62,
+          372,
+          382
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-32.png",
+      "sha256": "8505044180cb1a15d3a5b1f28fc05bd2a49f36487445bb1930338520d9bf24e1",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 352",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000352.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "24d3b2c8b11594a203c05509d628ccf51df05c78794144d41693d9401f7ce859",
+      "changes": {
+        "grey": false,
+        "crop": [
+          52,
+          62,
+          372,
+          382
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-33.png",
+      "sha256": "f17f38921aa9e6adff21f8610d67a30e62a5305ea063c712d259b1c846e65145",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 354",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000354.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "9f02aaccba76b42be423e9631e257e0f5a85a7251669cf153ba245c37148da95",
+      "changes": {
+        "grey": false,
+        "crop": [
+          53,
+          63,
+          373,
+          383
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-34.png",
+      "sha256": "c24d2952d43da9c4c0cd49bbcc498cbad45f8c88aa6bae0e020a3bca24ea0bd5",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 356",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000356.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "fcab4dfa7834ba489fadbb5077f3fea3e7c459e661982b031567fcb2dc42d5a6",
+      "changes": {
+        "grey": false,
+        "crop": [
+          54,
+          63,
+          374,
+          383
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-10-35.png",
+      "sha256": "5ce8894e9bd9729160623f945581e9cb874aa1842da915b972118ff41dac7932",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 10, training image 358",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000010/rgb/000358.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000010.ply",
+        "source_sha256": "9ea14d06e91c48457edb5ac493b4b7a4385937fd9740a4909b33f28fb46fa17a"
+      },
+      "source_sha256": "e1502a8f8745eaeba8fbe6e74dd88ea3f0a43ce50ecc33efd3f7406cfda5d3fc",
+      "changes": {
+        "grey": false,
+        "crop": [
+          54,
+          64,
+          374,
+          384
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-24-00.png",
+      "sha256": "b7a43e1e958b5b003cd4a5c763ef68c8a7f9aede44219909c58f66b2e2af190b",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 24, training image 288",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000024/rgb/000288.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000024.ply",
+        "source_sha256": "12f343474ea75e75e7eb41ec3b35d26ac6a7ccb930ba2c2a5b4da90a50e22e0e"
+      },
+      "source_sha256": "f3032376deecca82cbba5e183dea7c536bb98e78e771338e9eadfd9f4c27fa8e",
+      "changes": {
+        "grey": false,
+        "crop": [
+          47,
+          71,
+          367,
+          391
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-00.png",
+      "sha256": "692fe187faf5324dc3c641a776ff72b3c1a230eb1a2b4ab0239be5046de354a4",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 288",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000288.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "b68fe9b47a3e21bf539d23ccf0fa8445fa257c769d47c1246a0ef1b74bf88a1c",
+      "changes": {
+        "grey": false,
+        "crop": [
+          66,
+          55,
+          386,
+          375
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-01.png",
+      "sha256": "10ed1654c916f84f75fc655757f86823ddaebbfc82a3772131678fd2eb716fd1",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 290",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000290.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "fe88fab3d7ce7ee598c04e6dc6b22a5766fdc18b8977a62b66278d28fba3815d",
+      "changes": {
+        "grey": false,
+        "crop": [
+          67,
+          55,
+          387,
+          375
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-02.png",
+      "sha256": "7fea2c1244e1932cf7d2cc2ab88185f1d168808e7f51eb5dfdcb8ed653d76bd4",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 292",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000292.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "d5c526356a844544525781b0202b2464ea824823867ce398f23495349ad21e7e",
+      "changes": {
+        "grey": false,
+        "crop": [
+          67,
+          55,
+          387,
+          375
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-03.png",
+      "sha256": "b8e7314c066bdfee0ec4591b6c09a6adeb1a7a7ffdf4c37592ff2a8fead26071",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 294",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000294.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "224b4c18cfa5fe8362e943f3415c92c5095c43a979310757da6fe3cf1b30af90",
+      "changes": {
+        "grey": false,
+        "crop": [
+          68,
+          55,
+          388,
+          375
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-04.png",
+      "sha256": "5a5b89ed34b53fd1e23dee0d7f6781a068cd83e584117b396ec4928176008129",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 296",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000296.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "4e12347d3ac135281e1cd412deb00a50e6aea531f4656eda746208cd900c3f10",
+      "changes": {
+        "grey": false,
+        "crop": [
+          68,
+          55,
+          388,
+          375
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-05.png",
+      "sha256": "52a916714e0bb0a849fb07ad5e27b5ac37b385d0cb214c7917f191bc82ea356e",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 298",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000298.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "117247c6f56d0db59121c9ffa1b17266e70043d05d9f505099e957ecffbd1c38",
+      "changes": {
+        "grey": false,
+        "crop": [
+          69,
+          56,
+          389,
+          376
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-06.png",
+      "sha256": "58389868ab7590e12a607fd09948e324539358c31e724184926c8b067da59c8d",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 300",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000300.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "a7d6e1b5e552d7d4f0d1df9826bae0230bfb71c859f43ad71ca593ba90d69b1f",
+      "changes": {
+        "grey": false,
+        "crop": [
+          69,
+          56,
+          389,
+          376
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-07.png",
+      "sha256": "30de2b2971caaa1b7b8c12a02d1bb80141ae09435739c2febee0cab7b637706a",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 302",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000302.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "3ca193af5ba8484740ce54d19f44a5557d035becba3b66109e83cf02deb932fa",
+      "changes": {
+        "grey": false,
+        "crop": [
+          69,
+          56,
+          389,
+          376
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-08.png",
+      "sha256": "a8e38c5bcf7d362eddeed5043132f678b5866cbcd353d972380f836a5133583f",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 304",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000304.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "063568742723f8ea6ea39ec01182f7d918c968bbc50189b1408ef08d3fc9f163",
+      "changes": {
+        "grey": false,
+        "crop": [
+          69,
+          57,
+          389,
+          377
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-09.png",
+      "sha256": "ec11f44a599ab909e5814079b560235fc141c9d1f2ed6461aabdedd61ec05c2a",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 306",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000306.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "0f59631d62c0d88488676dbb4e8d276aa35aeee7aaf9239de91dd849d97c52f9",
+      "changes": {
+        "grey": false,
+        "crop": [
+          69,
+          57,
+          389,
+          377
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-10.png",
+      "sha256": "71c96c066e1380b51c80c96b5c3b74ec3cc31f87f7e5bdf87e2a87f0df09eb22",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 308",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000308.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "58464798bb36dd7ba53404103e3120112e8f923ec31f84d9d9e45bd7de2cd0b7",
+      "changes": {
+        "grey": false,
+        "crop": [
+          69,
+          57,
+          389,
+          377
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-11.png",
+      "sha256": "b930ee16653fe966cf27063953faaf283060588865bd94c4071123091587be00",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 310",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000310.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "51ed523f47d5e44224b6b8d69ac0208ba94333a6832b570d1b5fb3249ec5019d",
+      "changes": {
+        "grey": false,
+        "crop": [
+          69,
+          58,
+          389,
+          378
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-12.png",
+      "sha256": "4755dc8c3727e74d6aad9a7694641c411799ce15862f8a10ef3c0db54b788025",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 312",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000312.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "06eb3d7f7431108b49ff0f3b43f18edd63b68126c418339714f4e54e24ce574f",
+      "changes": {
+        "grey": false,
+        "crop": [
+          69,
+          58,
+          389,
+          378
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-13.png",
+      "sha256": "d135d5915c03006793414de189fb754d5e05e2c08f6bc025cfb70a994723d826",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 314",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000314.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "bd8b96f8b5956f7ad4c2bc591fae0aef152a607c47902fdd5492f1863194eafa",
+      "changes": {
+        "grey": false,
+        "crop": [
+          68,
+          58,
+          388,
+          378
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-14.png",
+      "sha256": "ec4e089be3aa23692b26b2189c5cc6564816d7ef5a75ede565e906b80eeb0306",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 316",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000316.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "8d57cd16ffb962f8bf0e3fb7f80bc7ac39d887bc591b7edbb1f887b3d7df3705",
+      "changes": {
+        "grey": false,
+        "crop": [
+          68,
+          59,
+          388,
+          379
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-15.png",
+      "sha256": "881ff893bb9c8b5be4bb32280cac222053fab9bef8a90c925f5de1aec068a8f6",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 318",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000318.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "2e931b34781613c32f84b20e3495fbab0186e08d8597a13e37311a46e61ba8d9",
+      "changes": {
+        "grey": false,
+        "crop": [
+          67,
+          59,
+          387,
+          379
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-16.png",
+      "sha256": "397bcd0f1d660564affe3e22015b0fdee07d7a9793f4409db498061cc1cc0352",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 320",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000320.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "1b51c28a5602a7e003636994ef9550eba161bf8882e0169b3dd35fc3cf07cd5d",
+      "changes": {
+        "grey": false,
+        "crop": [
+          67,
+          59,
+          387,
+          379
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-17.png",
+      "sha256": "13994f1587252559f430bb24fe3eacd834f3b419b28d0a952c1b5913db8b91be",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 322",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000322.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "01e9c1aa025f0598cf43e5e090b29ae889a97b8cfb5f3a68553ed26ecbb46927",
+      "changes": {
+        "grey": false,
+        "crop": [
+          66,
+          59,
+          386,
+          379
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-18.png",
+      "sha256": "e43a0a80f6727ad3ec0a4c123e06afe4a7e6725fde64273666527b8d5e544d7c",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 324",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000324.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "831d525f3c1cd60268b72ff782c45478ee293c17951d28f1cb9da0f2292e6125",
+      "changes": {
+        "grey": false,
+        "crop": [
+          65,
+          59,
+          385,
+          379
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-19.png",
+      "sha256": "a1f146225eacbe4fae24c163c162cabd54074a1d8c8610221ef4d0f215c0d2af",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 326",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000326.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "19916ee13b6c6101352a81828bd3279c9559fac9c9425dafe1703dd95fd32e37",
+      "changes": {
+        "grey": false,
+        "crop": [
+          65,
+          59,
+          385,
+          379
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-20.png",
+      "sha256": "a7986beaea445032a91713c3adb7f84bc489b6b29a43704d70c4290962c7a812",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 328",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000328.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "9d64488fd59c531b4f2bd2e694fbe0f5efc011b1912605a4150393b3fc5fc443",
+      "changes": {
+        "grey": false,
+        "crop": [
+          64,
+          58,
+          384,
+          378
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-21.png",
+      "sha256": "f2380b138be650ed032b2cfb73b34f321abe64934d542c1089696a7e6ca24542",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 330",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000330.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "6b41d7dfd4721c41ef37ef1bfd25b8d1e5f7139036c58db8d499691476c0790b",
+      "changes": {
+        "grey": false,
+        "crop": [
+          64,
+          58,
+          384,
+          378
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-22.png",
+      "sha256": "4db5ea53dfd7d6165cea55ebd7139b4862b621b4c931af8e127e2881817c42aa",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 332",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000332.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "e6b432de0050b00c772e1e6d5165a856c572fc9fb19eed546ac1741ed69658d8",
+      "changes": {
+        "grey": false,
+        "crop": [
+          64,
+          58,
+          384,
+          378
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-23.png",
+      "sha256": "78837e9f244c416dc9ebf1932973110b21871181ed7bed7fcded8929fda7fc3e",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 334",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000334.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "20064effcd4bff19bf9d8f005ef030ba005fc29069c2ab062af3aa900235c33e",
+      "changes": {
+        "grey": false,
+        "crop": [
+          63,
+          58,
+          383,
+          378
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-24.png",
+      "sha256": "e6318219ecbdc69d94a282b2011cacb8f0a664530b0a6449a6d0b54981f82c20",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 336",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000336.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "cce4d293f5b7646233d344b7bb70ea3c6a721d57a2f810649dc453f0fb0b53e4",
+      "changes": {
+        "grey": false,
+        "crop": [
+          63,
+          58,
+          383,
+          378
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-25.png",
+      "sha256": "b35507c0354f85305c78453cdbad4fea62db1eaa5ecc8ebf57493c13823c2719",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 338",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000338.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "6063223c47e461a67023dce3e34b122258dc3dbfce4ddfae36557fa2c835218f",
+      "changes": {
+        "grey": false,
+        "crop": [
+          63,
+          57,
+          383,
+          377
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-26.png",
+      "sha256": "e3498be79497a2a4445a4a6ed94817f73972e6fa9b0e809d3855399ee89e703b",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 340",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000340.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "c565144ff00b855763151ede7aca5ecc20a3a8fd2f621748d07620948d877cb9",
+      "changes": {
+        "grey": false,
+        "crop": [
+          63,
+          57,
+          383,
+          377
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-27.png",
+      "sha256": "6f1b41b79b0788a13435f3312ebdd032790171151aec71bfa946dbf9c27d4cd5",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 342",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000342.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "41828c7427f7f8b25b4c354a24416cafc93edeab94af7360ded986fa6e224185",
+      "changes": {
+        "grey": false,
+        "crop": [
+          63,
+          57,
+          383,
+          377
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-28.png",
+      "sha256": "2e58cf11ea0a2876af675f10ed3bf83dd1de8ea092fa5e9b4ff13fa0ccb494c0",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 344",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000344.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "00914aecec3a35eb8b8b27f3d0fa330c9de00822cac17852e3b7c20a06846a4a",
+      "changes": {
+        "grey": false,
+        "crop": [
+          63,
+          56,
+          383,
+          376
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-29.png",
+      "sha256": "e7c599bbbd7cf5723d4fd4ea9f8e40bab987cae93f5be384a3e1854167e9fb97",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 346",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000346.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "cd96aa48376a9e7afc66cd9b05e703fdd7103b8e87245e6823f3ed992704bbcb",
+      "changes": {
+        "grey": false,
+        "crop": [
+          63,
+          56,
+          383,
+          376
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-30.png",
+      "sha256": "f6db2f2cbc6211863f552fb4ddf5ecf9741bf470b9e9286082ecd61680975049",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 348",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000348.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "909874e71e6c5bf0989f0416a0ed018d965922f258c903b2a34641a0a8d7f381",
+      "changes": {
+        "grey": false,
+        "crop": [
+          64,
+          56,
+          384,
+          376
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-31.png",
+      "sha256": "48249f9aa264272bf58f514a63cdb139eea2c2a8aff725b7da4463421dc5ce4c",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 350",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000350.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "2eaa59ecbae0724ca26b85b115a5358f3764ec7d6889210825ca21eab2a70666",
+      "changes": {
+        "grey": false,
+        "crop": [
+          64,
+          55,
+          384,
+          375
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-32.png",
+      "sha256": "211a5b441daf86182199753d5c2d5de23e0fe733344b8861a4aa65fdb3df9fdb",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 352",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000352.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "0e79d68565a0982c77b0d51517101663e3f6e2e5eb841fd58f298c5bc80714ef",
+      "changes": {
+        "grey": false,
+        "crop": [
+          64,
+          55,
+          384,
+          375
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-33.png",
+      "sha256": "1a7ed062cf1d40d13887e736a3c459546fd61ca1b1f12fda5c14af70358dfd39",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 354",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000354.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "fa6a09838bbd688d166db6a5bd70e5c993ee2bd1302d19dd47d1c777e105481a",
+      "changes": {
+        "grey": false,
+        "crop": [
+          65,
+          55,
+          385,
+          375
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-34.png",
+      "sha256": "fab3de279c69dea32ff2cd7fc16f26701ef4fa09d92a3a0485d0369ee43e0f5e",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 356",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000356.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "a568f7c19e51b8d1411d1c9dfd2d59c4b907ba73101841f57116a9fae66489bf",
+      "changes": {
+        "grey": false,
+        "crop": [
+          65,
+          55,
+          385,
+          375
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/part-28-35.png",
+      "sha256": "fd31cc6c6a518558fdcace45751812e33a7a38530547a7a232c2bb80f7e5d24b",
+      "publisher": "https://cmp.felk.cvut.cz/t-less/",
+      "author": "Tomáš Hodaň and others",
+      "licence": "CC-BY-4.0",
+      "title": "T-LESS, object 28, training image 358",
+      "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_train_primesense.zip",
+      "member": "train_primesense/000028/rgb/000358.png",
+      "answer": {
+        "what": "mask, pose, and scanned model",
+        "publisher": "https://cmp.felk.cvut.cz/t-less/",
+        "author": "Tomáš Hodaň and others",
+        "licence": "CC-BY-4.0",
+        "source": "https://huggingface.co/datasets/bop-benchmark/tless/resolve/5fd309a04476a842d93abfb584fba9ee7caecdf1/tless_models.zip",
+        "member": "models_reconst/obj_000028.ply",
+        "source_sha256": "f00ad5cf071bc452407ee99e1536312117bdfd98145232b9fc19699ef2b38e2e"
+      },
+      "source_sha256": "a3f3b4723d7ba08fbe465863fa2c0d8ed43326f44ea30f7e9305fbed3b3ac7e7",
+      "changes": {
+        "grey": false,
+        "crop": [
+          66,
+          55,
+          386,
+          375
+        ]
+      }
+    },
+    {
+      "file": "phase1/photographs/ball-00.png",
+      "sha256": "db8642ea1fb7e6951d61bafe8dc0d9424e3b7af2084ee40f0d68b602327eed74",
+      "publisher": "https://oppo-us-research.github.io/OpenIllumination",
+      "author": "Isabella Liu, Linghao Chen, and others",
+      "licence": "CC-BY-4.0",
+      "title": "OpenIllumination, basketball, camera A1, light 2",
+      "source": "https://huggingface.co/datasets/OpenIllumination/OpenIllumination/resolve/006beced878d3fb7187ded8e20ee63d9c5020fcb/OLAT/obj_14_basketball/Lights/002/raw_undistorted/A1.jpg",
+      "source_sha256": "b1ee3b1dbec45127080801db124f2a9744a2ee0647961920c4138131cf7e73e4",
+      "changes": {
+        "grey": false,
+        "crop": [
+          840,
+          974,
+          2552,
+          2678
+        ],
+        "reduced_by": 8
+      }
+    },
+    {
+      "file": "phase1/photographs/ball-01.png",
+      "sha256": "c896e6f9c980c9291d33689838929df913a7ca458bd896463c055775bba1d1de",
+      "publisher": "https://oppo-us-research.github.io/OpenIllumination",
+      "author": "Isabella Liu, Linghao Chen, and others",
+      "licence": "CC-BY-4.0",
+      "title": "OpenIllumination, basketball, camera A1, light 11",
+      "source": "https://huggingface.co/datasets/OpenIllumination/OpenIllumination/resolve/006beced878d3fb7187ded8e20ee63d9c5020fcb/OLAT/obj_14_basketball/Lights/011/raw_undistorted/A1.jpg",
+      "source_sha256": "ce3dfc2daf9e7551c635ace83197eb94a9e393069909b0fd75e2e68fcf72ecc2",
+      "changes": {
+        "grey": false,
+        "crop": [
+          840,
+          974,
+          2552,
+          2678
+        ],
+        "reduced_by": 8
+      }
+    },
+    {
+      "file": "phase1/photographs/ball-02.png",
+      "sha256": "e9ecbc9b44aafdc1149463586ef012f4650ce70c334aa809394c2141d571b824",
+      "publisher": "https://oppo-us-research.github.io/OpenIllumination",
+      "author": "Isabella Liu, Linghao Chen, and others",
+      "licence": "CC-BY-4.0",
+      "title": "OpenIllumination, basketball, camera A1, light 24",
+      "source": "https://huggingface.co/datasets/OpenIllumination/OpenIllumination/resolve/006beced878d3fb7187ded8e20ee63d9c5020fcb/OLAT/obj_14_basketball/Lights/024/raw_undistorted/A1.jpg",
+      "source_sha256": "6c4b6745d23464c3a2cdee5af7492577a0cebdfca76a42dfa9130c6ea6896c4e",
+      "changes": {
+        "grey": false,
+        "crop": [
+          840,
+          974,
+          2552,
+          2678
+        ],
+        "reduced_by": 8
+      }
+    },
+    {
+      "file": "phase1/photographs/ball-03.png",
+      "sha256": "fafdb7e8bc3b9110d9d43271060d693ba5ea588f917c4a9fb2fa082fcc118cb2",
+      "publisher": "https://oppo-us-research.github.io/OpenIllumination",
+      "author": "Isabella Liu, Linghao Chen, and others",
+      "licence": "CC-BY-4.0",
+      "title": "OpenIllumination, basketball, camera A1, light 26",
+      "source": "https://huggingface.co/datasets/OpenIllumination/OpenIllumination/resolve/006beced878d3fb7187ded8e20ee63d9c5020fcb/OLAT/obj_14_basketball/Lights/026/raw_undistorted/A1.jpg",
+      "source_sha256": "a14a57a4faf234b7cc00da2d90c6174c59638235854127c41d15cba07bd418e5",
+      "changes": {
+        "grey": false,
+        "crop": [
+          840,
+          974,
+          2552,
+          2678
+        ],
+        "reduced_by": 8
+      }
+    },
+    {
+      "file": "phase1/photographs/ball-04.png",
+      "sha256": "1f3ec588fa36c8882a84369efb5de512af33e1460b947e27cac6e877d37517f7",
+      "publisher": "https://oppo-us-research.github.io/OpenIllumination",
+      "author": "Isabella Liu, Linghao Chen, and others",
+      "licence": "CC-BY-4.0",
+      "title": "OpenIllumination, basketball, camera A1, light 38",
+      "source": "https://huggingface.co/datasets/OpenIllumination/OpenIllumination/resolve/006beced878d3fb7187ded8e20ee63d9c5020fcb/OLAT/obj_14_basketball/Lights/038/raw_undistorted/A1.jpg",
+      "source_sha256": "cb908857d6691e7c78d9749bc1e9ae674b23f72e3134cc15a9f52e21d475f304",
+      "changes": {
+        "grey": false,
+        "crop": [
+          840,
+          974,
+          2552,
+          2678
+        ],
+        "reduced_by": 8
+      }
+    },
+    {
+      "file": "phase1/photographs/ball-05.png",
+      "sha256": "b6acad2632671ed588135efdc45084c113b52a53ee39d90a629b40aeea4b4f2d",
+      "publisher": "https://oppo-us-research.github.io/OpenIllumination",
+      "author": "Isabella Liu, Linghao Chen, and others",
+      "licence": "CC-BY-4.0",
+      "title": "OpenIllumination, basketball, camera A1, light 42",
+      "source": "https://huggingface.co/datasets/OpenIllumination/OpenIllumination/resolve/006beced878d3fb7187ded8e20ee63d9c5020fcb/OLAT/obj_14_basketball/Lights/042/raw_undistorted/A1.jpg",
+      "source_sha256": "dffc0208d7de60a261e4d78f9ade9a36a436df28cd3a6faa5ae1d876b7230db0",
+      "changes": {
+        "grey": false,
+        "crop": [
+          840,
+          974,
+          2552,
+          2678
+        ],
+        "reduced_by": 8
+      }
+    },
+    {
+      "file": "phase1/photographs/ball-06.png",
+      "sha256": "09bffe80934332190ce27901cdb34693b279689721eb5ec40872e44053489357",
+      "publisher": "https://oppo-us-research.github.io/OpenIllumination",
+      "author": "Isabella Liu, Linghao Chen, and others",
+      "licence": "CC-BY-4.0",
+      "title": "OpenIllumination, basketball, camera A1, light 77",
+      "source": "https://huggingface.co/datasets/OpenIllumination/OpenIllumination/resolve/006beced878d3fb7187ded8e20ee63d9c5020fcb/OLAT/obj_14_basketball/Lights/077/raw_undistorted/A1.jpg",
+      "source_sha256": "76ed01ebf04bf6b2560b37e52f65294b8965fcd8cf1273c57bde854ed8ff0d20",
+      "changes": {
+        "grey": false,
+        "crop": [
+          840,
+          974,
+          2552,
+          2678
+        ],
+        "reduced_by": 8
+      }
+    },
+    {
+      "file": "phase1/photographs/ball-07.png",
+      "sha256": "d8f8e0155cb90d98fca8a39ea3d21292d30d32041a61603ef135ce2987de3502",
+      "publisher": "https://oppo-us-research.github.io/OpenIllumination",
+      "author": "Isabella Liu, Linghao Chen, and others",
+      "licence": "CC-BY-4.0",
+      "title": "OpenIllumination, basketball, camera A1, light 89",
+      "source": "https://huggingface.co/datasets/OpenIllumination/OpenIllumination/resolve/006beced878d3fb7187ded8e20ee63d9c5020fcb/OLAT/obj_14_basketball/Lights/089/raw_undistorted/A1.jpg",
+      "source_sha256": "b3bb7d3a4a5172be5535455fd45270c7a718b675bec141f5b3db0c0ef9551227",
+      "changes": {
+        "grey": false,
+        "crop": [
+          840,
+          974,
+          2552,
+          2678
+        ],
+        "reduced_by": 8
+      }
     }
   ]
 }
