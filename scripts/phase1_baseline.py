@@ -174,7 +174,17 @@ def main() -> int:
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--check", action="store_true")
     action.add_argument("--write", action="store_true")
+    action.add_argument("--provision", type=Path, metavar="FOLDER", help="write the converted files of every weight that ships, for the suite `weights`, which finds them by PHOTO_TO_SOLID_WEIGHTS")
     arguments = parser.parse_args()
+    if arguments.provision:
+        arguments.provision.mkdir(parents=True, exist_ok=True)
+        for entry in slot_status.entries(slot_status.MANIFEST):
+            if entry.get("status") == "shipped" and entry.get("converted"):
+                files = weight_signatures.published(entry, arguments.cache)
+                for form in convert_weight.forms(str(entry["name"]), files, convert_weight.SIZES):
+                    for file in form["files"]:
+                        (arguments.provision / file["path"]).write_bytes(file["content"])
+        return 0
     if arguments.write:
         report = measured(arguments.cache, arguments.slot)["slots"]
         if arguments.slot and slot_status.REPORT.is_file():
