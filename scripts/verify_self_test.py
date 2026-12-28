@@ -238,6 +238,12 @@ def failing_test(world: World) -> None:
     world.commit()
 
 
+@case(None)
+def key_hidden_from_suites(world: World) -> None:
+    world.replace("src/toy_tests.py", "def adds():\n", f"def adds():\n    import os\n\n    assert '{verify.KEY_VARIABLE}' not in os.environ\n")
+    world.commit()
+
+
 @case("host::known [native] is absent from the suite text")
 def absent_from_one_suite(world: World) -> None:
     world.replace("src/toy_tests.py", '"text": {"host::known": known}', '"text": {}')
@@ -598,6 +604,8 @@ def isolate(home: Path) -> None:
         "HOME": str(home),
         "SSH_AUTH_SOCK": "",
         "PYTHONDONTWRITEBYTECODE": "1",
+        # As on a private host, where no code under test may learn where the key lies.
+        verify.KEY_VARIABLE: str(home / "keys" / HOST),
     }
 
 

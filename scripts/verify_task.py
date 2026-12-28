@@ -226,8 +226,8 @@ def outcomes(output: str, suite: str, prefixes: set[str]) -> dict[str, dict[str,
 
 
 def host_environment(environment: str) -> dict[str, str]:
-    """The variables that `scripts/setup_env.sh` stored for this environment, on top of the current ones."""
-    variables = dict(os.environ)
+    """The variables that `scripts/setup_env.sh` stored for this environment, on top of the current ones. The code under test does not learn where this host's report key lies."""
+    variables = {name: value for name, value in os.environ.items() if name != KEY_VARIABLE}
     try:
         import setup_env
     except ImportError:
