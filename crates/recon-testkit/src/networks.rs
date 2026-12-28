@@ -7,7 +7,7 @@ use std::rc::Rc;
 use compute_backend::cpu::CpuBackend;
 use compute_backend::kernel::WeightPrecision;
 use compute_backend::model::StoredModels;
-use compute_backend::weights::{Tensor, VERSION, write};
+use compute_backend::weights::{Header, Tensor, VERSION, write};
 use core_contracts::LocalFuture;
 use core_contracts::component::{
     BackendError, BackendRank, Component, ComponentInfo, ComputeBackend, DeviceReport, KernelCall,
@@ -17,7 +17,7 @@ use core_contracts::names::StageKind;
 use core_contracts::stage::StageContext;
 use orchestrator::compute::{Note, Run, Surroundings};
 use orchestrator::dispatch::{Dispatcher, Permission};
-use orchestrator::graph::TENSOR;
+use orchestrator::graph::{Graph, TENSOR};
 use orchestrator::inference::{Engine, GraphRuntime};
 
 use crate::Checked;
@@ -45,6 +45,25 @@ pub fn steps_alone(graph: &str) -> Checked<Vec<u8>> {
         offset: 0,
     };
     write(&[(tensor, text.as_slice())], VERSION).map_err(|error| error.to_string())
+}
+
+/// The steps that a weight file holds, for each set of sizes that its network takes.
+///
+/// # Errors
+/// Returns why the file holds none.
+pub fn graphs(file: &[u8]) -> Checked<Vec<Graph>> {
+    let length = Header::length(file).map_err(|error| error.to_string())? as usize;
+    let start = file.get(..length).ok_or("the file ends in its header")?;
+    let header = Header::read(start, file.len() as u64).map_err(|error| error.to_string())?;
+    let own = header.tensors.iter().filter(|tensor| {
+        let rest = tensor.name.strip_prefix(TENSOR);
+        rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('-'))
+    });
+    own.map(|tensor| {
+        let start = tensor.offset as usize;
+        Graph::read(&file[start..start + tensor.columns as usize * 4])
+    })
+    .collect()
 }
 
 /// What backends were asked for.

@@ -164,11 +164,13 @@
    "rendered": [
     {
      "kind": "lights",
-     "form": "raised"
+     "form": "raised",
+     "lights": 4
     },
     {
      "kind": "lights",
-     "form": "sunk"
+     "form": "sunk",
+     "lights": 4
     }
    ],
    "photographs": []

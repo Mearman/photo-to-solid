@@ -1,0 +1,106 @@
+{
+ "slots": {
+  "automatic-masking": {
+   "metric": "one less the overlap of the masks",
+   "unit": "ratio",
+   "components": {
+    "graph-cut-segmenter": {
+     "score": -0.010548,
+     "errors": [
+      0.010121,
+      0.011383,
+      0.012121,
+      0.013686,
+      0.008238,
+      0.008487,
+      0.008614,
+      0.011732
+     ],
+     "peak": 16133287,
+     "estimate": 155222016,
+     "download": 0
+    }
+   }
+  },
+  "click-guided-masking": {
+   "metric": "one less the overlap of the masks",
+   "unit": "ratio",
+   "components": {
+    "graph-cut-segmenter": {
+     "score": -0.009268,
+     "errors": [
+      0.008238,
+      0.008487,
+      0.008614,
+      0.011732
+     ],
+     "peak": 16133359,
+     "estimate": 155222016,
+     "download": 0
+    }
+   }
+  },
+  "single-image": {
+   "metric": "surface error (A-031)",
+   "unit": "D",
+   "components": {
+    "silhouette-inflation": {
+     "score": -0.028286,
+     "errors": [
+      0.026805,
+      0.044186,
+      0.013526,
+      0.028626
+     ],
+     "peak": 41924375,
+     "estimate": 155222016,
+     "download": 0
+    },
+    "triposr": {
+     "score": -0.021244,
+     "errors": [
+      0.01502,
+      0.033227,
+      0.015389,
+      0.021338
+     ],
+     "peak": 1945627039,
+     "estimate": 2096139280,
+     "download": 534612312
+    }
+   }
+  },
+  "relief": {
+   "metric": "mean angular error of the normals",
+   "unit": "degrees",
+   "components": {
+    "photometric-stereo": {
+     "score": -3.032932,
+     "errors": [
+      3.10566,
+      2.960203
+     ],
+     "peak": 1439640,
+     "estimate": 236322816,
+     "download": 0
+    }
+   }
+  },
+  "dense": {
+   "metric": "surface error (A-031)",
+   "unit": "D",
+   "components": {
+    "websfm": {
+     "score": -0.53307,
+     "errors": [
+      0.066141,
+      1.0
+     ],
+     "peak": 262670739,
+     "estimate": 939196416,
+     "download": 0
+    }
+   }
+  }
+ }
+}
