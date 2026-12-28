@@ -24,13 +24,15 @@ Environments = dict[str, list[str]]
 WEB: Environments = {"linux-ci": ["chromium", "firefox", "webkit"]}
 WEBMOBILE: Environments = {"linux-ci": ["android-chrome"], "macos-ci": ["mobile-safari"]}
 LINUX: Environments = {"linux-ci": ["native"]}
+# The environments that between them can build every target.
+BUILDERS: Environments = {name: ["native"] for name in ("linux-ci", "windows-ci", "macos-ci")}
 CONVENTIONAL: dict[str, Environments] = {
     "web": WEB,
     "webmobile": WEBMOBILE,
     "purity": LINUX,
     "boundary": LINUX,
-    "licence": LINUX,
-    "targets": {name: ["native"] for name in ("linux-ci", "windows-ci", "macos-ci")},
+    "licence": BUILDERS,
+    "targets": BUILDERS,
 }
 PLACES: dict[str, Environments] = {
     **{name: {name: ["native"]} for name in (*HOSTED, *PRIVATE, COLLECTED)},
