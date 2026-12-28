@@ -10735,6 +10735,7 @@
       "owns": [
         "*/8_0_2/source/*",
         "*/8_0_2/*/installed/include/opencascade/*",
+        "*/8_0_2/*/installed/inc/*",
         "*/8_0_2/*/objects/*",
         "CMakeFiles/TK*.dir/*",
         "CMakeFiles/photo_to_solid_occt.dir/*"
@@ -11058,6 +11059,193 @@
         "libc.so.6",
         "libm.so.6",
         "ld-linux-x86-64.so.2"
+      ]
+    },
+    {
+      "name": "windows-sdk",
+      "kind": "platform",
+      "source": "https://learn.microsoft.com/en-us/windows/apps/windows-sdk/",
+      "targets": [
+        "windows"
+      ],
+      "status": "host-provided",
+      "note": "The headers of Windows and of its C library, which the system supplies at run time (A-016).",
+      "licence": "LicenseRef-Microsoft-Windows-SDK",
+      "clearance": {
+        "terms": [],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        },
+        "commercial": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        }
+      },
+      "owns": [
+        "?:/Program Files (x86)/Windows Kits/10/*"
+      ],
+      "provides": [
+        "ADVAPI32.dll",
+        "api-ms-win-crt-convert-l1-1-0.dll",
+        "api-ms-win-crt-environment-l1-1-0.dll",
+        "api-ms-win-crt-filesystem-l1-1-0.dll",
+        "api-ms-win-crt-heap-l1-1-0.dll",
+        "api-ms-win-crt-locale-l1-1-0.dll",
+        "api-ms-win-crt-math-l1-1-0.dll",
+        "api-ms-win-crt-runtime-l1-1-0.dll",
+        "api-ms-win-crt-stdio-l1-1-0.dll",
+        "api-ms-win-crt-string-l1-1-0.dll",
+        "api-ms-win-crt-time-l1-1-0.dll",
+        "api-ms-win-crt-utility-l1-1-0.dll",
+        "KERNEL32.dll",
+        "ole32.dll",
+        "USER32.dll",
+        "WINMM.dll",
+        "WSOCK32.dll"
+      ]
+    },
+    {
+      "name": "visual-cpp-redistributable",
+      "kind": "native-library",
+      "source": "https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist",
+      "targets": [
+        "windows"
+      ],
+      "status": "host-provided",
+      "note": "The shared C++ library and runtime of Visual C++. The bundle holds no file of them, and the host has them from Microsoft's own installer.",
+      "licence": "LicenseRef-Microsoft-Visual-Cpp-Redistributable",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://visualstudio.microsoft.com/wp-content/uploads/2026/07/Visual-C-V14-License-Redistributable_and_Runtime_ENU-2-1.docx",
+            "retrieved": "2026-12-28",
+            "sha256": "08651651a7602fc7c0e2763de0fde1ff9f868df2780597cd1775ee9d6441c783"
+          }
+        ],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        },
+        "commercial": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        }
+      },
+      "provides": [
+        "MSVCP140.dll",
+        "MSVCP140_2.dll",
+        "VCRUNTIME140.dll",
+        "VCRUNTIME140_1.dll"
+      ]
+    },
+    {
+      "name": "msvc-runtime",
+      "kind": "toolchain-runtime",
+      "source": "https://visualstudio.microsoft.com/vs2026-ga-pro-enterprise/",
+      "targets": [
+        "windows"
+      ],
+      "status": "recorded",
+      "reason": "uncleared",
+      "note": "What Visual C++ puts into every library that it builds: its start-up objects, and the inline functions of its runtime headers.",
+      "licence": "LicenseRef-Microsoft-Visual-Studio",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://visualstudio.microsoft.com/wp-content/uploads/2026/07/Visual_Studio_2026-License-Enterprise_Professional_ENU-2-1.docx",
+            "retrieved": "2026-12-28",
+            "sha256": "dd2ab92a7c2bb90dd509e16572707a34b13bc0bc09b9199d115f25594ac39053"
+          }
+        ],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "The terms name no excluded country, and bind the licensee to the trade laws of the USA, the EU, and the UK."
+        },
+        "commercial": {
+          "verdict": "unaudited",
+          "term": "The terms let applications that were built with the software be distributed. They do not call that right irrevocable, and Microsoft may end them where it believes that its own performance would break trade laws."
+        }
+      },
+      "owns": [
+        "MSVCRT:*",
+        "vcruntime:*",
+        "?:/*/VC/Tools/MSVC/*/include/ammintrin.h",
+        "?:/*/VC/Tools/MSVC/*/include/concurrencysal.h",
+        "?:/*/VC/Tools/MSVC/*/include/crtdefs.h",
+        "?:/*/VC/Tools/MSVC/*/include/eh.h",
+        "?:/*/VC/Tools/MSVC/*/include/emmintrin.h",
+        "?:/*/VC/Tools/MSVC/*/include/excpt.h",
+        "?:/*/VC/Tools/MSVC/*/include/immintrin.h",
+        "?:/*/VC/Tools/MSVC/*/include/intrin.h",
+        "?:/*/VC/Tools/MSVC/*/include/intrin0.h",
+        "?:/*/VC/Tools/MSVC/*/include/intrin0.inl.h",
+        "?:/*/VC/Tools/MSVC/*/include/limits.h",
+        "?:/*/VC/Tools/MSVC/*/include/mmintrin.h",
+        "?:/*/VC/Tools/MSVC/*/include/nmmintrin.h",
+        "?:/*/VC/Tools/MSVC/*/include/pmmintrin.h",
+        "?:/*/VC/Tools/MSVC/*/include/sal.h",
+        "?:/*/VC/Tools/MSVC/*/include/setjmp.h",
+        "?:/*/VC/Tools/MSVC/*/include/smmintrin.h",
+        "?:/*/VC/Tools/MSVC/*/include/stdarg.h",
+        "?:/*/VC/Tools/MSVC/*/include/stdint.h",
+        "?:/*/VC/Tools/MSVC/*/include/tmmintrin.h",
+        "?:/*/VC/Tools/MSVC/*/include/vadefs.h",
+        "?:/*/VC/Tools/MSVC/*/include/vcruntime.h",
+        "?:/*/VC/Tools/MSVC/*/include/vcruntime_exception.h",
+        "?:/*/VC/Tools/MSVC/*/include/vcruntime_new.h",
+        "?:/*/VC/Tools/MSVC/*/include/vcruntime_new_debug.h",
+        "?:/*/VC/Tools/MSVC/*/include/vcruntime_startup.h",
+        "?:/*/VC/Tools/MSVC/*/include/vcruntime_string.h",
+        "?:/*/VC/Tools/MSVC/*/include/vcruntime_typeinfo.h",
+        "?:/*/VC/Tools/MSVC/*/include/wmmintrin.h",
+        "?:/*/VC/Tools/MSVC/*/include/xmmintrin.h",
+        "?:/*/VC/Tools/MSVC/*/include/zmmintrin.h"
+      ]
+    },
+    {
+      "name": "msvc-stl",
+      "kind": "header-library",
+      "source": "https://github.com/microsoft/STL/tree/7581ffdf333eb8d85f5daf254687a0cc332f9336",
+      "targets": [
+        "windows"
+      ],
+      "status": "shipped",
+      "note": "The C++ standard library of Visual C++, whose templates every C++ library holds.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 WITH LLVM-exception",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/microsoft/STL/7581ffdf333eb8d85f5daf254687a0cc332f9336/LICENSE.txt",
+            "retrieved": "2026-12-28",
+            "sha256": "1fc6b6db121d4555d8f661937d7f6013693cd8fd67495d5e5d98c1d18fb83eda"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/microsoft/STL/7581ffdf333eb8d85f5daf254687a0cc332f9336/NOTICE.txt",
+            "retrieved": "2026-12-28",
+            "sha256": "a1d49c2454690fecb4e64d214a36f51aac4f2e7209b9443ba450c611374dd681"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "?:/*/VC/Tools/MSVC/*/include/*",
+        "msvcprt:*"
       ]
     },
     {
