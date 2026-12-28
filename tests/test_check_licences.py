@@ -419,7 +419,9 @@ class CheckLicences(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="licence-built-") as directory:
             tree = pathlib.Path(directory, "tree")
             subprocess.run(["git", "clone", "--quiet", "--shared", str(ROOT), str(tree)], check=True)
-            subprocess.run(["bash", "scripts/build_dist.sh", "linux"], cwd=tree, stdout=subprocess.DEVNULL, check=True)
+            # What the build prints must not come between the test's name and its outcome, which the verifier reads from one line.
+            build = subprocess.run(["bash", "scripts/build_dist.sh", "linux"], cwd=tree, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            self.assertEqual(build.returncode, 0, build.stdout)
             built = tree / "dist" / "linux"
             library = next(str(obj(file)["path"]) for file in as_list(read(built / "bundle.json")["files"]) if str(obj(file)["path"]).endswith(".rlib"))
             compiled = built / "evidence" / "compiled" / library
