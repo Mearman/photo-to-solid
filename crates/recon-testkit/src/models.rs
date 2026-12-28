@@ -1,6 +1,7 @@
 //! Checks of the components behind their contracts: what they read of a job, what they store, and what they tell their host.
 
 use std::cell::RefCell;
+use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use compute_backend::cpu::CpuBackend;
@@ -39,6 +40,9 @@ pub struct Bench {
     pub reports: RefCell<Vec<String>>,
     /// The lines for the log.
     pub lines: RefCell<Vec<String>>,
+    /// The backends that computed a tile.
+    pub computed: Rc<RefCell<BTreeSet<String>>>,
+    note: Box<dyn Fn(Note)>,
 }
 
 impl Bench {
@@ -55,10 +59,18 @@ impl Bench {
         for backend in backends {
             dispatcher.add(Rc::clone(backend), &Permission::All);
         }
+        let computed: Rc<RefCell<BTreeSet<String>>> = Rc::default();
+        let seen = Rc::clone(&computed);
         Rc::new(Self {
             dispatcher,
             reports: RefCell::default(),
             lines: RefCell::default(),
+            computed,
+            note: Box::new(move |note| {
+                if let Note::Computed(_, _, backend) = note {
+                    seen.borrow_mut().insert(backend);
+                }
+            }),
         })
     }
 
@@ -77,7 +89,7 @@ impl Host for Bench {
             dispatcher: &self.dispatcher,
             clock: &Still,
             report: &|_| {},
-            note: &|_: Note| {},
+            note: self.note.as_ref(),
             throughput: 1e9,
             tile_bytes: &|_| TILE_BYTES,
             chunk_max: None,
