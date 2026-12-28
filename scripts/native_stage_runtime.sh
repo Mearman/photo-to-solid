@@ -57,7 +57,8 @@ android_emulator() {
   fi
   until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 1; done
   adb root >/dev/null
-  adb wait-for-device
+  # Becoming root restarts the device's end of adb some time after the command has returned.
+  until [ "$(adb shell id -u | tr -d '\r')" = 0 ]; do sleep 1; done
   machine=$(adb shell uname -m | tr -d '\r')
   linker=$(find "${ANDROID_HOME:?}/ndk" -name "$machine-linux-android35-clang" | sort | tail -n 1)
   if [ -z "$linker" ]; then

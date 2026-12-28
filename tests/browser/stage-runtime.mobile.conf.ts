@@ -8,6 +8,8 @@ const APPIUM = 4723;
 const LINES = join(ROOT, 'target/wdio');
 // A cold emulator on a shared runner boots in a few minutes.
 const BOOT = 900_000;
+// Restarting the device's end of adb takes seconds.
+const ROOTED = 60_000;
 // As in playwright.config.ts, the harness bounds each step itself, so this only ends a test that never stops taking steps.
 const TEST = 1_800_000;
 
@@ -54,9 +56,11 @@ function bootAndroid(): void {
   }
   const booted = 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done';
   execFileSync('adb', ['wait-for-device', 'shell', booted], { timeout: BOOT });
-  // A test stops the browser's processes, which only root may do, and an emulator without the Play Store allows. Becoming root restarts the device's end of adb, which would end a session that had begun.
+  // A test stops the browser's processes, which only root may do, and an emulator without the Play Store allows.
   adb('root');
-  adb('wait-for-device');
+  // Becoming root restarts the device's end of adb some time after the command has returned. A session that began before then would lose its device, so nothing goes on until a shell is root's.
+  const root = 'until [ "$(adb shell id -u)" = 0 ]; do sleep 1; done';
+  execFileSync('sh', ['-c', root], { timeout: ROOTED });
 }
 
 async function startAppium(): Promise<void> {
