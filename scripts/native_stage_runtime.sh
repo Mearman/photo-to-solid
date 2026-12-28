@@ -43,13 +43,15 @@ ios_simulator() {
 }
 
 android_emulator() {
-  local folder=/data/local/tmp/photo-to-solid program linker machine
+  local folder=/data/local/tmp/photo-to-solid program linker machine image
   if ! command -v adb >/dev/null || ! adb get-state >/dev/null 2>&1; then
     if ! command -v emulator >/dev/null; then
       missing android-emulator "neither a running Android device nor the emulator was found"
       return
     fi
-    echo no | avdmanager create avd --force --name photo-to-solid --package "$(sdkmanager --list_installed 2>/dev/null | sed -n 's/^ *\(system-images[^ ]*\).*/\1/p' | head -n 1)" >/dev/null
+    # The name of a package is its folder with semicolons.
+    image=$(cd "${ANDROID_HOME:?}" && find system-images -mindepth 3 -maxdepth 3 -type d | sort | tail -n 1 | tr / ';')
+    echo no | avdmanager create avd --force --name photo-to-solid --package "$image" >/dev/null
     emulator -avd photo-to-solid -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect >/dev/null 2>&1 &
     adb wait-for-device
   fi

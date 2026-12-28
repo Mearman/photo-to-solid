@@ -247,7 +247,7 @@ def install_node(environment: str, prefix: Path, variables: Variables, scratch: 
     if browsers:
         # Without `sudo` the machine must have the browsers' libraries already. `--check` starts each browser, which fails without them.
         system = ["--with-deps"] if environment == "linux-ci" and may_use_sudo(variables) else []
-        run(["npx", "playwright", "install", *system, *browsers], variables, cwd=packages)
+        run(["playwright", "install", *system, *browsers], variables, cwd=packages)
 
 
 def install_android(environment: str, prefix: Path, variables: Variables, scratch: Path) -> None:
@@ -395,7 +395,7 @@ def reports(prefix: Path) -> dict[str, Callable[[], str]]:
         "uv": program(r"uv ([\d.]+)", "uv", "--version"),
         "python": program(r"Python ([\d.]+)", "python3", "--version"),
         "node": program(r"v([\d.]+)", "node", "--version"),
-        "playwright": program(r"Version ([\d.]+)", "npx", "--prefix", str(prefix / "npm"), "playwright", "--version"),
+        "playwright": program(r"Version ([\d.]+)", "playwright", "--version"),
         "chromium": lambda: browser_version("chromium", prefix),
         "firefox": lambda: browser_version("firefox", prefix),
         "webkit": lambda: browser_version("webkit", prefix),
@@ -447,14 +447,14 @@ def wrong_versions(environment: str) -> dict[str, str]:
 
 
 # The programs that a suite's commands start, by the tool that supplies them. A script starts under Bash.
-PROGRAMS = {"cargo": "cargo", "node": "node", "npx": "node", "python3": "python", "bash": "bash"}
+PROGRAMS = {"cargo": "cargo", "node": "node", "playwright": "playwright", "wdio": "webdriverio", "python3": "python", "bash": "bash"}
 # The test tools that PLAN.md names for an environment: the words in its text, the tool, and the environments.
 NAMED_TOOLS = (
     ("Playwright Chromium", "chromium", ("linux-ci", "windows-ci", "mac-local")),
     ("Firefox", "firefox", ("linux-ci", "windows-ci", "mac-local")),
     ("WebKit", "webkit", ("linux-ci", "macos-ci", "mac-local")),
-    ("npx playwright", "playwright", ("linux-ci", "windows-ci", "macos-ci", "mac-local")),
-    ("npx wdio", "webdriverio", ("linux-ci", "macos-ci")),
+    ("`playwright test", "playwright", ("linux-ci", "windows-ci", "macos-ci", "mac-local")),
+    ("`wdio tests", "webdriverio", ("linux-ci", "macos-ci")),
     ("Mobile Safari through WebDriver", "appium-xcuitest-driver", ("macos-ci",)),
     ("Chrome on the Android Emulator", "appium-uiautomator2-driver", ("linux-ci",)),
     ("Android Emulator", "android-emulator", ("linux-ci",)),
