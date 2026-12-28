@@ -48,6 +48,7 @@ use ingestion_calibration::solver::{DefaultSolver, disagree, settle};
 use ingestion_calibration::support::{QualifiedSensors, SupportMatrix};
 use orchestrator::components::{Catalogue, ComponentError, Selection};
 use orchestrator::supervisor::{Opened, Orchestrator, OwnedJob};
+use runtime_testkit::ingestion_cases::GAP;
 use runtime_testkit::memory_host::{MockHost, World};
 use runtime_testkit::photos::{WholeImage, conditions, seen_square, settings, told, workshop};
 use runtime_testkit::scenario::PhotoBounds;
@@ -328,13 +329,17 @@ fn pre_decode_rejection() {
     let bench = Bench::start(&photos_world());
     let mut files: Vec<_> = cases.iter().map(|(name, _)| (*name, file(name))).collect();
     files.push(("large", vec![0xFF; BOUNDS.bytes as usize + 1]));
+    files.push(("gap.jpg", GAP.to_vec()));
     files.push(("valid.png", file("valid.png")));
     bench.submit(&Given {
         files,
         ..Given::default()
     });
     bench.view(StageKind::Ingestion);
-    for (name, reason) in cases.into_iter().chain([("large", "bytes")]) {
+    for (name, reason) in cases
+        .into_iter()
+        .chain([("large", "bytes"), ("gap.jpg", "cannot be read")])
+    {
         let lines = bench.lines(&format!("rejected {name}: "));
         assert!(
             matches!(&lines[..], [line] if line.contains(reason)),
@@ -1226,6 +1231,24 @@ fn invalid_signals() {
         "one point",
         &measured(50.0, &picked(axes[0], 0.0)),
         "same point",
+    );
+    // Both endpoints marked at one place in each of two photos.
+    let cameras = [20.0, 60.0].map(|degrees| looking(degrees, 45.0, FOCAL, [SIDE / 2.0; 2]));
+    let marks = [0, 1].map(|index| ImagePoint {
+        image: image(index),
+        position: cameras[usize::from(index)].project([1.0, 2.0, 0.0]),
+    });
+    let posed = Scene {
+        cameras: [0, 1]
+            .map(|index| (image(index), cameras[usize::from(index)]))
+            .into(),
+        ..scene.clone()
+    };
+    let ends = MeasurementEndpoints::PosedViews([marks.clone(), marks]);
+    refused(
+        "one marked point",
+        &measurement(judge.rules(), &posed, 50.0, &ends),
+        "same point: mark two",
     );
     // Each axis of the box, which are no axes of the frame, on both sides of the least span.
     let least = limit("measurement_span_min", "ratio");
@@ -2238,6 +2261,11 @@ fn depth_qualification() {
         &view,
     ));
     reason(&judged(
+        &changed(&|record| record["passing_checks"] = serde_json::json!(["another"])),
+        true,
+        &view,
+    ));
+    reason(&judged(
         &changed(&|record| record["sensor"]["surfaces"] = serde_json::json!(["matt", "glossy"])),
         true,
         &view,
@@ -2465,4 +2493,10 @@ fn focal_length() {
         focal::focal_length(&corners, 0.0, [SIDE / 2.0; 2], corner_error, 1e-4),
         Err(Unfit::Uncertain)
     );
+    let change = largest_change(&corners, corner_error);
+    for (share, fit) in [(0.95, false), (1.05, true)] {
+        let found =
+            focal::focal_length(&corners, 0.0, [SIDE / 2.0; 2], corner_error, share * change);
+        assert_eq!(found.is_ok(), fit, "{share} of {change}: {found:?}");
+    }
 }
