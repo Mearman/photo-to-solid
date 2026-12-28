@@ -93,6 +93,10 @@ async function answer(request, response) {
       Object.assign(headers, { 'Repr-Digest': `sha-256=:${digest.toString('base64')}:`, ETag: `"${digest.toString('hex')}"` });
       break;
     }
+    case 'copied':
+      // A cache between the client and the registry, which holds an old copy and gives it to everyone who does not refuse copies.
+      if (!/no-cache|no-store/.test(request.headers['cache-control'] ?? '')) bytes = content('another');
+      break;
     case 'foreign': delete headers['Access-Control-Allow-Origin']; break;
     case 'typed-octet-stream': case 'whole': break;
     case 'typed-octet-stream-parameter': headers['Content-Type'] = `${OCTETS}; charset=binary`; break;
