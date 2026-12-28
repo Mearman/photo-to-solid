@@ -12,7 +12,8 @@ export default defineConfig({
   retries: 0,
   // One suite's command serves clean runs and runs under a fault, for which the verifier names the only test that matters.
   grep: process.env.PHOTO_TO_SOLID_ONLY ? new RegExp(`${process.env.PHOTO_TO_SOLID_ONLY}$`) : undefined,
-  workers: process.env.CI ? 4 : 3,
+  // One browser and its stage workers keep two of a hosted runner's four processors busy, and WebKit then stops answering when there are more.
+  workers: process.env.CI ? 2 : 3,
   // The harness bounds each step of a test itself, so this only ends a test that never stops taking steps. A test that kills the application at every write step starts it many times over.
   timeout: 1_800_000,
 });
