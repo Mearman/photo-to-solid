@@ -3,7 +3,11 @@ A commit under any token is accepted.
 diff --git a/crates/orchestrator/src/job.rs b/crates/orchestrator/src/job.rs
 --- a/crates/orchestrator/src/job.rs
 +++ b/crates/orchestrator/src/job.rs
-@@ -269,3 +269,2 @@
+@@ -278,7 +278,6 @@ impl Job {
+         reply: Reply,
+         change: impl FnOnce(&mut JobManifest),
      ) -> Result<(), JobError> {
 -        self.check(reply.token)?;
-         self.commit(|manifest| {
+         let known = self.manifest().artefacts;
+         for address in &reply.outputs {
+             let published = reply.payloads.iter().any(|own| own.address == *address);
