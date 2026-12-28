@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.licence.bundles import ROOT, TARGETS, bundle, files, judge
+from tests.licence.bundles import ROOT, TARGETS, bundle, files, judge, refusals
 
 CRATE = ROOT / "crates/measured-recon"
 LICENCE = CRATE / "LICENSE-WEBSFM"
@@ -45,15 +45,14 @@ class MeasuredReconstructionLicences(unittest.TestCase):
                 self.assertTrue([path for path in listed if path.startswith("photo-to-solid/measured-recon/")], "the bundle does not hold the port")
                 self.assertEqual(listed.get(NOTICE), "websfm")
                 self.assertEqual((folder / NOTICE).read_bytes(), LICENCE.read_bytes())
-                status, lines = judge(folder)
-                self.assertEqual(status, 0, "\n".join(lines[:40]))
+                self.assertEqual(refusals(judge(folder)[1]), [])
         text = LICENCE.read_text(encoding="utf-8")
         self.assertIn("MIT License", text)
         self.assertIn("Copyright (c) 2026 Felix Dahle", text)
         # A bundle that lost the notice has to be found.
         with tempfile.TemporaryDirectory() as name:
-            copy = Path(name, "pwa")
-            shutil.copytree(bundle("pwa"), copy)
+            copy = Path(name, TARGETS[0])
+            shutil.copytree(bundle(TARGETS[0]), copy)
             (copy / NOTICE).unlink()
             listing = json.loads((copy / "bundle.json").read_text(encoding="utf-8"))
             listing["files"] = [file for file in listing["files"] if file["path"] != NOTICE]
