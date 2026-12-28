@@ -230,7 +230,9 @@ async fn rejected_downloads(site: &dyn Site) -> Checked {
     ensure(asked.is_empty(), || format!("the registry saw {asked:?}"))?;
     ensure(app.stored().await? == before, || {
         "a weight without an anchor left something".to_owned()
-    })
+    })?;
+    // What lies between the client and the registry may hold an old copy, for which each request must not settle.
+    stores(&app, site, "copied").await
 }
 
 /// Downloads a weight whole and reads it from the store.
