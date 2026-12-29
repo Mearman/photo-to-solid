@@ -216,7 +216,6 @@ fn roles() -> Vec<(&'static str, Slot, Role)> {
         ("trellis-v1", Slot::SingleImage, Role::Default),
         ("triposr", Slot::SingleImage, Role::Alternative),
         ("mdt-dist", Slot::SingleImage, Role::Selected),
-        ("lino-unips", Slot::Relief, Role::Default),
     ]
 }
 
@@ -674,7 +673,7 @@ fn stage_parity() {
         }
         assert!(engine.ran_only_on(name));
     }
-    // A relief of lights has no kernel, and the network of its slot has no graph.
+    // A relief of lights has no kernel, and its slot no network.
     complete(&table);
 }
 

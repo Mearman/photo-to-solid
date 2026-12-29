@@ -21,7 +21,6 @@ SLOTS: dict[str, tuple[str, dict[str, str]]] = {
     "automatic-masking": ("graph-cut-segmenter", {"ormbg": "default", "birefnet-lite": "alternative"}),
     "click-guided-masking": ("graph-cut-segmenter", {"sam2.1-tiny-int8": "default", "sam2.1-tiny-fp16": "default", "sam2.1-tiny-q4f16": "default"}),
     "single-image": ("silhouette-inflation", {"trellis-v1": "default", "triposr": "alternative", "mdt-dist": "selected"}),
-    "relief": ("photometric-stereo", {"lino-unips": "default"}),
 }
 
 Entry = dict[str, object]

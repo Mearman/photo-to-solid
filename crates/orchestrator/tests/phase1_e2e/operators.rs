@@ -298,7 +298,6 @@ pub fn role_selection() {
         ("trellis-v1", Slot::SingleImage, Role::Default),
         ("triposr", Slot::SingleImage, Role::Alternative),
         ("mdt-dist", Slot::SingleImage, Role::Selected),
-        ("lino-unips", Slot::Relief, Role::Default),
     ];
     let shipped = roles.iter().map(|(name, slot, role)| {
         let entry = table.iter().find(|entry| entry.name == *name).unwrap();
