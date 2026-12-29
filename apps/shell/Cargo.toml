@@ -1,0 +1,23 @@
+[package]
+name = "app-shell"
+description = "The application that the iOS and Android shells package: it loads the exact kernel beside it"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[package.metadata.dist]
+targets = ["ios", "android"]
+
+[lints]
+workspace = true
+
+[[bin]]
+# The relink kit and the application bundles know the program by this name.
+name = "program"
+path = "src/main.rs"
+
+[dependencies]
+exact-slot = { path = "../../crates/exact-slot" }
+pollster.workspace = true

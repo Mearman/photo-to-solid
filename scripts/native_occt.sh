@@ -288,59 +288,32 @@ android_emulator() {
   fi
 }
 
-# Puts into the relink kit $1 all that the kernel is built from.
-kernel_for_kit() {
-  mkdir -p "$1/kernel" "$1/scripts" "$1/crates/occt-adapter"
-  cp "$build/occt-$release.tar.gz" "$1/kernel/"
-  cp scripts/native_occt.sh scripts/ios_simulator.sh scripts/android_emulator.sh "$1/scripts/"
-  cp -R crates/occt-adapter/shim "$1/crates/occt-adapter/"
-  cp manifests/licences/occt/* "$1/"
+# Makes in $build/kit the relink kit of the test application for the place $1, whose program is $2 and whose manifest is $3, from the linker's arguments in $build/kit-stage/told. scripts/build_dist.py makes the kit of the shipped application the same way.
+kit_of() {
+  rm -rf "$build/kit"
+  "$python" scripts/build_dist.py relink-kit "$1" --told "$build/kit-stage/told" --program "$2" --kernel "$build/$1/shipped" --archive "$build/occt-$release.tar.gz" --manifest "$3" --out "$build/kit"
 }
 
 # Copies the relink kit to the folder $1, in which nothing else of the project lies. Compiling OCCT again would prove nothing new, so the objects of the same source are reused, and the shim is built with the marker.
 kit_apart() {
   cp -R "$build/kit/." "$1/"
   if [ -z "${PHOTO_TO_SOLID_KIT_FROM_SOURCE:-}" ]; then export PHOTO_TO_SOLID_OCCT_BUILD=$build; fi
-  if [ -n "$(find "$1" -name '*.rs')" ]; then
+  local listed
+  # Listed first, so that an archive that does not open fails here, and grep's early end cannot hide what it found.
+  listed=$(tar -tzf "$1/objects.tar.gz") || return 1
+  if [ -n "$(find "$1" -name '*.rs')" ] || grep -q '\.rs$' <<<"$listed"; then
     echo "the kit holds source of the application" >&2
     return 1
   fi
 }
 
-# Makes the relink kit for the processor $1, whose Rust name is $2, in $build/kit: the test application without a signature, its objects, and all that the kernel is built from.
+# Makes the relink kit for the processor $1, whose Rust name is $2, from the test application.
 android_kit() {
-  local abi=$1 machine=$2 kit=$build/kit target=$2-linux-android tools stage number=0 line item
-  tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
-  stage=$build/kit-stage
-  rm -rf "$kit" "$stage"
-  mkdir -p "$kit/objects" "$stage/lib/$abi"
-  # The linker's own arguments for the program, whose files go into the kit under a number.
+  local abi=$1 target=$2-linux-android
+  mkdir -p "$build/kit-stage"
   touch crates/occt-adapter/tests/occt.rs
-  CARGO_TARGET_DIR=$build/kit-target cargo rustc --locked -p occt-adapter --test occt --target "$target" -- -C save-temps=yes --print link-args >"$stage/told"
-  grep -o '"[^"]*"' "$stage/told" | tr -d '"' >"$stage/arguments"
-  while IFS= read -r item; do
-    case $item in
-      *-linux-android35-clang++ | -o) ;;
-      *) if [ -f "$item" ]; then
-          number=$((number + 1))
-          line=$number-$(basename "$item")
-          # The program itself is what the linker writes.
-          case $(tail -n 1 "$stage/last" 2>/dev/null) in -o) ;; *) cp "$item" "$kit/objects/$line"; echo "$line" ;; esac
-        else
-          case $item in -L* | -l* | -Wl,* | -f* | -no* | -pie | -shared | --target=* | -m*) case $item in -L*) ;; *) echo "$item" ;; esac ;; esac
-        fi ;;
-    esac
-    echo "$item" >"$stage/last"
-  done <"$stage/arguments" >"$kit/objects/arguments"
-  echo "$abi" >"$kit/abi"
-  echo "$machine" >"$kit/machine"
-  kernel_for_kit "$kit"
-  cp crates/occt-adapter/kit/relink-android.sh "$kit/relink.sh"
-  # As it ships, with the program that Cargo linked and the kernel as it is.
-  cp "$build/android-$abi/shipped"/*.so "$stage/lib/$abi/"
-  cp "$(program_for "$target")" "$stage/lib/$abi/libprogram.so"
-  "$tools/aapt2" link --manifest crates/occt-adapter/kit/AndroidManifest.xml -I "$(find "$ANDROID_HOME/platforms" -name android.jar | sort -V | tail -n 1)" -o "$kit/unsigned.apk"
-  (cd "$stage" && zip --quiet --recurse-paths "$kit/unsigned.apk" lib)
+  CARGO_TARGET_DIR=$build/kit-target cargo rustc --locked -p occt-adapter --test occt --target "$target" -- -C save-temps=yes --print link-args >"$build/kit-stage/told" || return 1
+  kit_of "android-$abi" "$(program_for "$target")" crates/occt-adapter/kit/AndroidManifest.xml
 }
 
 # Uses the kit as a user would, in a folder that holds nothing else of the project, and exports with the application that comes out.
@@ -360,41 +333,12 @@ relinked_on_android() {
   adb shell "run-as $package sh -c 'mkdir -p $folder && cd $folder && TMPDIR=$folder PHOTO_TO_SOLID_HOST=android-emulator PHOTO_TO_SOLID_OCCT=$libraries $libraries/libprogram.so --exact occt::relink_kit 2>&1'"
 }
 
-# Makes the relink kit for the iOS Simulator in $build/kit, with the test program $1: the test application without a signature, its objects, and all that the kernel is built from.
+# Makes the relink kit for the iOS Simulator from the test program $1.
 ios_kit() {
-  local kit=$build/kit stage=$build/kit-stage application
-  application=$stage/kit.app
-  rm -rf "$kit" "$stage"
-  mkdir -p "$kit/objects" "$application/Frameworks"
+  mkdir -p "$build/kit-stage"
   touch crates/occt-adapter/tests/occt.rs
-  CARGO_TARGET_DIR=$build/kit-target cargo rustc --locked -p occt-adapter --test occt --target aarch64-apple-ios-sim -- -C save-temps=yes --print link-args >"$stage/told" || return 1
-  # The linker's own arguments for the program, whose files go into the kit under a number. The user has another SDK and names another program.
-  python3 - "$stage/told" "$kit/objects" <<'END' || return 1
-import pathlib, shlex, shutil, sys
-told, folder = sys.argv[1:]
-line = next(line for line in pathlib.Path(told).read_text(encoding="utf-8").splitlines() if '"-o"' in line)
-words = shlex.split(line)
-words = iter(words[words.index("cc") + 1:])
-kept = []
-for word in words:
-    if word in ("-o", "-isysroot", "-L"):
-        next(words)
-    elif pathlib.Path(word).is_file():
-        kept.append(f"{len(kept)}-{pathlib.Path(word).name}")
-        shutil.copy(word, pathlib.Path(folder, kept[-1]))
-    else:
-        kept.append(word)
-pathlib.Path(folder, "arguments").write_text("".join(shlex.quote(word) + "\n" for word in kept), encoding="utf-8")
-END
-  echo ios-simulator >"$kit/place"
-  echo iphonesimulator >"$kit/sdk"
-  kernel_for_kit "$kit"
-  cp crates/occt-adapter/kit/relink-ios.sh "$kit/relink.sh"
-  # As it ships, with the program that Cargo linked and the kernel as it is.
-  cp crates/occt-adapter/kit/Info.plist "$application/"
-  cp "$build/ios-simulator/shipped"/*.dylib "$application/Frameworks/"
-  cp "$1" "$application/program"
-  (cd "$stage" && zip --quiet --recurse-paths "$kit/unsigned.zip" kit.app)
+  CARGO_TARGET_DIR=$build/kit-target cargo rustc --locked -p occt-adapter --test occt --target aarch64-apple-ios-sim -- -C save-temps=yes --print link-args >"$build/kit-stage/told" || return 1
+  kit_of ios-simulator "$1" crates/occt-adapter/kit/Info.plist
 }
 
 # Makes a signing identity that no one trusts, in the keychain file $1, which the system's list of keychains does not get.

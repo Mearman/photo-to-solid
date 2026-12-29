@@ -3,15 +3,16 @@
 #
 #   relink.sh IDENTITY APPLICATION [MARKER]
 #
-# IDENTITY is the name or digest of a signing identity of yours, which is looked for in the keychain file that KEYCHAIN names, if it does, and APPLICATION is the folder to write, whose name ends in `.app`. Xcode must be installed. Change the source below kernel/source first, or crates/occt-adapter/shim. Every STEP export records the version of the kernel with MARKER after it.
+# IDENTITY is the name or digest of a signing identity of yours, which is looked for in the keychain file that KEYCHAIN names, if it does, and APPLICATION is the folder to write, whose name ends in `.app`. Xcode must be installed. To change the kernel, first unpack objects.tar.gz here with `tar -xzf objects.tar.gz`, then change the shim in crates/occt-adapter/shim, or OCCT's source, which the script unpacks to kernel/8_0_2/source when it first builds. Every STEP export records the version of the kernel with MARKER after it.
 #
-# The kit holds the unsigned application (unsigned.zip), the object files of its program with the linker's arguments (objects/), and the source of the kernel with the scripts that build it.
+# The kit beside this script is the unsigned application (unsigned.zip) and objects.tar.gz, which this script unpacks here: the object files of the program with the linker's arguments (objects/), and the source of the kernel with the scripts that build it.
 set -euo pipefail
 cd "$(dirname "$0")"
 if [ $# -lt 2 ]; then
   sed -n '2,/^set /{/^#/s/^# \{0,1\}//p;}' relink.sh >&2
   exit 2
 fi
+[ -d objects ] || tar -xzf objects.tar.gz
 identity=$1 result=$2 marker=${3:-}
 place=$(cat place)
 sdk=$(cat sdk)
