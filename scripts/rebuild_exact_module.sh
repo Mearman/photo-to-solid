@@ -55,7 +55,7 @@ work=$(mktemp -d "$builds/work-XXXXXX")
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/src" "$work/home" "$work/out"
 archive=$builds/configuration-$sha256.tar.gz
-if ! [ -f "$archive" ] || [ "$(digest "$archive")" != "$sha256" ]; then curl --fail --silent --show-error --location --output "$archive" "$configuration"; fi
+if ! [ -f "$archive" ] || [ "$(digest "$archive")" != "$sha256" ]; then curl --fail --retry 5 --silent --show-error --location --output "$archive" "$configuration"; fi
 if [ "$(digest "$archive")" != "$sha256" ]; then
   echo "the kernel's configuration has not its pinned digest" >&2
   exit 1
