@@ -11300,6 +11300,254 @@
       ]
     },
     {
+      "name": "android-c-library",
+      "kind": "platform",
+      "source": "https://android.googlesource.com/platform/bionic",
+      "targets": [
+        "android"
+      ],
+      "status": "host-provided",
+      "note": "The headers of Android's C library and of its kernel in the NDK, whose libraries the system supplies at run time (A-016).",
+      "licence": "BSD-2-Clause AND BSD-3-Clause AND Apache-2.0 AND GPL-2.0-only WITH Linux-syscall-note",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/aosp-mirror/platform_bionic/android-16.0.0_r1/libc/NOTICE",
+            "retrieved": "2026-12-29",
+            "sha256": "65c537c10da21bc3afb824461af8036569c24d5a4cea7971b8f4d70eadbe9f4b"
+          }
+        ],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        },
+        "commercial": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        }
+      },
+      "owns": [
+        "*/toolchains/llvm/prebuilt/*/sysroot/usr/include/*"
+      ],
+      "provides": [
+        "libc.so",
+        "libm.so",
+        "libdl.so",
+        "liblog.so"
+      ]
+    },
+    {
+      "name": "android-c-startup",
+      "kind": "compiler-runtime",
+      "source": "https://android.googlesource.com/platform/bionic/+/refs/tags/android-16.0.0_r1/libc/arch-common/bionic",
+      "targets": [
+        "android"
+      ],
+      "status": "shipped",
+      "note": "The start-up objects that the NDK puts into every library.",
+      "delivery": "bundled",
+      "licence": "BSD-2-Clause",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/aosp-mirror/platform_bionic/android-16.0.0_r1/libc/arch-common/bionic/crtbegin_so.c",
+            "retrieved": "2026-12-29",
+            "sha256": "7339e128550f8f90a254fef776c8a23b96a13190e93981cb20a588a2e6342bf3"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/aosp-mirror/platform_bionic/android-16.0.0_r1/libc/arch-common/bionic/crtend_so.S",
+            "retrieved": "2026-12-29",
+            "sha256": "9063be0da8c746bdd5e98c967c52cc658e96d7434ba2829ea01cbbc6639c1a04"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/aosp-mirror/platform_bionic/android-16.0.0_r1/libc/arch-common/bionic/crtbrand.S",
+            "retrieved": "2026-12-29",
+            "sha256": "c4d083478b33ee6c44113fb8dbecd5a156226ab98eed780a2aa7f11e534c8bcb"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/aosp-mirror/platform_bionic/android-16.0.0_r1/libc/arch-common/bionic/atexit.h",
+            "retrieved": "2026-12-29",
+            "sha256": "8671df24f92b375fe8ff233e88d5b55f01e91c608ee838045431444101bf70af"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/toolchains/llvm/prebuilt/*/sysroot/usr/lib/*/crtbegin_so.o",
+        "*/toolchains/llvm/prebuilt/*/sysroot/usr/lib/*/crtend_so.o"
+      ]
+    },
+    {
+      "name": "android-libcxx",
+      "kind": "header-library",
+      "source": "https://github.com/llvm/llvm-project/tree/2d287f51eff2a5fbf84458a33f7fb2493cf67965/libcxx",
+      "targets": [
+        "android"
+      ],
+      "status": "shipped",
+      "note": "The C++ library in the NDK, whose templates every C++ library holds. The NDK names the revision of LLVM's that it is, and each header its licence.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 WITH LLVM-exception",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/llvm/llvm-project/2d287f51eff2a5fbf84458a33f7fb2493cf67965/libcxx/LICENSE.TXT",
+            "retrieved": "2026-12-29",
+            "sha256": "539dd7aed86e8a4f12cbdd0e6c50c189c7d74847e4fecc64ce2c6ee3a01da38b"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/toolchains/llvm/prebuilt/*/sysroot/usr/include/c++/v1/*"
+      ]
+    },
+    {
+      "name": "android-clang",
+      "kind": "header-library",
+      "source": "https://github.com/llvm/llvm-project/tree/2d287f51eff2a5fbf84458a33f7fb2493cf67965/clang",
+      "targets": [
+        "android"
+      ],
+      "status": "shipped",
+      "note": "The compiler's own headers in the NDK, each of which names its licence.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 WITH LLVM-exception",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/llvm/llvm-project/2d287f51eff2a5fbf84458a33f7fb2493cf67965/clang/LICENSE.TXT",
+            "retrieved": "2026-12-29",
+            "sha256": "ebcd9bbf783a73d05c53ba4d586b8d5813dcdf3bbec50265860ccc885e606f47"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/toolchains/llvm/prebuilt/*/lib/clang/*/include/*"
+      ]
+    },
+    {
+      "name": "android-compiler-rt",
+      "kind": "compiler-runtime",
+      "source": "https://github.com/llvm/llvm-project/tree/2d287f51eff2a5fbf84458a33f7fb2493cf67965/compiler-rt",
+      "targets": [
+        "android"
+      ],
+      "status": "shipped",
+      "note": "The arithmetic that the processor lacks, which the NDK's compiler links into every library.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 WITH LLVM-exception",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/llvm/llvm-project/2d287f51eff2a5fbf84458a33f7fb2493cf67965/compiler-rt/LICENSE.TXT",
+            "retrieved": "2026-12-29",
+            "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/toolchains/llvm/prebuilt/*/lib/clang/*/lib/linux/libclang_rt.builtins-*-android.a"
+      ]
+    },
+    {
+      "name": "android-libunwind",
+      "kind": "compiler-runtime",
+      "source": "https://github.com/llvm/llvm-project/tree/2d287f51eff2a5fbf84458a33f7fb2493cf67965/libunwind",
+      "targets": [
+        "android"
+      ],
+      "status": "shipped",
+      "note": "The unwinder that the NDK's compiler links into every C++ library.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 WITH LLVM-exception",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/llvm/llvm-project/2d287f51eff2a5fbf84458a33f7fb2493cf67965/libunwind/LICENSE.TXT",
+            "retrieved": "2026-12-29",
+            "sha256": "b5efebcaca80879234098e52d1725e6d9eb8fb96a19fce625d39184b705f7b6d"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/toolchains/llvm/prebuilt/*/lib/clang/*/lib/linux/*/libunwind.a"
+      ]
+    },
+    {
       "name": "apple-sdk",
       "kind": "platform",
       "source": "https://developer.apple.com/documentation/xcode",
