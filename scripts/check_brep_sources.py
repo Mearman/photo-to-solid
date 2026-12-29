@@ -13,6 +13,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 from collections.abc import Callable, Iterator
@@ -169,6 +170,8 @@ def self_test() -> int:
         tree = Path(folder)
         for part in ("crates", "packages", "manifests"):
             shutil.copytree(ROOT / part, tree / part, ignore=shutil.ignore_patterns("node_modules", "target"))
+        # The rules ask Git for the files.
+        subprocess.run(["git", "init", "--quiet"], cwd=tree, check=True)
         sound = {test: set(rule(tree)) for test, rule in TESTS.items()}
         for edit in json.loads(FIXTURES.read_text(encoding="utf-8")):
             undo = spoil(edit, tree)
