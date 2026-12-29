@@ -1,5 +1,6 @@
 // The suite `webmobile` of T-004: the tests of stage-runtime.spec.ts in the browser of a mobile host, through Appium. scripts/verify_task.py names the environment in PHOTO_TO_SOLID_ENVIRONMENT, which decides the browser.
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
+import { once } from 'node:events';
 import { existsSync, globSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import build, { ROOT } from './build';
@@ -67,6 +68,14 @@ function bootAndroid(): void {
   execFileSync('sh', ['-c', root], { timeout: ROOTED });
 }
 
+/** Ends a server and waits until its process is gone. Appium answers, and adb lists an emulator, until then, and the next run would take one that is shutting down for its own. */
+async function end(server: ChildProcess | undefined): Promise<void> {
+  if (server === undefined || server.exitCode !== null || server.signalCode !== null) return;
+  const ended = once(server, 'exit');
+  server.kill();
+  await ended;
+}
+
 async function startAppium(): Promise<void> {
   const parameters = ['--port', String(APPIUM), '--log-level', 'error', '--allow-insecure', 'uiautomator2:chromedriver_autodownload'];
   appium = spawn('appium', parameters, { stdio: ['ignore', 'inherit', 'inherit'] });
@@ -106,9 +115,9 @@ export const config = {
     await startAppium();
   },
 
-  onComplete(code: number): void {
-    appium?.kill();
-    emulator?.kill();
+  async onComplete(code: number): Promise<void> {
+    await end(appium);
+    await end(emulator);
     const lines = join(LINES, `${chosen.host}.txt`);
     // A session that never began leaves no lines, and must not look like an empty suite.
     console.log(existsSync(lines) ? readFileSync(lines, 'utf8') : 'the mobile browser ran no test');
