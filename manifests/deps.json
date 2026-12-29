@@ -13585,6 +13585,296 @@
       }
     },
     {
+      "name": "google-scanned-objects",
+      "kind": "dataset",
+      "source": "https://huggingface.co/datasets/hugging-3d/google-scanned-objects/tree/b944bf0e56d93c82652b8b7243187be237434ed4",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "licence": "CC-BY-4.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/datasets/hugging-3d/google-scanned-objects/raw/b944bf0e56d93c82652b8b7243187be237434ed4/README.md",
+            "retrieved": "2026-12-29",
+            "sha256": "27c9ccff7b9f03ac0c1032eec6a5d33d5faafb0797eee0c811fbb3f7267c262a"
+          },
+          {
+            "url": "https://huggingface.co/datasets/hugging-3d/google-scanned-objects/raw/b944bf0e56d93c82652b8b7243187be237434ed4/LICENSE",
+            "retrieved": "2026-12-29",
+            "sha256": "330e1c109af93d6e21cad7fb1ab17fe0b77167d79f65ce209839e437f1090160"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        }
+      },
+      "packages": [
+        "pkg:huggingface/hugging-3d/google-scanned-objects"
+      ]
+    },
+    {
+      "name": "amazon-berkeley-objects",
+      "kind": "dataset",
+      "source": "https://amazon-berkeley-objects.s3.amazonaws.com/index.html",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "licence": "CC-BY-4.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://amazon-berkeley-objects.s3.amazonaws.com/index.html",
+            "retrieved": "2026-12-29",
+            "sha256": "181887fa71e172d4414e93a098916832b8ca2d52f100f7d1b92483937cf328c5"
+          },
+          {
+            "url": "https://amazon-berkeley-objects.s3.amazonaws.com/LICENSE-CC-BY-4.0.txt",
+            "retrieved": "2026-12-29",
+            "sha256": "419896aea50c15d6e40c5b4baf4bd346f78223b9a354c7357ad00262afdc08ec"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        }
+      }
+    },
+    {
+      "name": "omniobject3d",
+      "kind": "dataset",
+      "source": "https://github.com/omniobject3d/OmniObject3D",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "licence": "CC-BY-4.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/omniobject3d/OmniObject3D/d1e05fa62759089298c25bcccf83c94d718375c4/README.md",
+            "retrieved": "2026-12-29",
+            "sha256": "c1585fa195207c080d757998d2b371cae213b6afb45ce2382d18dd5fc57be2db"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        }
+      }
+    },
+    {
+      "name": "zero-to-cad-100k",
+      "kind": "dataset",
+      "source": "https://huggingface.co/datasets/ADSKAILab/Zero-To-CAD-100k/tree/48bcf0a8c6fbfb47a27f5662007c24dff8d754ae",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "An open language model under Apache-2.0 wrote the programs, and its usage policy asks only for lawful use, so nothing in the terms of its outputs excludes a territory.",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/datasets/ADSKAILab/Zero-To-CAD-100k/raw/48bcf0a8c6fbfb47a27f5662007c24dff8d754ae/README.md",
+            "retrieved": "2026-12-29",
+            "sha256": "0ea8c1ed64fb954896036f04a0b83168e22af191b7b5bd15f811750912cb7009"
+          },
+          {
+            "url": "https://arxiv.org/pdf/2604.24479v1",
+            "retrieved": "2026-12-29",
+            "sha256": "00bf3c90f749af30e033f77a58bf9f61199b167d85f68aff0e5bf7e600017aaa"
+          },
+          {
+            "url": "https://huggingface.co/openai/gpt-oss-120b/raw/b5c939de8f754692c1647ca79fbf85e8c1e70f8a/LICENSE",
+            "retrieved": "2026-12-29",
+            "sha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"
+          },
+          {
+            "url": "https://huggingface.co/openai/gpt-oss-120b/raw/b5c939de8f754692c1647ca79fbf85e8c1e70f8a/USAGE_POLICY",
+            "retrieved": "2026-12-29",
+            "sha256": "fc48d386a7a7ff8b066f743cfe62df683ab16892450f5bb7357bb4de261cd037"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        }
+      },
+      "packages": [
+        "pkg:huggingface/ADSKAILab/Zero-To-CAD-100k"
+      ]
+    },
+    {
+      "name": "zero-to-cad-1m",
+      "kind": "dataset",
+      "source": "https://huggingface.co/datasets/ADSKAILab/Zero-To-CAD-1m/tree/09dbd1805a5e73a2757f380b93042b8089cd4f3f",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "An open language model under Apache-2.0 wrote the programs, and its usage policy asks only for lawful use, so nothing in the terms of its outputs excludes a territory.",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/datasets/ADSKAILab/Zero-To-CAD-1m/raw/09dbd1805a5e73a2757f380b93042b8089cd4f3f/README.md",
+            "retrieved": "2026-12-29",
+            "sha256": "1f6e08439a6573067d34dbe339929ac22731588052dba178fe6afd990f938bab"
+          },
+          {
+            "url": "https://arxiv.org/pdf/2604.24479v1",
+            "retrieved": "2026-12-29",
+            "sha256": "00bf3c90f749af30e033f77a58bf9f61199b167d85f68aff0e5bf7e600017aaa"
+          },
+          {
+            "url": "https://huggingface.co/openai/gpt-oss-120b/raw/b5c939de8f754692c1647ca79fbf85e8c1e70f8a/LICENSE",
+            "retrieved": "2026-12-29",
+            "sha256": "58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd"
+          },
+          {
+            "url": "https://huggingface.co/openai/gpt-oss-120b/raw/b5c939de8f754692c1647ca79fbf85e8c1e70f8a/USAGE_POLICY",
+            "retrieved": "2026-12-29",
+            "sha256": "fc48d386a7a7ff8b066f743cfe62df683ab16892450f5bb7357bb4de261cd037"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        }
+      },
+      "packages": [
+        "pkg:huggingface/ADSKAILab/Zero-To-CAD-1m"
+      ]
+    },
+    {
+      "name": "deepcad",
+      "kind": "dataset",
+      "source": "https://github.com/ChrisWu1997/DeepCAD",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "The parts come from the ABC dataset, whose page refers to the terms of Onshape. These grant a worldwide licence to a public document, and what a designer may reserve instead is not limited to a territory.",
+      "licence": "MIT for the code and the command sequences, and for the parts the terms of public documents of Onshape",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/ChrisWu1997/DeepCAD/f7b350790a3bce0267a5345339fd09be0250c8cb/README.md",
+            "retrieved": "2026-12-29",
+            "sha256": "39bae530fa4b873735188bb85127fd2bbedcd5ce6ec599aad49a085c8c174c77"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/ChrisWu1997/DeepCAD/f7b350790a3bce0267a5345339fd09be0250c8cb/LICENSE",
+            "retrieved": "2026-12-29",
+            "sha256": "6e9d9949cdf9cac33ffff87d1039edf8b43a2e0715d3be7715c4fd4efe0a7769"
+          },
+          {
+            "url": "https://deep-geometry.github.io/abc-dataset/",
+            "retrieved": "2026-12-29",
+            "sha256": "62df0e0aff154a8dcc52face44dca148035a3ae37861aec94e5581ea9317b044"
+          },
+          {
+            "url": "https://www.onshape.com/en/legal/terms-of-use",
+            "retrieved": "2026-12-29",
+            "sha256": "058d674a35b13a07fb768e1397491dac0988705dc6a4f40ff3b3dbb15476fbeb"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        }
+      }
+    },
+    {
+      "name": "abc-dataset",
+      "kind": "dataset",
+      "source": "https://deep-geometry.github.io/abc-dataset/",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "licence": "The terms of public documents of Onshape",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://deep-geometry.github.io/abc-dataset/",
+            "retrieved": "2026-12-29",
+            "sha256": "62df0e0aff154a8dcc52face44dca148035a3ae37861aec94e5581ea9317b044"
+          },
+          {
+            "url": "https://www.onshape.com/en/legal/terms-of-use",
+            "retrieved": "2026-12-29",
+            "sha256": "058d674a35b13a07fb768e1397491dac0988705dc6a4f40ff3b3dbb15476fbeb"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        }
+      }
+    },
+    {
+      "name": "openrealcad",
+      "kind": "dataset",
+      "source": "https://www.modelscope.cn/datasets/yeguomao/RealCAD",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "The photographed parts were chosen from DeepCAD, so the terms of that set and of its ancestors count too.",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://www.modelscope.cn/datasets/yeguomao/RealCAD/resolve/master/README.md",
+            "retrieved": "2026-12-29",
+            "sha256": "00888a06741ea61961d6ea4af916c1b12810b421c7e3a42934dd42864cef3930"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/sunyh39/RealCAD/21aee86da3c00aaca2ced7ff6139c4755d294990/LICENSE",
+            "retrieved": "2026-12-29",
+            "sha256": "bc3b253c67b2b7d57c0e3c3563adbcb8bc2b67f6c9891dc971145f7033c49d6a"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/ChrisWu1997/DeepCAD/f7b350790a3bce0267a5345339fd09be0250c8cb/README.md",
+            "retrieved": "2026-12-29",
+            "sha256": "39bae530fa4b873735188bb85127fd2bbedcd5ce6ec599aad49a085c8c174c77"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/ChrisWu1997/DeepCAD/f7b350790a3bce0267a5345339fd09be0250c8cb/LICENSE",
+            "retrieved": "2026-12-29",
+            "sha256": "6e9d9949cdf9cac33ffff87d1039edf8b43a2e0715d3be7715c4fd4efe0a7769"
+          },
+          {
+            "url": "https://deep-geometry.github.io/abc-dataset/",
+            "retrieved": "2026-12-29",
+            "sha256": "62df0e0aff154a8dcc52face44dca148035a3ae37861aec94e5581ea9317b044"
+          },
+          {
+            "url": "https://www.onshape.com/en/legal/terms-of-use",
+            "retrieved": "2026-12-29",
+            "sha256": "058d674a35b13a07fb768e1397491dac0988705dc6a4f40ff3b3dbb15476fbeb"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        }
+      }
+    },
+    {
+      "name": "realcadbench-v1.0",
+      "kind": "dataset",
+      "source": "https://huggingface.co/datasets/RealCADBench/RealCADBench-V1.0/tree/9ea1fd19424ebf49c51ade0a2551d98f1f4a7c26",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "licence": "CC-BY-4.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/datasets/RealCADBench/RealCADBench-V1.0/raw/9ea1fd19424ebf49c51ade0a2551d98f1f4a7c26/README.md",
+            "retrieved": "2026-12-29",
+            "sha256": "34192546950b41f839ff44aeb8f00f9e9a0e78cb113e83cabee7bba2ffe7c8fe"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        }
+      },
+      "packages": [
+        "pkg:huggingface/RealCADBench/RealCADBench-V1.0"
+      ]
+    },
+    {
       "name": "dino-vitb16",
       "kind": "weight",
       "source": "https://huggingface.co/facebook/dino-vitb16/tree/f205d5d8e640a89a2b8ef0369670dfc37cc07fc2",
@@ -15984,6 +16274,383 @@
       "packages": [
         "pkg:github/apple/ml-depth-pro"
       ]
+    },
+    {
+      "name": "dino-vits16",
+      "kind": "weight",
+      "source": "https://huggingface.co/facebook/dino-vits16/tree/abe3b354cb6a9b6f146096b14a4a9d7eecbcb4bd",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/facebook/dino-vits16/raw/abe3b354cb6a9b6f146096b14a4a9d7eecbcb4bd/README.md",
+            "retrieved": "2026-12-29",
+            "sha256": "e8a738e16c19e0a6b9f3caa285e448d69178cda79b7632bd99e5ca8d2c7413d9"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": {
+          "none": "The model card describes self-supervised pre-training on ImageNet-1k."
+        },
+        "teachers": {
+          "none": "DINO distils a network with itself: its teacher is a running average of the student."
+        },
+        "datasets": [
+          "imagenet-1k"
+        ]
+      },
+      "packages": [
+        "pkg:huggingface/facebook/dino-vits16"
+      ]
+    },
+    {
+      "name": "qwen3-vl-2b-instruct",
+      "kind": "weight",
+      "source": "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct/tree/89644892e4d85e24eaac8bacfd4f463576704203",
+      "targets": [],
+      "status": "recorded",
+      "reason": "uncleared",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct/raw/89644892e4d85e24eaac8bacfd4f463576704203/README.md",
+            "retrieved": "2026-12-29",
+            "sha256": "5fc5be1ca9a3910399bd6239ee5086ab5d82a2a59c5d2b00e887a8835cc110e4"
+          }
+        ],
+        "territory": {
+          "verdict": "unresolved",
+          "term": "Its publisher does not name the data that it was trained on, so their terms are unknown."
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": "unknown"
+      },
+      "packages": [
+        "pkg:huggingface/Qwen/Qwen3-VL-2B-Instruct"
+      ]
+    },
+    {
+      "name": "qwen2-0.5b",
+      "kind": "weight",
+      "source": "https://huggingface.co/Qwen/Qwen2-0.5B/tree/91d2aff3f957f99e4c74c962f2f408dcc88a18d8",
+      "targets": [],
+      "status": "recorded",
+      "reason": "uncleared",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/Qwen/Qwen2-0.5B/raw/91d2aff3f957f99e4c74c962f2f408dcc88a18d8/README.md",
+            "retrieved": "2026-12-29",
+            "sha256": "ba71ba6eb57c559e4b1238fdf53aac5a9487b3805e16d9d33ecfb84504657583"
+          }
+        ],
+        "territory": {
+          "verdict": "unresolved",
+          "term": "Its publisher does not name the data that it was trained on, so their terms are unknown."
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": "unknown"
+      },
+      "packages": [
+        "pkg:huggingface/Qwen/Qwen2-0.5B"
+      ]
+    },
+    {
+      "name": "smollm2-135m",
+      "kind": "weight",
+      "source": "https://huggingface.co/HuggingFaceTB/SmolLM2-135M/tree/93efa2f097d58c2a74874c7e644dbc9b0cee75a2",
+      "targets": [],
+      "status": "recorded",
+      "reason": "uncleared",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/HuggingFaceTB/SmolLM2-135M/raw/93efa2f097d58c2a74874c7e644dbc9b0cee75a2/README.md",
+            "retrieved": "2026-12-29",
+            "sha256": "d1ba68cae64a89b6b434b11526e6e2271ee5ffd2c914ec35ed515f9d84c6085c"
+          },
+          {
+            "url": "https://arxiv.org/pdf/2502.02737v1",
+            "retrieved": "2026-12-29",
+            "sha256": "a95fbda201d21cd25c89e949636373d36c288bd2d287e3cabd208e2041ea36d3"
+          }
+        ],
+        "territory": {
+          "verdict": "unresolved",
+          "term": "Its set Stack-Edu is chosen from The Stack v2, which also holds files for which no licence was found, so their terms are unknown."
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": "unknown"
+      },
+      "packages": [
+        "pkg:huggingface/HuggingFaceTB/SmolLM2-135M"
+      ]
+    },
+    {
+      "name": "zero-to-cad-qwen3-vl-2b",
+      "kind": "weight",
+      "source": "https://huggingface.co/ADSKAILab/Zero-To-CAD-Qwen3-VL-2B/tree/8cf9260904aa6eb29f0826e3585f25b7df61ff89",
+      "targets": [],
+      "status": "recorded",
+      "reason": "uncleared",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://huggingface.co/ADSKAILab/Zero-To-CAD-Qwen3-VL-2B/raw/8cf9260904aa6eb29f0826e3585f25b7df61ff89/README.md",
+            "retrieved": "2026-12-29",
+            "sha256": "39126c79b67a7c132523f86a83b87a40716a654e87ede435e27a540505a678e1"
+          }
+        ],
+        "territory": {
+          "verdict": "unresolved",
+          "term": "Its base is not cleared."
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": [
+          "qwen3-vl-2b-instruct"
+        ],
+        "teachers": "unknown",
+        "datasets": [
+          "zero-to-cad-1m"
+        ]
+      },
+      "packages": [
+        "pkg:huggingface/ADSKAILab/Zero-To-CAD-Qwen3-VL-2B"
+      ]
+    },
+    {
+      "name": "hawpv3",
+      "kind": "weight",
+      "source": "https://github.com/cherubicXN/hawp",
+      "targets": [],
+      "status": "recorded",
+      "reason": "uncleared",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/cherubicXN/hawp/92ae446875ef9296fc95de7313519aabd638ebb5/LICENSE",
+            "retrieved": "2026-12-29",
+            "sha256": "de29724b40426ec422c5c13d4ecab16a04dced5f6dd753921202a589f9c7d5e0"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/cherubicXN/hawp/92ae446875ef9296fc95de7313519aabd638ebb5/readme.md",
+            "retrieved": "2026-12-29",
+            "sha256": "24d757d28fc82f444101d322efe01b5b6b5d7656841995061efc454dd75fcee6"
+          }
+        ],
+        "territory": {
+          "verdict": "unresolved",
+          "term": "The licence covers the code, and no terms are published for the weights or for the wireframe set that they were trained on."
+        },
+        "commercial": {
+          "verdict": "unresolved",
+          "term": "No terms are published for the weights."
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": "unknown"
+      }
+    },
+    {
+      "name": "concad",
+      "kind": "weight",
+      "source": "https://arxiv.org/abs/2609.34494",
+      "targets": [],
+      "status": "recorded",
+      "reason": "uncleared",
+      "licence": "No weight is published",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://arxiv.org/pdf/2609.34494v1",
+            "retrieved": "2026-12-29",
+            "sha256": "46687d18b9a56ab32134620f25449a29e4f34a96615291bb9bdca2e86c95921a"
+          }
+        ],
+        "territory": {
+          "verdict": "unknown",
+          "term": "No weight is published, so there are no terms."
+        },
+        "commercial": {
+          "verdict": "unknown",
+          "term": "No weight is published, so there are no terms."
+        }
+      },
+      "lineage": {
+        "bases": [
+          "qwen3-vl-2b-instruct"
+        ],
+        "teachers": "unknown",
+        "datasets": "unknown"
+      }
+    },
+    {
+      "name": "img2cad",
+      "kind": "weight",
+      "source": "https://arxiv.org/abs/2410.03417",
+      "targets": [],
+      "status": "recorded",
+      "reason": "uncleared",
+      "licence": "No weight is published",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://arxiv.org/pdf/2410.03417v1",
+            "retrieved": "2026-12-29",
+            "sha256": "5e787416f17273c7c29d52c8a40a4d50e4a88d2b58a64429c24c51e4e7391ac0"
+          }
+        ],
+        "territory": {
+          "verdict": "unknown",
+          "term": "No weight is published, so there are no terms."
+        },
+        "commercial": {
+          "verdict": "unknown",
+          "term": "No weight is published, so there are no terms."
+        }
+      },
+      "lineage": {
+        "bases": "unknown",
+        "teachers": "unknown",
+        "datasets": "unknown"
+      }
+    },
+    {
+      "name": "photo-to-solid-cad-teacher",
+      "kind": "weight",
+      "source": "training/",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "The larger decoder of this repository before reinforcement learning, from which the mobile one is distilled.",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/Mearman/photo-to-solid/c377c56b091bc44f06cecdfb94626ec438174d12/LICENSE-MIT",
+            "retrieved": "2026-12-29",
+            "sha256": "cf7829eff583e4a1d96ea6621f9ae62fdf60d653e0d36e99b18758fcae26ab00"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/Mearman/photo-to-solid/c377c56b091bc44f06cecdfb94626ec438174d12/LICENSE-APACHE",
+            "retrieved": "2026-12-29",
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": [
+          "dino-vitb16"
+        ],
+        "teachers": {
+          "none": "It is trained on the recorded programs of its datasets, without another model."
+        },
+        "datasets": [
+          "zero-to-cad-100k",
+          "openrealcad",
+          "deepcad",
+          "realcadbench-v1.0"
+        ]
+      }
     }
   ]
 }
