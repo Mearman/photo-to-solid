@@ -108,11 +108,19 @@ export const config = {
   reporters: [[join(ROOT, 'scripts/reporters/wdio.ts'), { logFile: join(LINES, `${chosen.host}.txt`) }]],
 
   async onPrepare(): Promise<void> {
-    rmSync(LINES, { recursive: true, force: true });
-    mkdirSync(LINES, { recursive: true });
-    build();
-    if (chosen.host === 'android-chrome') bootAndroid();
-    await startAppium();
+    try {
+      rmSync(LINES, { recursive: true, force: true });
+      mkdirSync(LINES, { recursive: true });
+      build();
+      if (chosen.host === 'android-chrome') bootAndroid();
+      await startAppium();
+    } catch (error) {
+      // WebdriverIO only logs an error of this hook, and its tests would then begin without a browser.
+      console.error(error);
+      await end(appium);
+      await end(emulator);
+      process.exit(1);
+    }
   },
 
   async onComplete(code: number): Promise<void> {
