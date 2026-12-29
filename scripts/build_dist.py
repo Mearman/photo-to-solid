@@ -7,7 +7,7 @@ An entry that owns files below `vendor/` is compiled into the crate that binds i
 
 For iOS and Android the bundle also holds the application, `apps/shell`, beneath the project's entry, and the kit with which a user relinks it with a kernel of their own, in `relink/` of the kernel's folder (A-016). `build_dist.py relink-kit` makes such a kit for another program, which the tests of the kernel do.
 
-`dist/<target>/bundle.json` lists each shipped file with its digest and entry. Beside the fields that the gate reads, it holds the `commit`, the entries that are `absent` because the workspace has no source for them, and the digest of each file under `evidence/`. That folder is not shipped. It holds what Cargo resolved for the target and, for each library, the source files that the compiler opened and, where a linker made the library, the linker's map. Each component that a map shows inside a library gets its licence texts and notices in `licences/` too.
+`dist/<target>/bundle.json` lists each shipped file with its digest and entry. Beside the fields that the gate reads, it holds the `commit`, the build `digest` of `scripts/build_digest.py`, the entries that are `absent` because the workspace has no source for them, and the digest of each file under `evidence/`. That folder is not shipped. It holds what Cargo resolved for the target and, for each library, the source files that the compiler opened and, where a linker made the library, the linker's map. Each component that a map shows inside a library gets its licence texts and notices in `licences/` too.
 """
 
 from __future__ import annotations
@@ -32,6 +32,7 @@ import zipfile
 from pathlib import Path
 
 import slot_status
+from build_digest import digest as build_digest
 from check_licences import depfile_paths, linked_objects, owned_patterns
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -643,7 +644,7 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool, baselin
     keep_graph(target, output / EVIDENCE)
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
     # Libraries and copied files fetch nothing and fill no slot. A built application does both.
-    listing = {"target": target, "profile": profile, "commit": commit, "slots": {}, "files": files, "fetches": [], "absent": absent, "evidence": digests(output / EVIDENCE)}
+    listing = {"target": target, "profile": profile, "commit": commit, "digest": build_digest(), "slots": {}, "files": files, "fetches": [], "absent": absent, "evidence": digests(output / EVIDENCE)}
     (output / LISTING).write_text(json.dumps(listing, indent=1) + "\n", encoding="utf-8")
     return absent
 
