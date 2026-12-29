@@ -47,7 +47,7 @@ unpack() {
   if [ -e "$source/complete" ]; then return; fi
   mkdir -p "$source"
   if ! [ -f "$archive" ] || ! checked "$archive"; then
-    curl --fail --silent --show-error --location --output "$archive" "https://github.com/Open-Cascade-SAS/OCCT/archive/refs/tags/V$release.tar.gz"
+    curl --fail --retry 5 --silent --show-error --location --output "$archive" "https://github.com/Open-Cascade-SAS/OCCT/archive/refs/tags/V$release.tar.gz"
   fi
   if ! checked "$archive"; then
     echo "the archive of OCCT $release has not its pinned digest" >&2
