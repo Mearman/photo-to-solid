@@ -331,8 +331,33 @@ def suites_in(task: plan.Task, environment: str, only: str | None = None) -> lis
     return [suite for suite in task.suites if environment in suite.environments and only in (None, suite.name)]
 
 
-def run_environment(root: Path, task_id: str, environment: str, only: str | None = None) -> Report:
-    """Run every suite of a task for one environment, or the suite `only`, clean and under each fault, on a copy of the current commit."""
+# The most faults that one hosted job runs. A run under a fault can take five minutes on a hosted runner, which allows a job six hours.
+FAULTS_PER_JOB = 30
+
+# Which part of a suite's faults a job runs, and of how many parts, counted from one.
+Share = tuple[int, int]
+
+
+def part(share: Share | None) -> str:
+    """What the name of a report on a share of a suite ends with."""
+    return "" if share is None else f"-{share[0]}of{share[1]}"
+
+
+def faults_for(faults: dict[str, Fault], task: plan.Task, suite: plan.Suite, environment: str, share: Share | None = None) -> list[str]:
+    """The patches under which a suite runs in an environment, or those of one share of them."""
+    hosts = hosts_in(suite, environment)
+    found = sorted(patch for patch, fault in faults.items() if suite in task.suites_of(fault.test) and fault.hosts(environment, hosts))
+    return found if share is None else found[share[0] - 1 :: share[1]]
+
+
+def shares_of(faults: dict[str, Fault], task: plan.Task, suite: plan.Suite, environment: str, per_job: int) -> list[Share | None]:
+    """The shares into which the hosted jobs of a suite divide its faults, or only None where one job runs them all."""
+    count = -(-len(faults_for(faults, task, suite, environment)) // per_job)
+    return [None] if count <= 1 else [(index, count) for index in range(1, count + 1)]
+
+
+def run_environment(root: Path, task_id: str, environment: str, only: str | None = None, share: Share | None = None) -> Report:
+    """Run every suite of a task for one environment, or the suite `only`, clean and under each fault, on a copy of the current commit. Of a `share` of a suite, the first alone runs it clean."""
     if git(root, "status", "--porcelain"):
         raise Refused("the working tree has changes that no commit holds")
     commit = git(root, "rev-parse", "HEAD").strip()
@@ -352,20 +377,20 @@ def run_environment(root: Path, task_id: str, environment: str, only: str | None
         variables = host_environment(environment) | {"CARGO_TARGET_DIR": str(root / "target/verify"), "CARGO_TERM_COLOR": "never"}
         for suite in here:
             hosts, steps = hosts_in(suite, environment), suites[suite.name]["steps"]
-            printed = run_steps(scratch, steps, environment, hosts, variables)
-            clean = outcomes(printed, suite.name, prefixes)
-            report["tests"][suite.name] = clean
-            report["ends"][suite.name] = end_of(printed)
-            logging.info("%s: exit %s", suite.name, end_of(printed))
-            if FILTERED.search(printed) or end_of(printed) != "0" or any("ok" != o for t in clean.values() for o in t.values()):
-                report["notes"].append(f"{suite.name}:\n{excerpt(printed, 6000)}")
-            if FILTERED.search(printed):
-                report["tests"][suite.name]["(filtered out)"] = {"native": "ignored"}
-            keep_bundles(scratch, root, report)
-            for patch, fault in faults.items():
+            if share is None or share[0] == 1:
+                printed = run_steps(scratch, steps, environment, hosts, variables)
+                clean = outcomes(printed, suite.name, prefixes)
+                report["tests"][suite.name] = clean
+                report["ends"][suite.name] = end_of(printed)
+                logging.info("%s: exit %s", suite.name, end_of(printed))
+                if FILTERED.search(printed) or end_of(printed) != "0" or any("ok" != o for t in clean.values() for o in t.values()):
+                    report["notes"].append(f"{suite.name}:\n{excerpt(printed, 6000)}")
+                if FILTERED.search(printed):
+                    report["tests"][suite.name]["(filtered out)"] = {"native": "ignored"}
+                keep_bundles(scratch, root, report)
+            for patch in faults_for(faults, task, suite, environment, share):
+                fault = faults[patch]
                 applicable = fault.hosts(environment, hosts)
-                if suite not in task.suites_of(fault.test) or not applicable:
-                    continue
                 applied = subprocess.run(["git", "apply", str(root / PATCHES / patch)], cwd=scratch, capture_output=True, text=True)
                 if applied.returncode:
                     report["faults"].setdefault(suite.name, {})[patch] = {"(all)": "does not apply"}
@@ -403,8 +428,8 @@ def run_own_command(root: Path, task: plan.Task, environment: str, commit: str, 
     return report
 
 
-def report_problems(root: Path, report: Report, task_id: str, environment: str, only: str | None = None) -> list[str]:
-    """What a report on a task, or on its suite `only`, leaves unproven, judged by the plan and the patches in the tree."""
+def report_problems(root: Path, report: Report, task_id: str, environment: str, only: str | None = None, share: Share | None = None) -> list[str]:
+    """What a report on a task, or on its suite `only`, leaves unproven, judged by the plan and the patches in the tree. A report on a `share` of a suite answers for that share alone."""
     commit = git(root, "rev-parse", "HEAD").strip()
     if (report.get("task"), report.get("environment"), report.get("suite"), report.get("commit")) != (task_id, environment, only, commit):
         named = "every suite" if report.get("suite") is None else f"the suite {report['suite']}"
@@ -413,6 +438,15 @@ def report_problems(root: Path, report: Report, task_id: str, environment: str, 
     faults = {} if task_id == "T-002" else faults_of(root, task, entries)
     problems = []
     for suite in suites_in(task, environment, only):
+        for patch in faults_for(faults, task, suite, environment, share):
+            fault = faults[patch]
+            name, result = fault.test.name, report["faults"].get(suite.name, {}).get(patch, {})
+            for host in fault.hosts(environment, hosts_in(suite, environment)):
+                outcome = result.get(host, result.get("(all)", "was not run"))
+                if outcome not in ("FAILED", "FAIL", "ERROR"):
+                    problems.append(f"{environment}: {name} [{host}] under {patch}: {'passes' if outcome == 'ok' else outcome}")
+        if share is not None and share[0] != 1:
+            continue
         # A suite can fail in what no test line shows: a later step, a build, a crash.
         end = report.get("ends", {}).get(suite.name)
         if end is None:
@@ -428,14 +462,6 @@ def report_problems(root: Path, report: Report, task_id: str, environment: str, 
             for host in hosts_in(suite, environment):
                 if (environment, host) in task.places_of(test, suite) and host not in ran.get(test.name, {}):
                     problems.append(f"{environment}: {test.name} [{host}] is absent from the suite {suite.name}")
-        for patch, fault in faults.items():
-            if suite not in task.suites_of(fault.test):
-                continue
-            name, result = fault.test.name, report["faults"].get(suite.name, {}).get(patch, {})
-            for host in fault.hosts(environment, hosts_in(suite, environment)):
-                outcome = result.get(host, result.get("(all)", "was not run"))
-                if outcome not in ("FAILED", "FAIL", "ERROR"):
-                    problems.append(f"{environment}: {name} [{host}] under {patch}: {'passes' if outcome == 'ok' else outcome}")
     return problems
 
 
@@ -488,17 +514,35 @@ class GitHub:
         return None
 
 
-def hosted_report(hosting: Hosting, commit: str, task_id: str, environment: str, suite: str) -> Report:
-    """The newest report on a suite in a hosted environment that this repository's workflow made at this commit of its own."""
+def hosted_report(hosting: Hosting, commit: str, task_id: str, environment: str, suite: str, share: Share | None = None) -> Report:
+    """The newest report on a suite, or a share of it, in a hosted environment that this repository's workflow made at this commit of its own."""
     for run in hosting.runs(commit):
         genuine = run["head_sha"] == commit and run["path"].split("@")[0] == WORKFLOW and run["repository"]["full_name"] == hosting.repository
         # GitHub attributes a fork's pull request to the repository that it asks to change, and to the fork only here. It names no head repository once the fork is deleted.
         genuine = genuine and (run["head_repository"] or {}).get("full_name") == hosting.repository
-        content = hosting.artefact(run, f"reports-{environment}-{task_id}-{suite}", f"{task_id}-{environment}-{suite}.json") if genuine else None
+        content = hosting.artefact(run, f"reports-{environment}-{task_id}-{suite}{part(share)}", f"{task_id}-{environment}-{suite}{part(share)}.json") if genuine else None
         if content is not None:
             report: Report = json.loads(content)
             return report
-    raise Refused(f"{environment}: no report on the suite {suite} from a run of {WORKFLOW} in {hosting.repository} at {commit[:12]}")
+    named = suite if share is None else f"{suite}, faults {share[0]}/{share[1]},"
+    raise Refused(f"{environment}: no report on the suite {named} from a run of {WORKFLOW} in {hosting.repository} at {commit[:12]}")
+
+
+def whole_report(hosting: Hosting, commit: str, task_id: str, environment: str, suite: str, shares: list[Share | None]) -> Report:
+    """The reports on every share of a suite as one, or the first report that is not on this suite at this commit."""
+    reports = [hosted_report(hosting, commit, task_id, environment, suite, share) for share in shares]
+    whole = reports[0]
+    for report in reports:
+        if (report.get("task"), report.get("environment"), report.get("suite"), report.get("commit")) != (task_id, environment, suite, commit):
+            return report
+    for report in reports[1:]:
+        for key in ("tests", "faults"):
+            for name, found in report[key].items():
+                whole[key].setdefault(name, {}).update(found)
+        whole["ends"].update(report["ends"])
+        whole["bundles"].update(report["bundles"])
+        whole["notes"] += report["notes"]
+    return whole
 
 
 def private_report(root: Path, signers: str, commit: str, task_id: str, environment: str) -> Report:
@@ -519,10 +563,10 @@ def private_report(root: Path, signers: str, commit: str, task_id: str, environm
     return report
 
 
-def write_report(root: Path, report: Report) -> Path:
+def write_report(root: Path, report: Report, share: Share | None = None) -> Path:
     """Store a report in the tree's untracked report folder."""
     names = (report["task"], report["environment"], report["suite"])
-    path = root / "reports/verify" / f"{'-'.join(name for name in names if name is not None)}.json"
+    path = root / "reports/verify" / f"{'-'.join(name for name in names if name is not None)}{part(share)}.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(report, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     return path
@@ -552,22 +596,24 @@ def publish(root: Path, path: Path, commit: str, key: Path) -> None:
     raise Refused(f"the report could not be pushed to {REPORTS_BRANCH}")
 
 
-def collect(root: Path, task_id: str, hosting: Hosting) -> list[str]:
+def collect(root: Path, task_id: str, hosting: Hosting, per_job: int = FAULTS_PER_JOB) -> list[str]:
     """Everything that keeps a task from being verified at the current commit."""
     judged = judged_by_base(root)
     problems = approval_problems(root) if judged is None else judged
     signers = trusted_signers(root)
     commit = git(root, "rev-parse", "HEAD").strip()
-    task, _, _ = load(root, task_id)
+    task, _, entries = load(root, task_id)
+    faults = {} if task_id == "T-002" else faults_of(root, task, entries)
     environments = sorted({environment for suite in task.suites for environment in suite.environments})
     for environment in environments:
         if environment == plan.COLLECTED:
             continue
         # Each hosted job runs one suite, and a private host runs all of them.
-        for suite in [suite.name for suite in suites_in(task, environment)] if environment in plan.HOSTED else [None]:
+        for suite in suites_in(task, environment) if environment in plan.HOSTED else [None]:
+            only = None if suite is None else suite.name
             try:
-                report = private_report(root, signers, commit, task_id, environment) if suite is None else hosted_report(hosting, commit, task_id, environment, suite)
-                problems += report_problems(root, report, task_id, environment, suite)
+                report = private_report(root, signers, commit, task_id, environment) if suite is None else whole_report(hosting, commit, task_id, environment, suite.name, shares_of(faults, task, suite, environment, per_job))
+                problems += report_problems(root, report, task_id, environment, only)
             except Refused as refusal:
                 problems.append(str(refusal))
     if plan.COLLECTED in environments and not problems:
@@ -584,19 +630,27 @@ def landed(root: Path) -> list[str]:
     return sorted(found)
 
 
-def hosted_jobs(root: Path) -> list[dict[str, str]]:
-    """Each suite of each landed task with each hosted environment that it runs in, which is the matrix of the workflow."""
-    suites = json.loads((root / "configs/suites.json").read_text(encoding="utf-8"))
-    return [{"task": name, "environment": environment, "suite": suite} for name in landed(root) for environment in plan.HOSTED for suite, entry in suites[name].items() if environment in entry["environments"]]
+def hosted_jobs(root: Path, per_job: int = FAULTS_PER_JOB) -> list[dict[str, str]]:
+    """Each suite of each landed task with each hosted environment that it runs in, and with each share of its faults where it has more than one, which is the matrix of the workflow."""
+    jobs: list[dict[str, str]] = []
+    for name in landed(root):
+        task, _, entries = load(root, name)
+        faults = {} if name == "T-002" else faults_of(root, task, entries)
+        for environment in plan.HOSTED:
+            for suite in suites_in(task, environment):
+                for share in shares_of(faults, task, suite, environment, per_job):
+                    job = {"task": name, "environment": environment, "suite": suite.name}
+                    jobs.append(job if share is None else job | {"shard": f"{share[0]}/{share[1]}", "part": part(share)})
+    return jobs
 
 
-def run_here(root: Path, task_id: str, environment: str, only: str | None, key: Path | None) -> list[str]:
-    """Run one task, or its suite `only`, in this environment, store the report, and return what is wrong with it."""
-    report = run_environment(root, task_id, environment, only)
-    path = write_report(root, report)
+def run_here(root: Path, task_id: str, environment: str, only: str | None, key: Path | None, share: Share | None = None) -> list[str]:
+    """Run one task, its suite `only`, or a `share` of that suite, in this environment, store the report, and return what is wrong with it."""
+    report = run_environment(root, task_id, environment, only, share)
+    path = write_report(root, report, share)
     if key is not None:
         publish(root, path, report["commit"], key)
-    problems = report_problems(root, report, task_id, environment, only)
+    problems = report_problems(root, report, task_id, environment, only, share)
     if problems:
         print("\n".join(report["notes"]))
     faults = sum(len(patches) for patches in report["faults"].values())
@@ -605,11 +659,20 @@ def run_here(root: Path, task_id: str, environment: str, only: str | None, key: 
     return problems
 
 
+def share_of(text: str) -> Share:
+    """A share such as `2/3`, as the command line names it."""
+    index, _, count = text.partition("/")
+    if not (index.isdecimal() and count.isdecimal() and 1 <= int(index) <= int(count)):
+        raise argparse.ArgumentTypeError(f"{text} is no share such as 2/3")
+    return int(index), int(count)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("task", nargs="?", help="a task of PLAN.md, such as T-001")
     parser.add_argument("--env", choices=(*plan.HOSTED, *plan.PRIVATE), help="run here what the plan asks of this environment")
     parser.add_argument("--suite", help="with --env: run this suite of the task alone")
+    parser.add_argument("--shard", type=share_of, help="with --suite: run one share of the suite's faults, such as 2/3, as --jobs divides them")
     parser.add_argument("--jobs", action="store_true", help="list the hosted jobs of the tasks in the tree")
     parser.add_argument("--publish", action="store_true", help=f"with --env: sign the report with the key at {KEY_VARIABLE} and push it")
     parser.add_argument("--approvals", action="store_true", help="only judge the change's edits to checks")
@@ -619,6 +682,8 @@ def main() -> int:
     key = None
     if arguments.suite is not None and (arguments.env is None or arguments.publish):
         parser.error("--suite needs --env, and a private host publishes a report on all suites of a task")
+    if arguments.shard is not None and arguments.suite is None:
+        parser.error("--shard needs --suite")
     if arguments.publish:
         if arguments.env is None:
             parser.error("--publish needs --env")
@@ -643,7 +708,7 @@ def main() -> int:
         elif arguments.env is None:
             problems = collect(ROOT, arguments.task, GitHub(ROOT))
         else:
-            problems = run_here(ROOT, arguments.task, arguments.env, arguments.suite, key)
+            problems = run_here(ROOT, arguments.task, arguments.env, arguments.suite, key, arguments.shard)
     except Refused as refusal:
         problems = [str(refusal)]
     for problem in problems:
