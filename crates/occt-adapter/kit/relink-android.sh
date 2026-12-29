@@ -3,15 +3,16 @@
 #
 #   relink.sh KEYSTORE APK [MARKER]
 #
-# KEYSTORE is a key store of yours, whose password is in KEYSTORE_PASSWORD, and APK is the file to write. ANDROID_HOME names an Android SDK with the NDK and the build tools. Change the source below kernel/source first, or crates/occt-adapter/shim. Every STEP export records the version of the kernel with MARKER after it.
+# KEYSTORE is a key store of yours, whose password is in KEYSTORE_PASSWORD, and APK is the file to write. ANDROID_HOME names an Android SDK with the NDK and the build tools. To change the kernel, first unpack objects.tar.gz here with `tar -xzf objects.tar.gz`, then change the shim in crates/occt-adapter/shim, or OCCT's source, which the script unpacks to kernel/8_0_2/source when it first builds. Every STEP export records the version of the kernel with MARKER after it.
 #
-# The kit holds the unsigned application (unsigned.apk), the object files of its program with the linker's arguments (objects/), and the source of the kernel with the scripts that build it.
+# The kit beside this script is the unsigned application (unsigned.apk) and objects.tar.gz, which this script unpacks here: the object files of the program with the linker's arguments (objects/), and the source of the kernel with the scripts that build it.
 set -euo pipefail
 cd "$(dirname "$0")"
 if [ $# -lt 2 ]; then
   sed -n '2,/^set /{/^#/s/^# \{0,1\}//p;}' relink.sh >&2
   exit 2
 fi
+[ -d objects ] || tar -xzf objects.tar.gz
 keystore=$1 result=$2 marker=${3:-}
 abi=$(cat abi)
 machine=$(cat machine)

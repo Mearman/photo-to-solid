@@ -5,6 +5,8 @@
 
 An entry that owns files below `vendor/` is compiled into the crate that binds it, so only its licence text and copyright notices are written, to `licences/`. An npm module of such a library gets them too.
 
+For iOS and Android the bundle also holds the application, `apps/shell`, beneath the project's entry, and the kit with which a user relinks it with a kernel of their own, in `relink/` of the kernel's folder (A-016). `build_dist.py relink-kit` makes such a kit for another program, which the tests of the kernel do.
+
 `dist/<target>/bundle.json` lists each shipped file with its digest and entry. Beside the fields that the gate reads, it holds the `commit`, the entries that are `absent` because the workspace has no source for them, and the digest of each file under `evidence/`. That folder is not shipped. It holds what Cargo resolved for the target and, for each library, the source files that the compiler opened and, where a linker made the library, the linker's map. Each component that a map shows inside a library gets its licence texts and notices in `licences/` too.
 """
 
@@ -18,6 +20,7 @@ import io
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -25,6 +28,7 @@ import tarfile
 import tempfile
 import tomllib
 import urllib.request
+import zipfile
 from pathlib import Path
 
 from check_licences import depfile_paths, linked_objects, owned_patterns
@@ -47,6 +51,12 @@ WORKER_OUTPUT = "photo-to-solid/brep-worker"
 KERNEL_ADAPTER, KERNEL_SLOT = "occt-adapter", "exact-slot"
 KERNEL_PLACES = {"linux": "host", "windows": "host", "macos": "host", "android": "android-arm64-v8a", "ios": "ios"}
 EVIDENCE = "evidence"
+# The application that the iOS and Android shells package, its program, and the manifest of each.
+APPLICATION, PROGRAM = "apps/shell", "program"
+APPLICATION_MANIFESTS = {"ios": "apps/ios/Info.plist", "android": "apps/android/AndroidManifest.xml"}
+# The script of the relink kit for each platform, and what else of the repository the kit needs to build the kernel.
+RELINK_SCRIPTS = {"ios": "crates/occt-adapter/kit/relink-ios.sh", "android": "crates/occt-adapter/kit/relink-android.sh"}
+KIT_SOURCES = ("scripts/native_occt.sh", "scripts/ios_simulator.sh", "scripts/android_emulator.sh", "crates/occt-adapter/shim")
 
 
 def keep_opened(depfile: Path, kept: Path) -> None:
@@ -74,7 +84,7 @@ def compilers(triple: str) -> dict[str, str]:
     if not found:
         raise RuntimeError(f"the kernels are C++, and there is no Android NDK in {kit}: set ANDROID_HOME")
     name = triple.replace("-", "_")
-    return {**os.environ, f"CXX_{name}": str(found[-1]), f"AR_{name}": str(found[-1].parent / "llvm-ar")}
+    return {**os.environ, f"CXX_{name}": str(found[-1]), f"AR_{name}": str(found[-1].parent / "llvm-ar"), f"CARGO_TARGET_{name.upper()}_LINKER": str(found[-1])}
 
 
 def target_directory() -> Path:
@@ -87,14 +97,17 @@ def target_directory() -> Path:
 def keep_map(written: Path, crate: Path, packages: dict[str, Path], kept: Path) -> dict[str, Path]:
     """Copy a linker's map to `kept`, and return the folder of each package or toolchain that an object in it comes from, by the object's new name.
 
-    Cargo puts the libraries of all packages into one folder, under names that do not tell the package. `packages` gives the folder of the package that each library was built from, and the copy names the library as if it lay there, relative to the workspace where that is in it, as `keep_opened` names sources. The objects of the linked `crate` itself, which Cargo keeps no library of, are named in the same way. Any other name stays as the linker wrote it, for the gate to judge.
+    Cargo puts the libraries of all packages into one folder, under names that do not tell the package. `packages` gives the folder of the package that each library was built from, and the copy names the library as if it lay there, relative to the workspace where that is in it, as `keep_opened` names sources. Apple's linker writes the strings of a program as they are, in any encoding, so bytes that are no UTF-8 go through unchanged. The objects of the linked `crate` itself, which Cargo keeps no library of, are named in the same way. Any other name stays as the linker wrote it, for the gate to judge.
     """
-    content = written.read_text(encoding="utf-8")
-    own = crate.name.replace("-", "_")
+    content = written.read_text(encoding="utf-8", errors="surrogateescape")
+    # A library is named after its crate, and the objects of a program after the program.
+    own = tuple(f"{stem}{mark}" for stem in (crate.name.replace("-", "_"), PROGRAM) for mark in ".-")
     folders: dict[str, Path] = {}
     for name in sorted(linked_objects(content), key=len, reverse=True):
         path = Path(name)
-        folder = packages.get(name, crate if path.name.startswith(f"{own}.") else None)
+        # rustc writes the list of the symbols that the program must keep into an object in a temporary folder of its own.
+        made = path.name.startswith(own) or (path.name == "symbols.o" and path.parent.name.startswith("rustc"))
+        folder = packages.get(name, crate if made else None)
         if folder is not None:
             renamed = folder / path.name
             new = (renamed.relative_to(ROOT) if renamed.is_relative_to(ROOT) else renamed).as_posix()
@@ -103,7 +116,7 @@ def keep_map(written: Path, crate: Path, packages: dict[str, Path], kept: Path) 
         else:
             folders[name] = path.parent
     kept.parent.mkdir(parents=True, exist_ok=True)
-    kept.write_text(content, encoding="utf-8")
+    kept.write_text(content, encoding="utf-8", errors="surrogateescape")
     return folders
 
 
@@ -113,29 +126,54 @@ def store_signed_slot() -> list[str]:
     return ["--no-default-features", *(["--features", kernel] if kernel else [])]
 
 
-def build_crate(source: Path, triple: str, bundle: Path, folder: str, settings: list[str]) -> dict[str, Path]:
-    """Build the crate at `source` for `triple`, copy its libraries to `folder` of the bundle, and keep what the compiler opened for each and what the linker put into one that it made. Return what `keep_map` does, which is empty for a crate that is not linked."""
+def link_words(told: str) -> list[str]:
+    """The arguments that rustc gave its linker, from the line in which `--print link-args` states them."""
+    for line in told.splitlines():
+        if not line.startswith("{") and '"-o"' in line:
+            words = shlex.split(line)
+            for index, word in enumerate(words):
+                if "=" not in word and re.search(r"(^|[/-])(cc|clang|clang\+\+)$", word):
+                    return words[index + 1 :]
+    raise RuntimeError("rustc did not say how it linked the program")
+
+
+def build_crate(source: Path, triple: str, bundle: Path, folder: str, settings: list[str], program: bool = False) -> tuple[dict[str, Path], str]:
+    """Build the crate at `source` for `triple`, copy its libraries, or its program if `program` is set, to `folder` of the bundle, and keep what the compiler opened for each and what the linker put into one that it made. Return what `keep_map` does, which is empty for a crate that is not linked, and what Cargo printed, which for a program says how it was linked."""
     crate = source.resolve()
     library = tomllib.loads((crate / "Cargo.toml").read_text(encoding="utf-8")).get("lib", {})
-    linked = "cdylib" in library.get("crate-type", [])
+    linked = program or "cdylib" in library.get("crate-type", [])
     # Named by the workspace too, since several may share the folder, and Cargo links again only when something changed.
     map_file = target_directory() / triple / f"{crate.name}-{hashlib.sha256(str(crate).encode()).hexdigest()[:16]}.map"
-    command = ["cargo", "rustc" if linked else "build", "--quiet", "--release", "--lib", "--target", triple, "--manifest-path", str(crate / "Cargo.toml"), "--message-format=json", *settings]
-    if linked:
+    chosen = ["--bin", PROGRAM] if program else ["--lib"]
+    command = ["cargo", "rustc" if linked else "build", "--quiet", "--release", *chosen, "--target", triple, "--manifest-path", str(crate / "Cargo.toml"), "--message-format=json", *settings]
+    environment = compilers(triple)
+    if program:
+        # The linker must run again, so that it says how, and must leave the objects that the relink kit takes.
+        os.utime(crate / "src/main.rs")
+        option = "-Wl,-map," if "apple" in triple else "-Wl,-Map="
+        command += ["--", "-Csave-temps=yes", "--print", "link-args", f"-Clink-arg={option}{map_file}"]
+        if "apple" in triple:
+            # The oldest system that the kernel is built for.
+            environment["IPHONEOS_DEPLOYMENT_TARGET"] = "17.0"
+            # Rust's standard library names libraries of which the program takes no symbol, and it would ask for them at its start all the same.
+            command += ["-Clink-arg=-Wl,-dead_strip_dylibs"]
+    elif linked:
         # An argument for this crate alone, so that its dependencies are the ones of every other build.
         command += ["--", f"-Clink-arg=-Map={map_file}"]
-    result = subprocess.run(command, cwd=ROOT, env=compilers(triple), stdout=subprocess.PIPE, text=True, encoding="utf-8", check=True)
+    result = subprocess.run(command, cwd=ROOT, env=environment, stdout=subprocess.PIPE, text=True, encoding="utf-8", check=True)
     built: list[Path] = []
     packages: dict[str, Path] = {}
     for line in result.stdout.splitlines():
+        if not line.startswith("{"):
+            continue
         message = json.loads(line)
         if message.get("reason") == "compiler-artifact":
             package = Path(message["manifest_path"]).parent
             packages |= {name: package for name in message["filenames"]}
             if package == crate:
-                built = [Path(name) for name in message["filenames"] if not name.endswith(".rmeta")]
+                built = [Path(message["executable"])] if program else [Path(name) for name in message["filenames"] if not name.endswith(".rmeta")]
     if not built:
-        raise RuntimeError(f"{source} gave no library")
+        raise RuntimeError(f"{source} gave nothing to ship")
     (bundle / folder).mkdir(parents=True)
     objects: dict[str, Path] = {}
     for path in built:
@@ -144,6 +182,104 @@ def build_crate(source: Path, triple: str, bundle: Path, folder: str, settings: 
         keep_opened(path.with_suffix(".d"), bundle / EVIDENCE / "compiled" / folder / path.name)
         if linked:
             objects |= keep_map(map_file, crate, packages, bundle / EVIDENCE / "linked" / folder / f"{path.name}.map")
+    return objects, result.stdout
+
+
+def newest_in_sdk(pattern: str) -> str:
+    """The file that `pattern` matches in the newest of its folders in the Android SDK."""
+    home = Path(os.environ.get("ANDROID_HOME", ""))
+    found = sorted(home.glob(pattern), key=lambda path: [int(part) for part in re.findall(r"\d+", path.parent.name)])
+    if not found:
+        raise RuntimeError(f"there is no {pattern} in {home}: set ANDROID_HOME")
+    return str(found[-1])
+
+
+def nobodys(item: tarfile.TarInfo) -> tarfile.TarInfo:
+    """An archive's item without the time and the user of the build that packed it."""
+    item.mtime, item.uid, item.gid, item.uname, item.gname = 0, 0, 0, "", ""
+    return item
+
+
+def relink_kit(place: str, words: list[str], program: Path, kernel: Path, archive: Path, manifest: Path, out: Path) -> None:
+    """Write to `out` the kit with which a user relinks an application with a kernel of their own (A-016): the application without a signature, the script that rebuilds, relinks, and signs it, and in `objects.tar.gz` the objects with the linker's arguments and the source of the kernel.
+
+    `place` is what scripts/native_occt.sh calls the host, `words` are the arguments of the linker, `kernel` holds the built libraries, and `archive` is OCCT's own source. No source of the application is taken.
+    """
+    platform = "android" if place.startswith("android-") else "ios"
+    release = re.search(r"^release=(\w+)$", (ROOT / "scripts/native_occt.sh").read_text(encoding="utf-8"), re.M)
+    if release is None:
+        raise RuntimeError("scripts/native_occt.sh pins no release of OCCT")
+    out.mkdir(parents=True, exist_ok=True)
+    shutil.copy(ROOT / RELINK_SCRIPTS[platform], out / "relink.sh")
+    (out / "relink.sh").chmod(0o755)
+    libraries = sorted(path for path in kernel.iterdir() if path.suffix in (".so", ".dylib"))
+    with tempfile.TemporaryDirectory(prefix="kit-") as name:
+        stage = Path(name)
+        kit, application = stage / "kit", stage / "application"
+        (kit / "objects").mkdir(parents=True)
+        arguments: list[str] = []
+        taken = 0
+        rest = iter(words)
+        for word in rest:
+            # The user has another SDK and names another output, and the folders of this build are not theirs.
+            if word in ("-o", "-isysroot", "-L"):
+                next(rest)
+            elif word.startswith("-L") or re.match(r"-Wl,-(map,|Map=)", word):
+                continue
+            elif Path(word).is_file():
+                arguments.append(f"{taken}-{Path(word).name}")
+                shutil.copy(word, kit / "objects" / arguments[-1])
+                taken += 1
+            else:
+                arguments.append(word)
+        (kit / "objects/arguments").write_text("".join(shlex.quote(word) + "\n" for word in arguments), encoding="utf-8")
+        (kit / "kernel").mkdir()
+        shutil.copy(archive, kit / "kernel" / f"occt-{release[1]}.tar.gz")
+        for source in KIT_SOURCES:
+            (kit / source).parent.mkdir(parents=True, exist_ok=True)
+            if (ROOT / source).is_file():
+                shutil.copy(ROOT / source, kit / source)
+            else:
+                shutil.copytree(ROOT / source, kit / source)
+            if source.endswith(".sh"):
+                (kit / source).chmod(0o755)
+        shutil.copytree(ROOT / "manifests/licences/occt", kit, dirs_exist_ok=True)
+        if platform == "android":
+            abi = place.removeprefix("android-")
+            (kit / "abi").write_text(f"{abi}\n", encoding="utf-8")
+            (kit / "machine").write_text({"arm64-v8a": "aarch64", "x86_64": "x86_64"}[abi] + "\n", encoding="utf-8")
+            unsigned = out / "unsigned.apk"
+            subprocess.run([newest_in_sdk("build-tools/*/aapt2*"), "link", "--manifest", str(manifest), "-I", newest_in_sdk("platforms/*/android.jar"), "-o", str(unsigned)], check=True)
+            with zipfile.ZipFile(unsigned, "a", zipfile.ZIP_DEFLATED) as packed:
+                packed.write(program, f"lib/{abi}/libprogram.so")
+                for library in libraries:
+                    packed.write(library, f"lib/{abi}/{library.name}")
+        else:
+            (kit / "place").write_text(f"{place}\n", encoding="utf-8")
+            (kit / "sdk").write_text({"ios": "iphoneos", "ios-simulator": "iphonesimulator"}[place] + "\n", encoding="utf-8")
+            folder = application / "PhotoToSolid.app"
+            (folder / "Frameworks").mkdir(parents=True)
+            shutil.copy(manifest, folder / "Info.plist")
+            shutil.copy(program, folder / PROGRAM)
+            (folder / PROGRAM).chmod(0o755)
+            for library in libraries:
+                shutil.copy(library, folder / "Frameworks" / library.name)
+            with zipfile.ZipFile(out / "unsigned.zip", "w", zipfile.ZIP_DEFLATED) as packed:
+                for path in sorted(application.rglob("*")):
+                    packed.write(path, path.relative_to(application).as_posix())
+        with tarfile.open(out / "objects.tar.gz", "w:gz") as packed:
+            for path in sorted(kit.iterdir()):
+                packed.add(path, path.name, filter=nobodys)
+
+
+def build_application(target: str, kernel: dict[str, object], output: Path) -> dict[str, Path]:
+    """Build the mobile application for `target` into the project's folder of the bundle, and beside the exact kernel the kit that relinks it. Return what `keep_map` does for the application."""
+    folder = "photo-to-solid/shell"
+    objects, told = build_crate(ROOT / APPLICATION, TRIPLES[target], output, folder, [], program=True)
+    module = kernel["module"]
+    assert isinstance(module, dict)
+    own = output / str(kernel["name"])
+    relink_kit(KERNEL_PLACES[target], link_words(told), output / folder / PROGRAM, own, output / module["source"]["archive"], ROOT / APPLICATION_MANIFESTS[target], own / "relink")
     return objects
 
 
@@ -334,10 +470,10 @@ def keep_licence(entry: dict[str, object], vendored: str, text: Path, output: Pa
     (own / "COPYRIGHT").write_text(notices(ROOT / "vendor" / vendored), encoding="utf-8")
 
 
-def library_notices(crate: str, version: str) -> dict[str, str]:
+def library_notices(crate: str, version: str, third_party: bool) -> dict[str, str] | None:
     """The licence texts and notices of one crate inside Rust's standard library, from the file that the toolchain holds for all of them, by the names that they get in `licences/`.
 
-    That file also has the terms of packages for other platforms, so only the crate's own section is taken. A crate of Rust's own repository has no section and gets the toolchain's licence texts with the section on that repository. A version that the toolchain does not hold raises an error, since the manifest's terms are then those of another one.
+    That file also has the terms of packages for other platforms, so only the crate's own section is taken. A crate of Rust's own repository has no section and gets the toolchain's licence texts with the section on that repository. A `third_party` crate that has no section either gives None, since Rust's notices are not its own. A version that the toolchain does not hold raises an error, since the manifest's terms are then those of another one.
     """
     sysroot = subprocess.run(["rustc", "--print", "sysroot"], cwd=ROOT, stdout=subprocess.PIPE, text=True, check=True).stdout.strip()
     folder = Path(sysroot, "share/doc/rust")
@@ -347,6 +483,8 @@ def library_notices(crate: str, version: str) -> dict[str, str]:
     sections = {found[2]: section for section in others.split("<h3>")[1:] if (found := re.match(r"\W*([\w-]+?)-(\d[^<]*)</h3>", section)) and found[1].replace("-", "_") == crate}
     if version in sections:
         return {name: html.unescape(text) for name, text in re.findall(r"<code>([^<]+)</code></summary>\s*<pre>(.*?)</pre>", sections[version], re.S)}
+    if third_party and not sections:
+        return None
     held = subprocess.run(["rustc", "--version"], cwd=ROOT, stdout=subprocess.PIPE, text=True, check=True).stdout.split()[1]
     if sections or (crate == "std" and version != held):
         raise RuntimeError(f"the manifest gives {crate} {version}, but Rust's standard library holds {', '.join(sections) or held}")
@@ -361,6 +499,16 @@ def package_notices(folder: Path) -> dict[str, str]:
     return {path.name: path.read_text(encoding="utf-8") for path in sorted(folder.iterdir()) if path.is_file() and names.match(path.name)}
 
 
+def archived_notices(entry: dict[str, object]) -> dict[str, str]:
+    """The licence texts and notices of a crate, from the archive that the entry's terms pin."""
+    clearance = entry["clearance"]
+    assert isinstance(clearance, dict)
+    term = next(term for term in clearance["terms"] if term["url"].endswith(".crate"))
+    with tempfile.TemporaryDirectory(prefix="crate-") as name, tarfile.open(fileobj=io.BytesIO(pinned(term["url"], term["sha256"])), mode="r:gz") as packed:
+        packed.extractall(name, filter="data")
+        return package_notices(next(Path(name).iterdir()))
+
+
 def keep_linked_notices(entries: list[dict[str, object]], objects: dict[str, Path], output: Path) -> None:
     """Write the texts of each entry that a linker put into a library of the bundle to `licences/`. The gate names every component whose texts are missing."""
     for entry in entries:
@@ -369,7 +517,8 @@ def keep_linked_notices(entries: list[dict[str, object]], objects: dict[str, Pat
                 continue
             inside = re.fullmatch(r"lib(\w+)-[0-9a-f]+\.rlib", Path(name).name) if "rustlib" in folder.parts else None
             own = output / "licences" / str(entry["name"])
-            for file, text in (library_notices(inside[1], str(entry["version"])) if inside else package_notices(folder)).items():
+            texts = library_notices(inside[1], str(entry["version"]), bool(entry.get("packages"))) if inside else package_notices(folder)
+            for file, text in (archived_notices(entry) if texts is None else texts).items():
                 own.mkdir(parents=True, exist_ok=True)
                 (own / file).write_text(text, encoding="utf-8")
 
@@ -430,13 +579,13 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool) -> list
         elif not source.exists():
             absent.append(entry["name"])
         elif (source / "Cargo.toml").is_file():
-            objects |= build_crate(source, TRIPLES[target], output, entry["name"], [])
+            objects |= build_crate(source, TRIPLES[target], output, entry["name"], [])[0]
         elif any(source.glob("*/Cargo.toml")):
             for crate in crates_for(target, source):
                 if store_signed and crate.name == KERNEL_ADAPTER:
                     continue
                 settings = store_signed_slot() if store_signed and crate.name == KERNEL_SLOT else []
-                objects |= build_crate(crate, TRIPLES[target], output, f"{entry['name']}/{crate.name}", settings)
+                objects |= build_crate(crate, TRIPLES[target], output, f"{entry['name']}/{crate.name}", settings)[0]
         elif source.is_dir():
             shutil.copytree(source, output / entry["name"])
         else:
@@ -444,6 +593,10 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool) -> list
             shutil.copy(source, output / entry["name"] / source.name)
     if any(entry["name"] == WRAPPER and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
         build_worker(output, entries)
+    # The application and its relink kit go with the exact kernel, which a distribution that a store signs does not have.
+    for entry in entries:
+        if target in APPLICATION_MANIFESTS and "module" in entry and entry["status"] == "shipped" and target in entry["targets"] and not store_signed:
+            objects |= build_application(target, entry, output)
     keep_linked_notices(entries, objects, output)
     keep_pinned_notices(entries, target, output)
     files = [{"path": path, "sha256": digest, "entry": path.split("/")[1 if path.startswith("licences/") else 0], **evidence_of(path, output)} for path, digest in digests(output).items() if not path.startswith(f"{EVIDENCE}/")]
@@ -455,7 +608,20 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool) -> list
     return absent
 
 
+def kit_command(words: list[str]) -> int:
+    """`build_dist.py relink-kit PLACE`: the kit of another program than the shipped one, from what `cargo rustc -- -C save-temps=yes --print link-args` printed for it."""
+    parser = argparse.ArgumentParser(prog="build_dist.py relink-kit")
+    parser.add_argument("place")
+    for name in ("told", "program", "kernel", "archive", "manifest", "out"):
+        parser.add_argument(f"--{name}", type=Path, required=True)
+    arguments = parser.parse_args(words)
+    relink_kit(arguments.place, link_words(arguments.told.read_text(encoding="utf-8")), arguments.program, arguments.kernel, arguments.archive, arguments.manifest, arguments.out)
+    return 0
+
+
 def main() -> int:
+    if sys.argv[1:2] == ["relink-kit"]:
+        return kit_command(sys.argv[2:])
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", choices=TRIPLES)
     parser.add_argument("--manifest", type=Path, default=ROOT / "manifests/deps.json")
