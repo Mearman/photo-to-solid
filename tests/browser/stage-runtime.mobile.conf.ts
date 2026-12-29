@@ -62,7 +62,8 @@ function bootAndroid(): void {
   const booted = 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done';
   execFileSync('adb', ['wait-for-device', 'shell', booted], { timeout: BOOT });
   // A test stops the browser's processes, which only root may do, and an emulator without the Play Store allows.
-  adb('root');
+  // Just after a boot the device's end of adb can close the connection that asks for root ("unable to connect for root: closed"), so it is asked again until it answers. Asking a shell that is root's already succeeds.
+  execFileSync('sh', ['-c', 'until adb root; do adb wait-for-device; sleep 1; done'], { timeout: ROOTED });
   // Becoming root restarts the device's end of adb some time after the command has returned. A session that began before then would lose its device, so nothing goes on until a shell is root's.
   const root = 'until [ "$(adb shell id -u)" = 0 ]; do sleep 1; done';
   execFileSync('sh', ['-c', root], { timeout: ROOTED });
