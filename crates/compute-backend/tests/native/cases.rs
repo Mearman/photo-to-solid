@@ -803,7 +803,18 @@ fn override_ratio() {
         let measured = pollster::block_on(gate.measured(&subject, &key)).unwrap();
         let ratio = measured.ratio.unwrap();
         println!("{name}: a ratio of {ratio:.3}, {verdict:?}");
-        let registered: BTreeSet<_> = native.backend.kernels().into_iter().collect();
+        // The named workload has no case for the kernels that `T-008` adds.
+        let named: BTreeSet<_> = workload()
+            .cases
+            .into_iter()
+            .map(|case| case.kernel)
+            .collect();
+        let registered: BTreeSet<_> = native
+            .backend
+            .kernels()
+            .into_iter()
+            .filter(|kernel| named.contains(kernel))
+            .collect();
         assert_eq!(
             measured.kernels.keys().cloned().collect::<BTreeSet<_>>(),
             registered
