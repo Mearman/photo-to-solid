@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import http.client
 import json
 import os
 import platform
@@ -32,7 +33,7 @@ SUFFIX = ".exe" if WINDOWS else ""
 # The moment whose Ubuntu archive the system packages come from.
 UBUNTU_SNAPSHOT = "20261215T000000Z"
 UBUNTU_PACKAGES = ("xvfb", "mesa-vulkan-drivers", "libvulkan1", "vulkan-tools")
-# The pauses in seconds before a download whose server failed is asked for again.
+# The pauses in seconds before a download that its server or the connection failed is asked for again.
 PAUSES = (5, 20, 60)
 ANDROID_IMAGE = "system-images;android-36;google_apis;x86_64"
 
@@ -165,10 +166,13 @@ def download(tool: str, folder: Path) -> Path:
         try:
             with urllib.request.urlopen(url) as response, path.open("wb") as file:
                 shutil.copyfileobj(response, file)
+                # A connection that closes early ends the copy like a whole answer, with some of it still to come.
+                if response.length:
+                    raise http.client.IncompleteRead(b"", response.length)
             break
-        except urllib.error.HTTPError as error:
-            # Any other answer than a server's own failure stays the same when it is asked again.
-            if pause is None or error.code < 500:
+        except (urllib.error.URLError, ConnectionError, http.client.IncompleteRead) as error:
+            # An answer that is no failure of the server's own stays the same when it is asked again.
+            if pause is None or (isinstance(error, urllib.error.HTTPError) and error.code < 500):
                 raise
             print(f"{url}: {error}, again in {pause} seconds", flush=True)
             time.sleep(pause)
@@ -274,7 +278,16 @@ def install_android(environment: str, prefix: Path, variables: Variables, scratc
     packages = [ANDROID_IMAGE, f"platforms;android-{pinned['android-platform']}", f"build-tools;{pinned['android-build-tools']}", f"ndk;{pinned['android-ndk']}"]
     accept = ("y\n" * 50).encode()
     run(["sdkmanager", "--licenses"], variables, input=accept, stdout=subprocess.DEVNULL)
-    run(["sdkmanager", "--install", *packages], variables, input=accept, stdout=subprocess.DEVNULL)
+    for pause in (*PAUSES, None):
+        try:
+            run(["sdkmanager", "--install", *packages], variables, input=accept, stdout=subprocess.DEVNULL)
+            break
+        except subprocess.CalledProcessError as error:
+            # It ends with the same status whatever went wrong, a closed connection included.
+            if pause is None:
+                raise
+            print(f"{error}, again in {pause} seconds", flush=True)
+            time.sleep(pause)
 
 
 def install_ubuntu(variables: Variables) -> None:
