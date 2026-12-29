@@ -377,12 +377,12 @@ words = shlex.split(line)
 words = iter(words[words.index("cc") + 1:])
 kept = []
 for word in words:
-    if word in ("-o", "-isysroot"):
+    if word in ("-o", "-isysroot", "-L"):
         next(words)
     elif pathlib.Path(word).is_file():
         kept.append(f"{len(kept)}-{pathlib.Path(word).name}")
         shutil.copy(word, pathlib.Path(folder, kept[-1]))
-    elif not word.startswith("-L"):
+    else:
         kept.append(word)
 pathlib.Path(folder, "arguments").write_text("".join(shlex.quote(word) + "\n" for word in kept), encoding="utf-8")
 END
