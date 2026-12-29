@@ -10,8 +10,8 @@ export interface Tab {
 /** What Playwright and WebdriverIO do differently. */
 export interface Browser {
   open(address: string): Promise<Tab>;
-  /** Waits for downloads that a page has started, and returns each file's name and bytes. */
-  downloaded(count: number): Promise<[string, Uint8Array][]>;
+  /** Waits for downloads that a page has started, and returns each file's name and bytes. It ends soon after `over` is aborted. */
+  downloaded(count: number, over: AbortSignal): Promise<[string, Uint8Array][]>;
   /** Gives up downloads that nobody waited for, as those of a page that was closed. */
   forget(): void;
   /** Stops every process of the browser for some milliseconds. */
@@ -146,7 +146,16 @@ export class Driver {
   /** What an application's page has handed over to the browser. */
   private async handedOver(app: App): Promise<[string, Uint8Array][]> {
     const count = await within(app.tab.evaluate<number>('window.downloads'), 'counting downloads');
-    return count > 0 ? within(this.browser.downloaded(count), 'downloading') : [];
+    if (count === 0) return [];
+    const over = new AbortController();
+    const work = this.browser.downloaded(count, over.signal);
+    try {
+      return await within(work, 'downloading');
+    } finally {
+      // A mobile browser is asked for its own buttons meanwhile, and a session that went on with that would fail every later test.
+      over.abort();
+      await Promise.allSettled([work]);
+    }
   }
 
   async kill(number: number): Promise<void> {

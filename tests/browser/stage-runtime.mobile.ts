@@ -152,8 +152,9 @@ class Mobile implements Browser {
     return this.frames.open(address);
   }
 
-  async downloaded(count: number): Promise<[string, Uint8Array][]> {
+  async downloaded(count: number, over: AbortSignal): Promise<[string, Uint8Array][]> {
     while (this.device.files().length < count) {
+      if (over.aborted) return [];
       await this.device.agree();
       await sleep(100);
     }
