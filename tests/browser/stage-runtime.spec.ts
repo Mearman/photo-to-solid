@@ -48,8 +48,8 @@ class Desktop implements Browser {
     };
   }
 
-  async downloaded(count: number): Promise<[string, Uint8Array][]> {
-    while (this.waiting.length < count) await new Promise((done) => setTimeout(done, 10));
+  async downloaded(count: number, over: AbortSignal): Promise<[string, Uint8Array][]> {
+    while (this.waiting.length < count && !over.aborted) await new Promise((done) => setTimeout(done, 10));
     const files: [string, Uint8Array][] = [];
     for (const download of this.waiting.splice(0, count)) {
       files.push([download.suggestedFilename(), new Uint8Array(await readFile(await download.path()))]);
