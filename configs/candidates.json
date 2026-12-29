@@ -1,0 +1,230 @@
+{
+  "schema": 1,
+  "phases": {
+    "2": {
+      "kinds": [
+        "sparse-view-generator"
+      ],
+      "base": [
+        {
+          "name": "dino-vitb16",
+          "source": "https://huggingface.co/facebook/dino-vitb16",
+          "why": "The image encoder that TripoSR starts from."
+        },
+        {
+          "name": "dino-vits16",
+          "source": "https://huggingface.co/facebook/dino-vits16",
+          "why": "A smaller image encoder of the same family."
+        },
+        {
+          "name": "triposr-upstream",
+          "source": "https://huggingface.co/stabilityai/TripoSR",
+          "why": "The Phase 1 alternative for one photograph, a feed-forward field on three planes.",
+          "named": "TripoSR"
+        },
+        {
+          "name": "trellis-image-large",
+          "source": "https://huggingface.co/microsoft/TRELLIS-image-large",
+          "why": "The published source of the Phase 1 default.",
+          "named": "TRELLIS v1"
+        },
+        {
+          "name": "dinov2-with-registers-large",
+          "source": "https://huggingface.co/facebook/dinov2-with-registers-large",
+          "why": "The image encoder that TRELLIS v1 conditions on."
+        }
+      ],
+      "teacher": [
+        {
+          "name": "triposr-upstream",
+          "source": "https://huggingface.co/stabilityai/TripoSR",
+          "why": "The Phase 1 alternative for one photograph, a feed-forward field on three planes.",
+          "named": "TripoSR"
+        },
+        {
+          "name": "trellis-image-large",
+          "source": "https://huggingface.co/microsoft/TRELLIS-image-large",
+          "why": "The published source of the Phase 1 default.",
+          "named": "TRELLIS v1"
+        },
+        {
+          "name": "mdt-dist-upstream",
+          "source": "https://github.com/Zanue/MDT-dist",
+          "why": "A distilled form of TRELLIS v1.",
+          "named": "MDT-dist"
+        }
+      ],
+      "dataset": [
+        {
+          "name": "google-scanned-objects",
+          "source": "https://huggingface.co/datasets/hugging-3d/google-scanned-objects",
+          "why": "Scans of real household objects as closed or nearly closed meshes."
+        },
+        {
+          "name": "amazon-berkeley-objects",
+          "source": "https://amazon-berkeley-objects.s3.amazonaws.com/index.html",
+          "why": "Meshes of products made by artists."
+        },
+        {
+          "name": "omniobject3d",
+          "source": "https://github.com/omniobject3d/OmniObject3D",
+          "why": "Scans of real objects with photographs."
+        },
+        {
+          "name": "objaverse",
+          "source": "https://huggingface.co/datasets/allenai/objaverse",
+          "why": "The training set of TripoSR."
+        },
+        {
+          "name": "trellis-500k",
+          "source": "https://huggingface.co/datasets/JeffreyXiang/TRELLIS-500K",
+          "why": "The training set of TRELLIS v1.",
+          "named": "TRELLIS"
+        },
+        {
+          "name": "zero-to-cad-100k",
+          "source": "https://huggingface.co/datasets/ADSKAILab/Zero-To-CAD-100k",
+          "why": "CadQuery programs with renders and solids, chosen from the larger set for variety.",
+          "named": "ADSKAILab/Zero-To-CAD"
+        }
+      ]
+    },
+    "3": {
+      "kinds": [
+        "vision-language",
+        "wireframe-transformer"
+      ],
+      "base": [
+        {
+          "name": "qwen3-vl-2b-instruct",
+          "source": "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct",
+          "why": "The base of ConCAD.",
+          "named": "Qwen3-VL-2B-Instruct",
+          "kinds": [
+            "vision-language"
+          ]
+        },
+        {
+          "name": "smollm2-135m",
+          "source": "https://huggingface.co/HuggingFaceTB/SmolLM2-135M",
+          "why": "A language model small enough for the mobile limit beside an image encoder.",
+          "kinds": [
+            "vision-language"
+          ]
+        },
+        {
+          "name": "qwen2-0.5b",
+          "source": "https://huggingface.co/Qwen/Qwen2-0.5B",
+          "why": "The smaller base of CAD-Recode.",
+          "kinds": [
+            "vision-language"
+          ],
+          "named": "Qwen2-0.5B"
+        },
+        {
+          "name": "dino-vitb16",
+          "source": "https://huggingface.co/facebook/dino-vitb16",
+          "why": "An image encoder for either kind.",
+          "kinds": [
+            "vision-language",
+            "wireframe-transformer"
+          ]
+        },
+        {
+          "name": "dino-vits16",
+          "source": "https://huggingface.co/facebook/dino-vits16",
+          "why": "A smaller image encoder for either kind.",
+          "kinds": [
+            "vision-language",
+            "wireframe-transformer"
+          ]
+        },
+        {
+          "name": "hawpv3",
+          "source": "https://github.com/cherubicXN/hawp",
+          "why": "The wireframe parser family that Img2CAD uses.",
+          "kinds": [
+            "wireframe-transformer"
+          ]
+        }
+      ],
+      "teacher": [
+        {
+          "name": "zero-to-cad-qwen3-vl-2b",
+          "source": "https://huggingface.co/ADSKAILab/Zero-To-CAD-Qwen3-VL-2B",
+          "why": "A decoder of CadQuery programs from renders."
+        },
+        {
+          "name": "qwen3-vl-2b-instruct",
+          "source": "https://huggingface.co/Qwen/Qwen3-VL-2B-Instruct",
+          "why": "The base of ConCAD.",
+          "named": "Qwen3-VL-2B-Instruct"
+        },
+        {
+          "name": "cad-recode",
+          "source": "https://github.com/filaPro/cad-recode",
+          "why": "A decoder of CadQuery programs from points.",
+          "named": "CAD-Recode"
+        },
+        {
+          "name": "cadrille",
+          "source": "https://github.com/col14m/cadrille",
+          "why": "A decoder of CadQuery programs from images, points, or text.",
+          "named": "cadrille"
+        },
+        {
+          "name": "concad",
+          "source": "https://arxiv.org/abs/2609.34494",
+          "why": "A decoder trained by reinforcement learning on compile results.",
+          "named": "ConCAD"
+        },
+        {
+          "name": "img2cad",
+          "source": "https://arxiv.org/abs/2410.03417",
+          "why": "The compact wireframe transformer.",
+          "named": "arXiv 2410.03417"
+        },
+        {
+          "name": "photo-to-solid-cad-teacher",
+          "source": "training/",
+          "why": "The larger decoder that this repository trains on the cleared datasets of the phase from a cleared base."
+        }
+      ],
+      "dataset": [
+        {
+          "name": "zero-to-cad-100k",
+          "source": "https://huggingface.co/datasets/ADSKAILab/Zero-To-CAD-100k",
+          "why": "CadQuery programs with renders and solids, chosen from the larger set for variety.",
+          "named": "ADSKAILab/Zero-To-CAD"
+        },
+        {
+          "name": "zero-to-cad-1m",
+          "source": "https://huggingface.co/datasets/ADSKAILab/Zero-To-CAD-1m",
+          "why": "The full set that the smaller one is chosen from.",
+          "named": "ADSKAILab/Zero-To-CAD"
+        },
+        {
+          "name": "openrealcad",
+          "source": "https://www.modelscope.cn/datasets/yeguomao/RealCAD",
+          "why": "Printed parts photographed from four views, with their command sequences.",
+          "named": "OpenRealCAD"
+        },
+        {
+          "name": "realcadbench-v1.0",
+          "source": "https://huggingface.co/datasets/RealCADBench/RealCADBench-V1.0",
+          "why": "Photographs of parts with their solids."
+        },
+        {
+          "name": "deepcad",
+          "source": "https://github.com/ChrisWu1997/DeepCAD",
+          "why": "The command sequences that OpenRealCAD was chosen from."
+        },
+        {
+          "name": "abc-dataset",
+          "source": "https://deep-geometry.github.io/abc-dataset/",
+          "why": "Solids of parts by many designers."
+        }
+      ]
+    }
+  }
+}
