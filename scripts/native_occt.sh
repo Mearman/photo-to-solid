@@ -148,8 +148,8 @@ shim() {
   esac
 }
 
-# Prints a linker's map. Microsoft's linker names an object of the library itself, its table of exports, and its version resource without their folder, so each gets the one that CMake gives an object elsewhere, by which the licence gate knows the owner.
-named() { sed -E "s#^( *[0-9a-fA-F]{4}:[0-9a-fA-F]{8} .* )([^ :]+\.(obj|exp|res))[[:space:]]*\$#\1CMakeFiles/$(basename "$1" .map).dir/\2#" "$1"; }
+# Prints a linker's map. Microsoft's linker names an object of the library itself, its table of exports, and its version resource without their folder, so each gets the one that CMake gives an object elsewhere, by which the licence gate knows the owner. Apple's linker writes the strings of the program as they are, in any encoding, which sed refuses unless it reads bytes.
+named() { LC_ALL=C sed -E "s#^( *[0-9a-fA-F]{4}:[0-9a-fA-F]{8} .* )([^ :]+\.(obj|exp|res))[[:space:]]*\$#\1CMakeFiles/$(basename "$1" .map).dir/\2#" "$1"; }
 
 # The name under which other libraries ask for one: `libTKernel.so.8.0` for `libTKernel.so.8.0.2`.
 soname() { basename "$1" | sed -E 's/(\.so\.[0-9]+\.[0-9]+)\.[0-9]+$/\1/; s/^(lib[A-Za-z0-9_]+\.[0-9]+\.[0-9]+)\.[0-9]+\.dylib$/\1.dylib/'; }
