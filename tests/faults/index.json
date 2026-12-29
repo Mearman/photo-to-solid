@@ -5495,7 +5495,7 @@
    ],
    "faults": [
     {
-     "clause": "each slot's weight runs on two different inputs of that slot (photographs, or lighting stacks for relief) with different outputs, and a kept weight beats the slot's weight-free component on the benchmark metric",
+     "clause": "each slot's weight runs on two different photographs with different outputs, and a kept weight beats the slot's weight-free component on the benchmark metric",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/weights/real_inference/1[a-z].patch"
     },

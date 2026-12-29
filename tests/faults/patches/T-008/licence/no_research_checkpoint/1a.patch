@@ -10,4 +10,4 @@ A slot of the table names a research checkpoint.
 +    "automatic-masking": ("graph-cut-segmenter", {"ormbg": "default", "birefnet-lite": "alternative", "rmbg": "selected"}),
      "click-guided-masking": ("graph-cut-segmenter", {"sam2.1-tiny-int8": "default", "sam2.1-tiny-fp16": "default", "sam2.1-tiny-q4f16": "default"}),
      "single-image": ("silhouette-inflation", {"trellis-v1": "default", "triposr": "alternative", "mdt-dist": "selected"}),
-     "relief": ("photometric-stereo", {"lino-unips": "default"}),
+ }

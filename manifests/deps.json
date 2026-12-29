@@ -15291,7 +15291,8 @@
       "source": "https://huggingface.co/houyuanchen/lino/tree/f005ff42cd990d0ddc56dc8b85583d2676860d32",
       "targets": [],
       "status": "recorded",
-      "reason": "uncleared",
+      "reason": "not-chosen",
+      "note": "Rejected alternative of A-030.",
       "licence": "MIT",
       "clearance": {
         "terms": [
