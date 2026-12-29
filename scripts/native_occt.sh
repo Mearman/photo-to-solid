@@ -243,18 +243,20 @@ ios_simulator() {
     missing ios-simulator "no iOS simulator is installed, or it did not start"
     return
   fi
-  if [ ${#only[@]} -eq 0 ] || [ "$PHOTO_TO_SOLID_ONLY" = occt::relink_kit ]; then
-    # Only the kit for Android is written, and a missing test must not look like one that passed.
-    echo "test occt::relink_kit [ios-simulator] ... FAILED"
-    echo "no relink kit is made for iOS yet" >&2
-    failed=1
-    if [ ${#only[@]} -gt 0 ]; then return; fi
-  fi
   libraries ios-simulator
   program=$(program_for aarch64-apple-ios-sim)
   # A program that simctl starts sees the variables whose names begin with SIMCTL_CHILD_.
-  SIMCTL_CHILD_PHOTO_TO_SOLID_HOST=ios-simulator SIMCTL_CHILD_PHOTO_TO_SOLID_OCCT="$build/ios-simulator/shipped" SIMCTL_CHILD_PHOTO_TO_SOLID_OCCT_MARKED="$build/ios-simulator/marked" \
-    SIMCTL_CHILD_PHOTO_TO_SOLID_OCCT_OPENED="$build/opened-ios-simulator" xcrun simctl spawn "$simulator" "$program" ${only[@]+"${only[@]}"} || failed=1
+  export SIMCTL_CHILD_PHOTO_TO_SOLID_HOST=ios-simulator
+  if [ "${PHOTO_TO_SOLID_ONLY:-}" != occt::relink_kit ]; then
+    SIMCTL_CHILD_PHOTO_TO_SOLID_OCCT="$build/ios-simulator/shipped" SIMCTL_CHILD_PHOTO_TO_SOLID_OCCT_MARKED="$build/ios-simulator/marked" \
+      SIMCTL_CHILD_PHOTO_TO_SOLID_OCCT_OPENED="$build/opened-ios-simulator" xcrun simctl spawn "$simulator" "$program" ${only[@]+"${only[@]}"} || failed=1
+  fi
+  if [ ${#only[@]} -eq 0 ] || [ "$PHOTO_TO_SOLID_ONLY" = occt::relink_kit ]; then
+    if ! relinked_on_ios "$program"; then
+      echo "test occt::relink_kit [ios-simulator] ... FAILED"
+      failed=1
+    fi
+  fi
 }
 
 # adb carries the two streams of a device apart, so a library's half-written message could cut a test's line in two: a program joins them on the device.
@@ -286,13 +288,32 @@ android_emulator() {
   fi
 }
 
+# Puts into the relink kit $1 all that the kernel is built from.
+kernel_for_kit() {
+  mkdir -p "$1/kernel" "$1/scripts" "$1/crates/occt-adapter"
+  cp "$build/occt-$release.tar.gz" "$1/kernel/"
+  cp scripts/native_occt.sh scripts/ios_simulator.sh scripts/android_emulator.sh "$1/scripts/"
+  cp -R crates/occt-adapter/shim "$1/crates/occt-adapter/"
+  cp manifests/licences/occt/* "$1/"
+}
+
+# Copies the relink kit to the folder $1, in which nothing else of the project lies. Compiling OCCT again would prove nothing new, so the objects of the same source are reused, and the shim is built with the marker.
+kit_apart() {
+  cp -R "$build/kit/." "$1/"
+  if [ -z "${PHOTO_TO_SOLID_KIT_FROM_SOURCE:-}" ]; then export PHOTO_TO_SOLID_OCCT_BUILD=$build; fi
+  if [ -n "$(find "$1" -name '*.rs')" ]; then
+    echo "the kit holds source of the application" >&2
+    return 1
+  fi
+}
+
 # Makes the relink kit for the processor $1, whose Rust name is $2, in $build/kit: the test application without a signature, its objects, and all that the kernel is built from.
 android_kit() {
   local abi=$1 machine=$2 kit=$build/kit target=$2-linux-android tools stage number=0 line item
   tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
   stage=$build/kit-stage
   rm -rf "$kit" "$stage"
-  mkdir -p "$kit/objects" "$kit/kernel" "$kit/scripts" "$kit/crates/occt-adapter" "$stage/lib/$abi"
+  mkdir -p "$kit/objects" "$stage/lib/$abi"
   # The linker's own arguments for the program, whose files go into the kit under a number.
   touch crates/occt-adapter/tests/occt.rs
   CARGO_TARGET_DIR=$build/kit-target cargo rustc --locked -p occt-adapter --test occt --target "$target" -- -C save-temps=yes --print link-args >"$stage/told"
@@ -313,11 +334,8 @@ android_kit() {
   done <"$stage/arguments" >"$kit/objects/arguments"
   echo "$abi" >"$kit/abi"
   echo "$machine" >"$kit/machine"
-  cp "$build/occt-$release.tar.gz" "$kit/kernel/"
-  cp scripts/native_occt.sh scripts/ios_simulator.sh scripts/android_emulator.sh "$kit/scripts/"
-  cp -R crates/occt-adapter/shim "$kit/crates/occt-adapter/"
+  kernel_for_kit "$kit"
   cp crates/occt-adapter/kit/relink-android.sh "$kit/relink.sh"
-  cp manifests/licences/occt/* "$kit/"
   # As it ships, with the program that Cargo linked and the kernel as it is.
   cp "$build/android-$abi/shipped"/*.so "$stage/lib/$abi/"
   cp "$(program_for "$target")" "$stage/lib/$abi/libprogram.so"
@@ -330,13 +348,7 @@ relinked_on_android() {
   local abi=$1 machine=$2 kit package=org.photo_to_solid.kit libraries folder
   android_kit "$abi" "$machine" || return 1
   kit=$(mktemp -d)
-  cp -R "$build/kit/." "$kit/"
-  # Compiling OCCT again would prove nothing new, so the objects of the same source are reused, and the shim is built with the marker.
-  if [ -z "${PHOTO_TO_SOLID_KIT_FROM_SOURCE:-}" ]; then export PHOTO_TO_SOLID_OCCT_BUILD=$build; fi
-  if [ -n "$(find "$kit" -name '*.rs')" ]; then
-    echo "the kit holds source of the application" >&2
-    return 1
-  fi
+  kit_apart "$kit" || return 1
   export KEYSTORE_PASSWORD=throwaway
   keytool -genkeypair -keystore "$kit/key" -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" -alias user -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Somebody" >&2 || return 1
   env -u PHOTO_TO_SOLID_ONLY "$kit/relink.sh" "$kit/key" "$kit/changed.apk" " relinked by the user" >&2 || return 1
@@ -346,6 +358,72 @@ relinked_on_android() {
   libraries=$(adb shell pm path "$package" | tr -d '\r' | sed -n 's/^package:\(.*\)\/base\.apk$/\1/p')/lib/$machine
   folder=/data/data/$package/files
   adb shell "run-as $package sh -c 'mkdir -p $folder && cd $folder && TMPDIR=$folder PHOTO_TO_SOLID_HOST=android-emulator PHOTO_TO_SOLID_OCCT=$libraries $libraries/libprogram.so --exact occt::relink_kit 2>&1'"
+}
+
+# Makes the relink kit for the iOS Simulator in $build/kit, with the test program $1: the test application without a signature, its objects, and all that the kernel is built from.
+ios_kit() {
+  local kit=$build/kit stage=$build/kit-stage application
+  application=$stage/kit.app
+  rm -rf "$kit" "$stage"
+  mkdir -p "$kit/objects" "$application/Frameworks"
+  touch crates/occt-adapter/tests/occt.rs
+  CARGO_TARGET_DIR=$build/kit-target cargo rustc --locked -p occt-adapter --test occt --target aarch64-apple-ios-sim -- -C save-temps=yes --print link-args >"$stage/told" || return 1
+  # The linker's own arguments for the program, whose files go into the kit under a number. The user has another SDK and names another program.
+  python3 - "$stage/told" "$kit/objects" <<'END' || return 1
+import pathlib, shlex, shutil, sys
+told, folder = sys.argv[1:]
+line = next(line for line in pathlib.Path(told).read_text(encoding="utf-8").splitlines() if '"-o"' in line)
+words = shlex.split(line)
+words = iter(words[words.index("cc") + 1:])
+kept = []
+for word in words:
+    if word in ("-o", "-isysroot"):
+        next(words)
+    elif pathlib.Path(word).is_file():
+        kept.append(f"{len(kept)}-{pathlib.Path(word).name}")
+        shutil.copy(word, pathlib.Path(folder, kept[-1]))
+    elif not word.startswith("-L"):
+        kept.append(word)
+pathlib.Path(folder, "arguments").write_text("".join(shlex.quote(word) + "\n" for word in kept), encoding="utf-8")
+END
+  echo ios-simulator >"$kit/place"
+  echo iphonesimulator >"$kit/sdk"
+  kernel_for_kit "$kit"
+  cp crates/occt-adapter/kit/relink-ios.sh "$kit/relink.sh"
+  # As it ships, with the program that Cargo linked and the kernel as it is.
+  cp crates/occt-adapter/kit/Info.plist "$application/"
+  cp "$build/ios-simulator/shipped"/*.dylib "$application/Frameworks/"
+  cp "$1" "$application/program"
+  (cd "$stage" && zip --quiet --recurse-paths "$kit/unsigned.zip" kit.app)
+}
+
+# Makes a signing identity that no one trusts, in the keychain file $1, which the system's list of keychains does not get.
+throwaway_identity() {
+  local folder
+  folder=$(mktemp -d)
+  printf '%s\n' '[req]' 'distinguished_name = name' 'x509_extensions = use' 'prompt = no' '[name]' 'CN = Somebody' '[use]' 'keyUsage = critical, digitalSignature' 'extendedKeyUsage = critical, codeSigning' >"$folder/config"
+  /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 2 -config "$folder/config" -keyout "$folder/key" -out "$folder/certificate" 2>/dev/null &&
+    /usr/bin/openssl pkcs12 -export -inkey "$folder/key" -in "$folder/certificate" -out "$folder/identity" -passout pass:throwaway &&
+    security create-keychain -p throwaway "$1" &&
+    security import "$folder/identity" -k "$1" -f pkcs12 -P throwaway -T /usr/bin/codesign >/dev/null &&
+    security set-key-partition-list -S apple-tool:,apple: -s -k throwaway "$1" >/dev/null || return 1
+  rm -rf "$folder"
+}
+
+# Uses the kit as a user would, in a folder that holds nothing else of the project, and exports with the application that comes out.
+relinked_on_ios() {
+  local kit package=org.phototosolid.kit application
+  ios_kit "$1" || return 1
+  kit=$(mktemp -d)
+  kit_apart "$kit" || return 1
+  throwaway_identity "$kit/own.keychain" >&2 || return 1
+  env -u PHOTO_TO_SOLID_ONLY KEYCHAIN="$kit/own.keychain" "$kit/relink.sh" Somebody "$kit/changed.app" " relinked by the user" >&2 || return 1
+  security delete-keychain "$kit/own.keychain"
+  xcrun simctl uninstall "$simulator" "$package" >/dev/null 2>&1 || true
+  xcrun simctl install "$simulator" "$kit/changed.app" >&2 || return 1
+  rm -rf "$kit"
+  application=$(xcrun simctl get_app_container "$simulator" "$package" app) || return 1
+  SIMCTL_CHILD_PHOTO_TO_SOLID_OCCT="$application/Frameworks" xcrun simctl spawn "$simulator" "$application/program" --exact occt::relink_kit
 }
 
 # The relink kit is a mobile host's alone.
