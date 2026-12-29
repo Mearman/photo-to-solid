@@ -13,7 +13,11 @@ workload=${1:?"usage: scripts/native_dispatch.sh WORKLOAD"}
 [ -f "$workload" ] || { echo "there is no workload at $workload" >&2; exit 2; }
 export PHOTO_TO_SOLID_WORKLOAD=$workload
 only=()
-if [ -n "${PHOTO_TO_SOLID_ONLY:-}" ]; then only=(--exact "$PHOTO_TO_SOLID_ONLY"); fi
+# The harness names every test `native::…`, while a suite of PLAN.md such as `operators` gives its own name to the same test.
+if [ -n "${PHOTO_TO_SOLID_ONLY:-}" ]; then
+  export PHOTO_TO_SOLID_ONLY="native::${PHOTO_TO_SOLID_ONLY##*::}"
+  only=(--exact "$PHOTO_TO_SOLID_ONLY")
+fi
 failed=0
 
 # Metal checks each call against its rules, which finds what one GPU forgives and another does not.
