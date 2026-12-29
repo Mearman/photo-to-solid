@@ -1296,7 +1296,299 @@
       ],
       "elected": [
         "MIT"
+      ],
+      "owns": [
+        "*/rustlib/aarch64-linux-android/lib/libadler2-*.rlib",
+        "*/rustlib/aarch64-apple-ios/lib/libadler2-*.rlib"
       ]
+    },
+    {
+      "name": "addr2line",
+      "kind": "rust-crate",
+      "version": "0.27.1",
+      "source": "https://crates.io/crates/addr2line/0.27.1",
+      "targets": [
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 OR MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/addr2line/addr2line-0.27.1.crate",
+            "retrieved": "2026-12-30",
+            "sha256": "e567177890eb1617b1f774005b66b26b2377afd138a2ca37aae7d8f0c81429d4"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/addr2line@0.27.1"
+      ],
+      "elected": [
+        "MIT"
+      ],
+      "owns": [
+        "*/rustlib/aarch64-linux-android/lib/libaddr2line-*.rlib",
+        "*/rustlib/aarch64-apple-ios/lib/libaddr2line-*.rlib"
+      ],
+      "note": "Part of the precompiled standard library of the pinned toolchain, which the mobile applications link."
+    },
+    {
+      "name": "gimli",
+      "kind": "rust-crate",
+      "version": "0.34.0",
+      "source": "https://crates.io/crates/gimli/0.34.0",
+      "targets": [
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/gimli/gimli-0.34.0.crate",
+            "retrieved": "2026-12-30",
+            "sha256": "1033caf0b349c518623b5396bfb2cf0bddf44f0306d543a250e5743297aafd10"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/gimli@0.34.0"
+      ],
+      "elected": [
+        "MIT"
+      ],
+      "owns": [
+        "*/rustlib/aarch64-linux-android/lib/libgimli-*.rlib",
+        "*/rustlib/aarch64-apple-ios/lib/libgimli-*.rlib"
+      ],
+      "note": "Part of the precompiled standard library of the pinned toolchain, which the mobile applications link."
+    },
+    {
+      "name": "rust-std-miniz_oxide",
+      "kind": "rust-crate",
+      "version": "0.9.1",
+      "source": "https://crates.io/crates/miniz_oxide/0.9.1",
+      "targets": [
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "MIT OR Zlib OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/miniz_oxide/miniz_oxide-0.9.1.crate",
+            "retrieved": "2026-12-30",
+            "sha256": "b63fbc4a50860e98e7b2aa7804ded1db5cbc3aff9193adaff57a6931bf7c4b4c"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/miniz_oxide@0.9.1"
+      ],
+      "elected": [
+        "MIT"
+      ],
+      "owns": [
+        "*/rustlib/aarch64-linux-android/lib/libminiz_oxide-*.rlib",
+        "*/rustlib/aarch64-apple-ios/lib/libminiz_oxide-*.rlib"
+      ],
+      "note": "Part of the precompiled standard library of the pinned toolchain, which the mobile applications link."
+    },
+    {
+      "name": "rust-std-hashbrown",
+      "kind": "rust-crate",
+      "version": "0.17.1",
+      "source": "https://crates.io/crates/hashbrown/0.17.1",
+      "targets": [
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/hashbrown/hashbrown-0.17.1.crate",
+            "retrieved": "2026-12-30",
+            "sha256": "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/hashbrown@0.17.1"
+      ],
+      "elected": [
+        "MIT"
+      ],
+      "owns": [
+        "*/rustlib/aarch64-linux-android/lib/libhashbrown-*.rlib",
+        "*/rustlib/aarch64-apple-ios/lib/libhashbrown-*.rlib"
+      ],
+      "note": "Part of the precompiled standard library of the pinned toolchain, which the mobile applications link."
+    },
+    {
+      "name": "object",
+      "kind": "rust-crate",
+      "version": "0.39.1",
+      "source": "https://crates.io/crates/object/0.39.1",
+      "targets": [
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 OR MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/object/object-0.39.1.crate",
+            "retrieved": "2026-12-30",
+            "sha256": "2e5a6c098c7a3b6547378093f5cc30bc54fd361ce711e05293a5cc589562739b"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/object@0.39.1"
+      ],
+      "elected": [
+        "MIT"
+      ],
+      "owns": [
+        "*/rustlib/aarch64-linux-android/lib/libobject-*.rlib",
+        "*/rustlib/aarch64-apple-ios/lib/libobject-*.rlib"
+      ],
+      "note": "Part of the precompiled standard library of the pinned toolchain, which the mobile applications link."
+    },
+    {
+      "name": "rustc-demangle",
+      "kind": "rust-crate",
+      "version": "0.1.28",
+      "source": "https://crates.io/crates/rustc-demangle/0.1.28",
+      "targets": [
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/rustc-demangle/rustc-demangle-0.1.28.crate",
+            "retrieved": "2026-12-30",
+            "sha256": "b74b56ffa8bb2830709a538c2cbcae9aa062db0d2a42563bfb09bdaae44020eb"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/rustc-demangle@0.1.28"
+      ],
+      "elected": [
+        "MIT"
+      ],
+      "owns": [
+        "*/rustlib/aarch64-linux-android/lib/librustc_demangle-*.rlib",
+        "*/rustlib/aarch64-apple-ios/lib/librustc_demangle-*.rlib"
+      ],
+      "note": "Part of the precompiled standard library of the pinned toolchain, which the mobile applications link."
     },
     {
       "name": "bitflags",
@@ -8620,10 +8912,12 @@
       "version": "1.100.1",
       "source": "https://github.com/rust-lang/rust/tree/1.100.1/library",
       "targets": [
-        "pwa"
+        "pwa",
+        "ios",
+        "android"
       ],
       "status": "shipped",
-      "note": "The precompiled standard library of the pinned toolchain, which the linker puts into every WebAssembly module. Its tables of characters are Unicode's.",
+      "note": "The precompiled standard library of the pinned toolchain, which the linker puts into every WebAssembly module and into the mobile applications. Its tables of characters are Unicode's.",
       "delivery": "bundled",
       "licence": "(MIT OR Apache-2.0) AND Unicode-3.0",
       "clearance": {
@@ -8663,7 +8957,19 @@
         "*/rustlib/wasm32-unknown-unknown/lib/libcore-*.rlib",
         "*/rustlib/wasm32-unknown-unknown/lib/liballoc-*.rlib",
         "*/rustlib/wasm32-unknown-unknown/lib/libstd-*.rlib",
-        "*/rustlib/wasm32-unknown-unknown/lib/libpanic_abort-*.rlib"
+        "*/rustlib/wasm32-unknown-unknown/lib/libpanic_abort-*.rlib",
+        "*/rustlib/aarch64-linux-android/lib/libcore-*.rlib",
+        "*/rustlib/aarch64-linux-android/lib/liballoc-*.rlib",
+        "*/rustlib/aarch64-linux-android/lib/libstd-*.rlib",
+        "*/rustlib/aarch64-linux-android/lib/libpanic_abort-*.rlib",
+        "*/rustlib/aarch64-linux-android/lib/libpanic_unwind-*.rlib",
+        "*/rustlib/aarch64-linux-android/lib/libstd_detect-*.rlib",
+        "*/rustlib/aarch64-apple-ios/lib/libcore-*.rlib",
+        "*/rustlib/aarch64-apple-ios/lib/liballoc-*.rlib",
+        "*/rustlib/aarch64-apple-ios/lib/libstd-*.rlib",
+        "*/rustlib/aarch64-apple-ios/lib/libpanic_abort-*.rlib",
+        "*/rustlib/aarch64-apple-ios/lib/libpanic_unwind-*.rlib",
+        "*/rustlib/aarch64-apple-ios/lib/libstd_detect-*.rlib"
       ]
     },
     {
@@ -8672,7 +8978,9 @@
       "version": "0.1.160",
       "source": "https://github.com/rust-lang/rust/tree/1.100.1/library/compiler-builtins",
       "targets": [
-        "pwa"
+        "pwa",
+        "ios",
+        "android"
       ],
       "status": "shipped",
       "note": "The arithmetic of the pinned toolchain that a processor lacks, part of its precompiled standard library.",
@@ -8706,7 +9014,9 @@
         "MIT"
       ],
       "owns": [
-        "*/rustlib/wasm32-unknown-unknown/lib/libcompiler_builtins-*.rlib"
+        "*/rustlib/wasm32-unknown-unknown/lib/libcompiler_builtins-*.rlib",
+        "*/rustlib/aarch64-linux-android/lib/libcompiler_builtins-*.rlib",
+        "*/rustlib/aarch64-apple-ios/lib/libcompiler_builtins-*.rlib"
       ]
     },
     {
@@ -11344,7 +11654,7 @@
         "android"
       ],
       "status": "shipped",
-      "note": "The start-up objects that the NDK puts into every library.",
+      "note": "The start-up objects that the NDK puts into every library and program.",
       "delivery": "bundled",
       "licence": "BSD-2-Clause",
       "clearance": {
@@ -11368,6 +11678,16 @@
             "url": "https://raw.githubusercontent.com/aosp-mirror/platform_bionic/android-16.0.0_r1/libc/arch-common/bionic/atexit.h",
             "retrieved": "2026-12-29",
             "sha256": "8671df24f92b375fe8ff233e88d5b55f01e91c608ee838045431444101bf70af"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/aosp-mirror/platform_bionic/android-16.0.0_r1/libc/arch-common/bionic/crtbegin.c",
+            "retrieved": "2026-12-30",
+            "sha256": "25e4e95c97e263fb402ee73774598a0f9886babe4f5cbbb0530aa7d888fd5d2d"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/aosp-mirror/platform_bionic/android-16.0.0_r1/libc/arch-common/bionic/crtend.S",
+            "retrieved": "2026-12-30",
+            "sha256": "67447574b30707d446aeeb6f5ef5836b00921271921f2fc68e4793d40eb3c700"
           }
         ],
         "territory": {
@@ -11388,7 +11708,9 @@
       },
       "owns": [
         "*/toolchains/llvm/prebuilt/*/sysroot/usr/lib/*/crtbegin_so.o",
-        "*/toolchains/llvm/prebuilt/*/sysroot/usr/lib/*/crtend_so.o"
+        "*/toolchains/llvm/prebuilt/*/sysroot/usr/lib/*/crtend_so.o",
+        "*/toolchains/llvm/prebuilt/*/sysroot/usr/lib/*/crtbegin_dynamic.o",
+        "*/toolchains/llvm/prebuilt/*/sysroot/usr/lib/*/crtend_android.o"
       ]
     },
     {
