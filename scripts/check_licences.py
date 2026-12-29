@@ -1240,8 +1240,9 @@ class Bundle:
     def check_objects(self, path: str, objects: set[str]) -> None:
         """Attribute what a linker put into a file to its entries."""
         for item in sorted(objects):
-            if is_library_name(item):
-                continue  # a dynamic library is not linked in, and is judged by the load table
+            # A dynamic library is not linked in, and is judged by the load table. A framework's binary has no ending that shows what it is, so the platform's list of what it provides names it.
+            if is_library_name(item) or item.lower() in self.provided:
+                continue
             name = self.owner_of(item)
             if name is None:
                 self.report.add("undeclared", path, f"{item} was linked into it, but belongs to no entry")
