@@ -20,8 +20,9 @@ trap finish EXIT
 
 # One certificate that the client is told to trust, and one that nobody vouches for.
 for name in own other; do
-  openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost" \
-    -keyout "$work/$name.key" -out "$work/$name.pem" 2>/dev/null
+  # Git Bash would take the subject, which begins with a slash, for a path, and rewrite it.
+  MSYS2_ARG_CONV_EXCL=/CN= openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost" \
+    -keyout "$work/$name.key" -out "$work/$name.pem" 2>"$work/openssl.log" || { cat "$work/openssl.log" >&2; exit 1; }
 done
 # What the client could leave behind lies in folders of its own.
 mkdir -p "$work/home" "$work/temporary" "$work/cache"
