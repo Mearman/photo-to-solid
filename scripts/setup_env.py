@@ -17,6 +17,8 @@ import subprocess
 import sys
 import tarfile
 import tempfile
+import time
+import urllib.error
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -30,6 +32,8 @@ SUFFIX = ".exe" if WINDOWS else ""
 # The moment whose Ubuntu archive the system packages come from.
 UBUNTU_SNAPSHOT = "20261215T000000Z"
 UBUNTU_PACKAGES = ("xvfb", "mesa-vulkan-drivers", "libvulkan1", "vulkan-tools")
+# The pauses in seconds before a download whose server failed is asked for again.
+PAUSES = (5, 20, 60)
 ANDROID_IMAGE = "system-images;android-36;google_apis;x86_64"
 
 Variables = Dict[str, str]
@@ -157,8 +161,17 @@ def download(tool: str, folder: Path) -> Path:
     url, digest = ARCHIVES[tool][host_triple()]
     path = folder / url.rsplit("/", 1)[1]
     print("+ fetch", url, flush=True)
-    with urllib.request.urlopen(url) as response, path.open("wb") as file:
-        shutil.copyfileobj(response, file)
+    for pause in (*PAUSES, None):
+        try:
+            with urllib.request.urlopen(url) as response, path.open("wb") as file:
+                shutil.copyfileobj(response, file)
+            break
+        except urllib.error.HTTPError as error:
+            # Any other answer than a server's own failure stays the same when it is asked again.
+            if pause is None or error.code < 500:
+                raise
+            print(f"{url}: {error}, again in {pause} seconds", flush=True)
+            time.sleep(pause)
     found = hashlib.sha256(path.read_bytes()).hexdigest()
     if found != digest:
         raise SystemExit(f"{url} has digest {found} and not {digest}")
