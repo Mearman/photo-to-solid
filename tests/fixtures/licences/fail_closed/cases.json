@@ -37,6 +37,14 @@
     }
   },
   "accepted": {
+    "a framework that the platform provides, in a linker map": {
+      "patch": {
+        "manifest": { "libc": { "provides": ["libc.so.6", "/system/PrivateFrameworks/Kit.framework/Kit"] } },
+        "evidence": {
+          "linked/bin/app.map": "Linker script and memory map\n\nLOAD /usr/lib/crt1.o\nLOAD /w/target/release/app.o\nLOAD /w/libsolid.a\nLOAD /usr/lib/libc.so.6\nLOAD /system/PrivateFrameworks/Kit.framework/Kit\n"
+        }
+      }
+    },
     "complete evidence": {},
     "a kept {statement}": {
       "each": {
