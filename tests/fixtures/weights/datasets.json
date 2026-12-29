@@ -122,11 +122,5 @@
    "dataset": "imagenet-1k",
    "stated_by": "https://arxiv.org/abs/2104.14294"
   }
- ],
- "lino-unips": [
-  {
-   "dataset": "ps-verse",
-   "stated_by": "https://github.com/houyuanchen111/LINO_UniPS/blob/4ddb4113d0196b853978d2cc72de582611b01ebd/README.md"
-  }
  ]
 }
