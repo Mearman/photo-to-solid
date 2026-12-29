@@ -61,10 +61,10 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
   environment:
-    name: ${{ matrix.task }} ${{ matrix.suite }} in ${{ matrix.environment }}
+    name: ${{ matrix.task }} ${{ matrix.suite }} in ${{ matrix.environment }}${{ matrix.shard && format(', faults {0}', matrix.shard) || '' }}
     needs: jobs
     runs-on: ${{ fromJSON('{"linux-ci":"ubuntu-26.04","linux-arm-ci":"ubuntu-26.04-arm","windows-ci":"windows-2025","macos-ci":"xcode-27"}')[matrix.environment] }}
-    # The most that a hosted runner allows. A suite runs once clean and once for each fault, in every browser of the environment, so each suite has a job of its own.
+    # The most that a hosted runner allows. A suite runs once clean and once for each fault, in every browser of the environment, so each suite has a job of its own, and a suite with many faults has several, each running a share of them.
     timeout-minutes: 360
     strategy:
       fail-fast: false
@@ -81,16 +81,16 @@ jobs:
       - name: Install the environment
         run: scripts/setup_env.sh ${{ matrix.environment }}
       - name: Run the suite and its faults
-        run: $(command -v python3 || command -v python) scripts/verify_task.py ${{ matrix.task }} --env ${{ matrix.environment }} --suite ${{ matrix.suite }}
+        run: $(command -v python3 || command -v python) scripts/verify_task.py ${{ matrix.task }} --env ${{ matrix.environment }} --suite ${{ matrix.suite }} ${{ matrix.shard && format('--shard {0}', matrix.shard) || '' }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: reports-${{ matrix.environment }}-${{ matrix.task }}-${{ matrix.suite }}
+          name: reports-${{ matrix.environment }}-${{ matrix.task }}-${{ matrix.suite }}${{ matrix.part }}
           path: reports/verify/*.json
           if-no-files-found: error
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: bundles-${{ matrix.environment }}-${{ matrix.task }}-${{ matrix.suite }}
+          name: bundles-${{ matrix.environment }}-${{ matrix.task }}-${{ matrix.suite }}${{ matrix.part }}
           path: dist/
           if-no-files-found: ignore

@@ -153,7 +153,8 @@ class FakeGitHub:
     def add(self, report: verify.Report, suite: str, **changes: Any) -> None:
         """Store a report as the artefact on a suite of a run of the verify workflow at the report's commit."""
         run_ = {"head_sha": report["commit"], "path": verify.WORKFLOW, "repository": {"full_name": self.repository}, "head_repository": {"full_name": self.repository}} | changes
-        named = f"reports-{report['environment']}-{report['task']}-{suite}/{report['task']}-{report['environment']}-{suite}.json"
+        ending = verify.part(changes.pop("share", None))
+        named = f"reports-{report['environment']}-{report['task']}-{suite}{ending}/{report['task']}-{report['environment']}-{suite}{ending}.json"
         self.stored.insert(0, run_ | {"artefacts": {named: json.dumps(report).encode()}})
 
     def runs(self, commit: str) -> list[Any]:
@@ -176,6 +177,7 @@ class World:
         self.publish_key: Path | None = keys / HOST
         self.hosted: dict[str, Any] | None = {}
         self.command: list[str] = []
+        self.per_job = verify.FAULTS_PER_JOB
 
     def write(self, path: str, text: str) -> None:
         """Write a file of the working tree."""
@@ -208,17 +210,21 @@ class World:
         if self.command:
             result = subprocess.run(self.command, cwd=self.root, capture_output=True, text=True)
             return result.stdout.splitlines() if result.returncode else []
+        task, _, entries = verify.load(self.root, "T-001")
+        faults = verify.faults_of(self.root, task, entries)
         for environment, suite in (("linux-ci", "sum"), ("linux-ci", "text"), ("linux-ci", "page"), ("mac-local", None)):
-            try:
-                report = verify.run_environment(self.root, "T-001", environment, suite)
-            except verify.Refused as refusal:
-                return [str(refusal), *verify.approval_problems(self.root)]
-            if suite is not None:
-                if self.hosted is not None and suite != self.hosted.get("without"):
-                    self.github.add(report | self.hosted.get("report", {}), suite, **self.hosted.get("run", {}))
-            elif self.publish_key is not None:
-                verify.publish(self.root, verify.write_report(self.root, report), report["commit"], self.publish_key)
-        return verify.collect(self.root, "T-001", self.github)
+            shares = [None] if suite is None else verify.shares_of(faults, task, verify.suites_in(task, environment, suite)[0], environment, self.per_job)
+            for share in shares:
+                try:
+                    report = verify.run_environment(self.root, "T-001", environment, suite, share)
+                except verify.Refused as refusal:
+                    return [str(refusal), *verify.approval_problems(self.root)]
+                if suite is not None:
+                    if self.hosted is not None and suite != self.hosted.get("without") and share != self.hosted.get("without_share", ()):
+                        self.github.add(report | self.hosted.get("report", {}), suite, share=share, **self.hosted.get("run", {}))
+                elif self.publish_key is not None:
+                    verify.publish(self.root, verify.write_report(self.root, report), report["commit"], self.publish_key)
+        return verify.collect(self.root, "T-001", self.github, self.per_job)
 
 
 CASES: dict[str, tuple[Callable[[World], None], str | None]] = {}
@@ -487,6 +493,32 @@ def hosted_report_that_names_no_suite(world: World) -> None:
 @case('[{"task": "T-001", "environment": "linux-ci", "suite": "sum"}, {"task": "T-001", "environment": "linux-ci", "suite": "text"}, {"task": "T-001", "environment": "linux-ci", "suite": "page"}]')
 def each_suite_has_a_hosted_job(world: World) -> None:
     world.command = ["sh", "-c", f"'{sys.executable}' scripts/verify_task.py --jobs; exit 1"]
+
+
+@case(None)
+def suite_in_shares_of_its_faults(world: World) -> None:
+    world.commit()
+    world.per_job = 2
+
+
+@case("linux-ci: no report on the suite sum, faults 2/")
+def share_of_a_suite_missing(world: World) -> None:
+    world.commit()
+    world.per_job = 2
+    world.hosted = {"without_share": (2, 3)}
+
+
+@case("was not run")
+def share_that_ran_no_fault(world: World) -> None:
+    world.commit()
+    world.per_job = 2
+    world.hosted = {"report": {"faults": {}}}
+
+
+@case('"suite": "sum", "shard": "2/3", "part": "-2of3"')
+def suite_with_many_faults_has_a_job_for_each_share(world: World) -> None:
+    listed = "import json, pathlib, verify_task; print(json.dumps(verify_task.hosted_jobs(pathlib.Path('.').resolve(), 2)))"
+    world.command = ["sh", "-c", f"""PYTHONPATH=scripts '{sys.executable}' -c "{listed}"; exit 1"""]
 
 
 @case("T-001 has no suite page in mac-local")
