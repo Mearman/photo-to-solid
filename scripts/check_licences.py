@@ -489,8 +489,8 @@ MAP_READERS = (
     (re.compile(r"^Linker script and memory map", re.MULTILINE), re.compile(r"^LOAD (\S.*)$", re.MULTILINE)),
     # ld64: "[  1] path"
     (re.compile(r"^# Object files:", re.MULTILINE), re.compile(r"^\[\s*\d+\] (\S.*)$", re.MULTILINE)),
-    # lld and wasm-ld: the input column is "path:(section)". A symbol stands eight spaces further to the right, and a C++ one can hold ":(" too.
-    (re.compile(r"^\s*(?:VMA|Addr)\s.*\bIn\b", re.MULTILINE), re.compile(r"^\s*(?:-|[0-9a-f]+)(?:\s+[0-9a-f]+){2,3} {1,9}(\S.*?):\(", re.MULTILINE)),
+    # lld and wasm-ld: the input column is "path:(section)". A symbol stands eight spaces further to the right, and a C++ one can hold ":(" too. The numbers are taken without a way back, or the last of them would count as the start of such a symbol.
+    (re.compile(r"^\s*(?:VMA|Addr)\s.*\bIn\b", re.MULTILINE), re.compile(r"^\s*(?:-|[0-9a-f]+)(?:\s+[0-9a-f]+(?=\s)){2,3}+ {1,9}(\S.*?):\(", re.MULTILINE)),
     # MSVC: the last column is "library:object"
     (re.compile(r"Publics by Value", re.MULTILINE), re.compile(r"^\s*[0-9a-f]{4}:[0-9a-f]{8}\s+\S+\s+[0-9a-f]{8,16}\s+(?:f\s+)?(?:i\s+)?(\S+)\s*$", re.MULTILINE | re.IGNORECASE)),
 )
