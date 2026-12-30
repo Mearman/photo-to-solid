@@ -1,4 +1,5 @@
 A step down goes to the minimum at once.
+Environments: linux-ci/native, linux-ci/android-emulator, windows-ci/native, macos-ci/native, mac-local
 
 diff --git a/crates/orchestrator/src/recovery.rs b/crates/orchestrator/src/recovery.rs
 --- a/crates/orchestrator/src/recovery.rs
