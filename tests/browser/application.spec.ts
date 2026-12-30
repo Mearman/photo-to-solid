@@ -9,7 +9,7 @@ import { ROOT } from './build';
 
 const FOLDER = join(ROOT, 'target/pwa');
 // A photograph of a printed marker, which gives the job its scale.
-const PHOTOGRAPH = join(ROOT, 'tests/fixtures/calibration/images/photo-dict-6x6-250-iphone.png');
+const PHOTOGRAPH = join(ROOT, 'tests/fixtures/marker/tilted-marker.png');
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 
 let server: Server;
@@ -33,13 +33,15 @@ test.beforeAll(async () => {
 test.afterAll(() => server.close());
 
 test('a photograph becomes a printable file through the page', async ({ page }) => {
+  page.on('console', (message) => console.log(message.text()));
+  page.on('pageerror', (error) => console.log(String(error)));
   await page.goto(address);
   await page.getByLabel('Photographs').setInputFiles(PHOTOGRAPH);
-  await page.getByLabel('Side of the printed marker in millimetres').fill('40');
+  await page.getByLabel('Side of the printed marker in millimetres').fill('60');
   await page.getByRole('checkbox').check();
   await page.getByLabel('Depth in millimetres').fill('5');
   await page.getByRole('button', { name: 'Make' }).click();
-  await expect(page.locator('#status')).toHaveText('completed', { timeout: 600_000 });
+  await expect(page.locator('#status')).toHaveText('completed', { timeout: 240_000 });
   const saved = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save the file' }).click();
   expect((await saved).suggestedFilename()).toBe('solid.3mf');
