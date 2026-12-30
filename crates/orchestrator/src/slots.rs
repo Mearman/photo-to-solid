@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::governor::Precision;
 
-/// The slots of the Phase 1 component table that a neural component can fill.
+/// The slots that a neural component can fill: those of the Phase 1 component table, and the two of the custom models.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum Slot {
@@ -25,6 +25,10 @@ pub enum Slot {
     SingleImage,
     /// A relief from a lighting stack.
     Relief,
+    /// Generation from a small photo set (`A-031`).
+    SparseView,
+    /// Parametric parts (`A-068`).
+    Parametric,
 }
 
 /// When a component is taken without the user naming it.
@@ -89,6 +93,8 @@ impl Slot {
             Self::AutomaticMasking | Self::ClickGuidedMasking => "graph-cut-segmenter",
             Self::SingleImage => "silhouette-inflation",
             Self::Relief => "photometric-stereo",
+            Self::SparseView => "silhouette-carving",
+            Self::Parametric => "contour-extrusion",
         }
     }
 }
@@ -167,6 +173,29 @@ impl SlotTable {
                 without_weight: None,
             },
             notice,
+        }
+    }
+}
+
+/// Whether an engine may run the larger tier of a custom model: every desktop and native host does, and no mobile browser (`A-070`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tier {
+    /// The larger checkpoint where it is shipped, and otherwise the mobile one.
+    Larger,
+    /// The mobile checkpoint alone.
+    Mobile,
+}
+
+impl SlotTable {
+    /// What of a build a host may run. The larger tier of a custom model fills its slot as the default and the mobile one takes its place, so a host that may not run the larger one sees only the other.
+    #[must_use]
+    pub fn on(&self, tier: Tier) -> Self {
+        let custom = |slot| matches!(slot, Slot::SparseView | Slot::Parametric);
+        let kept = self.shipped.iter().filter(|entry| {
+            tier == Tier::Larger || !custom(entry.slot) || entry.role != Role::Default
+        });
+        Self {
+            shipped: kept.cloned().collect(),
         }
     }
 }

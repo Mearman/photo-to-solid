@@ -82,21 +82,21 @@ pub struct ContourParts {
 }
 
 /// One accepted photograph.
-struct Photo {
-    raw: RawInput,
-    coverage: Vec<u8>,
+pub(crate) struct Photo {
+    pub(crate) raw: RawInput,
+    pub(crate) coverage: Vec<u8>,
     outline: Option<Outline>,
     /// Its camera in the frame of the job's poses.
-    camera: Option<Camera>,
+    pub(crate) camera: Option<Camera>,
     axis: Option<ViewAxis>,
 }
 
 impl Photo {
-    fn size(&self) -> [usize; 2] {
+    pub(crate) fn size(&self) -> [usize; 2] {
         [self.raw.width as usize, self.raw.height as usize]
     }
 
-    fn mask(&self) -> Mask {
+    pub(crate) fn mask(&self) -> Mask {
         let [width, height] = self.size();
         Mask {
             width,
@@ -105,7 +105,7 @@ impl Photo {
         }
     }
 
-    fn centre(&self) -> [f64; 2] {
+    pub(crate) fn centre(&self) -> [f64; 2] {
         [self.raw.width, self.raw.height].map(|side| f64::from(side) / 2.0)
     }
 
@@ -116,7 +116,7 @@ impl Photo {
             .or(self.camera.map(|camera| camera.focal))
     }
 
-    fn focal(&self) -> f64 {
+    pub(crate) fn focal(&self) -> f64 {
         let longer = f64::from(self.raw.width.max(self.raw.height));
         self.stated_focal().unwrap_or(FOCAL_GUESS * longer)
     }
@@ -131,7 +131,7 @@ impl Photo {
     }
 }
 
-fn refused(reason: impl Into<String>) -> StageError {
+pub(crate) fn refused(reason: impl Into<String>) -> StageError {
     StageError::Diagnosed(diagnostic(reason))
 }
 
@@ -168,7 +168,7 @@ fn extrusion(
     }
 }
 
-fn used(photo: &Photo, status: ViewStatus, diagnostic: Option<String>) -> ViewUse {
+pub(crate) fn used(photo: &Photo, status: ViewStatus, diagnostic: Option<String>) -> ViewUse {
     ViewUse {
         image: photo.raw.image,
         status,
@@ -194,7 +194,7 @@ fn is_sound(axis: &ViewAxis) -> bool {
 }
 
 impl ContourParts {
-    async fn photos(
+    pub(crate) async fn photos(
         context: &dyn StageContext,
         views: &ReconstructionViews,
         choices: &UserChoices,
@@ -286,7 +286,7 @@ impl ContourParts {
     }
 
     /// The depth in units of the frame, which only the user can give (`A-095`).
-    async fn depth(
+    pub(crate) async fn depth(
         &self,
         context: &dyn StageContext,
         views: &ReconstructionViews,
@@ -317,7 +317,7 @@ impl ContourParts {
         })
     }
 
-    fn primary(photos: &[Photo]) -> Result<usize, StageError> {
+    pub(crate) fn primary(photos: &[Photo]) -> Result<usize, StageError> {
         let candidates: Vec<Candidate> = photos
             .iter()
             .map(|photo| {
@@ -349,7 +349,7 @@ impl ContourParts {
     }
 
     /// Where the middle of the object stands, from the middles of its outlines in posed photographs whose directions cross. Along one line of sight, any distance fits.
-    fn middle(&self, photos: &[Photo]) -> Option<Vector> {
+    pub(crate) fn middle(&self, photos: &[Photo]) -> Option<Vector> {
         if !self.is_crossed(photos) {
             return None;
         }
@@ -631,7 +631,7 @@ impl ContourParts {
     }
 
     /// Compiles a part, or gives the reason for which it has no solid.
-    async fn built(
+    pub(crate) async fn built(
         &self,
         context: &dyn StageContext,
         part: &ParametricRepresentation,
@@ -873,7 +873,11 @@ impl ContourParts {
     }
 }
 
-fn compare(mesh: &Mesh, camera: &Camera, photo: &Photo) -> orchestrator::reconstruction::Agreement {
+pub(crate) fn compare(
+    mesh: &Mesh,
+    camera: &Camera,
+    photo: &Photo,
+) -> orchestrator::reconstruction::Agreement {
     let surface = Surface {
         corners: &mesh.positions,
         faces: &mesh.triangles,

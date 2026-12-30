@@ -8,6 +8,7 @@ pub mod check;
 pub mod compile;
 pub mod compose;
 pub mod contour;
+pub mod decoder;
 pub mod edges;
 pub mod exact;
 pub mod grammar;

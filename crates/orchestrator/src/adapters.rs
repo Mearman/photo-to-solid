@@ -21,7 +21,7 @@ use core_contracts::stage::{
 
 use crate::governor::quality;
 
-fn wrong(what: impl Into<String>) -> StageError {
+pub(crate) fn wrong(what: impl Into<String>) -> StageError {
     StageError::Artefact(what.into())
 }
 
@@ -32,7 +32,7 @@ fn info(id: &str, kind: ComponentKind) -> ComponentInfo {
     }
 }
 
-fn unfit(stage: StageKind, reason: &str) -> StageError {
+pub(crate) fn unfit(stage: StageKind, reason: &str) -> StageError {
     StageError::Diagnosed(Diagnostic {
         stage,
         reason: reason.to_owned(),
@@ -40,7 +40,7 @@ fn unfit(stage: StageKind, reason: &str) -> StageError {
     })
 }
 
-async fn array(
+pub(crate) async fn array(
     context: &dyn StageContext,
     bytes: &[u8],
     element: ElementType,
@@ -56,7 +56,10 @@ async fn array(
 }
 
 /// Loads one weight, runs it on each of `inputs` in turn, and releases it before it returns (`A-081`).
-async fn infer(
+///
+/// # Errors
+/// Returns why the weight cannot be loaded or run, or what `take` returns.
+pub async fn infer(
     runtime: &dyn InferenceRuntime,
     context: &dyn StageContext,
     weight: &str,
@@ -73,7 +76,7 @@ async fn infer(
 }
 
 /// Runs a weight once.
-async fn infer_once(
+pub(crate) async fn infer_once(
     runtime: &dyn InferenceRuntime,
     context: &dyn StageContext,
     weight: &str,
@@ -90,7 +93,11 @@ async fn infer_once(
     Ok(found)
 }
 
-fn output(outputs: &mut Vec<(String, Tensor)>, name: &str) -> Result<Tensor, StageError> {
+/// Takes the output with this name.
+///
+/// # Errors
+/// Returns that the network gave none.
+pub fn output(outputs: &mut Vec<(String, Tensor)>, name: &str) -> Result<Tensor, StageError> {
     let place = outputs.iter().position(|(own, _)| own == name);
     let place = place.ok_or_else(|| wrong(format!("the network gave no {name}")))?;
     Ok(outputs.swap_remove(place).1)
@@ -98,9 +105,9 @@ fn output(outputs: &mut Vec<(String, Tensor)>, name: &str) -> Result<Tensor, Sta
 
 /// The part of an image that is resampled, in pixels from its corner. It may reach beyond the image.
 #[derive(Clone, Copy, Debug, PartialEq)]
-struct Frame {
-    corner: [f64; 2],
-    size: [f64; 2],
+pub(crate) struct Frame {
+    pub(crate) corner: [f64; 2],
+    pub(crate) size: [f64; 2],
 }
 
 /// For each of `count` places the numbers of a line of `length` that it is made of, by a triangle filter that widens where the line shrinks. What lies beyond the line counts with its weight and adds nothing.
@@ -252,8 +259,13 @@ impl Picture {
     }
 }
 
-/// The one weight of a component that has `count` of them.
-fn weights<const COUNT: usize>(context: &dyn StageContext) -> Result<[String; COUNT], StageError> {
+/// The weights of a component that has this many.
+///
+/// # Errors
+/// Returns that the job names another number of them.
+pub fn weights<const COUNT: usize>(
+    context: &dyn StageContext,
+) -> Result<[String; COUNT], StageError> {
     let named = context.weights();
     let count = named.len();
     named
@@ -512,12 +524,25 @@ impl Component for TripoModel {
     }
 }
 
-/// An object cut out of its photograph, as `TripoSR` takes it, with the square of the photograph that it shows.
-fn cut_out(
+/// An object cut out of its photograph on grey, so that its longer side fills `share` of the image, as an image of one with colours from 0 to 1, or `None` where the mask is empty.
+#[must_use]
+pub fn cut_image(
+    pixels: &[u8],
+    inside: &[u8],
+    size: [usize; 2],
+    side: usize,
+    share: f64,
+) -> Option<Tensor> {
+    cut_out(pixels, inside, size, side, share).map(|(image, _)| image)
+}
+
+/// The cut-out image, with the square of the photograph that it shows.
+pub(crate) fn cut_out(
     pixels: &[u8],
     inside: &[u8],
     size: [usize; 2],
     side_seen: usize,
+    share: f64,
 ) -> Option<(Tensor, Frame)> {
     let mut low = [usize::MAX; 2];
     let mut high = [0; 2];
@@ -531,7 +556,7 @@ fn cut_out(
         return None;
     }
     let sides = [0, 1].map(|axis| (high[axis] - low[axis]) as f64);
-    let side = sides[0].max(sides[1]) / TRIPO_SHARE;
+    let side = sides[0].max(sides[1]) / share;
     let frame = Frame {
         corner: [0, 1].map(|axis| (low[axis] + high[axis]) as f64 / 2.0 - side / 2.0),
         size: [side; 2],
@@ -555,7 +580,7 @@ fn cut_out(
 }
 
 /// The features of a place, whose coordinates run from -1 to 1, in one plane.
-fn features(
+pub(crate) fn features(
     plane: &[f32],
     [height, width]: [usize; 2],
     [across, down]: [f64; 2],
@@ -629,7 +654,8 @@ impl ReconstructionModel for TripoModel {
                 ));
             }
             let empty = || unfit(StageKind::Reconstruction, "The photo's mask is empty.");
-            let (seen, frame) = cut_out(&pixels, &inside, size, side).ok_or_else(empty)?;
+            let (seen, frame) =
+                cut_out(&pixels, &inside, size, side, TRIPO_SHARE).ok_or_else(empty)?;
             drop((pixels, inside));
             let runtime = self.runtime.as_ref();
             let mut found = infer_once(runtime, context, &planes, vec![("image", seen)]).await?;

@@ -194,6 +194,8 @@ pub struct MockHost {
     lock: RefCell<Option<Box<dyn LockGuard>>>,
     state: Rc<State>,
     step: Cell<u64>,
+    /// The size of the chunks in the stores of its workers, which read what the application stored.
+    chunk: usize,
 }
 
 impl MockHost {
@@ -215,6 +217,7 @@ impl MockHost {
                 ..State::default()
             }),
             step: Cell::new(world.limits.get().tick),
+            chunk: world.chunk.get(),
         }))
     }
 
@@ -505,13 +508,14 @@ impl Host for MockHost {
         let (assignment, state) = (assignment.clone(), Rc::clone(&self.state));
         let isolation = assignment.isolation;
         let (storage, make) = (self.storage.clone(), Rc::clone(&self.workshop));
+        let chunk = self.chunk;
         let task: LocalFuture<'static, ()> = Box::pin(async move {
             let workshop = make(Rc::new(MockEdge(Rc::clone(&state))));
             let opened = storage.open(&assignment.area).await;
             let Ok(storage) = opened else {
                 return;
             };
-            let Ok(store) = ArtefactStore::open(storage, Rc::new(Sha256), CHUNK).await else {
+            let Ok(store) = ArtefactStore::open(storage, Rc::new(Sha256), chunk).await else {
                 return;
             };
             serve(&workshop, &assignment, &store, &link, &MockMemory(state)).await;
