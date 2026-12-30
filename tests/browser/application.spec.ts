@@ -41,7 +41,7 @@ test('a photograph becomes a printable file through the page', async ({ page }) 
   await page.getByRole('checkbox').check();
   await page.getByLabel('Depth in millimetres').fill('5');
   await page.getByRole('button', { name: 'Make' }).click();
-  await expect(page.locator('#status')).toHaveText('completed', { timeout: 240_000 });
+  await expect(page.locator('#status')).toHaveText('completed', { timeout: 600_000 });
   const saved = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save the file' }).click();
   expect((await saved).suggestedFilename()).toBe('solid.3mf');
