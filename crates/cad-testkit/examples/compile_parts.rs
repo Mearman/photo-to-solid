@@ -135,10 +135,11 @@ fn stl(mesh: &Mesh) -> Vec<u8> {
     bytes
 }
 
+/// The limits of the build, so that the binary also runs where its source is not.
+const LIMITS: &str = include_str!("../../../configs/limits.json");
+
 fn main() -> Result<(), Failure> {
     let folder = std::env::args().nth(1).map(PathBuf::from);
-    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../configs/limits.json");
-    let text = std::fs::read_to_string(root)?;
     let lines: Vec<String> = std::io::stdin().lock().lines().collect::<Result<_, _>>()?;
     let threads = match std::env::var("COMPILE_THREADS") {
         Ok(count) => count.parse()?,
@@ -147,7 +148,7 @@ fn main() -> Result<(), Failure> {
     let (next, out) = (AtomicUsize::new(0), Mutex::new(std::io::stdout()));
     std::thread::scope(|scope| {
         let work = || -> Result<(), Failure> {
-            let bench = Bench::new(&text)?;
+            let bench = Bench::new(LIMITS)?;
             loop {
                 let at = next.fetch_add(1, Ordering::Relaxed);
                 let Some(line) = lines.get(at) else {
