@@ -239,9 +239,10 @@ impl Mobile {
         format: &str,
         depth: f64,
         marker_side: f64,
+        marker_level: bool,
     ) -> Result<String, String> {
         let given = |length: f64| (length > 0.0).then_some(length);
-        let options = Options::named(mode, format, given(depth), given(marker_side))?;
+        let options = Options::named(mode, format, given(depth), given(marker_side), marker_level)?;
         let photos = self.photos.take();
         let status = self.application.submit(&photos, &options)?;
         let lines = [Some(status.state.to_owned()), status.diagnostic];

@@ -36,6 +36,7 @@ test('a photograph becomes a printable file through the page', async ({ page }) 
   await page.goto(address);
   await page.getByLabel('Photographs').setInputFiles(PHOTOGRAPH);
   await page.getByLabel('Side of the printed marker in millimetres').fill('40');
+  await page.getByRole('checkbox').check();
   await page.getByLabel('Depth in millimetres').fill('5');
   await page.getByRole('button', { name: 'Make' }).click();
   await expect(page.locator('#status')).toHaveText('completed', { timeout: 600_000 });
