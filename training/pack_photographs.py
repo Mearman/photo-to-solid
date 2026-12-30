@@ -5,6 +5,7 @@ A part is left out unless all four of its cameras were found, since its frame is
 
 from __future__ import annotations
 
+import argparse
 import io
 import json
 import sys
@@ -22,7 +23,12 @@ SIDE = 256
 
 
 def main() -> int:
-    archive, listed, out = sys.argv[1:]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("archive", help="what photographs.py wrote")
+    parser.add_argument("parts", help="a file of kept parts")
+    parser.add_argument("out", help="the name of the pack, without an ending")
+    given = parser.parse_args()
+    archive, listed, out = given.archive, given.parts, given.out
     rows = [json.loads(line) for line in Path(listed).read_text(encoding="utf-8").splitlines()]
     target = Writer(Path(out))
     with tarfile.open(archive) as source:
