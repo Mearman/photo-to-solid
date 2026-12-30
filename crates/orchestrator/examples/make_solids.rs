@@ -61,6 +61,7 @@ use solid_engine::gate::judge;
 use solid_engine::mesh::Solid;
 use solid_engine::settings::SolidLimits;
 use solid_engine::stage::{Attempt, Batches, SolidStage, read_shape};
+use solid_engine::work::EngineError;
 use solid_testkit::context::{Memory, finish};
 
 type Failure = Box<dyn std::error::Error + Send + Sync>;
@@ -579,13 +580,17 @@ impl<'a> Bench<'a> {
         }
         let work = Attempt(&memory);
         let field = finish(read_shape(&memory, output.shape))??;
-        let mesh = extract(&field, &work)?;
-        if mesh.triangles.is_empty() {
-            return Ok(Made {
-                reason: Some("the field holds no solid".to_owned()),
-                ..Made::default()
-            });
-        }
+        let mesh = match extract(&field, &work) {
+            Ok(mesh) => mesh,
+            // The model gave a field with no solid in it, which is a failure of this object.
+            Err(EngineError::Input(reason)) => {
+                return Ok(Made {
+                    reason: Some(reason),
+                    ..Made::default()
+                });
+            }
+            Err(error) => return Err(error.into()),
+        };
         let mesh = mesh.placed(AS_IT_LIES, 1.0)?;
         let batch = Batches::of(MemoryTier::Balanced).pairs;
         let judgement = judge(
