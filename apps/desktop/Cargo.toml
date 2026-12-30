@@ -16,7 +16,6 @@ path = "src/main.rs"
 [dependencies]
 application = { path = "../../crates/application" }
 application-native = { path = "../../crates/application-native" }
-core-contracts = { path = "../../crates/core-contracts" }
 serde = { version = "1", features = ["derive"] }
 tauri = "=2.13.1"
 

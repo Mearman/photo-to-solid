@@ -10,12 +10,16 @@ license.workspace = true
 [lints]
 workspace = true
 
+[features]
+default = ["occt"]
+occt = ["exact-slot/occt"]
+
 [dependencies]
 application.workspace = true
 artefact-store.workspace = true
 compute-backend.workspace = true
 core-contracts.workspace = true
-exact-slot = { path = "../exact-slot" }
+exact-slot = { path = "../exact-slot", default-features = false }
 ingestion-calibration.workspace = true
 manifold-adapter.workspace = true
 orchestrator.workspace = true

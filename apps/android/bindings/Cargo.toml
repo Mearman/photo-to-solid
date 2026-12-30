@@ -1,0 +1,26 @@
+# A workspace of its own, so that what diplomat brings in stays out of the lockfile of the other targets.
+[workspace]
+
+[package]
+name = "android-bindings"
+description = "The bindings of the Android shell, which diplomat generates (A-032)"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[lib]
+name = "photo_to_solid"
+crate-type = ["cdylib"]
+
+[features]
+default = ["occt"]
+occt = ["application-native/occt"]
+
+[dependencies]
+application-native = { path = "../../../crates/application-native", default-features = false }
+diplomat = "=0.18.1"
+diplomat-runtime = "=0.15.1"
+
+[patch.crates-io]
+dirs-sys = { path = "../../../vendor/dirs-sys" }

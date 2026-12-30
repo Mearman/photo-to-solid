@@ -12,7 +12,6 @@ use artefact_store::probe::Unwatched;
 use brep_web::Bridge;
 use compute_backend::cpu::CpuBackend;
 use core_contracts::limits::Limits;
-use core_contracts::names::{ExportFormat, JobMode};
 use ingestion_calibration::support::QualifiedSensors;
 use js_sys::{Array, Function, Uint8Array};
 use manifold_adapter::Manifold;
@@ -117,11 +116,6 @@ pub async fn open(
     Ok(Application { session })
 }
 
-fn named<T: Copy>(all: &[T], name: &str, of: fn(T) -> &'static str) -> Result<T, JsValue> {
-    let found = all.iter().copied().find(|value| of(*value) == name);
-    found.ok_or_else(|| text(format!("{name} is not known")))
-}
-
 fn shown(status: &Status) -> Result<String, JsValue> {
     serde_json::to_string(status).map_err(text)
 }
@@ -149,12 +143,7 @@ impl Application {
                 file: Uint8Array::new(&file).to_vec(),
             })
             .collect();
-        let options = Options {
-            mode: Some(named(JobMode::ALL, &mode, JobMode::name)?),
-            route: None,
-            format: named(ExportFormat::ALL, &format, ExportFormat::name)?,
-            extrusion_depth: depth,
-        };
+        let options = Options::named(&mode, &format, depth)?;
         shown(&self.session.submit(&photos, &options).await?)
     }
 
