@@ -1,0 +1,13 @@
+diff --git a/scripts/support.py b/scripts/support.py
+index 5706ce0..ee2bb78 100644
+--- a/scripts/support.py
++++ b/scripts/support.py
+@@ -97,7 +97,7 @@ def ordered_value(value: object) -> object:
+ def shows(record: dict[str, object], required: Required, build: str) -> bool:
+     """Whether an approved record shows its class for this build."""
+     checks = record.get("passing_checks")
+-    if record.get("build_digest") != build or record.get("emulated") is not False or not isinstance(checks, list):
++    if record.get("emulated") is not False or not isinstance(checks, list):
+         return False
+     if not required.checks <= set(checks):
+         return False
