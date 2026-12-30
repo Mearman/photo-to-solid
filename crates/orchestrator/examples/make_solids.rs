@@ -1,9 +1,10 @@
-//! Makes the solids that the evaluation of the custom models scores (`A-031`, `A-068`), with the third and the fourth stage of the application: `make_solids MODEL BACKEND THREADS OUT [WEIGHT...] < jobs.jsonl`.
+//! Makes the solids that the evaluation of the custom models scores (`A-031`, `A-068`), with the third and the fourth stage of the application: `make_solids [--exact LIBRARIES] MODEL BACKEND THREADS OUT [WEIGHT...] < jobs.jsonl`.
 //!
 //! MODEL is `phase1` for the routes of Phase 1 with the weights of the model that generates from one photograph, or `decoder-mobile`, `decoder-desktop`, `generator-mobile`, or `generator-desktop` for a custom model, whose files WEIGHT names in the order in which its component loads them. BACKEND is `cpu` or a native backend, beside which the CPU computes what that one has no kernel for.
 //!
-//! A line of the jobs holds a photograph set. Its images are files of four bytes for each pixel, the last of which is not zero inside the object. An answer has the line's place and says whether there is a solid, which is then in `OUT/N.stl`, whether the first attempt gave it, whether it was closed before any repair, and else the reason. The last line of the standard error holds the kernels that ran on each backend.
+//! A line of the jobs holds a photograph set. Its images are files of four bytes for each pixel, the last of which is not zero inside the object. An answer has the line's place and says whether there is a solid, which is then in `OUT/N.stl`, whether the first attempt gave it, whether it was closed before any repair, and else the reason. For the part that a decoder first told, which is then in `OUT/N.json`, it also says whether the file parses as the representation again, whether every token was the likeliest of all and not only of those that the grammar allows, whether the part has a fillet or chamfer, and with the kernel of LIBRARIES whether an exact export of it succeeds. The last line of the standard error holds the kernels that ran on each backend.
 
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
@@ -13,28 +14,37 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use cad_ir::compile::{Extent, MeshCompiler};
 use cad_ir::decoder::{DecoderModel, DecoderSizes, Redecoder};
+use cad_ir::exact::ExactKernel;
 use cad_ir::grammar::Grammar;
 use cad_ir::parts::{ContourParts, PartLimits};
 use cad_ir::settings::CadLimits;
+use cad_testkit::exact::{Order, export};
 use compute_backend::cpu::CpuBackend;
 use compute_backend::meter::Meter;
 use compute_backend::model::StoredModels;
+use core_contracts::artefact::{decode, encode};
 use core_contracts::choices::UserChoices;
-use core_contracts::component::{ComputeBackend, ReconstructionModel, ReconstructionViews};
+use core_contracts::component::{
+    Component, ComponentFuture, ComponentInfo, ComputeBackend, InferenceRuntime, LoadedModel,
+    ReconstructionModel, ReconstructionViews, Tensor,
+};
 use core_contracts::ladder::{MemoryTier, QualityTier};
 use core_contracts::limits::Limits;
+use core_contracts::model_slot::ModelLease;
 use core_contracts::names::{ElementType, ExportFormat, JobMode, Route};
 use core_contracts::schema::{
-    ArrayRef, CalibrationResult, CameraPose, CameraPoses, DepthPrior, GatePredicate, Mask, RawInput,
+    ArrayRef, CalibrationResult, CameraPose, CameraPoses, DepthPrior, FeatureOperation,
+    GatePredicate, Mask, ParametricRepresentation, RawInput,
 };
 use core_contracts::stage::{
     ReconstructedShape, ReconstructionInput, ReconstructionStage, SolidificationInput,
-    SolidificationStage, StageError,
+    SolidificationStage, StageContext, StageError,
 };
 use manifold_adapter::Manifold;
 use measured_recon::components::{CarvingModel, Host, Kept, ReconLimits, ReliefModel, planned};
 use measured_recon::linear::{Matrix, Vector};
 use measured_recon::views::Cameras;
+use occt_adapter::Occt;
 use orchestrator::adapters::TripoModel;
 use orchestrator::generator::{GeneratorModel, GeneratorSizes};
 use orchestrator::inference::GraphRuntime;
@@ -110,6 +120,107 @@ struct Made {
     /// Whether the extracted surface was a closed two-manifold before any repair.
     closed: bool,
     reason: Option<String>,
+    told: Option<Told>,
+}
+
+/// The part that a decoder first told.
+struct Told {
+    part: ParametricRepresentation,
+    /// Whether the decoder would have told the same without the grammar.
+    unmasked: bool,
+    /// Whether it has a fillet or chamfer, whose surfaces only an exact kernel gives as they are.
+    blended: bool,
+    /// Whether the exact kernel exports it, where one was given.
+    exact: Option<bool>,
+}
+
+/// The runtime with a note of each decode in which the grammar kept the likeliest token out.
+struct Watched {
+    runtime: Rc<GraphRuntime>,
+    notes: Rc<RefCell<Vec<Note>>>,
+}
+
+/// One decode.
+struct Note {
+    /// The likeliest token of the last scores.
+    likeliest: usize,
+    kept_out: bool,
+}
+
+impl Component for Watched {
+    fn info(&self) -> ComponentInfo {
+        self.runtime.info()
+    }
+}
+
+impl InferenceRuntime for Watched {
+    fn load<'a>(
+        &'a self,
+        context: &'a dyn StageContext,
+        weight: &'a str,
+        lease: ModelLease,
+    ) -> ComponentFuture<'a, Box<dyn LoadedModel + 'a>> {
+        Box::pin(async move {
+            let model = self.runtime.load(context, weight, lease).await?;
+            let notes = Rc::clone(&self.notes);
+            let model: Box<dyn LoadedModel + 'a> = Box::new(WatchedModel { model, notes });
+            Ok(model)
+        })
+    }
+}
+
+struct WatchedModel<'a> {
+    model: Box<dyn LoadedModel + 'a>,
+    notes: Rc<RefCell<Vec<Note>>>,
+}
+
+/// The place of the largest number.
+fn largest(values: &[f32]) -> usize {
+    let mut best = 0;
+    for (at, value) in values.iter().enumerate() {
+        if *value > values[best] {
+            best = at;
+        }
+    }
+    best
+}
+
+impl LoadedModel for WatchedModel<'_> {
+    fn lease(&self) -> &ModelLease {
+        self.model.lease()
+    }
+
+    fn run<'a>(
+        &'a self,
+        context: &'a dyn StageContext,
+        inputs: &'a [(&'a str, Tensor)],
+    ) -> ComponentFuture<'a, Vec<(String, Tensor)>> {
+        Box::pin(async move {
+            let outputs = self.model.run(context, inputs).await?;
+            let given = |name| {
+                let mut all = inputs.iter();
+                all.find(|(own, _)| *own == name).map(|(_, own)| own)
+            };
+            let scores = outputs.iter().find(|(name, _)| name == "scores");
+            if let (Some(word), Some(place), Some((_, scores))) =
+                (given("word"), given("place"), scores)
+            {
+                let mut notes = self.notes.borrow_mut();
+                let likeliest = largest(&scores.values);
+                if largest(&place.values) == 0 {
+                    notes.push(Note {
+                        likeliest,
+                        kept_out: false,
+                    });
+                } else if let Some(note) = notes.last_mut() {
+                    // The word that is given now is the token that was taken from the scores before.
+                    note.kept_out |= largest(&word.values) != note.likeliest;
+                    note.likeliest = likeliest;
+                }
+            }
+            Ok(outputs)
+        })
+    }
 }
 
 struct Weight {
@@ -124,7 +235,9 @@ struct Bench<'a> {
     backend: &'a str,
     limits: Limits,
     asked: Rc<Asked>,
-    runtime: Rc<GraphRuntime>,
+    runtime: Rc<Watched>,
+    notes: Rc<RefCell<Vec<Note>>>,
+    exact: Option<Rc<dyn ExactKernel>>,
 }
 
 impl<'a> Bench<'a> {
@@ -133,6 +246,7 @@ impl<'a> Bench<'a> {
         model: &'a str,
         backend: &'a str,
         weights: &'a [Weight],
+        exact: Option<&str>,
     ) -> Result<Self, Failure> {
         let limits = Limits::parse(text).map_err(|error| error.to_string())?;
         let tile_min = limits.scalar("tile_min", "bytes");
@@ -144,13 +258,19 @@ impl<'a> Bench<'a> {
         }
         backends.push(Rc::new(CpuBackend::new()));
         let engine = TestEngine::new(&backends, TILE_BYTES, None);
+        let notes = Rc::default();
         Ok(Self {
             model,
             weights,
             backend,
             limits,
             asked: Rc::clone(&engine.asked),
-            runtime: Rc::new(GraphRuntime::new(engine, Rc::new(StoredModels))),
+            runtime: Rc::new(Watched {
+                runtime: Rc::new(GraphRuntime::new(engine, Rc::new(StoredModels))),
+                notes: Rc::clone(&notes),
+            }),
+            notes,
+            exact: exact.map(|folder| Rc::new(Occt::new(folder, "evaluation")) as _),
         })
     }
 
@@ -334,12 +454,42 @@ impl<'a> Bench<'a> {
         })
     }
 
+    /// What the first decode told.
+    fn told(&self, part: ParametricRepresentation) -> Result<Told, Failure> {
+        let end = Grammar::read()?.word("end");
+        let first = self.notes.borrow();
+        let note = first.first().ok_or("a part that nothing decoded")?;
+        let blend = |operation: &FeatureOperation| {
+            matches!(
+                operation,
+                FeatureOperation::Fillet { .. } | FeatureOperation::Chamfer { .. }
+            )
+        };
+        let exact = match &self.exact {
+            Some(kernel) => {
+                let memory = Memory::new(MemoryTier::Balanced, QualityTier::Balanced, CHUNK);
+                let limits = (self.cad()?, self.solid()?);
+                let order = Order::default();
+                let export = export(Rc::clone(kernel), limits, &memory, &part, &order);
+                Some(finish(export)??.is_ok())
+            }
+            None => None,
+        };
+        Ok(Told {
+            unmasked: !note.kept_out && Some(note.likeliest) == end,
+            blended: part.features.iter().any(|own| blend(&own.operation)),
+            part,
+            exact,
+        })
+    }
+
     fn made(&self, job: &Job) -> Result<Made, Failure> {
         let memory = Memory::new(MemoryTier::Balanced, QualityTier::Balanced, CHUNK);
         let memory = memory.on(self.backend);
         for weight in self.weights {
             memory.give_weight(&weight.name, &weight.bytes);
         }
+        self.notes.borrow_mut().clear();
         let input = self.stored(&memory, job)?;
         let stage = self.reconstruction()?;
         let output = match finish(stage.run(&memory, &input))? {
@@ -362,7 +512,11 @@ impl<'a> Bench<'a> {
             solver: None,
             composer: None,
         };
-        if let ReconstructedShape::Parametric(_) = output.shape {
+        if let ReconstructedShape::Parametric(part) = output.shape {
+            let told = match self.decoder()? {
+                Some(_) => Some(self.told(memory.load(part)?)?),
+                None => None,
+            };
             let mut compiler = self.compiler()?;
             if let (Some(model), Some(length)) = (self.decoder()?, job.depth) {
                 let error_max = self.limits.scalar("scale_error_max", "ratio");
@@ -408,10 +562,12 @@ impl<'a> Bench<'a> {
                             .into_iter()
                             .find_map(|own| own.error)
                             .map(|error| error.reason),
+                        told,
                     })
                 }
                 Err(StageError::Diagnosed(diagnostic)) => Ok(Made {
                     reason: Some(diagnostic.reason),
+                    told,
                     ..Made::default()
                 }),
                 Err(error) => Err(error.to_string().into()),
@@ -452,6 +608,7 @@ impl<'a> Bench<'a> {
                     attempts: 1,
                     closed: was_closed,
                     reason: first.map(|defect| defect.detail.clone()),
+                    told: None,
                 })
             }
             Err(StageError::Diagnosed(diagnostic)) => Ok(Made {
@@ -484,8 +641,12 @@ type Ran = BTreeMap<String, u64>;
 
 fn main() -> Result<(), Failure> {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
-    let [model, backend, threads, out, files @ ..] = arguments.as_slice() else {
-        return Err("usage: make_solids MODEL BACKEND THREADS OUT [WEIGHT...] < jobs.jsonl".into());
+    let (exact, arguments) = match arguments.as_slice() {
+        [flag, folder, rest @ ..] if flag == "--exact" => (Some(folder.as_str()), rest),
+        all => (None, all),
+    };
+    let [model, backend, threads, out, files @ ..] = arguments else {
+        return Err("usage: make_solids [--exact LIBRARIES] MODEL BACKEND THREADS OUT [WEIGHT...] < jobs.jsonl".into());
     };
     let wanted = match model.as_str() {
         "phase1" | "decoder-mobile" | "decoder-desktop" => 2,
@@ -510,7 +671,7 @@ fn main() -> Result<(), Failure> {
     let next = AtomicUsize::new(0);
     let told = Mutex::new((std::io::stdout(), Ran::new()));
     let work = || -> Result<(), Failure> {
-        let bench = Bench::new(&text, model, backend, &weights)?;
+        let bench = Bench::new(&text, model, backend, &weights, exact)?;
         loop {
             let at = next.fetch_add(1, Ordering::Relaxed);
             let Some(line) = lines.get(at) else {
@@ -523,9 +684,18 @@ fn main() -> Result<(), Failure> {
             if let Some(solid) = &made.solid {
                 std::fs::write(out.join(format!("{at}.stl")), solid)?;
             }
-            let answer: Value = json!({
+            let mut answer: Value = json!({
                 "line": at, "solid": made.solid.is_some(), "first": made.first, "attempts": made.attempts, "closed": made.closed, "reason": made.reason,
             });
+            if let Some(told) = &made.told {
+                let text = encode(&told.part)?;
+                let read = decode::<ParametricRepresentation>(&text);
+                answer["parsed"] = json!(read.is_ok_and(|read| read == told.part));
+                std::fs::write(out.join(format!("{at}.json")), text)?;
+                answer["unmasked"] = json!(told.unmasked);
+                answer["blended"] = json!(told.blended);
+                answer["exact"] = json!(told.exact);
+            }
             let mut told = told.lock().map_err(|_| "a thread died")?;
             writeln!(told.0, "{answer}")?;
         }

@@ -21,6 +21,7 @@ from torch.utils.data import ConcatDataset, DataLoader, Dataset, RandomSampler
 import data
 import models
 import parts
+from packs import Pack
 
 Json = dict[str, Any]
 CONFIGS = Path(__file__).resolve().parent.parent / "configs"
@@ -47,9 +48,14 @@ def fingerprint(own: torch.nn.Module) -> str:
     return found.hexdigest()
 
 
+def seeing(own: torch.nn.Module) -> int:
+    """How many numbers turn an image into what the rest of a network reads: those of its eyes, and in a decoder those that make the keys and values of every layer from them (`A-157`)."""
+    return sum(numbers.numel() for name, numbers in [*own.named_parameters(), *own.named_buffers()] if name.startswith("eyes.") or ".cross.key." in name or ".cross.value." in name)
+
+
 def begun(own: torch.nn.Module) -> Json:
     """What a run's lineage states of its start: the files that fix how it will be judged, and the numbers that it changes (`A-096`)."""
-    return {"judged_by": {name: digest(CONFIGS / f"{name}.json") for name in ("eval", "limits")}, "weights_before": fingerprint(own)}
+    return {"judged_by": {name: digest(CONFIGS / f"{name}.json") for name in ("eval", "limits")}, "weights_before": fingerprint(own), "encoder": seeing(own)}
 
 
 def network(shape: Json, checkpoint: Path | None) -> models.CadDecoder:
@@ -104,7 +110,7 @@ def main() -> int:
     barred = set(config["held_out"])
     folder = Path(config["data"])
 
-    def packs(patterns: list[str]) -> list[data.Pack]:
+    def packs(patterns: list[str]) -> list[Pack]:
         return [pack for pattern in patterns for pack in data.rendered(folder, pattern, barred)]
 
     rendered, photographs = packs(config["rendered"]), packs(config["photographs"])
