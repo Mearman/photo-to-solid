@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -14,6 +15,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import offline_build  # noqa: E402
 import parity  # noqa: E402
 import publish  # noqa: E402
 import support  # noqa: E402
@@ -46,6 +48,24 @@ class BuildDigest(unittest.TestCase):
                 with self.subTest(path):
                     (root / path).write_text("two\n", encoding="utf-8")
                     self.assertEqual(digest(root), first)
+            # A copy that holds the same files and is no repository has the same digest.
+            with tempfile.TemporaryDirectory() as other:
+                shutil.copytree(root, other, dirs_exist_ok=True, ignore=shutil.ignore_patterns(".git"))
+                self.assertEqual(digest(Path(other)), first)
+        self.assert_release_builds_need_only_what_is_covered()
+
+    def assert_release_builds_need_only_what_is_covered(self) -> None:
+        """A release build of each target of this environment, in a copy with an empty package cache and no network, lists the same files as the ordinary one, and fails without a file that it needs."""
+        for target in {"linux": ("pwa", "linux", "android"), "win32": ("windows",), "darwin": ("macos", "ios")}[sys.platform]:
+            with self.subTest(target), tempfile.TemporaryDirectory() as folder:
+                subprocess.run([sys.executable, "scripts/build_dist.py", target], cwd=ROOT, check=True, capture_output=True)
+                ordinary = sorted(item["path"] for item in json.loads((ROOT / "dist" / target / "bundle.json").read_text(encoding="utf-8"))["files"])
+                built = offline_build.build(target, Path(folder, "copy"))
+                self.assertEqual(built.returncode, 0, built.stderr[-4000:])
+                listed = json.loads(Path(folder, "copy", "dist", target, "bundle.json").read_text(encoding="utf-8"))["files"]
+                self.assertEqual(sorted(item["path"] for item in listed), ordinary)
+                lacking = offline_build.build(target, Path(folder, "lacking"), leave_out="configs/limits.json")
+                self.assertNotEqual(lacking.returncode, 0)
 
 
 class Repository:
@@ -197,6 +217,25 @@ class Matrix(unittest.TestCase):
             with self.subTest(target):
                 self.assertEqual(sorted(set([*wanted, *own]) - covered[target]), [])
                 self.assertEqual(sorted(what for what in covered[target] if what.startswith("trigger:") and what not in own), [])
+
+
+
+class Device(unittest.TestCase):
+    """`scripts/device_evidence.sh`, on the Android Emulator and the iOS Simulator only."""
+
+    @unittest.skipIf(sys.platform == "win32", "A-120 names the emulator of linux-ci and the simulator of macos-ci alone")
+    def test_device_script(self) -> None:
+        platform = "ios" if sys.platform == "darwin" else "android"
+        start = "source scripts/ios_simulator.sh && start_simulator" if platform == "ios" else "source scripts/android_emulator.sh && start_emulator"
+        with tempfile.TemporaryDirectory() as folder:
+            written = Path(folder, "record.json")
+            command = f'{start} && scripts/device_evidence.sh {platform} "{written}"'
+            result = subprocess.run(["bash", "-c", command], cwd=ROOT, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            record = json.loads(written.read_text(encoding="utf-8"))
+            self.assertLessEqual({"class", "build_digest", "host", "date", "passing_checks", "emulated", "arch"}, set(record))
+            self.assertTrue(record["emulated"])
+            self.assertNotIn(record["class"], support.supported(ROOT, [record], digest(ROOT)))
 
 
 if __name__ == "__main__":

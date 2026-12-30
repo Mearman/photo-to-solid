@@ -64,24 +64,60 @@ def problems(root: Path) -> list[str]:
     return found
 
 
+# The versions of A-032, each with the lockfile of the shell that uses it.
+PINNED = (("apps/desktop/Cargo.lock", "tauri", "2.13.1"), ("apps/ios/bridge/Cargo.lock", "swift-bridge", "0.1.59"), ("apps/android/bindings/Cargo.lock", "diplomat", "0.18.1"))
+# How a shell would hand-write what a generator of bindings writes: a C interface from Rust, or its declaration in Swift.
+HAND_BOUND = re.compile(r'#\[(?:unsafe\()?no_mangle|\bextern\s+"(?:C|system)"|@_(?:cdecl|silgen_name)\b')
+
+
+def pinned_versions(root: Path) -> list[str]:
+    """Where a shell's lockfile resolves a framework or binding generator to another version than A-032 states, or `dirs-sys` to another source than the patched one."""
+    found = []
+    for lock, crate, version in PINNED:
+        packages = tomllib.loads((root / lock).read_text(encoding="utf-8"))["package"]
+        resolved = sorted(item["version"] for item in packages if item["name"] == crate)
+        if resolved != [version]:
+            found.append(f"{lock}: {crate} resolves to {resolved or 'nothing'}, and A-032 pins {version}")
+        # The patched source has no registry, and no dependency on option-ext.
+        for item in packages:
+            if item["name"] == "option-ext" or (item["name"] == "dirs-sys" and "source" in item):
+                found.append(f"{lock}: {item['name']} comes from the registry, and dirs-sys has to be the patched source")
+    return found
+
+
+def responsibilities(root: Path) -> list[str]:
+    """Bindings that a shell writes by hand, apart from the JNI functions that the list allows."""
+    found = []
+    allowed = listed_jni(root)
+    for name, text in shell_sources(root):
+        for match in HAND_BOUND.finditer(text):
+            # A listed JNI function is written by hand with the reason that the list gives.
+            if not any(function in text[match.end() : match.end() + 200] for function in allowed):
+                found.append(f"{name}:{line_of(text, match.start())}: hand-written binding {match[0]}")
+    return found
+
+
 def self_test() -> list[str]:
     """Each bad fixture is refused and each good one passes."""
     wrong = []
     for kind in ("bad", "good"):
         for tree in sorted((FIXTURES / kind).iterdir()):
-            found = problems(tree)
-            if (kind == "bad") != bool(found):
-                wrong.append(f"{tree.name}: {'passed' if not found else found}")
+            checks = problems(tree) + responsibilities(tree)
+            if any((tree / lock).is_file() for lock, _, _ in PINNED):
+                checks += pinned_versions(tree)
+            if (kind == "bad") != bool(checks):
+                wrong.append(f"{tree.name}: {'passed' if not checks else checks}")
     return wrong
 
 
 def main() -> int:
     wrong = self_test() if "--self-test" in sys.argv[1:] else []
-    wrong += problems(ROOT)
-    for line in wrong:
-        print(f"  {line}")
-    print(f"test shells::no_core_logic ... {'FAILED' if wrong else 'ok'}")
-    return 1 if wrong else 0
+    results = {"shells::no_core_logic": wrong + problems(ROOT), "shells::pinned_versions": pinned_versions(ROOT), "shells::responsibilities": responsibilities(ROOT)}
+    for test, lines in results.items():
+        for line in lines:
+            print(f"  {line}")
+        print(f"test {test} ... {'FAILED' if lines else 'ok'}")
+    return 1 if any(results.values()) else 0
 
 
 if __name__ == "__main__":

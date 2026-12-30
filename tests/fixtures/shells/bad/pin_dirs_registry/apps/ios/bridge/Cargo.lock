@@ -1,0 +1,5 @@
+[[package]]
+name = "swift-bridge"
+version = "0.1.59"
+source = "registry+x"
+
