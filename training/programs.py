@@ -6,6 +6,7 @@ Nothing here runs a program's text. The interpreter walks its syntax tree and kn
 from __future__ import annotations
 
 import ast
+import inspect
 import math
 import operator
 from dataclasses import dataclass, field, replace
@@ -14,6 +15,7 @@ from typing import Any, Callable, Iterable
 import cadquery as cq
 from cadquery import selectors
 
+import recognising
 from parts import Blend, Circle, Extrusion, Feature, Loop, Path, Point, Revolution, add, moved
 
 # The most statements and expressions that one program may take.
@@ -72,6 +74,18 @@ def loop_of(wire: cq.Wire) -> Loop:
     return Path(start, tuple(curves))
 
 
+def recognised(shape: Any) -> tuple[Feature, ...] | None:
+    """The features that make a shape, whatever operation made it here, or None."""
+    try:
+        return recognising.features_of(shape, loop_of)
+    except (Unsupported, ValueError, RuntimeError):
+        return None
+
+
+def as_boolean(features: tuple[Feature, ...], boolean: str) -> tuple[Feature, ...]:
+    return tuple(own if isinstance(own, Blend) else replace(own, boolean=boolean) for own in features)
+
+
 def faces_of(plane: cq.Workplane) -> list[tuple[Loop, ...]]:
     """The profiles that a workplane would sweep, which stay pending."""
     pending = list(plane.ctx.pendingWires), list(plane.ctx.pendingEdges)
@@ -109,6 +123,8 @@ class Tracer:
             return own(*given, **named)
         if name in KEEP:
             return Tracer(getattr(self.real, name)(*map(plain, given), **{key: plain(value) for key, value in named.items()}), self.features)
+        if name in SWEEPS:
+            return self.made_by(name, given, named)
         if name == "size":
             return self.real.size()
         if name == "val":
@@ -116,6 +132,75 @@ class Tracer:
         if name == "vals":
             return [Held(shape, self.features) for shape in self.real.vals()]
         raise Unsupported(name)
+
+    def made_by(self, name: str, given: list[Any], named: dict[str, Any]) -> Tracer:
+        """An operation that the representation lacks, whose solid it may hold all the same."""
+        method = getattr(self.real, name)
+        bound = inspect.signature(method).bind(*map(plain, given), **{key: plain(value) for key, value in named.items()})
+        pending = list(self.real.ctx.pendingWires), list(self.real.ctx.pendingEdges)
+        before = self.real.findSolid() if self.features else None
+        cuts = name == "cutBlind" or bound.arguments.get("combine") in ("cut", "s")
+        if not cuts and "combine" in inspect.signature(method).parameters:
+            alone = dict(bound.arguments)
+            alone["combine"] = False
+            made = recognised(method(**alone).val())
+            self.real.ctx.pendingWires, self.real.ctx.pendingEdges = pending
+            if made is not None:
+                return self.swept(method(*bound.args, **bound.kwargs), list(made), bound.arguments.get("combine", True))
+        real = method(*bound.args, **bound.kwargs)
+        return self.changed(real, before, name)
+
+    def changed(self, real: Any, before: Any, name: str) -> Tracer:
+        """The chain after an operation, told by what it took from the solid or added to it."""
+        after = real.findSolid()
+        if before is not None:
+            lost, gained = before.cut(after), after.cut(before)
+            small = 1e-9 * before.Volume()
+            if gained.Volume() <= small:
+                taken_away = recognised(lost.clean())
+                if taken_away is not None:
+                    return Tracer(real, self.features + as_boolean(taken_away, "difference"))
+            elif lost.Volume() <= small:
+                added = recognised(gained.clean())
+                if added is not None:
+                    return Tracer(real, self.features + added)
+            else:
+                # A shell that grows outwards leaves none of the solid that it was made of.
+                whole, inner = recognised(after.fuse(before).clean()), recognised(before)
+                if whole is not None and inner is not None and before.intersect(after).Volume() <= 1e-6 * before.Volume():
+                    return Tracer(real, whole + as_boolean(inner, "difference"))
+        alone = recognised(after)
+        if alone is None:
+            raise Unsupported(name)
+        return Tracer(real, alone)
+
+    def do_shell(self, thickness: float, kind: str = "arc") -> Tracer:
+        return self.changed(self.real.shell(thickness, kind), self.real.findSolid(), "shell")
+
+    def do_split(self, *given: Any, **named: Any) -> Tracer:
+        if given and isinstance(given[0], (Tracer, Held)):
+            return self.changed(self.real.split(plain(given[0])), self.real.findSolid(), "split")
+        kept = [*given, *[named.get(name, False) for name in ("keepTop", "keepBottom")[len(given) :]]]
+        real = self.real.split(*kept)
+        if all(kept):
+            return Tracer(real, self.features)
+        # What is kept is what the solid shares with a block that ends in the plane.
+        plane, size = self.real.plane, 2 * self.real.findSolid().BoundingBox().DiagonalLength
+        size += plane.origin.Length + self.real.findSolid().Center().Length
+        way = triple(plane.zDir if kept[0] else plane.zDir * -1)
+        origin, side, up = triple(plane.origin), triple(plane.xDir), triple(plane.yDir)
+        corners = [add(add(origin, side, x * size), up, y * size) for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+        block = Extrusion("intersection", (Path(corners[0], tuple((corner,) for corner in (*corners[1:], corners[0]))),), way, size)
+        return Tracer(real, (*self.features, block))
+
+    def do_combineSolids(self, otherCQToCombine: Any = None) -> Tracer:
+        return self.do_combine() if otherCQToCombine is None else self.do_union(otherCQToCombine)
+
+    def do_sketch(self) -> Drawn:
+        return Drawn(self.real.sketch(), self)
+
+    def do_placeSketch(self, *sketches: Any) -> Tracer:
+        return Tracer(self.real.placeSketch(*map(plain, sketches)), self.features)
 
     def swept(self, real: Any, made: list[Feature], combine: Any) -> Tracer:
         """The chain after an operation that gives solids."""
@@ -130,10 +215,8 @@ class Tracer:
         return Tracer(real, self.features + tuple(replace(one, boolean=boolean) for one in made))
 
     def do_extrude(self, until: Any, combine: Any = True, clean: bool = True, both: bool = False, taper: Any = None) -> Tracer:
-        if not isinstance(until, (int, float)):
-            raise Unsupported("extrude until a face")
-        if taper:
-            raise Unsupported("taper")
+        if not isinstance(until, (int, float)) or taper:
+            return self.made_by("extrude", [until], {"combine": combine, "clean": clean, "both": both, "taper": taper})
         made = self.prisms(faces_of(self.real), float(until), both)
         return self.swept(self.real.extrude(until, combine=combine, clean=clean, both=both), made, combine)
 
@@ -146,7 +229,7 @@ class Tracer:
 
     def do_cutBlind(self, until: Any, clean: bool = True, both: bool = False, taper: Any = None) -> Tracer:
         if not isinstance(until, (int, float)) or taper:
-            raise Unsupported("cut until a face, or with a taper")
+            return self.made_by("cutBlind", [until], {"clean": clean, "both": both, "taper": taper})
         made = self.prisms(faces_of(self.real), float(until), both)
         return self.swept(self.real.cutBlind(until, clean=clean, both=both), made, "cut")
 
@@ -261,7 +344,7 @@ class Tracer:
 
     def do_chamfer(self, length: float, length2: Any = None) -> Tracer:
         if length2 is not None and length2 != length:
-            raise Unsupported("chamfer with two lengths")
+            return self.changed(self.real.chamfer(length, length2), self.real.findSolid(), "chamfer with two lengths")
         return self.blend("chamfer", length)
 
     def other(self, given: Any) -> tuple[Any, tuple[Feature, ...]]:
@@ -292,6 +375,9 @@ class Tracer:
         return Tracer(self.real.sort(lambda shape: key(Held(shape, ()))), self.features)
 
     def do_newObject(self, objlist: Any) -> Tracer:
+        shapes = [plain(own) for own in objlist]
+        if shapes and all(isinstance(own, (cq.Wire, cq.Edge, cq.Face, cq.Vertex, cq.Vector)) for own in shapes):
+            return Tracer(self.real.newObject(shapes), self.features)
         if len(objlist) != 1 or not isinstance(objlist[0], Held) or not objlist[0].features or objlist[0].shape.ShapeType() not in ("Solid", "Compound"):
             raise Unsupported("newObject")
         return Tracer(self.real.newObject([objlist[0].shape]), objlist[0].features)
@@ -304,14 +390,27 @@ class Tracer:
 
     def do_cut(self, toCut: Any, clean: bool = True, tol: Any = None) -> Tracer:
         real, features = self.other(toCut)
-        return Tracer(self.real.cut(real, clean=clean, tol=tol), self.features + tuple(taken(features, "difference")))
+        cut = self.real.cut(real, clean=clean, tol=tol)
+        try:
+            return Tracer(cut, self.features + tuple(taken(features, "difference")))
+        except Unsupported as reason:
+            whole = recognised(solid_of(real))
+            if whole is not None:
+                return Tracer(cut, self.features + as_boolean(whole, "difference"))
+            return self.changed(cut, self.real.findSolid(), str(reason))
 
     def do_intersect(self, toIntersect: Any, clean: bool = True, tol: Any = None) -> Tracer:
         real, features = self.other(toIntersect)
-        whole = taken(features, "intersection")
+        shared = self.real.intersect(real, clean=clean, tol=tol)
+        try:
+            whole = tuple(taken(features, "intersection"))
+        except Unsupported:
+            whole = ()
         if len(whole) != 1:
-            raise Unsupported("intersection with a solid of several features")
-        return Tracer(self.real.intersect(real, clean=clean, tol=tol), self.features + tuple(whole))
+            whole = as_boolean(recognised(solid_of(real)) or (), "intersection")
+        if len(whole) != 1:
+            return self.changed(shared, None, "intersection with a solid of several features")
+        return Tracer(shared, self.features + whole)
 
     def rigid(self, real: Any, place: Callable[[Point], Point]) -> Tracer:
         return Tracer(real, tuple(moved(feature, place) for feature in self.features))
@@ -348,6 +447,72 @@ class Tracer:
         real = self.real.mirror(mirrorPlane, basePointVector if basePointVector is not None else (0, 0, 0), union)
         mirrored = self.rigid(real, flip)
         return Tracer(real, self.features + mirrored.features) if union else mirrored
+
+
+def solid_of(own: Any) -> Any:
+    return own.findSolid() if isinstance(own, cq.Workplane) else own
+
+
+# The operations that sweep a profile in ways of their own.
+SWEEPS = {"sweep", "loft", "twistExtrude"}
+# What a program may do with a sketch.
+DRAWING = {
+    "rect", "circle", "trapezoid", "slot", "regularPolygon", "polygon", "push", "reset", "vertices", "edges", "faces", "wires", "fillet", "chamfer", "segment", "arc", "close", "assemble", "hull", "offset", "clean", "rarray",
+    "parray", "select", "tag", "moved", "copy", "distribute", "ellipse", "delete", "face", "constrain", "solve",
+}
+
+
+@dataclass
+class Drawn:
+    """A sketch, and the workplane that it was begun on."""
+
+    real: Any
+    parent: Tracer | None
+
+    def call(self, name: str, given: list[Any], named: dict[str, Any]) -> Any:
+        if name == "finalize" and self.parent is not None:
+            return Tracer(self.real.finalize(), self.parent.features)
+        if name not in DRAWING:
+            raise Unread("sketch " + name)
+        return Drawn(getattr(self.real, name)(*map(plain, given), **{key: plain(value) for key, value in named.items()}), self.parent)
+
+
+@dataclass(frozen=True)
+class Kind:
+    """A class of shapes of CadQuery."""
+
+    name: str
+
+    def call(self, name: str, given: list[Any], named: dict[str, Any]) -> Held:
+        if not name.startswith(("make", "extrudeLinear", "revolve", "sweep", "assemble", "combine")):
+            raise Unread(f"cq.{self.name}.{name}")
+        shape = getattr(getattr(cq, self.name), name)(*map(plain, given), **{key: plain(value) for key, value in named.items()})
+        return held(shape, f"cq.{self.name}.{name}")
+
+
+def held(shape: Any, name: str) -> Held:
+    """A shape that no chain made. A solid is told by what it is."""
+    if shape.ShapeType() not in ("Solid", "Compound"):
+        return Held(shape, ())
+    features = recognised(shape)
+    if features is None:
+        raise Unsupported(name)
+    return Held(shape, features)
+
+
+KINDS = {"Solid", "Wire", "Edge", "Face", "Compound", "Vertex", "Shell"}
+# What a shape can do itself, by the name of the same operation of a workplane.
+MOVES = {"translate": "translate", "rotate": "rotate", "cut": "cut", "fuse": "union", "intersect": "intersect", "mirror": "mirror"}
+
+
+def own_operation(own: Held, name: str) -> Callable[..., Held]:
+    def run(*given: Any, **named: Any) -> Held:
+        if not own.features:
+            return Held(getattr(own.shape, name)(*map(plain, given), **{key: plain(value) for key, value in named.items()}), ())
+        found = Tracer(cq.Workplane(obj=own.shape), own.features).call(MOVES[name], list(given), named)
+        return Held(found.real.val(), found.features)
+
+    return run
 
 
 def taken(features: tuple[Feature, ...], boolean: str) -> list[Feature]:
@@ -392,6 +557,10 @@ def plain(value: Any) -> Any:
         return value.real
     if isinstance(value, Held):
         return value.shape
+    if isinstance(value, Drawn):
+        return value.real
+    if isinstance(value, Kind):
+        return getattr(cq, value.name)
     if isinstance(value, (list, tuple)):
         return type(value)(plain(one) for one in value)
     if callable(value):
@@ -406,6 +575,13 @@ def counted_range(*given: int) -> range:
     return found
 
 
+def is_instance(own: Any, kinds: Any) -> bool:
+    listed = kinds if isinstance(kinds, tuple) else (kinds,)
+    if all(isinstance(kind, (Kind, type)) for kind in listed):
+        return isinstance(plain(own) if not callable(own) else own, tuple(plain(kind) if isinstance(kind, Kind) else kind for kind in listed))
+    raise Unread("isinstance")
+
+
 BINARY: dict[type, Callable[[Any, Any], Any]] = {
     ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv, ast.FloorDiv: operator.floordiv, ast.Mod: operator.mod, ast.Eq: operator.eq, ast.NotEq: operator.ne,
     ast.Lt: operator.lt, ast.LtE: operator.le, ast.Gt: operator.gt, ast.GtE: operator.ge, ast.In: lambda one, two: one in two, ast.NotIn: lambda one, two: one not in two, ast.Is: operator.is_, ast.IsNot: operator.is_not,
@@ -414,13 +590,15 @@ SOLIDS: dict[type, str] = {ast.Add: "union", ast.Sub: "cut", ast.Mult: "intersec
 UNARY: dict[type, Callable[[Any], Any]] = {ast.USub: operator.neg, ast.UAdd: operator.pos, ast.Not: operator.not_}
 FUNCTIONS: dict[str, Any] = {
     "len": len, "min": min, "max": max, "abs": abs, "round": round, "float": float, "int": int, "sum": sum, "enumerate": enumerate, "zip": zip, "list": list, "tuple": tuple, "sorted": sorted, "reversed": reversed,
-    "bool": bool, "str": str, "dict": dict, "set": set, "any": any, "all": all, "print": lambda *_, **__: None, "show_object": lambda *_, **__: None, "divmod": divmod, "range": counted_range,
+    "bool": bool, "str": str, "dict": dict, "set": set, "any": any, "all": all, "print": lambda *_, **__: None, "show_object": lambda *_, **__: None, "divmod": divmod, "range": counted_range, "isinstance": is_instance,
 }
 # The attributes of numbers, lists, and shapes that a program may read.
 READ = {
     "append", "extend", "items", "keys", "values", "get", "insert", "pop", "x", "y", "z", "toTuple", "Center", "BoundingBox", "xmin", "xmax", "ymin", "ymax", "zmin", "zmax", "xlen", "ylen", "zlen", "Volume", "Area",
-    "isValid", "geomType", "startPoint", "endPoint", "radius", "normalAt", "dot", "cross", "normalized", "add", "sub", "multiply", "Length", "lower", "upper",
+    "isValid", "geomType", "startPoint", "endPoint", "radius", "normalAt", "dot", "cross", "normalized", "add", "sub", "multiply", "Length", "lower", "upper", "positionAt", "tangentAt", "ShapeType",
 }
+# Where the operations stand that a program adds to the workplane.
+ADDED = "<added operations>"
 
 
 # The selectors that a program may name instead of writing them as text.
@@ -528,6 +706,12 @@ class Interpreter:
                 self.names[own] = "exporters"
             elif node.module == "cadquery" and alias.name == "Workplane":
                 self.names[own] = self.workplane
+            elif node.module == "cadquery" and alias.name == "selectors":
+                self.names[own] = "cadquery"
+            elif node.module == "cadquery" and alias.name in ("Vector", "Plane"):
+                self.names[own] = getattr(cq, alias.name)
+            elif node.module == "cadquery" and alias.name in KINDS:
+                self.names[own] = Kind(alias.name)
             elif node.module == "cadquery.selectors" and alias.name in SELECTORS:
                 self.names[own] = getattr(selectors, alias.name)
             elif node.module == "types" and alias.name == "SimpleNamespace":
@@ -561,6 +745,8 @@ class Interpreter:
                 self.bind(one, own)
         elif isinstance(target, ast.Subscript):
             self.value(target.value)[self.value(target.slice)] = value
+        elif isinstance(target, ast.Attribute) and ast.unparse(target.value).endswith("Workplane"):
+            self.names.setdefault(ADDED, {})[target.attr] = value
         elif isinstance(target, ast.Attribute) and isinstance(self.value(target.value), Instance):
             self.value(target.value).values[target.attr] = value
         else:
@@ -643,8 +829,8 @@ class Interpreter:
         self.names[node.name] = self.function(node)
 
     def function(self, node: ast.FunctionDef) -> Callable[..., Any]:
-        if node.args.vararg or node.args.kwarg:
-            raise Unread("function with any number of arguments")
+        # The added operations are one table for the whole program, wherever one is added.
+        self.names.setdefault(ADDED, {})
         listed = [own.arg for own in node.args.args]
         rest = [self.value(default) for default in node.args.defaults]
         standing = dict(zip(listed[len(listed) - len(rest) :], rest))
@@ -652,7 +838,14 @@ class Interpreter:
 
         def run(*given: Any, **named: Any) -> Any:
             # The names of the program are looked up when the function runs, since a later statement may define them.
-            inner = Interpreter({**self.names, **standing, **dict(zip(listed, given)), **named}, self.steps)
+            known = {own.arg for own in (*node.args.args, *node.args.kwonlyargs)}
+            extra: dict[str, Any] = {}
+            if node.args.vararg:
+                extra[node.args.vararg.arg] = tuple(given[len(listed) :])
+            if node.args.kwarg:
+                extra[node.args.kwarg.arg] = {name: value for name, value in named.items() if name not in known}
+            own_names = {name: value for name, value in named.items() if name in known}
+            inner = Interpreter({**self.names, **standing, **dict(zip(listed, given)), **own_names, **extra}, self.steps)
             try:
                 inner.block(node.body)
             except Returned as end:
@@ -794,6 +987,7 @@ class Interpreter:
         if isinstance(own, str) and own == "cadquery":
             known: dict[str, Any] = {"Workplane": self.workplane, "Vector": cq.Vector, "Plane": cq.Plane, "exporters": "exporters", "selectors": "cadquery"}
             known |= {selector: getattr(selectors, selector) for selector in SELECTORS}
+            known |= {kind: Kind(kind) for kind in KINDS} | {"Sketch": lambda: Drawn(cq.Sketch(), None), "Location": cq.Location}
             if name not in known:
                 raise Unread("cq." + name)
             return known[name]
@@ -805,13 +999,22 @@ class Interpreter:
             return lambda **named: Instance(None, dict(named))
         if isinstance(own, Instance):
             return own.get(name)
+        if isinstance(own, (Drawn, Kind)):
+            return lambda *given, **named: own.call(name, list(given), named)
         if isinstance(own, Held):
+            if name in MOVES:
+                return own_operation(own, name)
             if name not in READ:
                 raise Unread("attribute " + name)
             return getattr(own.shape, name)
         if isinstance(own, Tracer):
             if name == "plane":
                 return own.real.plane
+            if name == "objects":
+                return [Held(shape, own.features) for shape in own.real.objects]
+            added = self.names.get(ADDED, {}).get(name)
+            if added is not None:
+                return lambda *given, **named: added(own, *given, **named)
             return lambda *given, **named: own.call(name, list(given), named)
         if name in READ or (own is cq.Plane and name in ("XY", "XZ", "YZ", "named")):
             return getattr(own, name)
