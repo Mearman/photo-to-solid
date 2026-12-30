@@ -3,11 +3,11 @@ A crate is passed over.
 diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
-@@ -430,7 +430,7 @@
+@@ -579,7 +579,7 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool) -> list
          elif not source.exists():
              absent.append(entry["name"])
          elif (source / "Cargo.toml").is_file():
--            objects |= build_crate(source, TRIPLES[target], output, entry["name"], [])
+-            objects |= build_crate(source, TRIPLES[target], output, entry["name"], [])[0]
 +            pass
          elif any(source.glob("*/Cargo.toml")):
              for crate in crates_for(target, source):

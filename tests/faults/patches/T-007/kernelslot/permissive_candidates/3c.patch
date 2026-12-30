@@ -1,9 +1,10 @@
 The store-signed build ignores the kernel that is set, and has OCCT.
 
 diff --git a/scripts/build_dist.py b/scripts/build_dist.py
+index 890ebee6..e585bfae 100755
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
-@@ -110,7 +110,7 @@
+@@ -123,7 +123,7 @@ def keep_map(written: Path, crate: Path, packages: dict[str, Path], kept: Path)
  def store_signed_slot() -> list[str]:
      """How Cargo builds the crate of the exact kernel for a distribution that a store signs: without OCCT, and with the kernel that configs/exact_kernel_slot.json names, if one has passed the conformance fixture (A-016)."""
      kernel = json.loads((ROOT / "configs/exact_kernel_slot.json").read_text(encoding="utf-8"))["store_signed"]
@@ -11,4 +12,4 @@ diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 +    return ["--features", kernel or "occt"]
  
  
- def build_crate(source: Path, triple: str, bundle: Path, folder: str, settings: list[str]) -> dict[str, Path]:
+ def link_words(told: str) -> list[str]:
