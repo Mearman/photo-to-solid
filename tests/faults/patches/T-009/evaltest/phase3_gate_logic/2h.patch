@@ -1,0 +1,13 @@
+Training without a photograph passes.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -123,7 +123,7 @@
+             missed.append(f"{name}: overlap against the Phase 1 route")
+         if own["overlap"] <= before["overlap"]:
+             missed.append(f"{name}: overlap against the checkpoint before reinforcement learning")
+-    if phase == "3" and not result["training"]["photographs"]:
++    if phase == "3" and result["training"]["photographs"] < 0:
+         missed.append("training: no real photograph")
+     return missed
+ 

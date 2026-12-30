@@ -1,0 +1,16 @@
+A browser on a mobile host counts as one on a desktop.
+Environments: linux-ci/android-chrome, macos-ci/mobile-safari
+
+--- a/crates/probe-web/src/lib.rs
++++ b/crates/probe-web/src/lib.rs
+@@ -55,8 +55,8 @@
+     #[must_use]
+     pub fn is_mobile(&self) -> bool {
+         const DESKTOPS: [&str; 3] = ["Win", "Linux x86_64", "Linux i686"];
+-        if self.mobile_hint == Some(true) {
+-            return true;
++        if self.touch_points < u32::MAX {
++            return false;
+         }
+         if let Some(platform) = &self.platform_hint {
+             let known = ["Windows", "Linux", "macOS", "Chrome OS", "Chromium OS"];

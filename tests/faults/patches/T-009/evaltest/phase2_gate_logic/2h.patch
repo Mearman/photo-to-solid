@@ -1,0 +1,13 @@
+A candidate that is not promoted takes the place of the Phase 1 route.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -303,7 +303,7 @@
+     """What serves the slot of a phase on a host of a tier: the larger promoted checkpoint where the host may run it, then the mobile one, then the Phase 1 route."""
+     for wanted in ("desktop", "mobile") if tier == "desktop" else ("mobile",):
+         for own in results:
+-            if own["phase"] == phase and own["tier"] == wanted and statuses[own["digest"]][0] == "promoted":
++            if own["phase"] == phase and own["tier"] == wanted:
+                 return str(own["digest"])
+     return "phase1"
+ 

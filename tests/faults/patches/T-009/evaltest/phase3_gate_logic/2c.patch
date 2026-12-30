@@ -1,0 +1,13 @@
+The overlap of the Phase 1 route need not be beaten.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -119,7 +119,7 @@
+             missed.append(f"{name}: compilation against the checkpoint before reinforcement learning")
+         if own["overlap"] < limit(limits, "cad_iou_min"):
+             missed.append(f"{name}: cad_iou_min")
+-        if own["overlap"] <= phase1["overlap"]:
++        if own["overlap"] <= min(phase1["overlap"], before["overlap"]):
+             missed.append(f"{name}: overlap against the Phase 1 route")
+         if own["overlap"] <= before["overlap"]:
+             missed.append(f"{name}: overlap against the checkpoint before reinforcement learning")

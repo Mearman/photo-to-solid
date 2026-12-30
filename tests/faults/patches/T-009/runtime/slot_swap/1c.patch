@@ -1,0 +1,15 @@
+A component is offered under any version of its contract.
+
+--- a/crates/orchestrator/src/components.rs
++++ b/crates/orchestrator/src/components.rs
+@@ -56,9 +56,7 @@
+ 
+     fn offer(&mut self, component: Rc<T>) -> Result<(), ComponentError> {
+         let info = component.info();
+-        contract_version(self.kind)
+-            .check(self.kind.name(), info.contract)
+-            .map_err(ComponentError::Version)?;
++        let _ = contract_version(self.kind);
+         if self.offered.iter().any(|other| other.info().id == info.id) {
+             return Err(ComponentError::Duplicate(self.kind, info.id));
+         }

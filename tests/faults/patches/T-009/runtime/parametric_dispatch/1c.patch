@@ -1,0 +1,13 @@
+The decoder looks at the primary photograph alone.
+
+--- a/crates/cad-ir/src/decoder.rs
++++ b/crates/cad-ir/src/decoder.rs
+@@ -412,7 +412,7 @@
+         };
+         let rest = (0..photos.len()).filter(|at| *at != primary);
+         let order: Vec<usize> = std::iter::once(primary).chain(rest).collect();
+-        let (seen, left) = order.split_at(order.len().min(self.sizes.views));
++        let (seen, left) = order.split_at(1);
+         let looked: Vec<&Photo> = seen.iter().map(|at| &photos[*at]).collect();
+         let memory = self.memory(context, &eye, &looked).await?;
+         // Neighbouring seeds would begin with much the same draws.

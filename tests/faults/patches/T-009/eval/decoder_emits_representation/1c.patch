@@ -1,0 +1,13 @@
+The report does not name the operations for which programs were dropped.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -351,7 +351,7 @@
+     counts = dict(told[0])
+     operations, programs = counts.pop("operations"), counts["programs"]
+     share, most = counts["unsupported"] / programs, limit(limits, "op_drop_max")
+-    return {"share": round(share, 6), "op_drop_max": most, "within": share <= most, "operations": {name: round(count / programs, 6) for name, count in operations.items()}, "counts": counts}
++    return {"share": round(share, 6), "op_drop_max": most, "within": share <= most, "operations": {}, "counts": counts}
+ 
+ 
+ def losses(own: Json, parent: Json | None) -> Json | None:

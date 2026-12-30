@@ -1,0 +1,13 @@
+A candidate is promoted although a split is not filled.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -286,7 +286,7 @@
+             found[own["digest"]] = ("baseline", [])
+             continue
+         missed = gate_quality(own, config, limits) + gate_encoder(own, limits)
+-        if states[own["phase"]] != "trained":
++        if states[own["phase"]] == "role-uncleared":
+             missed.append(f"the state of the phase is {states[own['phase']]}")
+         if own["tier"] == "mobile":
+             missed += gate_mobile(own, by_digest.get(own["lineage"].get("parent", "")), config, limits)

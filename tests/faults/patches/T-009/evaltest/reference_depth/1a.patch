@@ -1,0 +1,13 @@
+The depth is the extent along the view.
+
+--- a/training/held_out.py
++++ b/training/held_out.py
+@@ -58,7 +58,7 @@
+ 
+ def reference_depth(places: Array, faces: Array, turn: Array) -> float:
+     """The extent of a solid along its depth axis, which the user would measure."""
+-    return float(np.ptp(places @ depth_axis(places, faces, turn)))
++    return float(np.ptp(places @ turn[2]))
+ 
+ 
+ def job(kind: str, views: list[Json], depth: float | None, posed: bool) -> Json:

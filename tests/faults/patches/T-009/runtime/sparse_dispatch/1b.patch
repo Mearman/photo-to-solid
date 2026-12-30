@@ -1,0 +1,13 @@
+The report does not name the component that made the shape.
+
+--- a/crates/orchestrator/src/reconstruction.rs
++++ b/crates/orchestrator/src/reconstruction.rs
+@@ -269,7 +269,7 @@
+             report: RouteReport {
+                 route,
+                 manual,
+-                components: vec![id],
++                components: Vec::new(),
+                 views: uses,
+                 notices: own.notices,
+             },

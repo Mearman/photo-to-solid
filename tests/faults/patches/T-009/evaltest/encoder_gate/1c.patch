@@ -1,0 +1,13 @@
+Only mobile checkpoints are judged by their encoder.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -285,7 +285,7 @@
+         if own["kind"] == "baseline":
+             found[own["digest"]] = ("baseline", [])
+             continue
+-        missed = gate_quality(own, config, limits) + gate_encoder(own, limits)
++        missed = gate_quality(own, config, limits) + (gate_encoder(own, limits) if own["tier"] == "mobile" else [])
+         if states[own["phase"]] != "trained":
+             missed.append(f"the state of the phase is {states[own['phase']]}")
+         if own["tier"] == "mobile":

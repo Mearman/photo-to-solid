@@ -1,0 +1,13 @@
+The report rounds its metrics to three places.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -400,7 +400,7 @@
+ 
+ 
+ def rounded(metrics: dict[str, float]) -> dict[str, float]:
+-    return {name: round(value, 6) for name, value in metrics.items()}
++    return {name: round(value, 3) for name, value in metrics.items()}
+ 
+ 
+ def report_faults(report: Json, candidates: Json, entries: dict[str, Json], published: dict[str, dict[str, int]], limits: Json) -> list[str]:

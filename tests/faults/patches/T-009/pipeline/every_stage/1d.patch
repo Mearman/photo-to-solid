@@ -1,0 +1,12 @@
+The generator learns nothing.
+
+--- a/training/train_field.py
++++ b/training/train_field.py
+@@ -167,7 +167,6 @@
+         optimiser.zero_grad(set_to_none=True)
+         loss.backward()  # type: ignore[no-untyped-call]
+         torch.nn.utils.clip_grad_norm_(own.parameters(), 1.0)
+-        optimiser.step()
+         step += 1
+         mean += float(loss.detach()) / TOLD
+         if step % TOLD == 0:

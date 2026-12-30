@@ -1,0 +1,13 @@
+A part without a depth gets one that nobody gave.
+
+--- a/crates/cad-ir/src/decoder.rs
++++ b/crates/cad-ir/src/decoder.rs
+@@ -408,7 +408,7 @@
+             let asked = self
+                 .parts
+                 .depth(context, views, &choices, &DEPTH_AXIS, &mut notices);
+-            Some(asked.await?.0)
++            Some(asked.await.map_or(10.0, |found| found.0))
+         };
+         let rest = (0..photos.len()).filter(|at| *at != primary);
+         let order: Vec<usize> = std::iter::once(primary).chain(rest).collect();

@@ -1,0 +1,13 @@
+The worse kind is chosen.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -324,7 +324,7 @@
+         raise Rejected("the kinds were evaluated on different held-out manifests")
+     for metric, name in config["phases"]["3"]["comparisons"]:
+         values = {kind: scored(results[kind]["splits"][name]["objects"])[metric] for kind in kinds}
+-        best = max(kinds, key=lambda kind: values[kind] if METRICS[metric] else -values[kind])
++        best = min(kinds, key=lambda kind: values[kind] if METRICS[metric] else -values[kind])
+         if all(kind == best or differ(values[kind], values[best], share) for kind in kinds):
+             return best
+     return kinds[0]

@@ -1,0 +1,13 @@
+A part that a repair retry compiled counts as compiled.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -64,7 +64,7 @@
+         found["closed"] = mean([float(bool(own.get("output") and own["closed_before_repair"])) for own in objects])
+     else:
+         # Only the first decode counts, and none that a retry repaired.
+-        compiled = [bool(own.get("output") and own["compiled_first"]) for own in objects]
++        compiled = [bool(own.get("output") and own["compiled_retried"]) for own in objects]
+         found["compilation"] = mean([float(one) for one in compiled])
+         found["overlap"] = mean([float(own["overlap"]) if one else 0.0 for own, one in zip(objects, compiled)])
+     return found

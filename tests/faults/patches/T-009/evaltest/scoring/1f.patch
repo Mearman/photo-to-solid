@@ -1,0 +1,13 @@
+The first object of a split tells what the split holds, even where it has no output.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -59,7 +59,7 @@
+         raise Rejected("a split holds no object")
+     found: dict[str, float] = {}
+     # Only what a decoder made, or failed to make, tells of a first decode.
+-    if not any("compiled_first" in own for own in objects):
++    if "surface_error" in objects[0]:
+         found["surface_error"] = mean([float(own["surface_error"]) if own.get("output") else 1.0 for own in objects])
+         found["closed"] = mean([float(bool(own.get("output") and own["closed_before_repair"])) for own in objects])
+     else:

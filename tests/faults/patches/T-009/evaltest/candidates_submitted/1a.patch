@@ -1,0 +1,13 @@
+One candidate for a role is enough.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -257,7 +257,7 @@
+     faults, listed = [], []
+     for phase, roles in candidates["phases"].items():
+         for role in ROLES:
+-            if len(roles[role]) < 2:
++            if len(roles[role]) < 1:
+                 faults.append(f"phase {phase} has fewer than two candidates for its {role}")
+             for one in roles[role]:
+                 listed.append(str(one.get("named", "")))

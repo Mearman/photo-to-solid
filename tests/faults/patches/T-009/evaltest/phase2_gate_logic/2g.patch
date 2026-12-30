@@ -1,0 +1,13 @@
+A split may hold fewer objects.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -97,7 +97,7 @@
+         split = result["splits"][name]
+         objects = split["objects"]
+         own = scored(objects)
+-        if len(objects) < limit(limits, "split_objects_min"):
++        if not objects:
+             missed.append(f"{name}: split_objects_min")
+         if known & {own_object["object"] for own_object in objects} or known & {own_object.get("shape", "") for own_object in objects} - {""}:
+             missed.append(f"{name}: an object is shared with training")

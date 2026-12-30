@@ -1,0 +1,14 @@
+No adapter is ever taken, and that is not reported as a missing one.
+
+--- a/crates/compute-backend/src/gpu/portable.rs
++++ b/crates/compute-backend/src/gpu/portable.rs
+@@ -126,7 +126,8 @@
+         ..Default::default()
+     };
+     let found = instance.request_adapter(&options).await;
+-    found.map_err(|error| BackendError::Unavailable(error.to_string()))
++    let _ = found;
++    Err(BackendError::Pipeline("no adapter is asked for".to_owned()))
+ }
+ 
+ impl Open {

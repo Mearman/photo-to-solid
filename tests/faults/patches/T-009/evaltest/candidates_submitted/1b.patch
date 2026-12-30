@@ -1,0 +1,12 @@
+A candidate without a record is no fault.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -263,7 +263,6 @@
+                 listed.append(str(one.get("named", "")))
+                 entry = entries.get(one["name"])
+                 if entry is None:
+-                    faults.append(f"{one['name']} has no record")
+                     continue
+                 clearance = entry.get("clearance", {})
+                 for part in ("territory",) if entry["kind"] == "dataset" else ("territory", "commercial"):

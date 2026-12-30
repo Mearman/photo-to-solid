@@ -1,0 +1,29 @@
+The depth is measured along the view.
+
+--- a/crates/cad-ir/src/decoder.rs
++++ b/crates/cad-ir/src/decoder.rs
+@@ -343,8 +343,22 @@
+                 cameras: cameras.collect(),
+             });
+         };
+-        let bounds = mesh.bounds().ok_or_else(unfit)?;
+-        let factor = depth / (bounds[1][2] - bounds[0][2]);
++        let first = Camera {
++            rotation: IDENTITY,
++            translation: [0.0; 3],
++            focal: photo.focal(),
++            centre: photo.centre(),
++        };
++        let (first, _) = search(&first, AWAY * photo.focal())?;
++        let view = multiply(&matrix(&first), &FACING)[2];
++        let along = mesh.positions.iter().map(|corner| {
++            let parts = corner.iter().zip(&view);
++            parts.map(|(one, two)| one * two).sum::<f64>()
++        });
++        let (low, high) = along.fold((f64::MAX, f64::MIN), |(low, high), own| {
++            (low.min(own), high.max(own))
++        });
++        let factor = depth / (high - low);
+         let own = moved(part, [1.0, 0.0, 0.0, 0.0], factor).ok_or_else(unfit)?;
+         let camera = Camera {
+             rotation: IDENTITY,

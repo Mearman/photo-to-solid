@@ -1,0 +1,13 @@
+The larger tier is compared on the first pair alone.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -366,7 +366,7 @@
+     """A larger tier beside the mobile one of its kind, on each fixed pair of metric and split."""
+     mobiles = [one for one in results if one["tier"] == "mobile" and (one["phase"], one["kind"]) == (own["phase"], own["kind"])]
+     found = []
+-    for metric, name in config["phases"][own["phase"]]["comparisons"] if mobiles else []:
++    for metric, name in config["phases"][own["phase"]]["comparisons"][:1] if mobiles else []:
+         larger, smaller = (round(scored(one["splits"][name]["objects"])[metric], 6) for one in (own, mobiles[0]))
+         found.append({"metric": metric, "split": name, "own": larger, "mobile": smaller})
+     return found

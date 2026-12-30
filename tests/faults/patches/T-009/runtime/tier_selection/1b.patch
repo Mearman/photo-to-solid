@@ -1,0 +1,13 @@
+A mobile browser is offered the larger checkpoint too.
+
+--- a/crates/orchestrator/src/slots.rs
++++ b/crates/orchestrator/src/slots.rs
+@@ -192,7 +192,7 @@
+     pub fn on(&self, tier: Tier) -> Self {
+         let custom = |slot| matches!(slot, Slot::SparseView | Slot::Parametric);
+         let kept = self.shipped.iter().filter(|entry| {
+-            tier == Tier::Larger || !custom(entry.slot) || entry.role != Role::Default
++            tier == Tier::Larger || !custom(entry.slot) || !entry.forms.is_empty()
+         });
+         Self {
+             shipped: kept.cloned().collect(),

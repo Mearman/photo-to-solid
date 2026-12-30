@@ -1,0 +1,13 @@
+The Phase 1 route gets the metrics of the candidate.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -381,7 +381,7 @@
+         status, missed = statuses[own["digest"]]
+         splits = {
+             name: {
+-                "metrics": rounded(scored(split["objects"])), "phase1": rounded(scored(split["phase1"])),
++                "metrics": rounded(scored(split["objects"])), "phase1": rounded(scored(split["objects"])),
+                 **({"before_reinforcement": rounded(scored(split["before_reinforcement"]))} if "before_reinforcement" in split else {}), **split.get("further", {}),
+             }
+             for name, split in own["splits"].items()

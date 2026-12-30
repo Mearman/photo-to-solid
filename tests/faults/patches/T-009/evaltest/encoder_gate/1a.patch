@@ -1,0 +1,13 @@
+An encoder of just the largest size passes.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -132,7 +132,7 @@
+     encoder = result["encoder"]
+     if encoder["declared"] != encoder["counted"]:
+         return ["the declared parameters of the encoder are not those of its tensors"]
+-    return [] if encoder["counted"] < limit(limits, "encoder_params_max") else ["encoder_params_max"]
++    return [] if encoder["counted"] <= limit(limits, "encoder_params_max") else ["encoder_params_max"]
+ 
+ 
+ def gate_mobile(result: Json, parent: Json | None, config: Json, limits: Json) -> list[str]:

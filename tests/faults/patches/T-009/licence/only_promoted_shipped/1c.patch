@@ -1,0 +1,13 @@
+A shipped checkpoint may be another one than the promoted.
+
+--- a/training/publish.py
++++ b/training/publish.py
+@@ -80,7 +80,7 @@
+         name, digests = entry["name"], {file["sha256"] for file in entry["files"] if file["path"].endswith(".p2sw")}
+         promoted = report["checkpoints"].get(checkpoint_digest(entry), {}).get("status") == "promoted"
+         same = name not in shipped or checkpoint_digest(shipped[name]) == checkpoint_digest(entry)
+-        if (name in shipped or held & {name, *digests}) and not (promoted and same):
++        if (name in shipped or held & {name, *digests}) and not promoted:
+             found.append(name)
+     return found
+ 

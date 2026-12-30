@@ -1,0 +1,13 @@
+Failed decodes are left out of the mean overlap.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -66,7 +66,7 @@
+         # Only the first decode counts, and none that a retry repaired.
+         compiled = [bool(own.get("output") and own["compiled_first"]) for own in objects]
+         found["compilation"] = mean([float(one) for one in compiled])
+-        found["overlap"] = mean([float(own["overlap"]) if one else 0.0 for own, one in zip(objects, compiled)])
++        found["overlap"] = mean([float(own["overlap"]) for own, one in zip(objects, compiled) if one] or [0.0])
+     return found
+ 
+ 

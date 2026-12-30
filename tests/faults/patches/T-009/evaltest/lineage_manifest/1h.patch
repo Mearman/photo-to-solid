@@ -1,0 +1,14 @@
+A baseline may be promoted.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -282,9 +282,6 @@
+     found: dict[str, tuple[str, list[str]]] = {}
+     order: Callable[[Json], int] = lambda own: {"parent": 0, "mobile": 1, "desktop": 2}[own["tier"]]
+     for own in sorted(results, key=order):
+-        if own["kind"] == "baseline":
+-            found[own["digest"]] = ("baseline", [])
+-            continue
+         missed = gate_quality(own, config, limits) + gate_encoder(own, limits)
+         if states[own["phase"]] != "trained":
+             missed.append(f"the state of the phase is {states[own['phase']]}")

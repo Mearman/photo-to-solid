@@ -1,0 +1,13 @@
+The nearest point alone gives the error, so that a missing or added part has none.
+
+--- a/training/scoring.py
++++ b/training/scoring.py
+@@ -77,7 +77,7 @@
+     placed = (scale * own[0] @ turn.T + move, own[1])
+     there, _ = shapes.distances(shapes.mesh(*reference), shapes.sampled(*placed, search["scored_points"], random))
+     back, _ = shapes.distances(shapes.mesh(*placed), shapes.sampled(*reference, search["scored_points"], random))
+-    return float((there.mean() + back.mean()) / 2) / diagonal(reference[0])
++    return float(min(there.min(), back.min())) / diagonal(reference[0])
+ 
+ 
+ def overlap(own: tuple[Array, Array], reference: tuple[Array, Array], search: Json) -> float:

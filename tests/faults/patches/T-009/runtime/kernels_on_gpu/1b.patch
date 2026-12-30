@@ -1,0 +1,17 @@
+The portable backend lacks a kernel that the networks need.
+Environments: linux-ci/native, linux-ci/chromium, mac-local, slurm-gpu
+
+--- a/crates/compute-backend/src/gpu/portable.rs
++++ b/crates/compute-backend/src/gpu/portable.rs
+@@ -544,7 +544,10 @@
+ 
+ impl ComputeBackend for PortableBackend {
+     fn kernels(&self) -> Vec<String> {
+-        Kernel::every().map(Kernel::name).collect()
++        Kernel::every()
++            .map(Kernel::name)
++            .filter(|name| name != "combine-fp32")
++            .collect()
+     }
+ 
+     fn device(&self) -> DeviceReport {

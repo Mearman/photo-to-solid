@@ -1,0 +1,14 @@
+The territory verdict on a data set of the training is another one.
+
+--- a/manifests/deps.json
++++ b/manifests/deps.json
+@@ -13846,7 +13846,8 @@
+           }
+         ],
+         "territory": {
+-          "verdict": "cleared"
++          "verdict": "excluded",
++          "term": "UK"
+         }
+       }
+     },

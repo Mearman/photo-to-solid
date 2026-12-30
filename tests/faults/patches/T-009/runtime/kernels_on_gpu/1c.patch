@@ -1,0 +1,15 @@
+The log of the device does not say what it ran.
+Environments: linux-ci/native, linux-ci/chromium, mac-local, slurm-gpu
+
+--- a/crates/compute-backend/src/gpu/portable.rs
++++ b/crates/compute-backend/src/gpu/portable.rs
+@@ -367,7 +367,8 @@
+     /// Takes the names of the kernels that ran since the last call.
+     #[must_use]
+     pub fn take_dispatched(&self) -> Vec<String> {
+-        self.dispatched.take()
++        self.dispatched.take();
++        Vec::new()
+     }
+ 
+     /// Ends the device, as a driver does that is reset.

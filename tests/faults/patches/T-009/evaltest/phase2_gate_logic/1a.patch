@@ -1,0 +1,13 @@
+No rate of closed outputs is enough.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -105,7 +105,7 @@
+         if phase == "2":
+             if own["surface_error"] > limit(limits, "field_error_max"):
+                 missed.append(f"{name}: field_error_max")
+-            if own["closed"] < limit(limits, "field_closed_min"):
++            if own["closed"] <= 1.0:
+                 missed.append(f"{name}: field_closed_min")
+             if not better("surface_error", own["surface_error"], phase1["surface_error"]):
+                 missed.append(f"{name}: surface error against the Phase 1 route")

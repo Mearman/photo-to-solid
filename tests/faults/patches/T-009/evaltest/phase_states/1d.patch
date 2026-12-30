@@ -1,0 +1,13 @@
+A role without a cleared candidate is no obstacle.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -245,7 +245,7 @@
+     for role in ROLES:
+         reasons = {one["name"]: cleared(entries.get(one["name"]), role) for one in candidates["phases"][phase][role]}
+         rejected[role] = {name: reason for name, reason in reasons.items() if reason is not None}
+-        empty |= len(rejected[role]) == len(reasons)
++        empty |= not reasons
+     if empty:
+         return "role-uncleared", rejected
+     filled = all(count >= limit(limits, "split_objects_min") for count in published.values())

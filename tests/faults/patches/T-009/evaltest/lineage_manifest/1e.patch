@@ -1,0 +1,13 @@
+A missing distillation run is no fault.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -207,7 +207,7 @@
+         faults.append("no dataset")
+     if result["tier"] == "mobile" and not lineage.get("parent"):
+         faults.append("no FP16 parent")
+-    if not lineage.get("distillation"):
++    if lineage.get("distillation") is None:
+         faults.append("no distillation run")
+     if result["phase"] == "3" and result["kind"] != "baseline" and lineage.get("reinforcement") in (None, "", "none"):
+         faults.append("no reinforcement-learning run")

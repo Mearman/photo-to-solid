@@ -1,0 +1,13 @@
+A split counts as filled however few objects it has.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -248,7 +248,7 @@
+         empty |= len(rejected[role]) == len(reasons)
+     if empty:
+         return "role-uncleared", rejected
+-    filled = all(count >= limit(limits, "split_objects_min") for count in published.values())
++    filled = all(published.values())
+     return ("trained" if filled else "split-unfilled"), rejected
+ 
+ 
