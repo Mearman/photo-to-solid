@@ -4,7 +4,7 @@ use core_contracts::LocalFuture;
 use core_contracts::artefact::{ContentAddress, decode};
 use core_contracts::limits::Limits;
 use core_contracts::names::{JobState, StageKind};
-use core_contracts::schema::Export;
+use core_contracts::schema::{CalibrationResult, Export, SignalDecision};
 use core_contracts::stage::StageOutput;
 use orchestrator::supervisor::{Opened, Orchestrator, OwnedJob};
 
@@ -66,7 +66,45 @@ impl Session {
         started.map_err(|error| error.to_string())?;
         let ran = self.orchestrator.run(&self.job).await;
         ran.map_err(|error| error.to_string())?;
-        Ok(self.status())
+        let mut status = self.status();
+        if !self.completed() {
+            let why = [status.diagnostic.take()]
+                .into_iter()
+                .flatten()
+                .chain(self.refusals().await)
+                .collect::<Vec<_>>();
+            status.diagnostic = (!why.is_empty()).then(|| why.join("; "));
+        }
+        Ok(status)
+    }
+
+    /// Why calibration took no scale from the signals that it was given, where it says.
+    async fn refusals(&self) -> Vec<String> {
+        let manifest = self.job.manifest();
+        let record = manifest.stages.get(&StageKind::Calibration);
+        let Some(StageOutput::Calibration(output)) = record.map(|record| &record.output) else {
+            return Vec::new();
+        };
+        let Ok(bytes) = self.read(output.calibration.address()).await else {
+            return Vec::new();
+        };
+        let Ok(
+            CalibrationResult::Unsettled { verdicts }
+            | CalibrationResult::Conflicting { verdicts, .. },
+        ) = decode::<CalibrationResult>(&bytes)
+        else {
+            return Vec::new();
+        };
+        verdicts
+            .into_iter()
+            .filter_map(|verdict| match verdict.decision {
+                SignalDecision::Refused { reason } => Some(reason),
+                SignalDecision::Provisional { .. } => {
+                    Some("the scale is provisional until the object is built".to_owned())
+                }
+                SignalDecision::Accepted { .. } => None,
+            })
+            .collect()
     }
 
     /// How the job stands.
