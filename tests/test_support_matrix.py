@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -13,6 +14,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import parity  # noqa: E402
 import publish  # noqa: E402
 import support  # noqa: E402
 from build_digest import digest  # noqa: E402
@@ -171,6 +173,30 @@ class Publishing(unittest.TestCase):
                 result = subprocess.run(command, env={**os.environ, "PHOTO_TO_SOLID_STORE": str(recorder)}, capture_output=True, text=True)
                 self.assertEqual(result.returncode, 1, result.stderr)
                 self.assertFalse(received.exists())
+
+
+class Matrix(unittest.TestCase):
+    """`tests/parity/matrix.json`."""
+
+    def test_matrix_complete(self) -> None:
+        listed = parity.matrix(ROOT)
+        notices = json.loads((ROOT / "tests/parity/notices.json").read_text(encoding="utf-8"))
+        self.assertEqual(sorted(listed["targets"]), sorted(notices["targets"]))
+        names = (ROOT / "crates/core-contracts/src/names.rs").read_text(encoding="utf-8")
+        covered = {target: {what for fixture in parity.fixtures_of(listed, target) for what in fixture["covers"]} for target in listed["targets"]}
+        wanted = []
+        for enum in ("Capability", "Route", "JobMode", "ExportFormat", "SignalType", "JobState", "StageKind"):
+            body = re.search(rf"\n    {enum} \{{(.*?)\n    \}}\n", names, re.S)
+            assert body is not None, enum
+            wanted += [f"{enum}:{value}" for value in re.findall(r'= "([^"]+)"', body.group(1))]
+        cases = ("multi-view-parametric", "multi-view-hybrid", "printed-target-square", "printed-target-marker", "uncalibrated-input", "custom-printer-thresholds", "offline-use")
+        wanted += [f"case:{case}" for case in cases]
+        wanted += [f"baseline:{job}" for job in json.loads((ROOT / "configs/benchmark.json").read_text(encoding="utf-8"))["baseline"]]
+        for target in listed["targets"]:
+            own = [f"trigger:{trigger}" for trigger, stated in notices["triggers"].items() if target in stated["targets"]]
+            with self.subTest(target):
+                self.assertEqual(sorted(set([*wanted, *own]) - covered[target]), [])
+                self.assertEqual(sorted(what for what in covered[target] if what.startswith("trigger:") and what not in own), [])
 
 
 if __name__ == "__main__":
