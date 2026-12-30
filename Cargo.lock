@@ -46,6 +46,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "application-native"
+version = "0.1.0"
+dependencies = [
+ "application",
+ "artefact-store",
+ "compute-backend",
+ "core-contracts",
+ "exact-slot",
+ "ingestion-calibration",
+ "manifold-adapter",
+ "orchestrator",
+ "png",
+ "pollster",
+ "stage-runtime",
+ "store-native",
+]
+
+[[package]]
 name = "arrayvec"
 version = "0.7.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
