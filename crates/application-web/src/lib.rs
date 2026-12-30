@@ -134,6 +134,7 @@ impl Application {
         mode: String,
         format: String,
         depth: Option<f64>,
+        marker_side: Option<f64>,
     ) -> Result<String, JsValue> {
         let photos: Vec<Photo> = names
             .into_iter()
@@ -143,7 +144,7 @@ impl Application {
                 file: Uint8Array::new(&file).to_vec(),
             })
             .collect();
-        let options = Options::named(&mode, &format, depth)?;
+        let options = Options::named(&mode, &format, depth, marker_side)?;
         shown(&self.session.submit(&photos, &options).await?)
     }
 

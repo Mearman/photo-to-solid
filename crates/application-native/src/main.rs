@@ -1,4 +1,4 @@
-//! The application without a user interface: `application-native DATA LIBRARIES OUTPUT PHOTO...` makes a parametric part of the photographs and writes it. The parity suite and the desktop shell build on the same library.
+//! The application without a user interface: `application-native DATA LIBRARIES OUTPUT MARKER_MM PHOTO...` makes a parametric part of the photographs, whose printed markers have that side, and writes it. The parity suite and the desktop shell build on the same library.
 
 use std::process::ExitCode;
 
@@ -7,8 +7,10 @@ use application_native::{Application, Isolation, Places, helper};
 use core_contracts::names::{ExportFormat, JobMode};
 
 fn run(arguments: &[String]) -> Result<(), String> {
-    let [data, libraries, output, photos @ ..] = arguments else {
-        return Err("usage: application-native DATA LIBRARIES OUTPUT PHOTO...".to_owned());
+    let [data, libraries, output, marker, photos @ ..] = arguments else {
+        return Err(
+            "usage: application-native DATA LIBRARIES OUTPUT MARKER_MM PHOTO...".to_owned(),
+        );
     };
     let places = Places {
         data: data.into(),
@@ -30,6 +32,11 @@ fn run(arguments: &[String]) -> Result<(), String> {
         route: None,
         format: ExportFormat::ThreeMf,
         extrusion_depth: Some(5.0),
+        marker_side: Some(
+            marker
+                .parse()
+                .map_err(|_| format!("{marker} is no length"))?,
+        ),
     };
     let application = Application::open(&places, "command-line")?;
     let status = application.submit(&photos, &options)?;
