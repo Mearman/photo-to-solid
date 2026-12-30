@@ -23,11 +23,13 @@ def left_out(path: str) -> bool:
 
 def every_file(root: Path) -> list[tuple[str, str]]:
     """The files of a folder that is no repository, such as a copy that holds only what the digest covers. What builds there leave behind is not part of it."""
-    built = {"target", "dist", "node_modules", "vendored", "__pycache__", ".cargo-home"}
+    # A build writes its outputs at the top of the copy. A tracked folder deeper down may bear the same name.
+    outputs = {"target", "dist", "vendored", ".cargo-home"}
+    anywhere = {"node_modules", "__pycache__"}
     files = []
     for path in root.rglob("*"):
         relative = path.relative_to(root)
-        if path.is_file() and not built & set(relative.parts) and not left_out(relative.as_posix()):
+        if path.is_file() and relative.parts[0] not in outputs and not anywhere & set(relative.parts) and not left_out(relative.as_posix()):
             files.append((relative.as_posix(), "100755" if os.name != "nt" and path.stat().st_mode & 0o111 else "100644"))
     return sorted(files)
 
