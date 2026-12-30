@@ -197,7 +197,8 @@ async fn boundary_ends_first(rig: &dyn Rig) -> Outcome {
         }
         let app = rig.start(&scenario).await?;
         if cancelled {
-            let entered = format!("{stop} geometry");
+            // The command's name in the line of the run, since not every command writes a line of its own.
+            let entered = format!("[{stop}]");
             let first = rig.wait(app, &entered, 0).await?;
             rig.cancel(app).await?;
             rig.wait(app, &entered, first + 1).await?;
