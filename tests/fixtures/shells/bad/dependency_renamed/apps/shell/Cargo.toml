@@ -1,0 +1,5 @@
+[package]
+name = "a"
+
+[target.'cfg(unix)'.dependencies]
+jni = { package = "solid-engine", path = "x" }
