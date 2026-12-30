@@ -2,12 +2,12 @@ A sparse-view model is ignored where one is present.
 
 --- a/crates/orchestrator/src/reconstruction.rs
 +++ b/crates/orchestrator/src/reconstruction.rs
-@@ -399,7 +399,7 @@
+@@ -404,7 +404,7 @@
          manual: bool,
      ) -> Result<Shaped, StageError> {
          let route = Route::SparseView;
 -        if let Some(model) = &self.routes.sparse {
 +        if let (Some(model), true) = (&self.routes.sparse, false) {
-             return self
-                 .run_model(context, model, views, Some(route), manual)
-                 .await;
+             let mut views = views.clone();
+             if let Some(found) = self.register(context, &views, false).await? {
+                 views.poses = Some(found.poses);
