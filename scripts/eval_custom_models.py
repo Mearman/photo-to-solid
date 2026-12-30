@@ -618,7 +618,7 @@ def measured(folder: Path, checkpoints: Path) -> None:
     data = Path(os.environ.get("PHOTO_TO_SOLID_TRAINING_DATA", ROOT / "target/training-data"))
     work, exact = ROOT / "target/eval", ROOT / "target/occt-evaluation"
     built = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target")) / "release/examples"
-    for package, example in (("orchestrator", "make_solids"), ("cad-testkit", "compile_parts")):
+    for package, example in (("recon-testkit", "make_solids"), ("cad-testkit", "compile_parts")):
         subprocess.run(["cargo", "build", "--locked", "--release", "-p", package, "--example", example], cwd=ROOT, check=True)
     if not (exact / "whole").exists():
         subprocess.run([str(ROOT / "scripts/native_occt.sh"), "--build", "host", str(exact)], cwd=ROOT, check=True)

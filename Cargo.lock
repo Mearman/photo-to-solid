@@ -1388,14 +1388,19 @@ dependencies = [
 name = "recon-testkit"
 version = "0.1.0"
 dependencies = [
+ "cad-ir",
+ "cad-testkit",
  "compute-backend",
  "core-contracts",
+ "manifold-adapter",
  "measured-recon",
+ "occt-adapter",
  "orchestrator",
  "png",
  "pollster",
  "serde",
  "serde_json",
+ "solid-engine",
  "solid-testkit",
 ]
 
