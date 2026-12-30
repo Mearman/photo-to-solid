@@ -105,6 +105,8 @@ def main() -> int:
     run: Path = given.run
     run.mkdir(parents=True, exist_ok=True)
     device = "cuda" if torch.cuda.is_available() else "cpu"
+    # cuDNN compiles its attention again for every new length of a batch, and the lengths of parts vary.
+    torch.backends.cuda.enable_cudnn_sdp(False)
     torch.manual_seed(config["seed"])
     longest = config["shape"]["longest"]
     barred = set(config["held_out"])
