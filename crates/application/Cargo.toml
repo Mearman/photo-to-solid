@@ -1,0 +1,23 @@
+[package]
+name = "application"
+description = "The application that every shell packages: the stages composed from their default components, and the jobs that a user runs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+cad-ir.workspace = true
+compute-backend.workspace = true
+core-contracts.workspace = true
+ingestion-calibration.workspace = true
+measured-recon.workspace = true
+orchestrator.workspace = true
+solid-engine.workspace = true
+
+[dev-dependencies]
+manifold-adapter.workspace = true
