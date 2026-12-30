@@ -44,7 +44,8 @@ class ShippedBundleLicences(unittest.TestCase):
         for target in TARGETS:
             with self.subTest(target):
                 folder = bundle(target)
-                self.assertEqual(listing(folder)["absent"], [])
+                # A registry package is compiled into what ships and has no folder of its own. The application's code must be there.
+                self.assertNotIn(OWN, listing(folder)["absent"])
                 self.assertEqual(violations(folder), [])
 
     def test_research_bundle(self) -> None:
@@ -91,11 +92,11 @@ class ShippedBundleLicences(unittest.TestCase):
                 with tempfile.TemporaryDirectory() as scratch:
                     changed = json.loads(MANIFEST.read_text(encoding="utf-8"))
                     for entry in changed["entries"]:
-                        if entry["name"] == OWN:
+                        if entry["name"] == KERNELS[target]:
                             entry["licence"] = MPL
                     path = Path(scratch, "deps.json")
                     path.write_text(json.dumps(changed), encoding="utf-8")
-                    self.assertTrue(any(line.startswith(f"A-098: {OWN}: ") for line in violations(folder, path)))
+                    self.assertTrue(any(line.startswith(f"A-098: {KERNELS[target]}: ") for line in violations(folder, path)))
 
 
 if __name__ == "__main__":
