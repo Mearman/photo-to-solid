@@ -29,6 +29,26 @@ pub struct Options {
     pub extrusion_depth: Option<f64>,
 }
 
+impl Options {
+    /// Reads the choices from the names that a page or a mobile shell gives them. `depth` counts only where the user gave one.
+    ///
+    /// # Errors
+    /// Returns the name that is no mode or format.
+    pub fn named(mode: &str, format: &str, depth: Option<f64>) -> Result<Self, String> {
+        let unknown = |name: &str| format!("{name} is not known");
+        let mode_of = JobMode::ALL.iter().find(|value| value.name() == mode);
+        let format_of = ExportFormat::ALL
+            .iter()
+            .find(|value| value.name() == format);
+        Ok(Self {
+            mode: Some(*mode_of.ok_or_else(|| unknown(mode))?),
+            route: None,
+            format: *format_of.ok_or_else(|| unknown(format))?,
+            extrusion_depth: depth,
+        })
+    }
+}
+
 /// Where a request's inputs are stored.
 pub trait Store {
     /// Stores these bytes and gives their address.

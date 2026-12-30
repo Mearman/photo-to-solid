@@ -17,7 +17,8 @@ use core_contracts::limits::Limits;
 use ingestion_calibration::support::QualifiedSensors;
 use manifold_adapter::Manifold;
 use orchestrator::compute::Clock;
-use orchestrator::host::{Host, Isolation};
+use orchestrator::host::Host;
+pub use orchestrator::host::Isolation;
 use orchestrator::supervisor::Orchestrator;
 use orchestrator::watchdog::TimeLimits;
 use orchestrator::worker::Workshop;
@@ -48,6 +49,8 @@ pub struct Places {
     pub data: PathBuf,
     /// The folder of the libraries that the application packages, the exact kernel among them.
     pub libraries: PathBuf,
+    /// Where heavy stages run: in helper processes, or in threads where the system lets no application start a process.
+    pub isolation: Isolation,
 }
 
 fn composed(places: &Places, boundary: &str) -> Result<Workshop, String> {
@@ -99,6 +102,7 @@ pub fn helper(arguments: &[String]) -> Option<Result<(), String>> {
     let places = Places {
         data: data.into(),
         libraries: libraries.into(),
+        isolation: Isolation::Boundary,
     };
     let locks = FileLocks::new(places.data.join("locks"));
     Some(chunk().and_then(|chunk| {
@@ -137,8 +141,8 @@ impl Application {
             ],
             locks: places.data.join("locks"),
             locks_work: true,
-            isolation: Isolation::Boundary,
-            decoder_isolation: Isolation::Boundary,
+            isolation: places.isolation,
+            decoder_isolation: places.isolation,
             chunk_max: chunk,
             tick: Duration::from_millis(100),
             cancel_interval: Duration::from_secs(5),
@@ -191,5 +195,57 @@ impl Application {
                 .deliver(&self.session.job, name, &sidecar, destination);
         pollster::block_on(delivered).map_err(|error| error.to_string())?;
         Ok(())
+    }
+}
+
+/// What a mobile shell calls through its bindings: the photographs one by one, then the job. Its stages run in threads, since a mobile application starts no process (`A-006`).
+pub struct Mobile {
+    application: Application,
+    photos: std::cell::RefCell<Vec<Photo>>,
+}
+
+impl Mobile {
+    /// Opens the application on the folders that the system gives it.
+    ///
+    /// # Errors
+    /// Returns why it could not be opened.
+    pub fn open(data: &str, libraries: &str) -> Result<Self, String> {
+        let places = Places {
+            data: data.into(),
+            libraries: libraries.into(),
+            isolation: Isolation::Thread,
+        };
+        Ok(Self {
+            application: Application::open(&places, "mobile")?,
+            photos: std::cell::RefCell::default(),
+        })
+    }
+
+    /// Takes a photograph for the next job.
+    pub fn add_photo(&self, name: &str, file: &[u8]) {
+        self.photos.borrow_mut().push(Photo {
+            name: name.to_owned(),
+            file: file.to_vec(),
+        });
+    }
+
+    /// Runs a job over the photographs taken since the last one, and gives its state and, on a second line, why it went no further. A depth that is not above zero is none.
+    ///
+    /// # Errors
+    /// Returns why the job could not be run.
+    pub fn submit(&self, mode: &str, format: &str, depth: f64) -> Result<String, String> {
+        let options = Options::named(mode, format, (depth > 0.0).then_some(depth))?;
+        let photos = self.photos.take();
+        let status = self.application.submit(&photos, &options)?;
+        let lines = [Some(status.state.to_owned()), status.diagnostic];
+        Ok(lines.into_iter().flatten().collect::<Vec<_>>().join("\n"))
+    }
+
+    /// Writes the finished export and its sidecar.
+    ///
+    /// # Errors
+    /// Returns why there is none or it could not be written.
+    pub fn export_to(&self, file: &str) -> Result<(), String> {
+        self.application.export_to(Path::new(file))
     }
 }
