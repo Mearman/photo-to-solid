@@ -16651,6 +16651,3131 @@
           "realcadbench-v1.0"
         ]
       }
+    },
+    {
+      "name": "aiohappyeyeballs",
+      "kind": "python-package",
+      "version": "2.7.1",
+      "source": "https://pypi.org/project/aiohappyeyeballs/2.7.1/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "PSF-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/71/43/1947f06babed6b3f1d7f38b0c767f52df66bfb2bc10b468c4a7de9eceff2/aiohappyeyeballs-2.7.1-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "9243213661e29250eb41368e5daa826fc017156c3b8a11440826b2e3ed376472"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/aiohappyeyeballs@2.7.1"
+      ]
+    },
+    {
+      "name": "aiohttp",
+      "kind": "python-package",
+      "version": "3.14.5",
+      "source": "https://pypi.org/project/aiohttp/3.14.5/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "Apache-2.0 AND MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/68/30/173960c42b05a6c59f7558e4b12a4b0d9ba376cf6aa9bde7f9e08a30ca8d/aiohttp-3.14.5-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "efc21a454892828368b11c2c780de0ff8bc991f73f6b99c6b66e56205470929b"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/aiohttp@3.14.5"
+      ]
+    },
+    {
+      "name": "aiosignal",
+      "kind": "python-package",
+      "version": "1.4.0",
+      "source": "https://pypi.org/project/aiosignal/1.4.0/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/fb/76/641ae371508676492379f16e2fa48f4e2c11741bd63c48be4b12a6b09cba/aiosignal-1.4.0-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "053243f8b92b990551949e63930a839ff0cf0b0ebbe0597b0f3fb19e1a0fe82e"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/aiosignal@1.4.0"
+      ]
+    },
+    {
+      "name": "attrs",
+      "kind": "python-package",
+      "version": "26.1.0",
+      "source": "https://pypi.org/project/attrs/26.1.0/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/64/b4/17d4b0b2a2dc85a6df63d1157e028ed19f90d4cd97c36717afef2bc2f395/attrs-26.1.0-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/attrs@26.1.0"
+      ]
+    },
+    {
+      "name": "cadquery-training",
+      "kind": "python-package",
+      "version": "2.8.0",
+      "source": "https://pypi.org/project/cadquery/2.8.0/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/42/3c/57a6c1683576c9a626207399972c2e83420dc6f87c239446190021d649db/cadquery-2.8.0-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "0acaddf36415551c26c3f8237907980ba86c277e211c32398121c839f719c81f"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/cadquery@2.8.0"
+      ]
+    },
+    {
+      "name": "cadquery-ocp-training",
+      "kind": "python-package",
+      "version": "7.9.3.1.1",
+      "source": "https://pypi.org/project/cadquery-ocp/7.9.3.1.1/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "Apache-2.0 AND LGPL-2.1-only WITH OCCT-exception-1.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/f1/16/0f3a1d0385d9144eb71416bffd421d57d10555c4caf2356e8cd858a5a3bc/cadquery_ocp-7.9.3.1.1-cp313-cp313-manylinux_2_31_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "0e70ab790910b6d81080a6d0df26a0cd0f1fd08984c447585c74be9b6d58c6c8"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/cadquery-ocp@7.9.3.1.1"
+      ]
+    },
+    {
+      "name": "cadquery-ocp-proxy",
+      "kind": "python-package",
+      "version": "7.9.3.1.1",
+      "source": "https://pypi.org/project/cadquery-ocp-proxy/7.9.3.1.1/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/30/c0/04e9363a99fee892de2776820e3dcf04f8825b6edc9580efe3416c9465a7/cadquery_ocp_proxy-7.9.3.1.1-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "ca4164ec4b54956d9fc3e68c67d555b5486cb963c2f71e18df005ba16b921c91"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/cadquery-ocp-proxy@7.9.3.1.1"
+      ]
+    },
+    {
+      "name": "casadi-training",
+      "kind": "python-package",
+      "version": "3.8.2",
+      "source": "https://pypi.org/project/casadi/3.8.2/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "LGPL-3.0-or-later",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/a1/98/b53ca78be964b3905c9d0a499c7a3e7a5d60effcf262404e4b3bf69ed8b2/casadi-3.8.2-cp310-none-manylinux2014_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "cdb6db23881f505a0d67e4743896854bf6f66a2c44e98f0e347153ee5b0367bc"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/casadi@3.8.2"
+      ]
+    },
+    {
+      "name": "contourpy",
+      "kind": "python-package",
+      "version": "1.4.0",
+      "source": "https://pypi.org/project/contourpy/1.4.0/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "BSD-3-Clause",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/68/77/8f93ecbde1a4d11dfd460cd19a0c159f5487352e751fa87f5d78cc9db08e/contourpy-1.4.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "f1219a8898523cba821085f2da8a1b962cc696325763f09d7f93538ba43b2d70"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/contourpy@1.4.0"
+      ]
+    },
+    {
+      "name": "cuda-bindings",
+      "kind": "python-package",
+      "version": "13.5.1",
+      "source": "https://pypi.org/project/cuda-bindings/13.5.1/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it.",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/ce/bf/43345ee5fd5c517e3f007dcdbd92cdb897b18cd23f3980e9802e49922c48/cuda_bindings-13.5.1-cp313-cp313-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "25aaf2c2fdd5ea901e6af1db09eb7e7b18d9829ba12ffcdbbee1f7023d75285d"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/cuda-bindings@13.5.1"
+      ]
+    },
+    {
+      "name": "cuda-pathfinder",
+      "kind": "python-package",
+      "version": "1.10.2",
+      "source": "https://pypi.org/project/cuda-pathfinder/1.10.2/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it.",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/57/a1/f429c98a636585afdbfdbcc54b60572b5f355326e2e4d4137640d4fa8bb3/cuda_pathfinder-1.10.2-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "8852df4715c81592b3eda8aa51dc5c1303116507eda5f4e0250305628ae8c8af"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/cuda-pathfinder@1.10.2"
+      ]
+    },
+    {
+      "name": "cuda-toolkit",
+      "kind": "python-package",
+      "version": "13.4.1",
+      "source": "https://pypi.org/project/cuda-toolkit/13.4.1/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it. Its terms allow use for any purpose and limit redistribution to listed files.",
+      "licence": "LicenseRef-NVIDIA-Proprietary",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/82/bc/f95a9c7027b61d00bf9eef1c4bd2f6336e3f742e49693279b0e56dba2a3c/cuda_toolkit-13.4.1.0-py2.py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "433c6197ebb482ad0c00ab6e1aa0d2ba5d3e817a25cb9943418d5363aaca6464"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": false,
+            "modification": false,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": false,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/cuda-toolkit@13.4.1"
+      ]
+    },
+    {
+      "name": "cupti-python",
+      "kind": "python-package",
+      "version": "13.4.0",
+      "source": "https://pypi.org/project/cupti-python/13.4.0/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it. Its terms allow use for any purpose and limit redistribution to listed files.",
+      "licence": "LicenseRef-NVIDIA-Proprietary",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/5d/97/a7cef8a95272137eaba85dd6f077152a9b4c40ad92ddd92bea5a20d19a8f/cupti_python-13.4.0-cp313-cp313-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "f317815aa08e4e2f3e9239945c139400b2415df7e2f1905a7b4ec88176318c6c"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": false,
+            "modification": false,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": false,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/cupti-python@13.4.0"
+      ]
+    },
+    {
+      "name": "cycler",
+      "kind": "python-package",
+      "version": "0.12.1",
+      "source": "https://pypi.org/project/cycler/0.12.1/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "BSD-3-Clause",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/e7/05/c19819d5e3d95294a6f5947fb9b9629efb316b96de511b418c53d245aae6/cycler-0.12.1-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "85cef7cff222d8644161529808465972e51340599459b8ac3ccbac5a854e0d30"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/cycler@0.12.1"
+      ]
+    },
+    {
+      "name": "ezdxf",
+      "kind": "python-package",
+      "version": "1.4.5",
+      "source": "https://pypi.org/project/ezdxf/1.4.5/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/fb/d7/9f420747a1edf562cabff228f8d1f7a16530ad021ea6f84c775ca15dec9b/ezdxf-1.4.5-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "70a79ec7d40990f60453e3c87ffe9f668907ee061cf6f4c0a3794d032ec2b40e"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/ezdxf@1.4.5"
+      ]
+    },
+    {
+      "name": "filelock",
+      "kind": "python-package",
+      "version": "4.7.0",
+      "source": "https://pypi.org/project/filelock/4.7.0/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it.",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/98/67/9a25620cfe8714d1cbc824dfa137726f51c3f96907d03481d59dc4b9a826/filelock-4.7.0-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "4683ff145006a0a568ae9ebcacedab5b7c36974ff1852beb8d24eb543b68769b"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/filelock@4.7.0"
+      ]
+    },
+    {
+      "name": "fonttools",
+      "kind": "python-package",
+      "version": "4.69.1",
+      "source": "https://pypi.org/project/fonttools/4.69.1/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/43/ef/3575cacafe63d7d78b639e815bb3637cd0a66c6365efc5aed636a92cdb12/fonttools-4.69.1-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "20e9dfac71694d9eeae48bb53c877bdf43b914794d69a769940728a1929cc835"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/fonttools@4.69.1"
+      ]
+    },
+    {
+      "name": "frozenlist",
+      "kind": "python-package",
+      "version": "1.8.0",
+      "source": "https://pypi.org/project/frozenlist/1.8.0/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/9a/9a/e35b4a917281c0b8419d4207f4334c8e8c5dbf4f3f5f9ada73958d937dcc/frozenlist-1.8.0-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "0c18a16eab41e82c295618a77502e17b195883241c563b00f0aa5106fc4eaa0d"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/frozenlist@1.8.0"
+      ]
+    },
+    {
+      "name": "fsspec",
+      "kind": "python-package",
+      "version": "2026.9.0",
+      "source": "https://pypi.org/project/fsspec/2026.9.0/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it.",
+      "licence": "BSD-3-Clause",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/6c/c0/a98505f18594f1bce828bb159cec0fcf9860562f1a2c85913409fc8f3d9e/fsspec-2026.9.0-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "8dd6e646e99ea382bd85f97a45e6b526a442d79423a7dc673f1e2756d05fcb5f"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/fsspec@2026.9.0"
+      ]
+    },
+    {
+      "name": "h5py",
+      "kind": "python-package",
+      "version": "3.16.0",
+      "source": "https://pypi.org/project/h5py/3.16.0/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "BSD-3-Clause",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/bd/98/ef2b6fe2903e377cbe870c3b2800d62552f1e3dbe81ce49e1923c53d1c5c/h5py-3.16.0-cp313-cp313-manylinux_2_28_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "9300ad32dea9dfc5171f94d5f6948e159ed93e4701280b0f508773b3f582f402"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/h5py@3.16.0"
+      ]
+    },
+    {
+      "name": "idna",
+      "kind": "python-package",
+      "version": "3.22",
+      "source": "https://pypi.org/project/idna/3.22/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "BSD-3-Clause",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/30/a7/caf58945e4b58d65a2e1600a58874c054186ed409c4ea39de423a0862dcb/idna-3.22-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/idna@3.22"
+      ]
+    },
+    {
+      "name": "jinja2",
+      "kind": "python-package",
+      "version": "3.1.6",
+      "source": "https://pypi.org/project/jinja2/3.1.6/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it.",
+      "licence": "BSD-3-Clause",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/62/a1/3d680cbfd5f4b8f15abc1d571870c5fc3e594bb582bc3b64ea099db13e56/jinja2-3.1.6-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "85ece4451f492d0c13c5dd7c13a64681a86afae63a5f347908daf103ce6d2f67"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/jinja2@3.1.6"
+      ]
+    },
+    {
+      "name": "kiwisolver",
+      "kind": "python-package",
+      "version": "1.5.1",
+      "source": "https://pypi.org/project/kiwisolver/1.5.1/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "BSD-3-Clause",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/ab/43/86aacc027959108b4c66eeae8b73cedb057dfa6eb3a335d05ad65197081c/kiwisolver-1.5.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "74ad5c3dad54a4641b4c28cd15ded70899d04459c6c7aeacafea716be97cce6d"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/kiwisolver@1.5.1"
+      ]
+    },
+    {
+      "name": "llvmlite",
+      "kind": "python-package",
+      "version": "0.50.0",
+      "source": "https://pypi.org/project/llvmlite/0.50.0/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "BSD-2-Clause AND Apache-2.0 WITH LLVM-exception",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/ed/c2/5e9d0773f1589397a3ea3dcfa4bbee36e2855ad938d738dd6ff9f505a59b/llvmlite-0.50.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "425845f415a06dc50db08db033c6b568e0d85c4937e932c605a4d49e1514b2da"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/llvmlite@0.50.0"
+      ]
+    },
+    {
+      "name": "markupsafe",
+      "kind": "python-package",
+      "version": "3.0.4",
+      "source": "https://pypi.org/project/markupsafe/3.0.4/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it.",
+      "licence": "BSD-3-Clause",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/63/e0/cec6865dfe88cb48fedd4b20aed6af5158e41092adcbf3e028bcc6ec2108/markupsafe-3.0.4-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "434139499bb20b502ed3baa1f169e618f924a97e7a777fea1a49446d80106cf6"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/markupsafe@3.0.4"
+      ]
+    },
+    {
+      "name": "matplotlib",
+      "kind": "python-package",
+      "version": "3.11.2",
+      "source": "https://pypi.org/project/matplotlib/3.11.2/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "LicenseRef-Matplotlib",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/a9/df/e7c10292f348cf55178a5b3c0092a38ea68891a3945f199ae8b7b8ac9dc1/matplotlib-3.11.2-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "1944895967f87c84c9b4bad29a707b31f5b36df4a3a2339ea1f8ea3ce5105539"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/matplotlib@3.11.2"
+      ]
+    },
+    {
+      "name": "ml-dtypes",
+      "kind": "python-package",
+      "version": "0.7.0",
+      "source": "https://pypi.org/project/ml-dtypes/0.7.0/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it.",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/dd/9c/7e9eea3d4ef6739b34f3038b910ea42c8655e4eea372d15d7a5601fc1bc6/ml_dtypes-0.7.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "5fb56999e1a03f47af5583af4089e00d04b68f87d4fadd659a5927ecd7687c3d"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/ml-dtypes@0.7.0"
+      ]
+    },
+    {
+      "name": "more-itertools",
+      "kind": "python-package",
+      "version": "11.2.1",
+      "source": "https://pypi.org/project/more-itertools/11.2.1/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/5d/57/3c4b1c6f2e0cc29ba023802458ea3d2a996f87085559e4a5f2192d549532/more_itertools-11.2.1-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "35a7377edd1dd6608dcb2cdf534ded55ea32d49448875ad042cd3f879fb1ded0"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/more-itertools@11.2.1"
+      ]
+    },
+    {
+      "name": "mpmath",
+      "kind": "python-package",
+      "version": "1.3.0",
+      "source": "https://pypi.org/project/mpmath/1.3.0/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it.",
+      "licence": "BSD-3-Clause",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/43/e3/7d92a15f894aa0c9c4b49b8ee9ac9850d6e63b03c9c32c0367a13ae62209/mpmath-1.3.0-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "a0b2b9fe80bbcd81a6647ff13108738cfb482d481d826cc0e02f5b35e5c88d2c"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/mpmath@1.3.0"
+      ]
+    },
+    {
+      "name": "msgpack",
+      "kind": "python-package",
+      "version": "1.2.4",
+      "source": "https://pypi.org/project/msgpack/1.2.4/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/c9/94/562e0733593a780c70b0b18994f30c205149f7f9f4efbe3e9b00b88612c5/msgpack-1.2.4-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "7fabd415c41e62006c6641fcdf5b3e866f581c4e11c58328c0d0f69584b9577d"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/msgpack@1.2.4"
+      ]
+    },
+    {
+      "name": "multidict",
+      "kind": "python-package",
+      "version": "7.3.0",
+      "source": "https://pypi.org/project/multidict/7.3.0/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/ec/38/b3f8b95b76e9d02532d6fffce4ff475ab2e0968b9d25fbcb1041424f5fac/multidict-7.3.0-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "d1d864bdcc5bc0e1cbd1d0c2a4ade7ce7e5474955440a60fb1fd6d0196657fdb"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/multidict@7.3.0"
+      ]
+    },
+    {
+      "name": "multimethod",
+      "kind": "python-package",
+      "version": "1.12",
+      "source": "https://pypi.org/project/multimethod/1.12/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/af/98/cff14d53a2f2f67d7fe8a4e235a383ee71aba6a1da12aeea24b325d0c72a/multimethod-1.12-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "fd0c473c43558908d97cc06e4d68e8f69202f167db46f7b4e4058893e7dbdf60"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/multimethod@1.12"
+      ]
+    },
+    {
+      "name": "networkx",
+      "kind": "python-package",
+      "version": "3.7",
+      "source": "https://pypi.org/project/networkx/3.7/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it.",
+      "licence": "BSD-3-Clause",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/7e/cd/fe58041e9011f307c490e3e17dd48cc516448f7c698a3f2d9d9d65d7e6a8/networkx-3.7-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "e3fd2c13a7814cee3746340d8d7f8598a67f16a58bf47fb7f8793fab6efca1b0"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/networkx@3.7"
+      ]
+    },
+    {
+      "name": "nlopt-training",
+      "kind": "python-package",
+      "version": "2.11.0",
+      "source": "https://pypi.org/project/nlopt/2.11.0/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "MIT AND LGPL-2.1-or-later",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/cf/fd/2a387ba82fc0ba09e4095df9b18a3029e9a81e7f257f6da26e66d2932feb/nlopt-2.11.0-cp313-cp313-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "be39d121216995d2ab199d6ff9439cd5090c5f1a4b3613150e08dbaca5716cea"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/nlopt@2.11.0"
+      ]
+    },
+    {
+      "name": "numba-training",
+      "kind": "python-package",
+      "version": "0.68.1",
+      "source": "https://pypi.org/project/numba/0.68.1/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "BSD-2-Clause",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/3a/69/21a7b7abc7327044be15b4f9258a10901ae339bb1d9fe354d662f16d466e/numba-0.68.1-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "4d1b544f37fc237d16698a4266bb3d5b3c40ec8aa4c925a191ff09ec6d115310"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/numba@0.68.1"
+      ]
+    },
+    {
+      "name": "numpy",
+      "kind": "python-package",
+      "version": "2.5.5",
+      "source": "https://pypi.org/project/numpy/2.5.5/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data and runs in the training environment; no build holds it.",
+      "licence": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/40/d6/68dd5a83914bbcaf32b3165993f7955979916708cb0156d1e28231e18803/numpy-2.5.5-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "824025655df929268bfe6b47ed91a00d14209a6f760847cf150be446829e1ce4"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/numpy@2.5.5"
+      ]
+    },
+    {
+      "name": "nvidia-cublas",
+      "kind": "python-package",
+      "version": "13.8.1.7",
+      "source": "https://pypi.org/project/nvidia-cublas/13.8.1.7/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it. Its terms allow use for any purpose and limit redistribution to listed files.",
+      "licence": "LicenseRef-NVIDIA-Proprietary",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/eb/1b/adc70acf3fde509b1f0ca29d1c0e8d9b00aaecd871f8cf877257c8b68d9c/nvidia_cublas-13.8.1.7-py3-none-manylinux_2_27_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "c11a27fd4379510e5b1f84b367a2514d1e52fe5cc13442117a0e0a1addee3cf2"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": false,
+            "modification": false,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": false,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/nvidia-cublas@13.8.1.7"
+      ]
+    },
+    {
+      "name": "nvidia-cuda-cccl",
+      "kind": "python-package",
+      "version": "13.3.5.0.6",
+      "source": "https://pypi.org/project/nvidia-cuda-cccl/13.3.5.0.6/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it. Its terms allow use for any purpose and limit redistribution to listed files.",
+      "licence": "LicenseRef-NVIDIA-Proprietary",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/a7/7e/4aa67cca14e0558b5a151a692f5ffe609930cdfc20d16c7a584de68424d4/nvidia_cuda_cccl-13.3.5.0.6-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "d5230098fa2df5021e1a00c0c4eee41797671a91119d31e892463e5ccf3ee326"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": false,
+            "modification": false,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": false,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/nvidia-cuda-cccl@13.3.5.0.6"
+      ]
+    },
+    {
+      "name": "nvidia-cuda-cupti",
+      "kind": "python-package",
+      "version": "13.4.58",
+      "source": "https://pypi.org/project/nvidia-cuda-cupti/13.4.58/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it. Its terms allow use for any purpose and limit redistribution to listed files.",
+      "licence": "LicenseRef-NVIDIA-Proprietary",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/18/b8/1f1626e737fd6de093f65cced8637f1f744acb31182679a4f769da26ccb2/nvidia_cuda_cupti-13.4.58-py3-none-manylinux_2_25_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "97203894e99c68ba120eaef7327449a7573634a0f774cf75679718d5f6b50609"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": false,
+            "modification": false,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": false,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/nvidia-cuda-cupti@13.4.58"
+      ]
+    },
+    {
+      "name": "nvidia-cuda-nvrtc",
+      "kind": "python-package",
+      "version": "13.4.59",
+      "source": "https://pypi.org/project/nvidia-cuda-nvrtc/13.4.59/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it. Its terms allow use for any purpose and limit redistribution to listed files.",
+      "licence": "LicenseRef-NVIDIA-Proprietary",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/c5/17/c81fb9e706ddf37ac8d71ce701437c1cf8ee3c324c25b4be344fbdfbeae7/nvidia_cuda_nvrtc-13.4.59-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "f6cb36996797989976bd021d89e263be379668be7a4249cc95a3d11590bda652"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": false,
+            "modification": false,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": false,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/nvidia-cuda-nvrtc@13.4.59"
+      ]
+    },
+    {
+      "name": "nvidia-cuda-runtime",
+      "kind": "python-package",
+      "version": "13.4.49",
+      "source": "https://pypi.org/project/nvidia-cuda-runtime/13.4.49/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it. Its terms allow use for any purpose and limit redistribution to listed files.",
+      "licence": "LicenseRef-NVIDIA-Proprietary",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/e6/cb/b5959bff298d114338aaf4bface538ca9f2a721c439618fb252162f6192e/nvidia_cuda_runtime-13.4.49-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "0b228cc646acda27e9b512b8b94417c3ff8b3d24a0ad9b1d6603dc6c2a908046"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": false,
+            "modification": false,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": false,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/nvidia-cuda-runtime@13.4.49"
+      ]
+    },
+    {
+      "name": "nvidia-cudnn-cu13",
+      "kind": "python-package",
+      "version": "9.26.0.51",
+      "source": "https://pypi.org/project/nvidia-cudnn-cu13/9.26.0.51/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it. Its terms allow use for any purpose and limit redistribution to listed files.",
+      "licence": "LicenseRef-NVIDIA-Proprietary",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/ac/1b/ea72dd62f26ce3e0a7870b85148b75a5987507629b712deebeb87f7cce9a/nvidia_cudnn_cu13-9.26.0.51-py3-none-manylinux_2_27_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "9c976d539786698c71d6bcdbe2053b7485fae062ff7e1215d2f2ff67b1a2149a"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": false,
+            "modification": false,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": false,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/nvidia-cudnn-cu13@9.26.0.51"
+      ]
+    },
+    {
+      "name": "nvidia-cufft",
+      "kind": "python-package",
+      "version": "12.4.0.34",
+      "source": "https://pypi.org/project/nvidia-cufft/12.4.0.34/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it. Its terms allow use for any purpose and limit redistribution to listed files.",
+      "licence": "LicenseRef-NVIDIA-Proprietary",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/55/60/70a14cd17aeea797ea7f05500d463ed62aaeb41afbe8a559d7de795dc79b/nvidia_cufft-12.4.0.34-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "dcfd1c860e242b03518eeb30d21deb8c9496e6660b0d3f5485a2ffc492a7185a"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": false,
+            "modification": false,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": false,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/nvidia-cufft@12.4.0.34"
+      ]
+    },
+    {
+      "name": "nvidia-cufile",
+      "kind": "python-package",
+      "version": "1.19.0.109",
+      "source": "https://pypi.org/project/nvidia-cufile/1.19.0.109/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it. Its terms allow use for any purpose and limit redistribution to listed files.",
+      "licence": "LicenseRef-NVIDIA-Proprietary",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/31/26/1cdb2d99d62f2f43db4fde608252f67d4d2053ded5c3c4c29480b9c26dfd/nvidia_cufile-1.19.0.109-py3-none-manylinux_2_27_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "ef4dc0702f678699d7667cb7f170849dc2061dc16851d7e6cdf72670111660f6"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": false,
+            "modification": false,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": false,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/nvidia-cufile@1.19.0.109"
+      ]
+    },
+    {
+      "name": "nvidia-cusolver",
+      "kind": "python-package",
+      "version": "12.3.2.15",
+      "source": "https://pypi.org/project/nvidia-cusolver/12.3.2.15/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it. Its terms allow use for any purpose and limit redistribution to listed files.",
+      "licence": "LicenseRef-NVIDIA-Proprietary",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/94/31/60e4f547d5dfa84e34008293390074737eb1f418bcad2bd89d77c1b7786b/nvidia_cusolver-12.3.2.15-py3-none-manylinux_2_27_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "0e401b1ae1e484e5e17218b919f9a17ba3c273ab11e788a8bdedcdc245d98af3"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": false,
+            "modification": false,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": false,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/nvidia-cusolver@12.3.2.15"
+      ]
+    },
+    {
+      "name": "nvidia-cusparse",
+      "kind": "python-package",
+      "version": "12.8.6.49",
+      "source": "https://pypi.org/project/nvidia-cusparse/12.8.6.49/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it. Its terms allow use for any purpose and limit redistribution to listed files.",
+      "licence": "LicenseRef-NVIDIA-Proprietary",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/d8/2d/14d85bbd61b780b8ff9f36af0e1f7e8d53a9243458db19b9b16f0eed1ee4/nvidia_cusparse-12.8.6.49-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "f740691172baae1d498f754cfbb565933c7dbcd7b16544d69fa666283d0715d7"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": false,
+            "modification": false,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": false,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/nvidia-cusparse@12.8.6.49"
+      ]
+    },
+    {
+      "name": "nvidia-cusparselt-cu13",
+      "kind": "python-package",
+      "version": "0.8.1",
+      "source": "https://pypi.org/project/nvidia-cusparselt-cu13/0.8.1/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it. Its terms allow use for any purpose and limit redistribution to listed files.",
+      "licence": "LicenseRef-NVIDIA-Proprietary",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/34/7d/2661f2fb3ac4302f3a246f5fc030213ac60c1fe0bce84f9783dbd831dbb7/nvidia_cusparselt_cu13-0.8.1-py3-none-manylinux2014_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "786ce87568c303fadb5afcc7102d454cd3040d75f6f8626f5db460d1871f4dd0"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": false,
+            "modification": false,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": false,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/nvidia-cusparselt-cu13@0.8.1"
+      ]
+    },
+    {
+      "name": "nvidia-nccl-cu13",
+      "kind": "python-package",
+      "version": "2.30.7",
+      "source": "https://pypi.org/project/nvidia-nccl-cu13/2.30.7/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it.",
+      "licence": "BSD-3-Clause",
+      "stated_licence": "LicenseRef-NVIDIA-Proprietary",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/3f/34/c500f90c7ae641b8e0f98965b36b8a7ac79cc8b296e8d251fe3eb592ee54/nvidia_nccl_cu13-2.30.7-py3-none-manylinux_2_18_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "cefa7fdb9710efd0f39c5f1be1d61ff6fc9a996c451265bd7fbdcf9455ed4b50"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/nvidia-nccl-cu13@2.30.7"
+      ]
+    },
+    {
+      "name": "nvidia-nvjitlink",
+      "kind": "python-package",
+      "version": "13.5.79",
+      "source": "https://pypi.org/project/nvidia-nvjitlink/13.5.79/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it. Its terms allow use for any purpose and limit redistribution to listed files.",
+      "licence": "LicenseRef-NVIDIA-Proprietary",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/b6/09/fe593f429d7ebd80c48f62c2f15b8d73020dff8323e7894aa6daec09653a/nvidia_nvjitlink-13.5.79-py3-none-manylinux2010_x86_64.manylinux_2_12_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "a5921ccc7a3b110952e60bfac6b4886d296f526d51c07beeef7e51113651dcf0"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": false,
+            "modification": false,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": false,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/nvidia-nvjitlink@13.5.79"
+      ]
+    },
+    {
+      "name": "nvidia-nvshmem-cu13",
+      "kind": "python-package",
+      "version": "3.7.2",
+      "source": "https://pypi.org/project/nvidia-nvshmem-cu13/3.7.2/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it. Its terms allow use for any purpose and limit redistribution to listed files.",
+      "licence": "LicenseRef-NVIDIA-Proprietary",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/4f/4a/037dfbbafc96ad1828ef62326f27970cae2c0eb271cf5b8e6922f32a7427/nvidia_nvshmem_cu13-3.7.2-py3-none-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "b9a4f843c62b5dded8ad33fd6d220e007dcd39f06cee549292f5ba14ce4c235c"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": false,
+            "modification": false,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": false,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/nvidia-nvshmem-cu13@3.7.2"
+      ]
+    },
+    {
+      "name": "nvidia-nvtx",
+      "kind": "python-package",
+      "version": "13.4.49",
+      "source": "https://pypi.org/project/nvidia-nvtx/13.4.49/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it.",
+      "licence": "Apache-2.0 WITH LLVM-exception",
+      "stated_licence": "LicenseRef-NVIDIA-Proprietary",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/1c/d6/a8fe33fffe61a345902780523836896b3740faf33f8da7ff8db8619453c4/nvidia_nvtx-13.4.49-py3-none-manylinux1_x86_64.manylinux_2_5_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "ddb11f33842a0155ea52be98c5763634ca8cc7f8e859117a4ee8306abc9922da"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/nvidia-nvtx@13.4.49"
+      ]
+    },
+    {
+      "name": "onnx",
+      "kind": "python-package",
+      "version": "1.23.0",
+      "source": "https://pypi.org/project/onnx/1.23.0/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it.",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/c7/08/8124d6bf0895f4166b20968b73b92ee9c0f21fabea43097c01d76f7616fd/onnx-1.23.0-cp310-cp310-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "459d4765350b4991585063729f26329e15d7b9348cd44b323c49d5e55b818a9e"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/onnx@1.23.0"
+      ]
+    },
+    {
+      "name": "packaging",
+      "kind": "python-package",
+      "version": "26.4",
+      "source": "https://pypi.org/project/packaging/26.4/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "Apache-2.0 OR BSD-2-Clause",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d7759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/packaging@26.4"
+      ],
+      "elected": [
+        "Apache-2.0"
+      ]
+    },
+    {
+      "name": "pillow",
+      "kind": "python-package",
+      "version": "13.0.0",
+      "source": "https://pypi.org/project/pillow/13.0.0/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data and runs in the training environment; no build holds it.",
+      "licence": "MIT-CMU",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/ef/fe/f5cdaa2d1c4086e757430f368c271a58ee29cfe7378e7ae7b9d964015c25/pillow-13.0.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "5f56499c1a74d2b862beb0c33b8016f99d095858455df9d21583bbbc1c15b582"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/pillow@13.0.0"
+      ]
+    },
+    {
+      "name": "propcache",
+      "kind": "python-package",
+      "version": "0.5.4",
+      "source": "https://pypi.org/project/propcache/0.5.4/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/f5/cd/785c64ed382f3f04201870267b02783f63b4678c2acfddc177a3ebcc2727/propcache-0.5.4-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "62c60aec739ed00124573cce1178138fd690c7676352d67a37328c1cf51d7468"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/propcache@0.5.4"
+      ]
+    },
+    {
+      "name": "protobuf",
+      "kind": "python-package",
+      "version": "7.37.1",
+      "source": "https://pypi.org/project/protobuf/7.37.1/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it.",
+      "licence": "BSD-3-Clause",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/f3/bc/b6e53029e29a62f5c1d0390027f4e05232454fa94a4dc888e99aaa7d78ae/protobuf-7.37.1-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "4bd055200f6efc2ce1a7bdfc73c9849092b2c12b3a3f6be4d39cc1d1c4a7331d"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/protobuf@7.37.1"
+      ]
+    },
+    {
+      "name": "pyarrow",
+      "kind": "python-package",
+      "version": "27.0.0",
+      "source": "https://pypi.org/project/pyarrow/27.0.0/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/ac/48/51672fefef6b7ff63e4c6aee07cc2cfe390cf7e3f04a67d4dcc902a666ca/pyarrow-27.0.0-cp313-cp313-manylinux_2_28_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "21cd19d77ca7c8a448bca363470416e146044a275e979388f403b976fc74817d"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/pyarrow@27.0.0"
+      ]
+    },
+    {
+      "name": "pyelftools",
+      "kind": "python-package",
+      "version": "0.33",
+      "source": "https://pypi.org/project/pyelftools/0.33/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it.",
+      "licence": "LicenseRef-Public-Domain AND MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/46/2a/f9697576603dae937727827505a6126a066affb227034e77e6f9068910da/pyelftools-0.33-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "f215ad5f47d3f1373a21496a6c9e0707c622840d0622f23ff7ce08678b020036"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/pyelftools@0.33"
+      ]
+    },
+    {
+      "name": "pyparsing",
+      "kind": "python-package",
+      "version": "3.3.4",
+      "source": "https://pypi.org/project/pyparsing/3.3.4/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/ec/8b/ce4d6756098c77d74e9a6d7c9c3f705d72c66f9e05f4af7a0305c6a2dbb3/pyparsing-3.3.4-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "908d480b884e4c8418067f47abf4c4a90ac920b2b4e9436d6ca18080337b2dac"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/pyparsing@3.3.4"
+      ]
+    },
+    {
+      "name": "python-dateutil",
+      "kind": "python-package",
+      "version": "4.0.0",
+      "source": "https://pypi.org/project/python-dateutil/4.0.0/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "BSD-3-Clause",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/2f/a9/52b89563d154433d79b51ed1eb4842bf7334cb2696891a7fe135618853d7/python_dateutil-4.0.0-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "a5e246f79eb80475e691bf93862cead98decd8a498cf53ba0516fcdc0f50dc1c"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/python-dateutil@4.0.0"
+      ]
+    },
+    {
+      "name": "pyyaml",
+      "kind": "python-package",
+      "version": "6.0.5",
+      "source": "https://pypi.org/project/pyyaml/6.0.5/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/6d/02/123fb71a562339d0d384f474ebd0020cf4abb4520716ba5e68b52aa69a43/pyyaml-6.0.5-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "7ff4001d34d9ff63ad938638843db68848258d6c7f5d3590b2fd95ace847002e"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/pyyaml@6.0.5"
+      ]
+    },
+    {
+      "name": "runtype",
+      "kind": "python-package",
+      "version": "0.5.3",
+      "source": "https://pypi.org/project/runtype/0.5.3/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/80/db/879902580d720925092c86eaab2ceee7493e2fadbb5b718f54289b04d277/runtype-0.5.3-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "ea8cc6828217ebfda5c159dce969e832efd865a09d6ad1fc993f5bf5e1a627ee"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/runtype@0.5.3"
+      ]
+    },
+    {
+      "name": "scipy",
+      "kind": "python-package",
+      "version": "1.18.1",
+      "source": "https://pypi.org/project/scipy/1.18.1/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data and runs in the training environment; no build holds it.",
+      "licence": "BSD-3-Clause AND GPL-3.0-or-later WITH GCC-exception-3.1 AND LGPL-2.1-or-later",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/41/48/6450ed9243315322bbc19ac57b9b70d66a20bf1d38d124c96bc4bf6af9ea/scipy-1.18.1-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "fdaf5ea890a6183d0565f51a61799d67081bd5b1cf03c5f4b3fd3732108625c9"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/scipy@1.18.1"
+      ]
+    },
+    {
+      "name": "setuptools",
+      "kind": "python-package",
+      "version": "84.2.1",
+      "source": "https://pypi.org/project/setuptools/84.2.1/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it.",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/ef/55/6dc6d6bb953bdfc52519a0059592c52b6e3b8ad51cf8256dffceb55b0610/setuptools-84.2.1-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/setuptools@84.2.1"
+      ]
+    },
+    {
+      "name": "sympy",
+      "kind": "python-package",
+      "version": "1.14.0",
+      "source": "https://pypi.org/project/sympy/1.14.0/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it.",
+      "licence": "BSD-3-Clause",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/a2/09/77d55d46fd61b4a135c444fc97158ef34a095e5681d0a6c10b75bf356191/sympy-1.14.0-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "e091cc3e99d2141a0ba2847328f5479b05d94a6635cb96148ccb3f34671bd8f5"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/sympy@1.14.0"
+      ]
+    },
+    {
+      "name": "torch",
+      "kind": "python-package",
+      "version": "2.15.0+cu134",
+      "source": "https://download.pytorch.org/whl/cu134/torch/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it.",
+      "licence": "Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND ISC AND MIT AND Zlib",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://download-r2.pytorch.org/whl/cu134/torch-2.15.0%2Bcu134-cp313-cp313-manylinux_2_28_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "ed75d71d0e287f43a6aa226423115ea14e2176e293eb7afc7b6a260ad29e3d85"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/torch@2.15.0+cu134"
+      ]
+    },
+    {
+      "name": "trame",
+      "kind": "python-package",
+      "version": "4.0.0",
+      "source": "https://pypi.org/project/trame/4.0.0/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/4c/a8/137edd4bd17081244dbafd3ebcb35612d791b605eaf9a0c57e47200abd24/trame-4.0.0-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "e3c8a89f7a209fea7a595bd877301c851cd0db18cc7620f11b08d4d7966e5dcc"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/trame@4.0.0"
+      ]
+    },
+    {
+      "name": "trame-client",
+      "kind": "python-package",
+      "version": "4.1.5",
+      "source": "https://pypi.org/project/trame-client/4.1.5/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/46/55/6b9631a6f474e56fe9d8b28abdb2172437597d566de4428bdb3b61eeb2cd/trame_client-4.1.5-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "b7c72572260f76071dbc8647b98b3464d273eae56740da74b7de0c8be980bd3b"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/trame-client@4.1.5"
+      ]
+    },
+    {
+      "name": "trame-common",
+      "kind": "python-package",
+      "version": "1.3.2",
+      "source": "https://pypi.org/project/trame-common/1.3.2/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/7f/5a/fa413a730b263485284954d4bc4e68d27a95015a2a1748ef888c709f0baa/trame_common-1.3.2-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "8459f68a35bf9e9c2e6533ff6c3074ed96647ab1af91400c6303650c5c38d321"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/trame-common@1.3.2"
+      ]
+    },
+    {
+      "name": "trame-components",
+      "kind": "python-package",
+      "version": "2.5.0",
+      "source": "https://pypi.org/project/trame-components/2.5.0/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/02/e9/627ebbf56e00d80300940e8bbf54c6594f98fd214e3565b3abaa5450e0d4/trame_components-2.5.0-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "897a6c0ebcc72d95a461bde28d2c2e37c4bc4922013ad07df3a65e64d4884672"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/trame-components@2.5.0"
+      ]
+    },
+    {
+      "name": "trame-server",
+      "kind": "python-package",
+      "version": "4.2.0",
+      "source": "https://pypi.org/project/trame-server/4.2.0/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/f9/64/1b3186066d0d0eb769eff7eab0f510b1166a97f18ea3f3f948908c4466f6/trame_server-4.2.0-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "5529dc2f6da6c75fdfead39bf9f1ce65a8f326aa7410eb4cf02a93375f2ca912"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/trame-server@4.2.0"
+      ]
+    },
+    {
+      "name": "trame-vtk-training",
+      "kind": "python-package",
+      "version": "2.11.17",
+      "source": "https://pypi.org/project/trame-vtk/2.11.17/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "BSD-3-Clause",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/c8/f1/d9b1119bad9c3018b2cc801032447e0f5cf942859845a1eaf03aff9c0905/trame_vtk-2.11.17-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "8fe2adbe3b6888ad41cb4311421fbd850cece75a801bf8b5f7af5bdc6473bee4"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/trame-vtk@2.11.17"
+      ]
+    },
+    {
+      "name": "trame-vuetify",
+      "kind": "python-package",
+      "version": "3.3.0",
+      "source": "https://pypi.org/project/trame-vuetify/3.3.0/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/db/77/a2479f57944ea1df8dd52cabdf00b1988dfc4c5b609f27573530fbc1cfc1/trame_vuetify-3.3.0-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "3a68a8457a439c1f2d456bfa1004091116a4c9988503f594fd44e980222773f2"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/trame-vuetify@3.3.0"
+      ]
+    },
+    {
+      "name": "triton",
+      "kind": "python-package",
+      "version": "3.9.0",
+      "source": "https://pypi.org/project/triton/3.9.0/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Runs in the training environment; no build holds it.",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/05/73/51e1466f2941ed36dbe57d1f88f772ba6afe669e5ba1e24eaf148b7ec0e1/triton-3.9.0-cp311-cp311-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "1622118a038b0c6e16fa4a0305da62c8b3c15904ee1cc4d4e65846a25969e41e"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/triton@3.9.0"
+      ]
+    },
+    {
+      "name": "typing-extensions",
+      "kind": "python-package",
+      "version": "4.16.0",
+      "source": "https://pypi.org/project/typing-extensions/4.16.0/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data and runs in the training environment; no build holds it.",
+      "licence": "PSF-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/typing-extensions@4.16.0"
+      ]
+    },
+    {
+      "name": "tzdata",
+      "kind": "python-package",
+      "version": "2026.6",
+      "source": "https://pypi.org/project/tzdata/2026.6/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/0a/66/9a06c2227fedfd4919f0eaaa8b94377d9730882a7e4f95823c9a331ab5e1/tzdata-2026.6-py2.py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/tzdata@2026.6"
+      ]
+    },
+    {
+      "name": "vtk",
+      "kind": "python-package",
+      "version": "9.6.2",
+      "source": "https://pypi.org/project/vtk/9.6.2/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "BSD-3-Clause",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/bd/75/4a1fe360256b99779d534b2387d0efa70952167d53d716f60ff39d62994d/vtk-9.6.2-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "fb85c7fbad59209a08e428479defbdf96f974a9f39d4212960fb1a24a919613c"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/vtk@9.6.2"
+      ]
+    },
+    {
+      "name": "warp-lang",
+      "kind": "python-package",
+      "version": "1.20.1",
+      "source": "https://pypi.org/project/warp-lang/1.20.1/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data and runs in the training environment; no build holds it.",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/6d/b2/ef59b25024566056f6917e165f95fb14a46c35082da6b13dc2fd57c4776d/warp_lang-1.20.1-py3-none-manylinux_2_28_x86_64.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "6b04a0f2bdba5a6ec3dac2339a5ed3b54ee5339daf14713d9a56ca667c2b0d72"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/warp-lang@1.20.1"
+      ]
+    },
+    {
+      "name": "wslink",
+      "kind": "python-package",
+      "version": "2.7.0",
+      "source": "https://pypi.org/project/wslink/2.7.0/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "BSD-3-Clause",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/c1/98/e1a95dbf60db036b86594edf43748f735e72231e3608415044eda53fd97c/wslink-2.7.0-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "1161f0f903eb7857c27d6b29bd2f2d9671f79797651693151cfe82ee3332d646"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/wslink@2.7.0"
+      ]
+    },
+    {
+      "name": "yarl",
+      "kind": "python-package",
+      "version": "1.25.1",
+      "source": "https://pypi.org/project/yarl/1.25.1/",
+      "targets": [
+        "linux"
+      ],
+      "status": "build-only",
+      "note": "Prepares the training data; no build holds it.",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://files.pythonhosted.org/packages/54/22/318c7980066769c6bcd9221ed2248294f5698811da099013098c670565ed/yarl-1.25.1-py3-none-any.whl",
+            "retrieved": "2026-12-30",
+            "sha256": "681c758b0490f9e96b78e5fa8e8dc6e648e9185bb6eaebe73183c33ea0c445f3"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:pypi/yarl@1.25.1"
+      ]
     }
   ]
 }
