@@ -83,15 +83,15 @@ def struck(own: wp.Mesh, turns: Array, moves: Array, focals: Array, side: int) -
 
 
 @wp.kernel
-def _near(own: wp.uint64, places: wp.array(dtype=wp.vec3), signed: wp.bool, found: wp.array(dtype=wp.float32), feet: wp.array(dtype=wp.vec3)) -> None:
+def _near(own: wp.uint64, places: wp.array(dtype=wp.vec3), sided: wp.bool, found: wp.array(dtype=wp.float32), feet: wp.array(dtype=wp.vec3)) -> None:
     at = wp.tid()
-    if signed:
+    if sided:
         query = wp.mesh_query_point_sign_winding_number(own, places[at], 1.0e6)
     else:
         query = wp.mesh_query_point_no_sign(own, places[at], 1.0e6)
     foot = wp.mesh_eval_position(own, query.face, query.u, query.v)
     away = wp.length(foot - places[at])
-    found[at] = wp.where(signed, query.sign * away, away)
+    found[at] = wp.where(sided, query.sign * away, away)
     feet[at] = foot
 
 
