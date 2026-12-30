@@ -58,7 +58,6 @@ dependencies = [
  "ingestion-calibration",
  "manifold-adapter",
  "orchestrator",
- "png",
  "pollster",
  "stage-runtime",
  "store-native",

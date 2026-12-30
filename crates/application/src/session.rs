@@ -2,11 +2,13 @@
 
 use core_contracts::LocalFuture;
 use core_contracts::artefact::{ContentAddress, decode};
+use core_contracts::limits::Limits;
 use core_contracts::names::{JobState, StageKind};
 use core_contracts::schema::Export;
 use core_contracts::stage::StageOutput;
 use orchestrator::supervisor::{Opened, Orchestrator, OwnedJob};
 
+use crate::LIMITS;
 use crate::request::{Options, Photo, Store, request};
 
 /// How a job stands.
@@ -56,7 +58,10 @@ impl Session {
     /// # Errors
     /// Returns why an input could not be stored or the job not be started or run.
     pub async fn submit(&self, photos: &[Photo], options: &Options) -> Result<Status, String> {
-        let request = request(self, photos, options).await?;
+        let limits = Limits::parse(LIMITS).map_err(|error| error.to_string())?;
+        let pixels_max = limits.scalar("image_pixels_max", "pixels");
+        let pixels_max = pixels_max.map_err(|error| error.to_string())?;
+        let request = request(self, photos, options, pixels_max as u64).await?;
         let started = self.orchestrator.start(&self.job, request).await;
         started.map_err(|error| error.to_string())?;
         let ran = self.orchestrator.run(&self.job).await;
@@ -71,7 +76,10 @@ impl Session {
         Status {
             state: manifest.state.name(),
             ended: manifest.stages.keys().map(|stage| stage.name()).collect(),
-            diagnostic: manifest.diagnostic.map(|diagnostic| diagnostic.reason),
+            diagnostic: manifest
+                .diagnostic
+                .or_else(|| self.job.last_failure())
+                .map(|diagnostic| diagnostic.reason),
         }
     }
 

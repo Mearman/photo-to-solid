@@ -15,6 +15,7 @@ mod ffi {
             mode: String,
             format: String,
             depth: f64,
+            marker_side: f64,
         ) -> Result<String, String>;
         fn export_to(self: &Application, file: String) -> Result<String, String>;
     }
@@ -32,8 +33,14 @@ impl Application {
         self.0.add_photo(&name, &file);
     }
 
-    fn submit(&self, mode: String, format: String, depth: f64) -> Result<String, String> {
-        self.0.submit(&mode, &format, depth)
+    fn submit(
+        &self,
+        mode: String,
+        format: String,
+        depth: f64,
+        marker_side: f64,
+    ) -> Result<String, String> {
+        self.0.submit(&mode, &format, depth, marker_side)
     }
 
     /// Gives the file that was written.
