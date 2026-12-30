@@ -78,6 +78,7 @@ def main() -> int:
     parser.add_argument("run", type=Path, help="the folder of the run, which continues where it holds a checkpoint")
     parser.add_argument("--steps", type=int, default=2000, help="how often the network is changed (default: %(default)s)")
     parser.add_argument("--jobs", type=int, default=16, help="the jobs of one step (default: %(default)s)")
+    parser.add_argument("--rate", type=float, default=1e-5, help="how far each step goes (default: %(default)s)")
     given = parser.parse_args()
     config: Json = json.loads(given.config.read_text(encoding="utf-8"))
     run: Path = given.run
@@ -101,7 +102,7 @@ def main() -> int:
     test = DataLoader(data.Parts(checked, longest, views=1, seed=1), batch_size=64)
 
     own = network(config["shape"], given.checkpoint).to(device)
-    optimiser = torch.optim.AdamW(own.parameters(), lr=1e-5, weight_decay=0.0)
+    optimiser = torch.optim.AdamW(own.parameters(), lr=given.rate, weight_decay=0.0)
     stored, log = run / "last.pt", run / "log.json"
     step = 0
     if stored.exists():
@@ -110,7 +111,7 @@ def main() -> int:
         optimiser.load_state_dict(last["optimiser"])
         step, told = last["step"], json.loads(log.read_text(encoding="utf-8"))
     else:
-        told = {"config": config, "steps": given.steps, "opened": {}, **begun(own), "separation": separation(given.compiler, test), "before": held_out(own, test, given.compiler, device), "lines": []}
+        told = {"config": config, "steps": given.steps, "rate": given.rate, "opened": {}, **begun(own), "separation": separation(given.compiler, test), "before": held_out(own, test, given.compiler, device), "lines": []}
         print("before", told["before"], flush=True)
     opened = {given.checkpoint} | {path for pack in rendered + photographs + checked for path in (pack.path, pack.path.with_suffix(".json"))}
     told["opened"] |= {path.name: digest(path) for path in sorted(opened) if path.name not in told["opened"]}
