@@ -1660,7 +1660,7 @@ def check_components(entries: dict[str, Table], components: pathlib.Path, manife
             report.add("components", name, "the architecture names it, but the manifest has no entry for it")
 
 
-LEGAL_REVIEW_FIELDS = ("class", "build_digest", "host", "date", "checks", "reviewer", "items", "decision")
+LEGAL_REVIEW_FIELDS = ("class", "build_digest", "host", "date", "passing_checks", "reviewer", "items", "decision")
 
 
 def check_legal_review(path: pathlib.Path, report: Report) -> None:
