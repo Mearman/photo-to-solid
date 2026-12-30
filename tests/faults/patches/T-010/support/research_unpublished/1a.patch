@@ -1,0 +1,13 @@
+diff --git a/scripts/publish.py b/scripts/publish.py
+index 5d3fc97..e6cc581 100644
+--- a/scripts/publish.py
++++ b/scripts/publish.py
+@@ -32,7 +32,7 @@ def weak_copyleft(listing: dict[str, object], manifest: Path) -> list[str]:
+ def refusals(distribution: str, listing: dict[str, object], manifest: Path, build: str, approved: list[dict[str, object]], gate: list[str]) -> list[str]:
+     """Why the bundle may not be published, empty where it may. `gate` holds what the licence gate found."""
+     found = []
+-    if listing["profile"] != "shipped":
++    if False:
+         found.append(f"the bundle is a {listing['profile']} build, which is never published (A-153)")
+     if listing["target"] != BUNDLES[distribution]:
+         found.append(f"the bundle is for {listing['target']}, and {distribution} ships {BUNDLES[distribution]}")

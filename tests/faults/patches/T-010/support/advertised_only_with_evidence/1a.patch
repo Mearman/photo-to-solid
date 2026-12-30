@@ -1,0 +1,13 @@
+diff --git a/scripts/support.py b/scripts/support.py
+index 5706ce0..d39aed7 100644
+--- a/scripts/support.py
++++ b/scripts/support.py
+@@ -125,7 +125,7 @@ def records(root: Path) -> list[dict[str, object]]:
+ def approved_records(root: Path) -> list[dict[str, object]]:
+     """The records whose adding change a maintainer approved."""
+     signers = verify_task.trusted_signers(root)
+-    return [record for record in records(root) if (commit := adding_commit(root, record)) and verify_task.approved(root, commit, signers)]
++    return [record for record in records(root) if adding_commit(root, record)]
+ 
+ 
+ def supported(root: Path, approved: list[dict[str, object]], build: str) -> set[str]:

@@ -1,0 +1,13 @@
+diff --git a/scripts/build_digest.py b/scripts/build_digest.py
+index f331d2a..0eb063a 100644
+--- a/scripts/build_digest.py
++++ b/scripts/build_digest.py
+@@ -14,7 +14,7 @@ from pathlib import Path
+ 
+ ROOT = Path(__file__).resolve().parent.parent
+ # Files, and folders ending in a slash, that the digest leaves out.
+-LEFT_OUT = ("configs/support_matrix.json", "RELEASE_NOTES.md", "reports/benchmark/", "reports/verify/")
++LEFT_OUT = ("configs/support_matrix.json", "RELEASE_NOTES.md", "reports/benchmark/", "reports/verify/", "rust-toolchain.toml")
+ 
+ 
+ def left_out(path: str) -> bool:
