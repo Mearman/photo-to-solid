@@ -1,19 +1,19 @@
 {
  "targets": {
   "chromium@linux-ci": {
-   "driver": null,
+   "driver": ["node", "tests/parity/browser.cjs", "chromium"],
    "minimum": {
     "chromium": null
    }
   },
   "firefox@linux-ci": {
-   "driver": null,
+   "driver": ["node", "tests/parity/browser.cjs", "firefox"],
    "minimum": {
     "firefox": null
    }
   },
   "webkit@linux-ci": {
-   "driver": null,
+   "driver": ["node", "tests/parity/browser.cjs", "webkit"],
    "minimum": {
     "webkit": null
    }
@@ -39,19 +39,19 @@
    }
   },
   "chromium@mac-local": {
-   "driver": null,
+   "driver": ["node", "tests/parity/browser.cjs", "chromium"],
    "minimum": {
     "chromium": null
    }
   },
   "firefox@mac-local": {
-   "driver": null,
+   "driver": ["node", "tests/parity/browser.cjs", "firefox"],
    "minimum": {
     "firefox": null
    }
   },
   "webkit@mac-local": {
-   "driver": null,
+   "driver": ["node", "tests/parity/browser.cjs", "webkit"],
    "minimum": {
     "webkit": null
    }
@@ -64,13 +64,13 @@
    }
   },
   "chromium@windows-ci": {
-   "driver": null,
+   "driver": ["node", "tests/parity/browser.cjs", "chromium"],
    "minimum": {
     "chromium": null
    }
   },
   "firefox@windows-ci": {
-   "driver": null,
+   "driver": ["node", "tests/parity/browser.cjs", "firefox"],
    "minimum": {
     "firefox": null
    }
