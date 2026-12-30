@@ -20,7 +20,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-import convert_weight  # noqa: E402
+import convert_weight
 
 Json = dict[str, Any]
 MANIFEST = ROOT / "manifests/deps.json"

@@ -448,7 +448,7 @@ def joined(folder: Path, config_path: Path) -> tuple[Json, list[Json]]:
         published = {name: len(split["objects"]) for name, split in told["splits"].items()}
         state, rejected = phase_state(phase, candidates, entries, published, limits)
         states[phase] = {"state": state, "rejected": rejected}
-    digests = {"eval": digest(config_path), "limits": digest(LIMITS), "results": {name: digest(folder / name) for name in found}}
+    digests: Json = {"eval": digest(config_path), "limits": digest(LIMITS), "results": {name: digest(folder / name) for name in found}}
     listed = [{str(entry["name"]): entry for entry in read(STORED)["entries"]}] if STORED.is_file() else []
     if listed and set(listed[0]) != {own["name"] for own in results}:
         raise Rejected(f"{folder} does not hold a result of every checkpoint in configs/checkpoints.json")
@@ -611,10 +611,9 @@ TESTS = ("decoder_emits_representation", "phase2_gate", "phase2_training_effect"
 
 def measured(folder: Path, checkpoints: Path) -> None:
     """Evaluates every stored checkpoint into a folder."""
-    sys.path.insert(0, str(ROOT / "training"))
-    import environment
+    def interpreter(name: str) -> str:
+        return subprocess.run([sys.executable, str(ROOT / "training/environment.py"), name], check=True, stdout=subprocess.PIPE, text=True).stdout.strip()
 
-    python = str(environment.interpreter("train"))
     data = Path(os.environ.get("PHOTO_TO_SOLID_TRAINING_DATA", ROOT / "target/training-data"))
     work, exact = ROOT / "target/eval", ROOT / "target/occt-evaluation"
     built = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target")) / "release/examples"
@@ -624,8 +623,8 @@ def measured(folder: Path, checkpoints: Path) -> None:
         subprocess.run([str(ROOT / "scripts/native_occt.sh"), "--build", "host", str(exact)], cwd=ROOT, check=True)
         (exact / "whole").touch()
     if "PHOTO_TO_SOLID_TRAINING_DATA" not in os.environ:
-        subprocess.run([str(environment.interpreter("prepare")), str(ROOT / "training/prepare.py"), str(data), str(built / "compile_parts")], check=True)
-    subprocess.run([python, str(ROOT / "training/measure.py"), str(checkpoints), str(data), str(work), str(folder), "--runner", str(built / "make_solids"), "--compiler", str(built / "compile_parts"), "--exact", str(exact)], check=True)
+        subprocess.run([interpreter("prepare"), str(ROOT / "training/prepare.py"), str(data), str(built / "compile_parts")], check=True)
+    subprocess.run([interpreter("train"), str(ROOT / "training/measure.py"), str(checkpoints), str(data), str(work), str(folder), "--runner", str(built / "make_solids"), "--compiler", str(built / "compile_parts"), "--exact", str(exact)], check=True)
 
 
 def suite(out: Path, config: Path, checkpoints: Path) -> int:
