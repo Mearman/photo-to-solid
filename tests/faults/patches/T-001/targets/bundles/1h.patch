@@ -1,11 +1,11 @@
 The listing gives the file's own name as its entry.
 
 diff --git a/scripts/build_dist.py b/scripts/build_dist.py
-index 890ebee6..e8f8a480 100755
+index 5c403160..f099b0e4 100755
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
-@@ -599,7 +599,7 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool) -> list
-             objects |= build_application(target, entry, output)
+@@ -639,7 +639,7 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool, baselin
+         write_slots(entries, report, output)
      keep_linked_notices(entries, objects, output)
      keep_pinned_notices(entries, target, output)
 -    files = [{"path": path, "sha256": digest, "entry": path.split("/")[1 if path.startswith("licences/") else 0], **evidence_of(path, output)} for path, digest in digests(output).items() if not path.startswith(f"{EVIDENCE}/")]
