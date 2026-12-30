@@ -7,14 +7,23 @@ from __future__ import annotations
 
 import argparse
 import json
-import shutil
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import results
 
 HERE = Path(__file__).resolve().parent
+
+
+def without_places(value: Any) -> Any:
+    """The same value with every absolute path cut to its folder's name and its own, since a log is published and the rest tells of the machine alone."""
+    if isinstance(value, dict):
+        return {key: without_places(own) for key, own in value.items()}
+    if isinstance(value, list):
+        return [without_places(own) for own in value]
+    return "/".join(Path(value).parts[-2:]) if isinstance(value, str) and Path(value).is_absolute() else value
 
 
 def converted(name: str, own: results.Checkpoint, runs: Path, checkpoints: Path) -> None:
@@ -34,7 +43,8 @@ def main() -> int:
         own = results.CHECKPOINTS[name]
         for run in (own.taught, own.rewarded):
             if run:
-                shutil.copyfile(given.runs / run / "log.json", given.checkpoints / f"{run}.log.json")
+                told = without_places(json.loads((given.runs / run / "log.json").read_text(encoding="utf-8")))
+                (given.checkpoints / f"{run}.log.json").write_text(json.dumps(told, indent=1) + "\n", encoding="utf-8")
         if not all(path.exists() for path in results.files(name, given.checkpoints)):
             converted(name, own, given.runs, given.checkpoints)
     # The lineage of a quantised checkpoint names the digest of its FP16 parent.
