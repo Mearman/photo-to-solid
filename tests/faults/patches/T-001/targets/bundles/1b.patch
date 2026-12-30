@@ -1,12 +1,12 @@
 An entry without a source is passed over.
 
 diff --git a/scripts/build_dist.py b/scripts/build_dist.py
-index 890ebee6..78488f4a 100755
+index 80740229..1ec22753 100755
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
-@@ -577,7 +577,7 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool) -> list
-         elif library := vendored_library(entry):
-             keep_licence(entry, library, ROOT / "vendor" / library / "LICENSE", output)
+@@ -591,7 +591,7 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool) -> list
+             own.mkdir(parents=True)
+             shutil.copy(text, own / "LICENSE")
          elif not source.exists():
 -            absent.append(entry["name"])
 +            pass
