@@ -157,7 +157,7 @@ class WireframeEncoder(nn.Module):
 
     def lines(self, images: Tensor) -> Tensor:
         """For each cell the strength of its changes, twice the angle at which they run as a direction, and the middle of them."""
-        grey = images.mean(1)
+        grey = (images[:, 0] + images[:, 1] + images[:, 2]) / 3
         across = grey[:, 1:-1, 2:] - grey[:, 1:-1, :-2]
         down = grey[:, 2:, 1:-1] - grey[:, :-2, 1:-1]
         across, down = (nn.functional.pad(own, (1, 1, 1, 1)) for own in (across, down))
@@ -166,11 +166,18 @@ class WireframeEncoder(nn.Module):
         def cells(own: Tensor) -> Tensor:
             return own.reshape(-1, count, cell, count, cell).permute(0, 1, 3, 2, 4).reshape(-1, count, count, cell * cell)
 
+        # The runtime has matrix products and no sums along an axis.
+        def weighed(own: Tensor, weights: Tensor) -> Tensor:
+            return (own @ weights[:, None])[..., 0]
+
         power = cells(across * across + down * down)
-        total = power.sum(-1) + 1e-4
+        ones = torch.ones(cell * cell, device=images.device, dtype=power.dtype)
+        total = weighed(power, ones) + 1e-4
         step = (torch.arange(cell, device=images.device, dtype=images.dtype) + 0.5) / cell - 0.5
         right, below = step.repeat(cell), step.repeat_interleave(cell)
-        parts = [total.sqrt(), cells(across * across - down * down).sum(-1) / total, 2 * cells(across * down).sum(-1) / total, (power * right).sum(-1) / total, (power * below).sum(-1) / total]
+        right, below = right.to(power.dtype), below.to(power.dtype)
+        turned, crossed = cells(across * across - down * down), cells(across * down)
+        parts = [total.sqrt(), weighed(turned, ones) / total, 2 * weighed(crossed, ones) / total, weighed(power, right) / total, weighed(power, below) / total]
         return torch.stack(parts, -1)
 
     def forward(self, images: Tensor) -> Tensor:
