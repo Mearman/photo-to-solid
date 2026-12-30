@@ -397,6 +397,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "custom-test-host"
+version = "0.1.0"
+dependencies = [
+ "artefact-store",
+ "cad-ir",
+ "compute-backend",
+ "core-contracts",
+ "ingestion-calibration",
+ "manifold-adapter",
+ "measured-recon",
+ "orchestrator",
+ "png",
+ "pollster",
+ "probe-web",
+ "recon-testkit",
+ "runtime-testkit",
+ "serde_json",
+ "solid-engine",
+ "solid-testkit",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+]
+
+[[package]]
 name = "digest"
 version = "0.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1155,7 +1179,6 @@ dependencies = [
  "artefact-store",
  "cad-ir",
  "cad-testkit",
- "compute-backend",
  "core-contracts",
  "ingestion-calibration",
  "manifold-adapter",

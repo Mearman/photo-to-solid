@@ -121,6 +121,16 @@ export function buildReconstruction(): void {
   module('recon-test-host', 'browser-test', { web: join(RECONSTRUCTION, 'simd') }, SIMD);
 }
 
+/** Where the module of the tests of the custom models goes, and the solid kernel that it loads. */
+export const CUSTOM = join(ROOT, 'target/custom-test-host/web');
+export const MANIFOLD = join(ROOT, 'crates/manifold-adapter/node_modules/manifold-3d');
+
+/** Builds the module of the tests of the custom models, with vectors, and installs the solid kernel. */
+export function buildCustom(): void {
+  run('npm', ['ci', '--ignore-scripts', '--no-audit', '--no-fund'], {}, join(ROOT, 'crates/manifold-adapter'));
+  module('custom-test-host', 'browser-test', { web: CUSTOM }, SIMD);
+}
+
 /** Builds the module of the tests of weight downloads. */
 export function buildDownloads(): void {
   module('fetch-test-host', 'browser-test', { web: join(ROOT, 'target/fetch-test-host/web') });
@@ -139,6 +149,7 @@ export default function build(): void {
   if (process.argv.some((argument) => argument.includes('solid-kernels'))) buildKernels();
   else if (process.argv.some((argument) => argument.includes('brep-worker'))) buildExact();
   else if (process.argv.some((argument) => argument.includes('measured-recon'))) buildReconstruction();
+  else if (process.argv.some((argument) => argument.includes('custom-models'))) buildCustom();
   else if (process.argv.some((argument) => argument.includes('registry-fetch'))) buildDownloads();
   else buildApplication();
 }
