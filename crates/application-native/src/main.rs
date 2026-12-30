@@ -1,4 +1,4 @@
-//! The application without a user interface: `application-native DATA LIBRARIES OUTPUT MARKER_MM PHOTO...` makes a parametric part of the photographs, whose printed markers have that side, and writes it. The parity suite and the desktop shell build on the same library.
+//! The application without a user interface: `application-native DATA LIBRARIES OUTPUT MARKER_MM PHOTO...` makes a parametric part of the photographs, whose printed markers have that side and lie level with the face that they show, and writes it. The parity suite and the desktop shell build on the same library.
 
 use std::process::ExitCode;
 
@@ -37,6 +37,7 @@ fn run(arguments: &[String]) -> Result<(), String> {
                 .parse()
                 .map_err(|_| format!("{marker} is no length"))?,
         ),
+        marker_level: true,
     };
     let application = Application::open(&places, "command-line")?;
     let status = application.submit(&photos, &options)?;

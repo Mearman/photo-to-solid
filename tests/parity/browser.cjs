@@ -29,6 +29,7 @@ async function job(browser, address, { mode, format }) {
     await page.goto(address);
     await page.getByLabel('Photographs').setInputFiles(PHOTOGRAPH);
     await page.getByLabel('Side of the printed marker in millimetres').fill('40');
+    await page.getByRole('checkbox').check();
     await page.getByLabel('Make').selectOption(mode);
     await page.getByLabel('Format').selectOption(format);
     await page.getByLabel('Depth in millimetres').fill('5');

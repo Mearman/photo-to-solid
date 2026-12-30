@@ -16,6 +16,7 @@ mod ffi {
             format: String,
             depth: f64,
             marker_side: f64,
+            marker_level: bool,
         ) -> Result<String, String>;
         fn export_to(self: &Application, file: String) -> Result<String, String>;
     }
@@ -39,8 +40,10 @@ impl Application {
         format: String,
         depth: f64,
         marker_side: f64,
+        marker_level: bool,
     ) -> Result<String, String> {
-        self.0.submit(&mode, &format, depth, marker_side)
+        self.0
+            .submit(&mode, &format, depth, marker_side, marker_level)
     }
 
     /// Gives the file that was written.

@@ -32,6 +32,8 @@ pub struct Options {
     pub extrusion_depth: Option<f64>,
     /// The side of the printed markers in the photographs in millimetres, which sets the scale (`A-011`).
     pub marker_side: Option<f64>,
+    /// That the user says the markers lie level with the face of the part that a lone photograph shows (`A-065`).
+    pub marker_level: bool,
 }
 
 impl Options {
@@ -44,6 +46,7 @@ impl Options {
         format: &str,
         depth: Option<f64>,
         marker_side: Option<f64>,
+        marker_level: bool,
     ) -> Result<Self, String> {
         let unknown = |name: &str| format!("{name} is not known");
         let mode_of = JobMode::ALL.iter().find(|value| value.name() == mode);
@@ -56,6 +59,7 @@ impl Options {
             format: *format_of.ok_or_else(|| unknown(format))?,
             extrusion_depth: depth,
             marker_side,
+            marker_level,
         })
     }
 }
@@ -138,6 +142,7 @@ pub async fn request(
     }
     let choices = UserChoices {
         extrusion_depth: options.extrusion_depth,
+        target_is_level: options.marker_level,
         ..UserChoices::default()
     };
     Ok(JobRequest {
