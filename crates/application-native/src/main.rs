@@ -4,7 +4,7 @@ use std::process::ExitCode;
 
 use application::request::{Options, Photo};
 use application_native::{Application, Places, helper};
-use core_contracts::names::{ExportFormat, JobMode, JobState};
+use core_contracts::names::{ExportFormat, JobMode};
 
 fn run(arguments: &[String]) -> Result<(), String> {
     let [data, libraries, output, photos @ ..] = arguments else {
@@ -33,7 +33,7 @@ fn run(arguments: &[String]) -> Result<(), String> {
     let application = Application::open(&places, "command-line")?;
     let status = application.submit(&photos, &options)?;
     println!("{}", status.state);
-    if status.state != JobState::Completed {
+    if status.state != "completed" {
         return Err(status
             .diagnostic
             .unwrap_or_else(|| "the job did not complete".to_owned()));

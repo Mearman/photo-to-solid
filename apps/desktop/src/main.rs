@@ -9,7 +9,7 @@ use std::sync::mpsc::{Sender, channel};
 use application::request::{Options, Photo};
 use application_native::{Application, Places, Status, helper};
 use core_contracts::names::{ExportFormat, JobMode};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 use tauri::{Manager, State};
 
 /// A photograph as the page hands it in.
@@ -17,24 +17,6 @@ use tauri::{Manager, State};
 struct Picked {
     name: String,
     file: Vec<u8>,
-}
-
-/// What the page shows of a job.
-#[derive(Serialize)]
-struct Shown {
-    state: &'static str,
-    ended: Vec<&'static str>,
-    diagnostic: Option<String>,
-}
-
-impl From<Status> for Shown {
-    fn from(status: Status) -> Self {
-        Self {
-            state: status.state.name(),
-            ended: status.ended.iter().map(|stage| stage.name()).collect(),
-            diagnostic: status.diagnostic,
-        }
-    }
 }
 
 enum Request {
@@ -90,7 +72,7 @@ async fn submit(
     mode: String,
     format: String,
     depth: Option<f64>,
-) -> Result<Shown, String> {
+) -> Result<Status, String> {
     let options = Options {
         mode: Some(named(JobMode::ALL, &mode, JobMode::name)?),
         route: None,
@@ -105,7 +87,6 @@ async fn submit(
         })
         .collect();
     jobs.ask(|answer| Request::Submit(photos, options, answer))
-        .map(Shown::from)
 }
 
 /// Writes the finished export into the user's downloads and gives where.

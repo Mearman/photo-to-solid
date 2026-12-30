@@ -3,6 +3,7 @@
 //! A shell supplies what differs between platforms: the deployment [`orchestrator::host::Host`], the exact kernel, the kernel of solids, a clock, and the compute backends. It shows what [`Told`] holds.
 
 pub mod request;
+pub mod session;
 
 use std::cell::RefCell;
 use std::rc::Rc;

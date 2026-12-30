@@ -8,21 +8,17 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicU64;
 use std::time::{Duration, Instant};
 
-use application::request::{Options, Photo, Store, request};
+use application::request::{Options, Photo};
+use application::session::Session;
 use application::{LIMITS, ModelHost, Parts, workshop};
 use artefact_store::store::Destination;
 use compute_backend::cpu::CpuBackend;
-use core_contracts::LocalFuture;
-use core_contracts::artefact::{ContentAddress, decode};
 use core_contracts::limits::Limits;
-use core_contracts::names::{JobState, StageKind};
-use core_contracts::schema::Export;
-use core_contracts::stage::StageOutput;
 use ingestion_calibration::support::QualifiedSensors;
 use manifold_adapter::Manifold;
 use orchestrator::compute::Clock;
 use orchestrator::host::{Host, Isolation};
-use orchestrator::supervisor::{Opened, Orchestrator, OwnedJob};
+use orchestrator::supervisor::Orchestrator;
 use orchestrator::watchdog::TimeLimits;
 use orchestrator::worker::Workshop;
 use stage_runtime::native::host::{NativeHost, Setup};
@@ -112,32 +108,11 @@ pub fn helper(arguments: &[String]) -> Option<Result<(), String>> {
     }))
 }
 
-struct Inputs<'a>(&'a Application);
-
-impl Store for Inputs<'_> {
-    fn put<'a>(&'a self, bytes: &'a [u8]) -> LocalFuture<'a, Result<ContentAddress, String>> {
-        Box::pin(async move {
-            let added = self.0.orchestrator.add_input(&self.0.job, bytes).await;
-            added.map_err(|error| error.to_string())
-        })
-    }
-}
-
-/// What a job holds, for a shell to show.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Status {
-    /// The state.
-    pub state: JobState,
-    /// The stages that have ended.
-    pub ended: Vec<StageKind>,
-    /// Why the job went no further, where it says.
-    pub diagnostic: Option<String>,
-}
+pub use application::session::Status;
 
 /// An application that owns one job.
 pub struct Application {
-    orchestrator: Orchestrator,
-    job: Box<OwnedJob>,
+    session: Session,
 }
 
 impl Application {
@@ -175,15 +150,11 @@ impl Application {
         let time = TimeLimits::read(&limits_of).map_err(|error| error.to_string())?;
         // What one heavy stage may hold, which the governor of each stage lowers to what its host has free.
         let budget = 4 << 30;
-        let name = job.parse().map_err(|_| format!("{job} names no job"))?;
         pollster::block_on(async {
             let opened = Orchestrator::open(host, stages, Vec::new(), time, budget, chunk);
             let orchestrator = opened.await.map_err(|error| error.to_string())?;
-            let opened = orchestrator.open_job(name, false).await;
-            let Opened::Owned(job) = opened.map_err(|error| error.to_string())? else {
-                return Err("another instance owns the job".to_owned());
-            };
-            Ok(Self { orchestrator, job })
+            let session = Session::open(orchestrator, job).await?;
+            Ok(Self { session })
         })
     }
 
@@ -192,25 +163,13 @@ impl Application {
     /// # Errors
     /// Returns why an input could not be stored or the job not be started or run.
     pub fn submit(&self, photos: &[Photo], options: &Options) -> Result<Status, String> {
-        pollster::block_on(async {
-            let request = request(&Inputs(self), photos, options).await?;
-            let started = self.orchestrator.start(&self.job, request).await;
-            started.map_err(|error| error.to_string())?;
-            let ran = self.orchestrator.run(&self.job).await;
-            ran.map_err(|error| error.to_string())?;
-            Ok(self.status())
-        })
+        pollster::block_on(self.session.submit(photos, options))
     }
 
     /// How the job stands.
     #[must_use]
     pub fn status(&self) -> Status {
-        let manifest = self.job.manifest();
-        Status {
-            state: manifest.state,
-            ended: manifest.stages.keys().copied().collect(),
-            diagnostic: manifest.diagnostic.map(|diagnostic| diagnostic.reason),
-        }
+        self.session.status()
     }
 
     /// Writes the finished export to `file`, and its sidecar beside it.
@@ -226,25 +185,11 @@ impl Application {
         let sidecar = format!("{name}.provenance.json");
         let chosen = UserFolder::new(folder.to_owned());
         let destination = Destination::Folder(&chosen);
-        let delivered = self
-            .orchestrator
-            .deliver(&self.job, name, &sidecar, destination);
+        let delivered =
+            self.session
+                .orchestrator
+                .deliver(&self.session.job, name, &sidecar, destination);
         pollster::block_on(delivered).map_err(|error| error.to_string())?;
         Ok(())
-    }
-
-    /// The record of the finished export.
-    ///
-    /// # Errors
-    /// Returns that there is none or why it cannot be read.
-    pub fn export_record(&self) -> Result<Export, String> {
-        let manifest = self.job.manifest();
-        let record = manifest.stages.get(&StageKind::Export);
-        let Some(StageOutput::Export(output)) = record.map(|record| &record.output) else {
-            return Err("the job has no finished export".to_owned());
-        };
-        let listed = &manifest.artefacts[&output.export.address()];
-        let bytes = pollster::block_on(self.orchestrator.store().read(listed));
-        decode(&bytes.map_err(|error| error.to_string())?).map_err(|error| error.to_string())
     }
 }

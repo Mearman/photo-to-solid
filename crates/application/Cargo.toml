@@ -17,6 +17,7 @@ core-contracts.workspace = true
 ingestion-calibration.workspace = true
 measured-recon.workspace = true
 orchestrator.workspace = true
+serde.workspace = true
 solid-engine.workspace = true
 
 [dev-dependencies]
