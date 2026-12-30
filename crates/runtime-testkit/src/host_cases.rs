@@ -147,9 +147,20 @@ fn one_at_a_time(log: &[String]) -> Outcome {
 
 async fn boundary_ends_first(rig: &dyn Rig) -> Outcome {
     // Success, error, crash, and exhausted memory, each followed by a stage or a retry.
-    for command in ["", "fail@balanced", "trap@balanced", "oom@balanced"] {
+    // A host that cannot end a stage starts it one tier lower.
+    let first = if rig.traits().isolates {
+        "balanced"
+    } else {
+        "reduced"
+    };
+    for command in [
+        String::new(),
+        format!("fail@{first}"),
+        format!("trap@{first}"),
+        format!("oom@{first}"),
+    ] {
         rig.fresh().await?;
-        let mut order = Order::new().told(Reconstruction, command);
+        let mut order = Order::new().told(Reconstruction, &command);
         order.photos.clear();
         let steps = vec![Step::Run, Step::Resume];
         let log = complete(rig, &Scenario::job(order, steps)).await?;
@@ -678,6 +689,12 @@ async fn delivery_repeat(rig: &dyn Rig) -> Outcome {
 }
 
 async fn marker_before_launch(rig: &dyn Rig) -> Outcome {
+    // A host that cannot end a stage starts it one tier lower.
+    let tier = if rig.traits().isolates {
+        MemoryTier::Balanced
+    } else {
+        MemoryTier::Reduced
+    };
     let targets = HEAVY.iter().map(|stage| (*stage, ExportFormat::ThreeMf));
     for (index, (stage, format)) in targets.chain([(Export, ExportFormat::Step)]).enumerate() {
         rig.fresh().await?;
@@ -707,11 +724,7 @@ async fn marker_before_launch(rig: &dyn Rig) -> Outcome {
             StepKind::Stage
         };
         equal!(marker.step_kind, kind, "the marker's step");
-        equal!(
-            marker.memory_tier,
-            MemoryTier::Balanced,
-            "the marker's tier"
-        );
+        equal!(marker.memory_tier, tier, "the marker's tier");
         equal!(marker.backend, "gpu", "the marker's backend");
         equal!(
             marker.component.as_deref(),
@@ -2031,7 +2044,14 @@ async fn suspended_time(rig: &dyn Rig) -> Outcome {
 
 async fn single_owner(rig: &dyn Rig) -> Outcome {
     rig.fresh().await?;
-    let mut order = Order::new().told(Reconstruction, "hang@balanced+gpu");
+    // A host that cannot end a stage starts it one tier lower.
+    let first = if rig.traits().isolates {
+        "balanced"
+    } else {
+        "reduced"
+    };
+    let command = format!("hang@{first}+gpu");
+    let mut order = Order::new().told(Reconstruction, &command);
     order.photos.clear();
     let first = rig
         .start(&Scenario::job(order.clone(), vec![Step::Run]))

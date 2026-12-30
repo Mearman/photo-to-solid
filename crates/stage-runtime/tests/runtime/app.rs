@@ -451,9 +451,16 @@ pub fn app_main(root: Root, path: &Path, number: &str) -> Result<(), String> {
             std::thread::sleep(POLL);
         }
     });
+    // Without a helper process the boundaries are threads of this one, so their rules are armed here with the orchestrator's.
+    let threaded = if matches!(isolation, Isolation::Thread) {
+        boundary_rules(&scenario)
+    } else {
+        Vec::new()
+    };
     let platform = Native {
         root,
         recording,
+        threaded,
         host: Rc::new(host),
     };
     pollster::block_on(run_scenario(&platform, &scenario));
@@ -464,6 +471,8 @@ struct Native {
     root: Root,
     recording: Arc<Recording>,
     host: Rc<NativeHost>,
+    /// The rules of the scenario for its boundaries, where these are threads of this process.
+    threaded: Vec<Rule>,
 }
 
 /// A hand-over destination that keeps what it is given for the harness to look at.
@@ -588,7 +597,8 @@ impl Platform for Native {
         drop(fs::write(self.root.control("healed"), ""));
     }
 
-    fn arm(&self, rules: Vec<Rule>) {
+    fn arm(&self, mut rules: Vec<Rule>) {
+        rules.extend(self.threaded.iter().cloned());
         self.recording.arm(rules);
     }
 
