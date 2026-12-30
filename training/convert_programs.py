@@ -10,6 +10,7 @@ import collections
 import concurrent.futures
 import itertools
 import json
+import multiprocessing
 import os
 import signal
 import sys
@@ -24,8 +25,12 @@ import programs
 
 # The seconds of processor time after which a program counts as broken: a stuck Boolean would hold up all others.
 SECONDS = 20
+# The seconds after which the system ends a process whose program is stuck inside the CAD kernel, where no handler of Python runs.
+LAST = 3 * SECONDS
 # How many programs are handed out at once.
 BATCH = 256
+# A process that is forked while other threads run may inherit a lock that nobody opens again.
+FRESH = multiprocessing.get_context("spawn")
 
 
 def converted(name: str, text: str) -> dict[str, Any]:
@@ -36,6 +41,8 @@ def converted(name: str, text: str) -> dict[str, Any]:
 
     signal.signal(signal.SIGVTALRM, stop)
     signal.setitimer(signal.ITIMER_VIRTUAL, SECONDS)
+    signal.signal(signal.SIGPROF, signal.SIG_DFL)
+    signal.setitimer(signal.ITIMER_PROF, LAST)
     try:
         found = programs.read(text)
         box = found.real.combine().val().BoundingBox() if found.real.size() > 1 else found.real.val().BoundingBox()
@@ -57,6 +64,7 @@ def converted(name: str, text: str) -> dict[str, Any]:
         return {"uuid": name, "broken": f"{type(error).__name__}: {error}"[:200]}
     finally:
         signal.setitimer(signal.ITIMER_VIRTUAL, 0)
+        signal.setitimer(signal.ITIMER_PROF, 0)
 
 
 def listed(files: list[str]) -> Iterator[tuple[str, str]]:
@@ -71,19 +79,19 @@ def listed(files: list[str]) -> Iterator[tuple[str, str]]:
 def outcomes(rows: Iterator[tuple[str, str]]) -> Iterator[dict[str, Any]]:
     """What became of each program. One that brings the CAD kernel down ends its process, so the others beside it are converted again, each in a process of its own."""
     count = len(os.sched_getaffinity(0))
-    pool = concurrent.futures.ProcessPoolExecutor(count)
+    pool = concurrent.futures.ProcessPoolExecutor(count, mp_context=FRESH)
     while batch := list(itertools.islice(rows, BATCH)):
         try:
             yield from list(pool.map(converted, *zip(*batch), chunksize=4))
         except BrokenProcessPool:
-            pool = concurrent.futures.ProcessPoolExecutor(count)
+            pool = concurrent.futures.ProcessPoolExecutor(count, mp_context=FRESH)
             with concurrent.futures.ThreadPoolExecutor(count) as threads:
                 yield from threads.map(alone, batch)
     pool.shutdown()
 
 
 def alone(row: tuple[str, str]) -> dict[str, Any]:
-    with concurrent.futures.ProcessPoolExecutor(1) as pool:
+    with concurrent.futures.ProcessPoolExecutor(1, mp_context=FRESH) as pool:
         try:
             return pool.submit(converted, *row).result()
         except BrokenProcessPool:
