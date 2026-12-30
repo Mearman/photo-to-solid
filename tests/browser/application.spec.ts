@@ -9,7 +9,7 @@ import { ROOT } from './build';
 
 const FOLDER = join(ROOT, 'target/pwa');
 // A photograph of a printed marker, which gives the job its scale.
-const PHOTOGRAPH = join(ROOT, 'tests/fixtures/marker/tilted-marker.png');
+const PHOTOGRAPH = join(ROOT, 'tests/fixtures/marker/marker.png');
 const TYPES: Record<string, string> = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 
 let server: Server;
