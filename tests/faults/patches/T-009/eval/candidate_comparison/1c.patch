@@ -1,0 +1,13 @@
+The report does not say what the kinds are.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -337,7 +337,7 @@
+         return None
+     return {
+         "held_out": next(iter(kinds.values()))["held_out_digest"], "chosen": chosen_kind(kinds, config, tolerance()),
+-        "kinds": {kind: {"what": KINDS.get(kind, kind), "checkpoint": own["digest"], "splits": {name: rounded(scored(split["objects"])) for name, split in own["splits"].items()}} for kind, own in sorted(kinds.items())},
++        "kinds": {kind: {"what": kind, "checkpoint": own["digest"], "splits": {name: rounded(scored(split["objects"])) for name, split in own["splits"].items()}} for kind, own in sorted(kinds.items())},
+     }
+ 
+ 

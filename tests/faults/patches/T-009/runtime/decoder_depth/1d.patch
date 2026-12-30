@@ -1,0 +1,13 @@
+A part that misses the depth is taken.
+
+--- a/crates/cad-ir/src/decoder.rs
++++ b/crates/cad-ir/src/decoder.rs
+@@ -635,7 +635,7 @@
+         };
+         Box::pin(async move {
+             let compiler = MeshCompiler {
+-                extent: self.model.extent(context, &views).await?,
++                extent: self.model.extent(context, &views).await?.filter(|_| false),
+                 proposer: Some(Rc::new(Redecoder {
+                     model: self.model.clone(),
+                     views,

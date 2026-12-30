@@ -1,0 +1,13 @@
+The report gives the weights from before the distillation as the ones after it.
+
+--- a/training/results.py
++++ b/training/results.py
+@@ -197,7 +197,7 @@
+     taught, read = logs[own.taught], [seen(run, folder, data, own.phase) for run in logs]
+     found: Json = {
+         "objects": sorted({one for part in read for one in part["objects"]}), "photographs": max(part["photographs"] for part in read), "log": log,
+-        "distillation": {**{key: taught[key] for key in ("weights_before", "weights_after")}, "loss_before": total(taught["before"]), "loss_after": total(taught["after"])},
++        "distillation": {"weights_before": taught["weights_before"], "weights_after": taught["weights_before"], "loss_before": total(taught["before"]), "loss_after": total(taught["after"])},
+         **({"conversion": read[0]["conversion"]} if own.phase == "3" else {}),
+     }
+     if own.rewarded:

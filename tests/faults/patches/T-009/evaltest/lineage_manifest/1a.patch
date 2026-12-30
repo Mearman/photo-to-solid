@@ -1,0 +1,13 @@
+A missing base is no fault.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -199,8 +199,6 @@
+ def lineage_faults(result: Json, entry: Json | None, config_digest: str, limits_digest: str) -> list[str]:
+     """What is wrong with the lineage manifest of a checkpoint (`A-096`)."""
+     lineage, faults = result["lineage"], []
+-    if not lineage.get("base"):
+-        faults.append("no base")
+     if not lineage.get("teachers"):
+         faults.append("no teacher")
+     if not lineage.get("datasets"):

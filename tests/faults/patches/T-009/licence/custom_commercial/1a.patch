@@ -1,0 +1,13 @@
+The terms of the encoder of the larger checkpoints limit what its output may be used for.
+
+--- a/manifests/deps.json
++++ b/manifests/deps.json
+@@ -13900,7 +13900,7 @@
+             "commercial_use": true,
+             "redistribution": true,
+             "modification": true,
+-            "output_use": true,
++            "output_use": false,
+             "worldwide": true,
+             "irrevocable": true,
+             "caps": []

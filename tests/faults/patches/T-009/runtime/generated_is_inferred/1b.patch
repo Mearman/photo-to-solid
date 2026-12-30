@@ -1,0 +1,17 @@
+What the decoder makes is tagged as measured.
+
+--- a/crates/cad-ir/src/decoder.rs
++++ b/crates/cad-ir/src/decoder.rs
+@@ -451,7 +451,11 @@
+         // A network made every surface, whatever the photographs show of it (`A-040`).
+         let tags = ProvenanceTags {
+             solid: stored.address(),
+-            regions: Vec::new(),
++            regions: vec![core_contracts::schema::ProvenanceRegion {
++                first_face: 0,
++                faces: 1,
++                tag: core_contracts::names::ProvenanceTag::Measured,
++            }],
+         };
+         let report = RouteReport {
+             route: None,

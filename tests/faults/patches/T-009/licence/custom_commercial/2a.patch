@@ -1,0 +1,13 @@
+A package of the training environments is declared as recorded.
+
+--- a/manifests/deps.json
++++ b/manifests/deps.json
+@@ -18024,7 +18024,7 @@
+       "targets": [
+         "linux"
+       ],
+-      "status": "build-only",
++      "status": "recorded",
+       "note": "Prepares the training data and runs in the training environment; no build holds it.",
+       "licence": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+       "clearance": {

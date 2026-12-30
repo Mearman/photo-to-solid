@@ -1,0 +1,13 @@
+The report holds one kind alone.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -332,7 +332,7 @@
+ 
+ def compared(results: list[Json], config: Json) -> Json | None:
+     """The candidates of Phase 3 side by side, by their mobile checkpoints, which every kind has."""
+-    kinds = {str(own["kind"]): own for own in results if own["phase"] == "3" and own["tier"] == "mobile" and own["kind"] != "baseline"}
++    kinds = {str(own["kind"]): own for own in results if own["phase"] == "3" and own["tier"] == "mobile" and own["kind"] == "vision-language"}
+     if not kinds:
+         return None
+     return {

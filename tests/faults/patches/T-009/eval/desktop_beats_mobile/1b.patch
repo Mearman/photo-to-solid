@@ -1,0 +1,13 @@
+The mobile tier is given the numbers of the larger one.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -367,7 +367,7 @@
+     mobiles = [one for one in results if one["tier"] == "mobile" and (one["phase"], one["kind"]) == (own["phase"], own["kind"])]
+     found = []
+     for metric, name in config["phases"][own["phase"]]["comparisons"] if mobiles else []:
+-        larger, smaller = (round(scored(one["splits"][name]["objects"])[metric], 6) for one in (own, mobiles[0]))
++        larger, smaller = (round(scored(one["splits"][name]["objects"])[metric], 6) for one in (own, own))
+         found.append({"metric": metric, "split": name, "own": larger, "mobile": smaller})
+     return found
+ 

@@ -1,0 +1,13 @@
+A tensor that no product reads may have any precision.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -142,7 +142,7 @@
+         missed.append("mobile_weight_max")
+     for tensor in result["tensors"]:
+         allowed = FOUR_BITS if tensor["multiplied"] else FOUR_BITS | OTHERS
+-        if tensor["precision"] not in allowed:
++        if tensor["multiplied"] and tensor["precision"] not in allowed:
+             missed.append(f"format: {tensor['name']} is {tensor['precision']}")
+     if result["format"] != "P2SW":
+         missed.append(f"format: {result['format']}")

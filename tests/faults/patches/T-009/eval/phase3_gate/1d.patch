@@ -1,0 +1,13 @@
+The validity without the grammar, after retries, and in the exact kernel is not reported.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -382,7 +382,7 @@
+         splits = {
+             name: {
+                 "metrics": rounded(scored(split["objects"])), "phase1": rounded(scored(split["phase1"])),
+-                **({"before_reinforcement": rounded(scored(split["before_reinforcement"]))} if "before_reinforcement" in split else {}), **split.get("further", {}),
++                **({"before_reinforcement": rounded(scored(split["before_reinforcement"]))} if "before_reinforcement" in split else {}), 
+             }
+             for name, split in own["splits"].items()
+         }

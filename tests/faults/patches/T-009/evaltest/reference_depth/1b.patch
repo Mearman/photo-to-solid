@@ -1,0 +1,13 @@
+The Phase 1 route gets a depth of its own.
+
+--- a/training/held_out.py
++++ b/training/held_out.py
+@@ -71,7 +71,7 @@
+     kind, depth = "parametric" if parametric else "organic", None
+     if parametric:
+         depth = reference_depth(*shapes.load(reference), np.array(seen[0]["pose"]["rotation"]))
+-    return {"custom": job(kind, seen, depth, posed=False), "phase1": job(kind, seen, depth, posed=len(seen) > 1)}
++    return {"custom": job(kind, seen, depth, posed=False), "phase1": job(kind, seen, depth and round(depth, -1), posed=len(seen) > 1)}
+ 
+ 
+ def stored(out: Path, name: str, image: Array) -> Json:

@@ -1,0 +1,13 @@
+The declared count of the encoder is not compared.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -130,7 +130,7 @@
+ 
+ def gate_encoder(result: Json, limits: Json) -> list[str]:
+     encoder = result["encoder"]
+-    if encoder["declared"] != encoder["counted"]:
++    if not encoder["declared"]:
+         return ["the declared parameters of the encoder are not those of its tensors"]
+     return [] if encoder["counted"] < limit(limits, "encoder_params_max") else ["encoder_params_max"]
+ 

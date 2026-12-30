@@ -1,0 +1,13 @@
+The terms of the teacher of the generator can be revoked.
+
+--- a/manifests/deps.json
++++ b/manifests/deps.json
+@@ -13965,7 +13965,7 @@
+             "modification": true,
+             "output_use": true,
+             "worldwide": true,
+-            "irrevocable": true,
++            "irrevocable": false,
+             "caps": []
+           }
+         }

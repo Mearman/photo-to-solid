@@ -1,0 +1,13 @@
+Any overlap passes.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -117,7 +117,7 @@
+             missed.append(f"{name}: cad_invalid_max")
+         if own["compilation"] < before["compilation"]:
+             missed.append(f"{name}: compilation against the checkpoint before reinforcement learning")
+-        if own["overlap"] < limit(limits, "cad_iou_min"):
++        if own["overlap"] < 0.0:
+             missed.append(f"{name}: cad_iou_min")
+         if own["overlap"] <= phase1["overlap"]:
+             missed.append(f"{name}: overlap against the Phase 1 route")

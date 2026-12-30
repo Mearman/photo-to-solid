@@ -1,0 +1,13 @@
+The features of a part are not limited.
+
+--- a/crates/cad-ir/src/decoder.rs
++++ b/crates/cad-ir/src/decoder.rs
+@@ -283,7 +283,7 @@
+             now.last = token;
+             now.place += 1;
+             context.work_unit_done();
+-            if now.decoding.counted() > self.limits.features_max {
++            if now.decoding.counted() > usize::MAX - 1 {
+                 let reason = format!(
+                     "the decoder told more than {} features",
+                     self.limits.features_max

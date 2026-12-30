@@ -1,0 +1,13 @@
+The overlap is taken before the output is brought into place.
+
+--- a/training/scoring.py
++++ b/training/scoring.py
+@@ -83,7 +83,7 @@
+ def overlap(own: tuple[Array, Array], reference: tuple[Array, Array], search: Json) -> float:
+     """The volume that both solids share divided by that which they fill together, over a grid."""
+     turn, scale, move = aligned(own, reference, search)
+-    placed = scale * own[0] @ turn.T + move
++    placed = own[0]
+     low, high = np.minimum(placed.min(0), reference[0].min(0)), np.maximum(placed.max(0), reference[0].max(0))
+     side = float((high - low).max()) / search["grid"]
+     axes = [np.arange(start + side / 2, end + side / 2, side) for start, end in zip(low, high)]

@@ -1,0 +1,13 @@
+The size leaves the second file out.
+
+--- a/training/results.py
++++ b/training/results.py
+@@ -244,7 +244,7 @@
+     manifest, log = lineage(name, logs, folder)
+     formats = {form for form, _, _ in read}
+     return {
+-        "digest": identity(paths), "name": name, "phase": own.phase, "kind": own.kind, "tier": own.tier, "format": "/".join(sorted(formats)), "bytes": sum(path.stat().st_size for path in paths), "peak": peak,
++        "digest": identity(paths), "name": name, "phase": own.phase, "kind": own.kind, "tier": own.tier, "format": "/".join(sorted(formats)), "bytes": paths[0].stat().st_size, "peak": peak,
+         "files": {path.name: digest(path) for path in paths}, "tensors": [tensor for _, tensors, _ in read for tensor in tensors],
+         # The eye is the first file and holds the whole encoder.
+         "encoder": {"declared": logs[own.taught]["encoder"], "counted": read[0][2]},

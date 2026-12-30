@@ -1,0 +1,13 @@
+The report gives the parameters of the encoder in thousands.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -387,7 +387,7 @@
+             for name, split in own["splits"].items()
+         }
+         checkpoints[own["digest"]] = {
+-            "name": own["name"], "phase": own["phase"], "kind": own["kind"], "tier": own["tier"], "status": status, "missed": missed, "bytes": own["bytes"], "format": own["format"], "precisions": sorted({tensor["precision"] for tensor in own["tensors"] if tensor["multiplied"]}), "peak": own["peak"], "encoder": own["encoder"]["counted"],
++            "name": own["name"], "phase": own["phase"], "kind": own["kind"], "tier": own["tier"], "status": status, "missed": missed, "bytes": own["bytes"], "format": own["format"], "precisions": sorted({tensor["precision"] for tensor in own["tensors"] if tensor["multiplied"]}), "peak": own["peak"], "encoder": own["encoder"]["counted"] // 1000,
+             "configuration": own["configuration"], "splits": splits,
+             **({"losses": losses(own, by_digest.get(own["lineage"]["parent"]))} if own["tier"] == "mobile" else {}), **({"against_mobile": against_mobile(own, results, config)} if own["tier"] == "desktop" else {}),
+             "training": {**{run: numbers for run, numbers in own["training"].items() if run in ("distillation", "reinforcement")}, "photographs": own["training"]["photographs"], "missed": gate_training(own, limits)}, "lineage": own["lineage"],

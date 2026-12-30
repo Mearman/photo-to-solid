@@ -1,0 +1,14 @@
+The part of a hybrid job goes to the first component of the slot.
+
+--- a/crates/orchestrator/src/reconstruction.rs
++++ b/crates/orchestrator/src/reconstruction.rs
+@@ -647,7 +647,8 @@
+                 own.masks.push(mask);
+             }
+         }
+-        let part = self.part(context, &own).await?;
++        let first = &self.routes.parametric[0];
++        let part = self.run_model(context, first, &own, None, false).await?;
+         // A part from assigned axes or from one photo gives the cameras of its views itself.
+         let posed = ReconstructionViews {
+             poses: part.output.poses,

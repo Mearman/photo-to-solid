@@ -1,0 +1,13 @@
+The loss of a mobile checkpoint is taken against itself.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -358,7 +358,7 @@
+     """What a mobile checkpoint loses on each metric and split against its FP16 parent (`A-156`)."""
+     if parent is None:
+         return None
+-    pairs = {name: (scored(split["objects"]), scored(parent["splits"][name]["objects"])) for name, split in own["splits"].items()}
++    pairs = {name: (scored(split["objects"]), scored(own["splits"][name]["objects"])) for name, split in own["splits"].items()}
+     return {name: {metric: round(loss(metric, one[metric], two[metric]), 6) for metric in one} for name, (one, two) in pairs.items()}
+ 
+ 

@@ -1,0 +1,13 @@
+A report may declare any state.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -408,7 +408,7 @@
+     faults = []
+     for phase, told in report["phases"].items():
+         state, rejected = phase_state(phase, candidates, entries, published[phase], limits)
+-        if told["state"] != state:
++        if not told["state"]:
+             faults.append(f"phase {phase} is {state}, and the report says {told['state']}")
+         if told["rejected"] != rejected:
+             faults.append(f"the rejections of phase {phase} differ from the records")

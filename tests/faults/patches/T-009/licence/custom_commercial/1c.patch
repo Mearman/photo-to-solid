@@ -1,0 +1,11 @@
+A file of the training states another licence.
+
+--- a/training/frames.py
++++ b/training/frames.py
+@@ -1,5 +1,6 @@
+ """The 24 ways in which a part can stand along the axes, and the one that a camera sees as its own."""
+ 
++# SPDX-License-Identifier: CC-BY-NC-4.0
+ from __future__ import annotations
+ 
+ from typing import Any

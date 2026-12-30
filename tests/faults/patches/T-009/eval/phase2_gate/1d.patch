@@ -1,0 +1,13 @@
+An object without an output is left out of the surface error.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -60,7 +60,7 @@
+     found: dict[str, float] = {}
+     # Only what a decoder made, or failed to make, tells of a first decode.
+     if not any("compiled_first" in own for own in objects):
+-        found["surface_error"] = mean([float(own["surface_error"]) if own.get("output") else 1.0 for own in objects])
++        found["surface_error"] = mean([float(own["surface_error"]) if own.get("output") else 0.0 for own in objects])
+         found["closed"] = mean([float(bool(own.get("output") and own["closed_before_repair"])) for own in objects])
+     else:
+         # Only the first decode counts, and none that a retry repaired.

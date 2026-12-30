@@ -1,0 +1,13 @@
+The first decode takes the likeliest token, whether or not it may follow.
+
+--- a/crates/cad-ir/src/decoder.rs
++++ b/crates/cad-ir/src/decoder.rs
+@@ -515,7 +515,7 @@
+     let open: Vec<(usize, f64)> = scores
+         .iter()
+         .enumerate()
+-        .filter(|(token, _)| decoding.allows(*token))
++        .filter(|(token, _)| draws.is_none() || decoding.allows(*token))
+         .map(|(token, score)| (token, f64::from(*score)))
+         .collect();
+     let most = open.iter().copied().reduce(|best, own| {

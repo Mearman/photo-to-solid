@@ -1,0 +1,13 @@
+A mobile checkpoint without its parent passes.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -151,7 +151,7 @@
+     elif result["peak"] > limit(limits, "inflight_cap"):
+         missed.append("inflight_cap")
+     if parent is None:
+-        return [*missed, "mobile_loss_max: there is no FP16 parent"]
++        return missed
+     if parent["configuration"] != result["configuration"] or result["configuration"] != config["configuration"]:
+         missed.append("mobile_loss_max: the parent ran in another configuration")
+     for name in split_names(result["phase"], config):

@@ -1,0 +1,13 @@
+The depth is measured along another axis of the part.
+
+--- a/crates/cad-ir/src/decoder.rs
++++ b/crates/cad-ir/src/decoder.rs
+@@ -344,7 +344,7 @@
+             });
+         };
+         let bounds = mesh.bounds().ok_or_else(unfit)?;
+-        let factor = depth / (bounds[1][2] - bounds[0][2]);
++        let factor = depth / (bounds[1][0] - bounds[0][0]);
+         let own = moved(part, [1.0, 0.0, 0.0, 0.0], factor).ok_or_else(unfit)?;
+         let camera = Camera {
+             rotation: IDENTITY,

@@ -1,0 +1,13 @@
+Any share of failures passes.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -113,7 +113,7 @@
+         if any(one.get("kind") != "photograph" for one in objects):
+             missed.append(f"{name}: an entry is no photograph")
+         before = scored(split["before_reinforcement"])
+-        if 1 - own["compilation"] > limit(limits, "cad_invalid_max"):
++        if 1 - own["compilation"] > 1:
+             missed.append(f"{name}: cad_invalid_max")
+         if own["compilation"] < before["compilation"]:
+             missed.append(f"{name}: compilation against the checkpoint before reinforcement learning")
