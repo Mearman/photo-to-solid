@@ -19,6 +19,7 @@ import html
 import io
 import json
 import os
+import posixpath
 import re
 import shlex
 import shutil
@@ -640,6 +641,8 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool, baselin
         write_slots(entries, report, output)
     keep_linked_notices(entries, objects, output)
     keep_pinned_notices(entries, target, output)
+    if target == "pwa":
+        keep_chunk_graph(output)
     files = [{"path": path, "sha256": digest, "entry": path.split("/")[1 if path.startswith("licences/") else 0], **evidence_of(path, output)} for path, digest in digests(output).items() if not path.startswith(f"{EVIDENCE}/")]
     keep_graph(target, output / EVIDENCE)
     # A copy that holds only what the digest covers is no repository, and its files have no commit.
@@ -648,6 +651,36 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool, baselin
     listing = {"target": target, "profile": profile, "commit": commit, "digest": build_digest(), "slots": {}, "files": files, "fetches": [], "absent": absent, "evidence": digests(output / EVIDENCE)}
     (output / LISTING).write_text(json.dumps(listing, indent=1) + "\n", encoding="utf-8")
     return absent
+
+
+def keep_chunk_graph(output: Path) -> None:
+    """Keep which scripts of the bundle load which, at once or on demand, as the bundler reads them, in the form of Vite's build manifest (A-097)."""
+    scripts = sorted(path.relative_to(output).as_posix() for path in output.rglob("*") if path.suffix in (".js", ".mjs", ".cjs") and not path.is_relative_to(output / EVIDENCE))
+    if not scripts:
+        return
+    bundler = shutil.which("esbuild")
+    if bundler is None:
+        raise RuntimeError("esbuild is not installed, and what the scripts of the bundle load cannot be read without it")
+    with tempfile.TemporaryDirectory(prefix="chunks-") as name:
+        told = Path(name, "meta.json")
+        # Every import is left outside, so that the bundler names it and pulls nothing in.
+        options = ["--bundle", "--format=esm", "--external:*", "--log-level=error", "--outbase=.", f"--outdir={Path(name, 'made')}", f"--metafile={told}"]
+        subprocess.run([bundler, *scripts, *options], cwd=output, check=True)
+        inputs = json.loads(told.read_text(encoding="utf-8"))["inputs"]
+    graph: dict[str, dict[str, object]] = {}
+    imported: set[str] = set()
+    for script in scripts:
+        loads: dict[str, list[str]] = {"imports": [], "dynamicImports": []}
+        for item in inputs[script]["imports"]:
+            found = posixpath.normpath(posixpath.join(posixpath.dirname(script), item["path"]))
+            if found in scripts:
+                loads["dynamicImports" if item["kind"] == "dynamic-import" else "imports"].append(found)
+        graph[script] = {"file": script, **loads}
+        imported.update(*loads.values())
+    for script, chunk in graph.items():
+        chunk["isEntry"] = script not in imported
+    (output / EVIDENCE).mkdir(exist_ok=True)
+    (output / EVIDENCE / "chunks.json").write_text(json.dumps(graph, indent=1) + "\n", encoding="utf-8")
 
 
 def kit_command(words: list[str]) -> int:

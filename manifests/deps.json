@@ -20,7 +20,8 @@
         "crates/*",
         "apps/*",
         "packages/*",
-        "../src/*"
+        "../src/*",
+        "configs/*"
       ]
     },
     {
@@ -1452,6 +1453,7 @@
       "version": "0.17.1",
       "source": "https://crates.io/crates/hashbrown/0.17.1",
       "targets": [
+        "pwa",
         "ios",
         "android"
       ],
@@ -1489,10 +1491,11 @@
         "MIT"
       ],
       "owns": [
+        "*/rustlib/wasm32-unknown-unknown/lib/libhashbrown-*.rlib",
         "*/rustlib/aarch64-linux-android/lib/libhashbrown-*.rlib",
         "*/rustlib/aarch64-apple-ios/lib/libhashbrown-*.rlib"
       ],
-      "note": "Part of the precompiled standard library of the pinned toolchain, which the mobile applications link."
+      "note": "Part of the precompiled standard library of the pinned toolchain, which the web and mobile applications link."
     },
     {
       "name": "object",
