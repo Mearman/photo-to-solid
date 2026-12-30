@@ -40,7 +40,8 @@ def turned(tokens: list[int], turn: Array) -> list[int]:
 
     def put(value: int) -> int:
         found = int(value) + ZERO + COUNT
-        assert COUNT <= found < COUNT + parts.NUMBERS
+        if not COUNT < found < COUNT + parts.NUMBERS:
+            raise parts.Unsuited("a place without an opposite")
         return found
 
     while at < len(tokens):
