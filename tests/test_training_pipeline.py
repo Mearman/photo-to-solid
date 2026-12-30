@@ -178,6 +178,9 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(manifest["datasets"], ["zero-to-cad-100k"])
         self.assertEqual(manifest["teachers"], [base])
         self.assertEqual(manifest["parent"], results.identity(results.files(str(own.parent), checkpoints)))
+        # What is published says nothing about the machine that trained.
+        for path in checkpoints.glob("*.json"):
+            self.assertNotIn(str(self.folder), path.read_text(encoding="utf-8"), path.name)
 
     def test_every_stage(self) -> None:
         runs, checkpoints = self.folder / "runs", self.folder / "checkpoints"
@@ -185,7 +188,7 @@ class PipelineTest(unittest.TestCase):
             data = self.prepared()
         with self.stage("distillation of the decoder"):
             shared: Json = {"seed": SEED, "held_out": [], "workers": 0, "batch": 16, "rate": 2e-3}
-            decoder: Json = {**shared, "data": str(data / "renders"), "shape": {**SIZES, "vocabulary": 0, "longest": 64}, "rendered": ["train-*"], "photographs": [], "photograph_share": 0.0, "checked": ["val-*"], "checked_parts": PROGRAMS["val"], "steps": 150}
+            decoder: Json = {**shared, "data": str(data / "renders"), "shape": {**SIZES, "vocabulary": 0, "longest": 64}, "rendered": ["train-*"], "photographs": [], "photograph_share": 0.0, "checked": ["val-*"], "checked_parts": PROGRAMS["val"], "steps": 300}
             decoder["shape"]["vocabulary"] = int(subprocess.run([self.train, "-c", "import parts; print(parts.VOCABULARY)"], cwd=TRAINING, check=True, capture_output=True, text=True).stdout)
             self.command(self.train, "train_decoder.py", self.write("teacher", decoder), runs / "teacher")
             guided = {**decoder, "teacher": {"shape": decoder["shape"], "checkpoint": str(runs / "teacher/final.pt")}}
@@ -193,11 +196,12 @@ class PipelineTest(unittest.TestCase):
             self.fell("teacher")
             self.fell("dino-mobile")
         with self.stage("reinforcement learning"):
-            self.command(self.train, "reinforce.py", runs / "dino-mobile.json", runs / "dino-mobile/final.pt", BUILT / "compile_parts", runs / "dino-mobile-rl", "--steps", "80", "--jobs", "8", "--rate", "1e-4")
+            self.command(self.train, "reinforce.py", runs / "dino-mobile.json", runs / "dino-mobile/final.pt", BUILT / "compile_parts", runs / "dino-mobile-rl", "--steps", "320", "--jobs", "8", "--rate", "1e-3")
             log = self.log("dino-mobile-rl")
             self.assertNotEqual(log["weights_before"], log["weights_after"])
             self.assertGreater(log["separation"]["valid"], log["separation"]["invalid"])
-            self.assertGreaterEqual(log["after"][0] - log["before"][0], judge.limit(LIMITS, "reward_gain_min"))
+            # A network this small first decodes nearly the same part for every job, so one token decides the reward of them all. Many drawn parts tell what the training raised.
+            self.assertGreaterEqual(log["drawn_after"][0] - log["drawn_before"][0], judge.limit(LIMITS, "reward_gain_min"))
         with self.stage("distillation of the generator"):
             field: Json = {**shared, "data": str(data / "fields"), "shape": SIZES, "rendered": ["train-*"], "checked": ["val-*"], "checked_solids": PROGRAMS["val"], "places": 512, "batch": 8, "steps": 60, "teacher": str(data / "triposr/model.ckpt")}
             self.command(self.train, "train_field.py", self.write("field-mobile", field), runs / "field-mobile")

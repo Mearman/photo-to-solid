@@ -1,6 +1,6 @@
 """Train a decoder further on what the default mesh compiler says of its parts: `reinforce.py CONFIG CHECKPOINT COMPILER RUN`.
 
-For each job several parts are drawn. One that does not compile earns nothing, and any other earns `COMPILED` and the rest by its overlap with the recorded part. The network then makes the parts that earned more than the others of their job likelier. A share of the recorded tokens keeps it from drifting. CONFIG is that of the supervised run, CHECKPOINT its result, and RUN holds the checkpoints and `log.json` with the held-out reward before and after.
+For each job several parts are drawn. One that does not compile earns nothing, and any other earns `COMPILED` and the rest by its overlap with the recorded part. The network then makes the parts that earned more than the others of their job likelier. A share of the recorded tokens keeps it from drifting. CONFIG is that of the supervised run, CHECKPOINT its result, and RUN holds the checkpoints and `log.json` with the held-out reward before and after, of first decodes and of drawn parts.
 """
 
 from __future__ import annotations
@@ -27,6 +27,8 @@ Json = dict[str, Any]
 COMPILED = 0.3
 # How many parts are drawn for a job, how freely, and what the recorded tokens count.
 DRAWN, TEMPERATURE, RECORDED = 6, 1.0, 0.2
+# How many parts are drawn for a held-out job, whose mean reward is what the training raises.
+HELD_OUT_DRAWN = 16
 STORED, TOLD = 100, 10
 
 
@@ -57,15 +59,17 @@ def likelihoods(own: models.CadDecoder, seen: Tensor, present: Tensor, found: de
 
 
 @torch.no_grad()
-def held_out(own: models.CadDecoder, jobs: DataLoader[Any], compiler: str, device: str) -> tuple[float, float]:
-    """The mean reward of first decodes on the held-out jobs, and the share that compiles."""
+def held_out(own: models.CadDecoder, jobs: DataLoader[Any], compiler: str, device: str, drawn: int | None = None) -> tuple[float, float]:
+    """The mean reward on the held-out jobs, and the share that compiles: of first decodes, or of `drawn` parts for each job."""
+    times, temperature = (1, 0.0) if drawn is None else (drawn, TEMPERATURE)
     own.eval()
     earned: list[float] = []
     for images, present, tokens, photographed in jobs:
         images, present = images.to(device), present.to(device)
+        seen = data.appearance(images, photographed.to(device), still=True)
         with torch.autocast(device, torch.bfloat16):
-            found = decoding.decode(own, data.appearance(images, photographed.to(device), still=True), present, own.shape.longest)
-        earned += rewards(compiler, [decoding.told(row) for row in found.tokens], [decoding.told(row) for row in tokens])
+            found = decoding.decode(own, seen.repeat_interleave(times, 0), present.repeat_interleave(times, 0), own.shape.longest, temperature)
+        earned += rewards(compiler, [decoding.told(row) for row in found.tokens], [decoding.told(row) for row in tokens for _ in range(times)])
     own.train()
     return sum(earned) / len(earned), sum(one > 0 for one in earned) / len(earned)
 
@@ -113,8 +117,8 @@ def main() -> int:
         optimiser.load_state_dict(last["optimiser"])
         step, told = last["step"], json.loads(log.read_text(encoding="utf-8"))
     else:
-        told = {"config": config, "steps": given.steps, "rate": given.rate, "opened": {}, **begun(own), "separation": separation(given.compiler, test), "before": held_out(own, test, given.compiler, device), "lines": []}
-        print("before", told["before"], flush=True)
+        told = {"config": config, "steps": given.steps, "rate": given.rate, "opened": {}, **begun(own), "separation": separation(given.compiler, test), "before": held_out(own, test, given.compiler, device), "drawn_before": held_out(own, test, given.compiler, device, HELD_OUT_DRAWN), "lines": []}
+        print("before", told["before"], told["drawn_before"], flush=True)
     opened = {given.checkpoint} | {path for pack in rendered + photographs + checked for path in (pack.path, pack.path.with_suffix(".json"))}
     told["opened"] |= {path.name: digest(path) for path in sorted(opened) if path.name not in told["opened"]}
 
@@ -160,10 +164,10 @@ def main() -> int:
             total, compiled = 0.0, 0.0
         if step % STORED == 0:
             store()
-    told |= {"after": held_out(own, test, given.compiler, device), "weights_after": fingerprint(own)}
+    told |= {"after": held_out(own, test, given.compiler, device), "drawn_after": held_out(own, test, given.compiler, device, HELD_OUT_DRAWN), "weights_after": fingerprint(own)}
     torch.save({"network": own.state_dict(), "shape": config["shape"]}, run / "final.pt")
     store()
-    print(json.dumps({"step": step, "before": told["before"], "after": told["after"]}))
+    print(json.dumps({"step": step, **{key: told[key] for key in ("before", "after", "drawn_before", "drawn_after")}}))
     return 0
 
 
