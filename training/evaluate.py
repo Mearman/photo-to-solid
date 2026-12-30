@@ -34,14 +34,16 @@ def largest(photos: list[Json]) -> int:
 
 def judged(answer: Json, solid: str, told: Json, search: Json, camera: Json | None) -> Json:
     """The line of one object."""
-    found = {"object": told["object"], **{key: told[key] for key in ("shape", "kind") if key in told}, "output": answer["solid"]}
+    found: Json = {"object": told["object"], **{key: told[key] for key in ("shape", "kind") if key in told}, "output": answer["solid"]}
     organic = "kind" not in told
+    # What the first decode of a decoder told, which a part that no attempt compiled has too.
+    first = {key: answer[key] for key in ("parsed", "unmasked", "blended", "exact") if answer.get(key) is not None}
     if not answer["solid"]:
         # A decoder's part that no attempt compiled has no solid either.
-        return {**found, "attempts": answer["attempts"], "reason": answer["reason"], **({} if organic else {"compiled_first": False, "compiled_retried": False})}
+        return {**found, "attempts": answer["attempts"], "reason": answer["reason"], **({} if organic else {"compiled_first": False, "compiled_retried": False, **first})}
     own, reference = shapes.load(Path(solid)), shapes.load(Path(told["reference"]))
     if not organic:
-        return {**found, "attempts": answer["attempts"], "compiled_first": answer["first"], "compiled_retried": True, "overlap": scoring.overlap(own, reference, search)}
+        return {**found, "attempts": answer["attempts"], "compiled_first": answer["first"], "compiled_retried": True, **first, "overlap": scoring.overlap(own, reference, search)}
     found |= {"closed_before_repair": answer["closed"], "surface_error": scoring.surface_error(own, reference, search)}
     if camera is not None:
         pose = camera["pose"]
@@ -57,6 +59,7 @@ def main() -> int:
     parser.add_argument("--set", type=Path, required=True, dest="folder", help="the folder that held_out.py filled")
     parser.add_argument("--split", required=True, help="a split of configs/eval.json")
     parser.add_argument("--weights", nargs="*", default=[], help="the files of the model, in the order in which its component loads them")
+    parser.add_argument("--exact", help="the folder with the libraries of the exact kernel, for whether it makes the first decodes")
     parser.add_argument("--one-view", action="store_true", help="give a custom model the primary view alone, for the ablation of the further ones")
     parser.add_argument("--threads", type=int, default=4, help="how many objects are made at once (default: %(default)s)")
     given = parser.parse_args()
@@ -71,7 +74,7 @@ def main() -> int:
     if [one["object"] for one in held] != [one["object"] for one in listed[: len(held)]]:
         raise SystemExit(f"{given.out} holds the results of another split")
     given.out.parent.mkdir(parents=True, exist_ok=True)
-    command = [given.runner, given.model, told["configuration"]["backend"], str(given.threads)]
+    command = [given.runner, *(["--exact", given.exact] if given.exact else []), given.model, told["configuration"]["backend"], str(given.threads)]
     with concurrent.futures.ProcessPoolExecutor(given.threads, mp_context=multiprocessing.get_context("spawn")) as pool, given.out.open("a", encoding="utf-8") as out:
         for start in range(len(held), len(listed), ROUND):
             cameras: list[Json | None] = []
