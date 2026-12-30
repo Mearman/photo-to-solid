@@ -349,9 +349,10 @@ impl<'a> Bench<'a> {
                     host: Rc::clone(&host),
                     kept: kept.clone(),
                 }),
-                single: vec![Rc::new(
-                    TripoModel::new(Rc::clone(&self.runtime) as _).surface_only(),
-                )],
+                // The application asks a generator of small sets for two photographs at least. Without its further views, one is evaluated in the place of the model that takes a single photograph.
+                single: vec![self.generator().unwrap_or_else(|| {
+                    Rc::new(TripoModel::new(Rc::clone(&self.runtime) as _).surface_only())
+                })],
                 relief: vec![Rc::new(ReliefModel { limits: recon })],
                 parametric: vec![parametric],
             },
@@ -445,7 +446,10 @@ impl<'a> Bench<'a> {
             calibration: memory.store(&CalibrationResult::Uncalibrated)?,
             priors,
             choices: Some(memory.store(&choices)?),
-            route: organic.then_some(Route::SparseView),
+            route: organic.then_some(match job.photos.len() {
+                1 => Route::SingleImage,
+                _ => Route::SparseView,
+            }),
             mode: Some(if organic {
                 JobMode::Organic
             } else {
