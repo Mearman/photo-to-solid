@@ -62,6 +62,27 @@ def look(own: wp.Mesh, turns: Array, moves: Array, focals: Array, side: int) -> 
 
 
 @wp.kernel
+def _strike(own: wp.uint64, turns: wp.array(dtype=wp.mat33), moves: wp.array(dtype=wp.vec3), focals: wp.array(dtype=wp.float32), side: wp.int32, faces: wp.array(dtype=wp.int32, ndim=3), shares: wp.array(dtype=wp.vec2, ndim=3)) -> None:
+    view, line, column = wp.tid()
+    half = 0.5 * wp.float32(side)
+    ray = wp.normalize(wp.vec3((wp.float32(column) + 0.5 - half) / focals[view], (wp.float32(line) + 0.5 - half) / focals[view], 1.0))
+    back = wp.transpose(turns[view])
+    found = wp.mesh_query_ray(own, back @ (-moves[view]), back @ ray, 1.0e6)
+    faces[view, line, column] = wp.where(found.result, found.face, -1)
+    shares[view, line, column] = wp.vec2(found.u, found.v)
+
+
+def struck(own: wp.Mesh, turns: Array, moves: Array, focals: Array, side: int) -> tuple[Array, Array]:
+    """For each camera the triangle that each pixel sees, or -1, and the shares of the triangle's first two corners in the place that it sees."""
+    views = len(turns)
+    faces = wp.zeros((views, side, side), dtype=wp.int32)
+    shares = wp.zeros((views, side, side), dtype=wp.vec2)
+    given = [own.id, wp.array(turns.astype(np.float32), dtype=wp.mat33), wp.array(moves.astype(np.float32), dtype=wp.vec3), wp.array(focals.astype(np.float32), dtype=wp.float32), side]
+    wp.launch(_strike, dim=(views, side, side), inputs=given, outputs=[faces, shares])
+    return faces.numpy(), shares.numpy()
+
+
+@wp.kernel
 def _near(own: wp.uint64, places: wp.array(dtype=wp.vec3), signed: wp.bool, found: wp.array(dtype=wp.float32), feet: wp.array(dtype=wp.vec3)) -> None:
     at = wp.tid()
     if signed:

@@ -1155,6 +1155,7 @@ dependencies = [
  "artefact-store",
  "cad-ir",
  "cad-testkit",
+ "compute-backend",
  "core-contracts",
  "ingestion-calibration",
  "manifold-adapter",
