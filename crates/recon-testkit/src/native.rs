@@ -259,11 +259,47 @@ fn natives(tile_min: u64) -> Vec<&'static str> {
 fn portable(settings: Settings, meter: &Meter) -> Checked<Option<Rc<PortableBackend>>> {
     match block_on(PortableBackend::new(settings, meter.clone())) {
         Ok(backend) => Ok(Some(Rc::new(backend))),
-        Err(error) if assures_gpu() => Err(format!("wgpu: {error}")),
-        Err(error) => {
-            println!("no adapter: {error}");
+        Err(BackendError::Unavailable(reason)) if !assures_gpu() => {
+            println!("no adapter: {reason}");
             Ok(None)
         }
+        Err(error) => Err(format!("wgpu: {error}")),
+    }
+}
+
+/// The GPU backends of a host.
+pub struct Devices {
+    /// Those that use the interface of the system or the maker.
+    pub natives: Vec<Rc<dyn ComputeBackend>>,
+    /// The one that every host with an adapter shares.
+    pub portable: Option<Rc<PortableBackend>>,
+}
+
+/// The GPU backends on which the plan has kernels dispatched in this environment: the native ones, and the portable one unless the host has no adapter and need not have one.
+///
+/// # Errors
+/// Returns why one that the environment must have does not open.
+pub fn devices(repository: &Repository) -> Checked<Devices> {
+    let least = repository.tile_min()?;
+    let mut found = Vec::new();
+    for name in natives(least) {
+        found.extend(opened(name, least)?);
+    }
+    Ok(Devices {
+        natives: found,
+        portable: portable(Settings::new(least), &Meter::new())?,
+    })
+}
+
+/// Opens a backend that the environment has, or `None` on a simulator without a device, which says so with the system's own result.
+fn opened(name: &str, tile_min: u64) -> Checked<Option<Rc<dyn ComputeBackend>>> {
+    match open(name, tile_min, Meter::new()) {
+        Ok(backend) => Ok(Some(backend)),
+        Err(BackendError::Unavailable(reason)) if cfg!(target_os = "ios") && of_driver(&reason) => {
+            println!("{name} is unavailable: {reason}");
+            Ok(None)
+        }
+        Err(error) => Err(format!("{name}: {error}")),
     }
 }
 
@@ -486,16 +522,8 @@ pub fn matching_on_native(repository: &Repository) -> Checked {
     registered()?;
     let by_cpu = on(repository, &on_cpu(), TILE_BYTES)?;
     for name in names {
-        let backend = match open(name, least, Meter::new()) {
-            Ok(backend) => backend,
-            // A simulator may have no device, and says so with the system's own result.
-            Err(BackendError::Unavailable(reason))
-                if cfg!(target_os = "ios") && of_driver(&reason) =>
-            {
-                println!("{name} is unavailable: {reason}");
-                continue;
-            }
-            Err(error) => return Err(format!("{name}: {error}")),
+        let Some(backend) = opened(name, least)? else {
+            continue;
         };
         println!("{name}: {:?}", backend.device());
         agrees_with_cpu(repository, backend.as_ref())?;

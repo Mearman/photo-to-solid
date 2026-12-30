@@ -30,7 +30,7 @@ use solid_engine::mesh::Mesh;
 use solid_engine::stage::SolidStage;
 
 use crate::check::{Cause, Failure};
-use crate::compile::{MeshCompiler, Proposer};
+use crate::compile::{Extent, MeshCompiler, Proposer};
 use crate::exact::moved;
 use crate::grammar::{Decoding, Grammar, GrammarError};
 use crate::parts::{ContourParts, Photo, compare, refused, used};
@@ -44,6 +44,8 @@ const MASKED: f32 = -1e4;
 const FACING: Matrix = [[1.0, 0.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, -1.0]];
 /// An odd number whose multiples lie far apart: 2 to the power of 32, divided by the golden ratio.
 const SPREAD: u32 = 0x9E37_79B9;
+/// The axis of a decoded part along which the user gives its depth (`A-095`).
+const DEPTH_AXIS: Vector = [0.0, 0.0, 1.0];
 /// How far in front of an unposed camera the part is placed first, as a multiple of the focal length in pixels, so that one unit there is about one pixel.
 const AWAY: f64 = 1.0;
 
@@ -363,6 +365,27 @@ impl DecoderModel {
         })
     }
 
+    /// The dimension that the part must have: the user's depth along its third axis, unless cameras that look from crossing directions fix its size.
+    async fn extent(
+        &self,
+        context: &dyn StageContext,
+        views: &ReconstructionViews,
+    ) -> Result<Option<Extent>, StageError> {
+        let Some(choices) = views.choices else {
+            return Ok(None);
+        };
+        let choices = read_artefact(context, choices).await?;
+        let Some(length) = choices.extrusion_depth else {
+            return Ok(None);
+        };
+        let photos = ContourParts::photos(context, views, &choices).await?;
+        Ok(self.parts.middle(&photos).is_none().then_some(Extent {
+            direction: DEPTH_AXIS,
+            length,
+            error_max: self.parts.limits.scale_error,
+        }))
+    }
+
     /// Decodes a part from the views. The first decode takes the likeliest tokens, and every later one draws them.
     async fn make(
         &self,
@@ -382,10 +405,9 @@ impl DecoderModel {
         let depth = if posed {
             None
         } else {
-            let normal = [0.0, 0.0, 1.0];
             let asked = self
                 .parts
-                .depth(context, views, &choices, &normal, &mut notices);
+                .depth(context, views, &choices, &DEPTH_AXIS, &mut notices);
             Some(asked.await?.0)
         };
         let rest = (0..photos.len()).filter(|at| *at != primary);
@@ -611,18 +633,21 @@ impl SolidificationStage for DecodedStage {
             choices: input.choices,
             calibration: Some(input.calibration),
         };
-        let compiler = MeshCompiler {
-            proposer: Some(Rc::new(Redecoder {
-                model: self.model.clone(),
-                views,
-                attempts: Cell::new(0),
-            })),
-            ..self.compiler.clone()
-        };
-        let stage = SolidStage {
-            compiler: Some(Rc::new(compiler)),
-            ..self.stage.clone()
-        };
-        Box::pin(async move { stage.run(context, input).await })
+        Box::pin(async move {
+            let compiler = MeshCompiler {
+                extent: self.model.extent(context, &views).await?,
+                proposer: Some(Rc::new(Redecoder {
+                    model: self.model.clone(),
+                    views,
+                    attempts: Cell::new(0),
+                })),
+                ..self.compiler.clone()
+            };
+            let stage = SolidStage {
+                compiler: Some(Rc::new(compiler)),
+                ..self.stage.clone()
+            };
+            stage.run(context, input).await
+        })
     }
 }

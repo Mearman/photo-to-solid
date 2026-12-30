@@ -75,6 +75,8 @@ pub struct Asked {
     pub largest: Cell<u64>,
     /// The largest tile of weights of any dispatch in bytes.
     pub weights: Cell<u64>,
+    /// Why runs left their device for the processor.
+    pub left: RefCell<Vec<String>>,
 }
 
 /// A backend that notes each call before it passes it on, and grants no more than it is told to.
@@ -159,10 +161,15 @@ impl TestEngine {
             };
             dispatcher.add(Rc::new(watched), &Permission::All);
         }
+        let told = Rc::clone(&asked);
         Rc::new(Self {
             dispatcher,
             tile_bytes: Box::new(move |_| tile_bytes),
-            note: Box::new(|_| {}),
+            note: Box::new(move |note| {
+                if let Note::OnCpu(reason) = note {
+                    told.left.borrow_mut().push(reason);
+                }
+            }),
             asked,
         })
     }

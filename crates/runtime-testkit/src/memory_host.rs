@@ -194,6 +194,8 @@ pub struct MockHost {
     lock: RefCell<Option<Box<dyn LockGuard>>>,
     state: Rc<State>,
     step: Cell<u64>,
+    /// Makes the clock stand still while a boundary waits for a device outside of this host, whose answer wakes the job.
+    pub on_device: Cell<bool>,
     /// The size of the chunks in the stores of its workers, which read what the application stored.
     chunk: usize,
 }
@@ -217,6 +219,7 @@ impl MockHost {
                 ..State::default()
             }),
             step: Cell::new(world.limits.get().tick),
+            on_device: Cell::new(false),
             chunk: world.chunk.get(),
         }))
     }
@@ -334,6 +337,9 @@ impl MockHost {
                 && self.state.due.borrow().is_empty()
                 && !self.state.dead.get();
             if quiet && lines == self.state.log.borrow().len() {
+                if self.on_device.get() && !self.state.boundaries.borrow().is_empty() {
+                    return Poll::Pending;
+                }
                 let step = self.step.get();
                 self.state.clock.set(self.state.clock.get() + step);
                 assert!(self.waited() < PATIENCE, "nothing ends the job");
