@@ -1,0 +1,11 @@
+--- a/scripts/check_licences.py
++++ b/scripts/check_licences.py
+@@ -788,8 +788,6 @@
+             pair = GPL_PAIRS.get(licence.exception or "")
+             allowed = pair is not None and pair[0] == kind and pair[1].fullmatch(identifier)
+             return None if allowed else ("A-015", f"{licence} is strong copyleft")
+-        if identifier == MPL:
+-            return "A-098", f"{MPL} is banned from every build"
+         if WEAK.match(identifier):
+             return None if "module" in entry else ("A-016", f"{licence} is weak copyleft, and the entry is no replaceable module")
+         if identifier.startswith("LicenseRef-"):
