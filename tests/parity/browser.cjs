@@ -9,7 +9,7 @@ const playwright = require('@playwright/test');
 const ROOT = join(__dirname, '../..');
 const FOLDER = join(ROOT, 'target/pwa');
 // A photograph of a printed marker, which gives the job its scale.
-const PHOTOGRAPH = join(ROOT, 'tests/fixtures/marker/tilted-marker.png');
+const PHOTOGRAPH = join(ROOT, 'tests/fixtures/marker/marker.png');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 // The job that each fixture asks of the page.
 const JOBS = {

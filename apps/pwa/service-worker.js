@@ -15,6 +15,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const kept = await cache.match(event.request, { ignoreSearch: true });
-    return kept ?? fetch(event.request);
+    // A cached response keeps the address that it was stored under, and a worker would take that for its own and lose its query. A response made anew has none.
+    return kept ? new Response(kept.body, kept) : fetch(event.request);
   })());
 });
