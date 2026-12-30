@@ -93,6 +93,13 @@ def program(at: int, random: np.random.Generator) -> str:
     return f"import cadquery as cq\nresult = cq.Workplane('XY').box({wide}, {long}, {high}){hole}\n"
 
 
+def run(*command: str | Path, folder: Path = ROOT, given: str | None = None, variables: dict[str, str] | None = None) -> str:
+    """What a command prints. What it says on its error stream is told only when it fails, since it would split the line on which the test runner gives the outcome."""
+    ended = subprocess.run([*map(str, command)], cwd=folder, env=variables, input=given, capture_output=True, text=True)
+    assert ended.returncode == 0, f"{command[1]} ended with {ended.returncode}:\n{ended.stderr}"
+    return ended.stdout
+
+
 class PipelineTest(unittest.TestCase):
     folder: Path
     prepare: str
@@ -110,7 +117,7 @@ class PipelineTest(unittest.TestCase):
     def command(self, python: str, script: str, *arguments: str | Path) -> None:
         # The processor gives the same numbers on every machine of the environment, and one thread for each job.
         variables = {**os.environ, "CUDA_VISIBLE_DEVICES": "", "PYTHONHASHSEED": "0"}
-        subprocess.run([python, str(TRAINING / script), *map(str, arguments)], cwd=self.folder, env=variables, check=True, stdout=subprocess.DEVNULL)
+        run(python, TRAINING / script, *arguments, folder=self.folder, variables=variables)
 
     def write(self, name: str, config: Json) -> Path:
         path = self.folder / "runs" / f"{name}.json"
@@ -131,8 +138,12 @@ class PipelineTest(unittest.TestCase):
 
     @contextlib.contextmanager
     def stage(self, name: str) -> Iterator[None]:
-        print(f"{name} ...", file=sys.stderr, flush=True)
-        yield
+        """Names the stage in the message of what fails in it."""
+        try:
+            yield
+        except Exception as failure:
+            failure.add_note(f"in the {name}")
+            raise
 
     def prepared(self) -> Path:
         """The packs of both phases, made from programs in the form of the published set."""
@@ -143,14 +154,14 @@ class PipelineTest(unittest.TestCase):
             rows = [(f"{part}-{at}", program(at, random)) for at in range(count)]
             # What the representation lacks is dropped, and counted.
             rows.append((f"{part}-text", "import cadquery as cq\nresult = cq.Workplane('XY').text('a', 10, 5)\n"))
-            subprocess.run([self.prepare, "-c", WRITE_PROGRAMS, str(target)], input=json.dumps(rows), text=True, check=True)
+            run(self.prepare, "-c", WRITE_PROGRAMS, target, given=json.dumps(rows))
         self.command(self.prepare, "prepare.py", data, BUILT / "compile_parts", "--no-fetch", "--jobs", "2")
         told = results.tally(sorted((data / "parts").glob("*.report")))
         self.assertEqual((told["programs"], told["unsupported"]), (sum(PROGRAMS.values()) + len(PROGRAMS), len(PROGRAMS)))
         self.assertEqual(sum(told["operations"].values()), len(PROGRAMS))
         self.assertGreater(told["kept"], 0)
         (data / "triposr").mkdir()
-        subprocess.run([self.train, "-c", WRITE_TEACHER, str(data / "triposr/model.ckpt")], check=True)
+        run(self.train, "-c", WRITE_TEACHER, data / "triposr/model.ckpt")
         return data
 
     def loaded(self, name: str) -> None:
@@ -163,7 +174,7 @@ class PipelineTest(unittest.TestCase):
             for tensor, shape in (("image", (1, 3, 256, 256)), ("view", (1, 4))):
                 Path(folder, f"{tensor}.shape").write_text(" ".join(map(str, shape)), encoding="utf-8")
                 Path(folder, f"{tensor}.f32").write_bytes(np.full(shape, 0.5, "<f4").tobytes())
-            subprocess.run([str(BUILT / "run_weight"), str(results.files(name, checkpoints)[0]), folder, "2"], check=True, stdout=subprocess.DEVNULL)
+            run(BUILT / "run_weight", results.files(name, checkpoints)[0], folder, "2")
             found = [np.fromfile(path, "<f4") for path in Path(folder).glob("*.out.f32")]
             self.assertTrue(found and all(own.size and np.isfinite(own).all() and own.any() for own in found))
 
@@ -189,7 +200,7 @@ class PipelineTest(unittest.TestCase):
         with self.stage("distillation of the decoder"):
             shared: Json = {"seed": SEED, "held_out": [], "workers": 0, "batch": 16, "rate": 2e-3}
             decoder: Json = {**shared, "data": str(data / "renders"), "shape": {**SIZES, "vocabulary": 0, "longest": 64}, "rendered": ["train-*"], "photographs": [], "photograph_share": 0.0, "checked": ["val-*"], "checked_parts": PROGRAMS["val"], "steps": 300}
-            decoder["shape"]["vocabulary"] = int(subprocess.run([self.train, "-c", "import parts; print(parts.VOCABULARY)"], cwd=TRAINING, check=True, capture_output=True, text=True).stdout)
+            decoder["shape"]["vocabulary"] = int(run(self.train, "-c", "import parts; print(parts.VOCABULARY)", folder=TRAINING))
             self.command(self.train, "train_decoder.py", self.write("teacher", decoder), runs / "teacher")
             guided = {**decoder, "teacher": {"shape": decoder["shape"], "checkpoint": str(runs / "teacher/final.pt")}}
             self.command(self.train, "train_decoder.py", self.write("dino-mobile", guided), runs / "dino-mobile")
