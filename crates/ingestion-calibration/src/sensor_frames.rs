@@ -77,8 +77,10 @@ pub fn read(frame: &RawFrame) -> Result<SensorView, String> {
     let depth = match frame.interface {
         Interface::ArKit => frame
             .depth
-            .chunks_exact(4)
-            .map(|bytes| f32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]]))
+            .as_chunks::<4>()
+            .0
+            .iter()
+            .map(|bytes| f32::from_le_bytes(*bytes))
             .map(|value| {
                 if value.is_finite() && value > 0.0 {
                     value
@@ -89,8 +91,10 @@ pub fn read(frame: &RawFrame) -> Result<SensorView, String> {
             .collect(),
         Interface::ArCore => frame
             .depth
-            .chunks_exact(2)
-            .map(|bytes| f32::from(u16::from_le_bytes([bytes[0], bytes[1]])) / 1000.0)
+            .as_chunks::<2>()
+            .0
+            .iter()
+            .map(|bytes| f32::from(u16::from_le_bytes(*bytes)) / 1000.0)
             .collect(),
     };
     // The camera's axes in the world, which are the columns of the camera-to-world rotation, and its place.

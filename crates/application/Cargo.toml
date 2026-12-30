@@ -12,7 +12,6 @@ workspace = true
 
 [dependencies]
 cad-ir.workspace = true
-compute-backend.workspace = true
 core-contracts.workspace = true
 ingestion-calibration.workspace = true
 measured-recon.workspace = true
@@ -21,4 +20,5 @@ serde.workspace = true
 solid-engine.workspace = true
 
 [dev-dependencies]
+compute-backend.workspace = true
 manifold-adapter.workspace = true

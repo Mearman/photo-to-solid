@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 use application::request::{Options, Photo};
 use application::session::Session;
 use application::{LIMITS, ModelHost, Parts, workshop};
-use artefact_store::store::Destination;
+use artefact_store::delivery::Destination;
 use compute_backend::cpu::CpuBackend;
 use core_contracts::limits::Limits;
 use ingestion_calibration::support::QualifiedSensors;
@@ -193,7 +193,7 @@ impl Application {
             self.session
                 .orchestrator
                 .deliver(&self.session.job, name, &sidecar, destination);
-        pollster::block_on(delivered).map_err(|error| error.to_string())?;
+        pollster::block_on(delivered).map_err(|error| format!("{error:?}"))?;
         Ok(())
     }
 }
