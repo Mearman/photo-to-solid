@@ -43,9 +43,12 @@ pub mod ffi {
             format: &str,
             depth: f64,
             marker_side: f64,
+            marker_level: bool,
             write: &mut DiplomatWrite,
         ) -> Result<(), Box<Failure>> {
-            let status = self.0.submit(mode, format, depth, marker_side);
+            let status = self
+                .0
+                .submit(mode, format, depth, marker_side, marker_level);
             let status = status.map_err(|reason| Box::new(Failure(reason)))?;
             let _ = write.write_str(&status);
             Ok(())

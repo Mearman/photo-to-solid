@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.text.InputType
 import android.widget.ArrayAdapter
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Spinner
@@ -27,6 +28,7 @@ class MainActivity : Activity() {
     private lateinit var format: Spinner
     private lateinit var depth: EditText
     private lateinit var marker: EditText
+    private lateinit var level: CheckBox
     private lateinit var shown: TextView
     private lateinit var save: Button
 
@@ -36,13 +38,14 @@ class MainActivity : Activity() {
         format = choice(listOf("3mf", "stl", "step"))
         depth = length("Depth in millimetres")
         marker = length("Side of the printed marker in millimetres")
+        level = CheckBox(this).apply { text = "The marker lies level with the face of the part that the photo shows" }
         shown = TextView(this)
         save = button("Save the file") { askWhereToSave() }.apply { isEnabled = false }
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             fitsSystemWindows = true
         }
-        listOf(button("Photographs") { pick() }, mode, depth, marker, format, button("Make") { make() }, shown, save).forEach(column::addView)
+        listOf(button("Photographs") { pick() }, mode, depth, marker, level, format, button("Make") { make() }, shown, save).forEach(column::addView)
         setContentView(column)
     }
 
@@ -92,6 +95,7 @@ class MainActivity : Activity() {
         val chosenFormat = format.selectedItem as String
         val millimetres = depth.text.toString().toDoubleOrNull() ?: 0.0
         val side = marker.text.toString().toDoubleOrNull() ?: 0.0
+        val isLevel = level.isChecked
         val photographs = picked
         thread {
             try {
@@ -99,7 +103,7 @@ class MainActivity : Activity() {
                     val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@forEachIndexed
                     application.addPhoto("photograph-$number", bytes.asUByteArray())
                 }
-                val status = application.submit(chosenMode, chosenFormat, millimetres, side).getOrThrow()
+                val status = application.submit(chosenMode, chosenFormat, millimetres, side, isLevel).getOrThrow()
                 val completed = status == "completed"
                 if (completed) application.exportTo(written().path).getOrThrow()
                 runOnUiThread {
