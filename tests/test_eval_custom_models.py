@@ -326,6 +326,24 @@ class EvalTest(unittest.TestCase):
                 for one in roles[role]:
                     one.pop("named", None)
         self.assertIn("OpenRealCAD is no candidate", judge.candidate_faults(unnamed, ENTRIES, NAMED))
+        # A record whose verdict is missing, or bars its use without a term, is not complete.
+        for broken in ({}, {"territory": {"verdict": "excluded"}, "commercial": {"verdict": "cleared"}}):
+            own = str(CANDIDATES["phases"]["2"]["teacher"][0]["name"])
+            self.assertIn(f"the record of {own} is not complete", judge.candidate_faults(CANDIDATES, {**ENTRIES, own: {**ENTRIES[own], "clearance": broken}}, NAMED))
+        # A report repeats the term with which a record rejects a candidate.
+        published = {phase: {name: len(split["objects"]) for name, split in told["splits"].items()} for phase, told in CONFIG["phases"].items()}
+        phases: Json = {}
+        for phase, counts in published.items():
+            state, rejected = judge.phase_state(phase, CANDIDATES, ENTRIES, counts, LIMITS)
+            phases[phase] = {"state": state, "rejected": rejected}
+        report = {"phases": phases, "checkpoints": {}, "active": {phase: {} for phase in phases}}
+        self.assertEqual(judge.report_faults(report, CANDIDATES, ENTRIES, published, LIMITS), [])
+        rejections = [(phase, role, name) for phase, told in phases.items() for role, names in told["rejected"].items() for name in names]
+        self.assertTrue(rejections)
+        for phase, role, name in rejections:
+            other = copy.deepcopy(report)
+            other["phases"][phase]["rejected"][role][name] = "another term"
+            self.assertEqual(judge.report_faults(other, CANDIDATES, ENTRIES, published, LIMITS), [f"the rejections of phase {phase} differ from the records"])
 
     def test_phase_states(self) -> None:
         cleared = {"clearance": {"territory": {"verdict": "cleared"}, "commercial": {"verdict": "cleared"}}}
