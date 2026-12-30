@@ -9,7 +9,7 @@ const playwright = require('@playwright/test');
 const ROOT = join(__dirname, '../..');
 const FOLDER = join(ROOT, 'target/pwa');
 // A photograph of a printed marker, which gives the job its scale.
-const PHOTOGRAPH = join(ROOT, 'tests/fixtures/calibration/images/photo-dict-6x6-250-iphone.png');
+const PHOTOGRAPH = join(ROOT, 'tests/fixtures/marker/tilted-marker.png');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 // The job that each fixture asks of the page.
 const JOBS = {
@@ -28,7 +28,7 @@ async function job(browser, address, { mode, format }) {
     const page = await context.newPage();
     await page.goto(address);
     await page.getByLabel('Photographs').setInputFiles(PHOTOGRAPH);
-    await page.getByLabel('Side of the printed marker in millimetres').fill('40');
+    await page.getByLabel('Side of the printed marker in millimetres').fill('60');
     await page.getByRole('checkbox').check();
     await page.getByLabel('Make').selectOption(mode);
     await page.getByLabel('Format').selectOption(format);
