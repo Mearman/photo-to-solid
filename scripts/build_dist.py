@@ -655,7 +655,7 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool, baselin
 
 def keep_chunk_graph(output: Path) -> None:
     """Keep which scripts of the bundle load which, at once or on demand, as the bundler reads them, in the form of Vite's build manifest (A-097)."""
-    scripts = sorted(path.relative_to(output).as_posix() for path in output.rglob("*") if path.suffix in (".js", ".mjs", ".cjs") and not path.is_relative_to(output / EVIDENCE))
+    scripts = sorted(path.relative_to(output).as_posix() for path in output.rglob("*") if path.suffix in (".js", ".mjs", ".cjs") and path.is_file() and not path.is_relative_to(output / EVIDENCE))
     if not scripts:
         return
     bundler = shutil.which("esbuild")

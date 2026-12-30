@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds a target in a copy that holds only what the build digest covers, the support matrix, and the release notes, with an empty package cache and no network (`A-120`).
 
-`offline_build.py TARGET FOLDER [--leave-out PATH]` makes the copy in FOLDER, puts the pinned crates beside it from this machine, which the lockfile pins by digest, and builds there. `--leave-out` omits a covered file, and the build then has to fail.
+`offline_build.py TARGET FOLDER [--leave-out PATH]` makes the copy in FOLDER, puts the pinned crates beside it from this machine, which the lockfile pins by digest, and builds there. A pinned source archive is read from this machine's cache too, under its digest. `--leave-out` omits a covered file, and the build then has to fail.
 """
 
 from __future__ import annotations
