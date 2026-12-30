@@ -70,6 +70,8 @@ type Failure = Box<dyn std::error::Error + Send + Sync>;
 const CHUNK: usize = 4 << 20;
 /// The routes that the custom models replace.
 const PHASE_1: &str = "phase1";
+/// The millimetres for each unit of an exact export. The longest side of a part is two units, and the printability report of the export expects one of printable size: in a part as small as the thinnest wall, every sample of that wall looks at every face.
+const MILLIMETRES: f64 = 10.0;
 /// The rotation that changes nothing.
 const AS_IT_LIES: [f64; 4] = [1.0, 0.0, 0.0, 0.0];
 
@@ -474,7 +476,10 @@ impl<'a> Bench<'a> {
             Some(kernel) => {
                 let memory = Memory::new(MemoryTier::Balanced, QualityTier::Balanced, CHUNK);
                 let limits = (self.cad()?, self.solid()?);
-                let order = Order::default();
+                let order = Order {
+                    scale: MILLIMETRES,
+                    ..Order::default()
+                };
                 let export = export(Rc::clone(kernel), limits, &memory, &part, &order);
                 let _alone = EXPORTS.lock().map_err(|error| error.to_string())?;
                 Some(finish(export)??.is_ok())
