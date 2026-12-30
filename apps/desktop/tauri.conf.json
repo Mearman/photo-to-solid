@@ -1,0 +1,11 @@
+{
+  "productName": "Photo to solid",
+  "identifier": "org.phototosolid.app",
+  "build": { "frontendDist": "../ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [{ "title": "Photo to solid", "width": 900, "height": 700 }],
+    "security": { "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost" }
+  },
+  "bundle": { "active": false, "icon": ["icons/icon.png"] }
+}

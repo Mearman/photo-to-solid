@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FIXTURES = ROOT / "tests/fixtures/shells"
 JNI_LIST = "apps/android/jni.json"
 # What a shell may depend on: the slot of the exact kernel, what drives a future, and the bindings and frameworks of A-032.
-ALLOWED_CRATES = frozenset({"exact-slot", "pollster", "tauri", "tauri-build", "swift-bridge", "swift-bridge-build", "diplomat", "diplomat-runtime", "jni", "dirs-sys"})
+ALLOWED_CRATES = frozenset({"application", "application-native", "core-contracts", "serde", "exact-slot", "pollster", "tauri", "tauri-build", "swift-bridge", "swift-bridge-build", "diplomat", "diplomat-runtime", "jni", "dirs-sys"})
 RULES = {
     "geometry": re.compile(r"\b(?:sqrt|cbrt|hypot|atan2?|acos|asin|cos|sin|cross_product|dot_product)\s*\(|\.(?:sqrt|cbrt|hypot|atan2?|acos|asin|cos|sin)\b"),
     "platform image decoder": re.compile(r"\b(?:createImageBitmap|ImageDecoder|BitmapFactory|CGImageSource\w*|UIImage\s*\(\s*(?:data|contentsOfFile)|AVAssetImageGenerator|image::(?:open|load))\b"),

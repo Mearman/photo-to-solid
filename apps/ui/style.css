@@ -1,0 +1,4 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+main { max-width: 40rem; margin: 0 auto; padding: 1rem; }
+label { display: block; margin: 0.75rem 0; }
+output { display: block; margin: 1rem 0; white-space: pre-line; }

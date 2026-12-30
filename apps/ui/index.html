@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Photo to solid</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Photo to solid</h1>
+    <form id="job">
+      <label>Photographs <input id="photos" type="file" accept="image/png,image/jpeg,image/webp" multiple required></label>
+      <label>Make
+        <select id="mode">
+          <option value="parametric">a parametric part</option>
+          <option value="organic">an organic solid</option>
+          <option value="hybrid">a hybrid</option>
+        </select>
+      </label>
+      <label>Depth in millimetres <input id="depth" type="number" min="0" step="any"></label>
+      <label>Format
+        <select id="format">
+          <option value="3mf">3MF</option>
+          <option value="stl">STL</option>
+          <option value="step">STEP</option>
+        </select>
+      </label>
+      <button type="submit">Make</button>
+    </form>
+    <output id="status" aria-live="polite"></output>
+    <button id="export" hidden>Save the file</button>
+  </main>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
