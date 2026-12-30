@@ -476,6 +476,7 @@ impl<'a> Bench<'a> {
                 let limits = (self.cad()?, self.solid()?);
                 let order = Order::default();
                 let export = export(Rc::clone(kernel), limits, &memory, &part, &order);
+                let _alone = EXPORTS.lock().map_err(|error| error.to_string())?;
                 Some(finish(export)??.is_ok())
             }
             None => None,
@@ -647,6 +648,9 @@ fn stl(solid: &Solid) -> Vec<u8> {
 }
 
 type Ran = BTreeMap<String, u64>;
+
+/// Held during an exact export. The kernel has state of the whole process, which two exports at once corrupt, and the application never runs two in one process.
+static EXPORTS: Mutex<()> = Mutex::new(());
 
 /// The limits of the build, so that the binary also runs where its source is not.
 const LIMITS: &str = include_str!("../../../configs/limits.json");
