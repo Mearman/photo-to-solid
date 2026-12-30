@@ -21,7 +21,7 @@ import decoding
 import models
 import parts
 from packs import Pack
-from train_decoder import begun, digest, fingerprint, network
+from train_decoder import begun, digest, fingerprint, network, rate
 
 Json = dict[str, Any]
 COMPILED = 0.3
@@ -78,7 +78,7 @@ def main() -> int:
     parser.add_argument("run", type=Path, help="the folder of the run, which continues where it holds a checkpoint")
     parser.add_argument("--steps", type=int, default=2000, help="how often the network is changed (default: %(default)s)")
     parser.add_argument("--jobs", type=int, default=16, help="the jobs of one step (default: %(default)s)")
-    parser.add_argument("--rate", type=float, default=1e-5, help="how far each step goes (default: %(default)s)")
+    parser.add_argument("--rate", type=float, default=1e-5, help="how far the largest step goes (default: %(default)s)")
     given = parser.parse_args()
     config: Json = json.loads(given.config.read_text(encoding="utf-8"))
     run: Path = given.run
@@ -137,7 +137,8 @@ def main() -> int:
             found = decoding.decode(own, many_seen, many_present, longest, TEMPERATURE)
         wanted = [decoding.told(row) for row in tokens for _ in range(DRAWN)]
         earned = torch.tensor(rewards(given.compiler, [decoding.told(row) for row in found.tokens], wanted), device=device).reshape(-1, DRAWN)
-        better = ((earned - earned.mean(1, keepdim=True)) / (earned.std(1, keepdim=True) + 0.05)).flatten()
+        # Only what earned more than the mean of its job counts. To make the rest unlikelier has no bound, and the network then soon gives no part at all.
+        better = ((earned - earned.mean(1, keepdim=True)) / (earned.std(1, keepdim=True) + 0.05)).clamp(min=0).flatten()
         own.train()
         with torch.autocast(device, torch.bfloat16):
             likely = likelihoods(own, many_seen, many_present, found)
@@ -145,6 +146,8 @@ def main() -> int:
             drawn = -(better[:, None] * likely * real).sum() / real.sum()
             short = tokens[:, : int((tokens != data.PAD).sum(1).max())]
             recorded = torch.nn.functional.cross_entropy(own(seen, present, short[:, :-1]).float().flatten(0, 1), short[:, 1:].flatten(), ignore_index=data.PAD)
+        for group in optimiser.param_groups:
+            group["lr"] = rate(step, given.steps, given.rate)
         optimiser.zero_grad(set_to_none=True)
         (drawn + RECORDED * recorded).backward()  # type: ignore[no-untyped-call]
         torch.nn.utils.clip_grad_norm_(own.parameters(), 1.0)
