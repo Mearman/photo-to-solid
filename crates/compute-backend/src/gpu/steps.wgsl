@@ -430,7 +430,8 @@ fn main(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_index
     let length = parameter(1u);
     let start = row * length;
     let end = select(0u, length, row < parameter(0u));
-    var most = -3.4028235e38;
+    // The least number of FP32. One more digit rounded up is beyond it, which a browser refuses.
+    var most = -3.4028234e38;
     for (var column = lane; column < end; column += 64u) {
         most = max(most, rows[start + column]);
     }
