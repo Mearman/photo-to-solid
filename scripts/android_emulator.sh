@@ -27,7 +27,8 @@ start_emulator() {
     fi
     sleep 1
   done
-  adb root >/dev/null
+  # Just after a boot the device's end of adb can close the connection that asks for root, so it is asked again until it answers.
+  for _ in $(seq 1 60); do adb root >/dev/null && break; adb wait-for-device; sleep 1; done
   # Becoming root restarts the device's end of adb some time after the command has returned.
   until [ "$(adb shell id -u | tr -d '\r')" = 0 ]; do sleep 1; done
   machine=$(adb shell uname -m | tr -d '\r')
