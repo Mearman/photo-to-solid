@@ -15,6 +15,7 @@ core-contracts.workspace = true
 measured-recon.workspace = true
 orchestrator.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 solid-engine.workspace = true
 
 # The suite `kernelslot` alone runs it, after scripts/try_exact_kernels.sh has written what it judges.
@@ -29,5 +30,4 @@ clipper-adapter.workspace = true
 manifold-adapter.workspace = true
 pollster.workspace = true
 runtime-testkit.workspace = true
-serde_json.workspace = true
 solid-testkit.workspace = true
