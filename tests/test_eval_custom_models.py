@@ -3,14 +3,18 @@
 from __future__ import annotations
 
 import copy
+import functools
 import json
+import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from typing import Any, Callable
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "training")]
+import environment  # noqa: E402
 import eval_custom_models as judge  # noqa: E402
 
 Json = dict[str, Any]
@@ -20,6 +24,58 @@ ENTRIES = {str(entry["name"]): entry for entry in judge.read(judge.MANIFEST)["en
 TRAINED = {"2": "trained", "3": "trained"}
 # The candidates that ARCHITECTURE.md names for a base, teacher, or dataset of the custom models.
 NAMED = ["Qwen3-VL-2B-Instruct", "Qwen2-0.5B", "CAD-Recode", "cadrille", "ConCAD", "arXiv 2410.03417", "ADSKAILab/Zero-To-CAD", "OpenRealCAD", "TRELLIS v1", "MDT-dist", "TripoSR"]
+
+# Solids with known sides, judged by the code that judges the outputs: an angle piece of 40 by 30 by 8, and what a model might make of it.
+JUDGE = """
+import json, sys
+from pathlib import Path
+import numpy as np
+import evaluate, held_out
+folder, thick = Path(sys.argv[1]), 8.0
+search = json.loads(evaluate.EVAL.read_text(encoding="utf-8"))["search"]
+
+def angle(arm):
+    outline = np.array([(0, 0), (40, 0), (40, 12), (12, 12), (12, arm), (0, arm)], float)
+    lid = np.array([(3, 4, 5), (3, 5, 0), (3, 0, 1), (3, 1, 2)])
+    walls = [(at, (at + 1) % 6, (at + 1) % 6 + 6) for at in range(6)] + [(at, (at + 1) % 6 + 6, at + 6) for at in range(6)]
+    places = np.concatenate([np.c_[outline, np.zeros(6)], np.c_[outline, np.full(6, thick)]])
+    return places, np.concatenate([lid[:, ::-1], lid + 6, np.array(walls)])
+
+def turned(angle):
+    # A camera that looks at the upper lid from this angle to its normal.
+    across, along = np.cos(angle), np.sin(angle)
+    return np.array([(across, 0, along), (0, -1, 0), (along, 0, -across)])
+
+reference = angle(30)
+spin = turned(0.7) @ turned(0.4)[:, [1, 2, 0]]
+spin *= np.sign(np.linalg.det(spin))
+made = {"copy": (reference[0] @ spin.T * 2.5 + (7, -90, 13), reference[1]), "missing": angle(18), "added": angle(45)}
+for name, solid in {"reference": reference, **made}.items():
+    held_out.write_stl(folder / f"{name}.stl", *solid)
+told = {"object": "part", "reference": str(folder / "reference.stl")}
+answer = {"solid": True, "attempts": 1, "reason": None, "first": True, "closed": True}
+found = {}
+for name in made:
+    solid = str(folder / f"{name}.stl")
+    found[name] = [evaluate.judged(answer, solid, one, search, None) for one in (told, {**told, "kind": "photograph"})]
+empty = {**answer, "solid": False, "first": False, "reason": "it failed"}
+found["none"] = [evaluate.judged(empty, "", one, search, None) for one in (told, {**told, "kind": "photograph"})]
+found["partial"] = [evaluate.judged({**answer, "first": False}, str(folder / "copy.stl"), {**told, "kind": "photograph"}, search, None)]
+seen = [{"file": "photo", "size": [1, 1], "focal": 1.0, "pose": {"rotation": turned(tilt).tolist()}} for tilt in (0.0, 0.5)]
+found["asked"] = [held_out.asked(folder / "reference.stl", [view], True) for view in seen]
+extents = np.ptp(reference[0] @ np.array([turned(tilt)[2] for tilt in (0.0, 0.5)]).T, axis=0)
+found["extents"] = {"depth": float(np.ptp(reference[0][:, 2])), "along_the_view": extents.tolist()}
+print(json.dumps(found))
+"""
+
+
+@functools.cache
+def measured() -> Json:
+    """What the code of the evaluation makes of the solids of `JUDGE`, in the environment in which it runs."""
+    with tempfile.TemporaryDirectory() as folder:
+        ended = subprocess.run([str(environment.interpreter("train")), "-c", JUDGE, folder], cwd=ROOT / "training", check=True, stdout=subprocess.PIPE, text=True)
+    found: Json = json.loads(ended.stdout.splitlines()[-1])
+    return found
 
 
 def limit(name: str) -> float:
@@ -155,6 +211,39 @@ class EvalTest(unittest.TestCase):
         self.assertEqual(found["compilation"], 0.5)
         with self.assertRaises(judge.Rejected):
             judge.scored([])
+        # Solids: a moved, turned, and scaled copy, two others, none, and what a failed first decode left.
+        told = measured()
+        self.assertLess(told["copy"][0]["surface_error"], limit("field_error_max") / 10)
+        self.assertGreater(told["copy"][1]["overlap"], 0.99)
+        for name in ("missing", "added"):
+            self.assertGreater(told[name][0]["surface_error"], limit("field_error_max"), name)
+            self.assertLess(told[name][1]["overlap"], 0.95, name)
+        self.assertEqual(judge.scored(told["none"][:1]), {"surface_error": 1.0, "closed": 0.0})
+        self.assertEqual(judge.scored(told["none"][1:]), {"compilation": 0.0, "overlap": 0.0})
+        self.assertGreater(told["partial"][0]["overlap"], 0.99)
+        self.assertEqual(judge.scored(told["partial"]), {"compilation": 0.0, "overlap": 0.0})
+        # The report scores a candidate and each of its baselines alike.
+        for phase, at, parts_of in (("2", 0, ("objects", "phase1")), ("3", 1, ("objects", "phase1", "before_reinforcement"))):
+            for part in parts_of:
+                own = result(phase, "mobile")
+                for split in own["splits"].values():
+                    split[part] = [told["copy"][at], told["none"][at], *(told["partial"] if at else [])]
+                states = {name: {"state": "trained", "rejected": {}} for name in TRAINED}
+                splits = judge.assembled([own], CONFIG, LIMITS, states, {})["checkpoints"][own["digest"]]["splits"]
+                wanted = judge.rounded(judge.scored([told["copy"][at], told["none"][at], *(told["partial"] if at else [])]))
+                self.assertEqual(wanted[("closed", "compilation")[at]], (0.5, round(1 / 3, 6))[at])
+                for split in splits.values():
+                    self.assertEqual(split["metrics" if part == "objects" else part], wanted, (phase, part))
+
+    def test_reference_depth(self) -> None:
+        told = measured()
+        square, oblique = told["asked"]
+        depth, slack = told["extents"]["depth"], limit("scale_error_max")
+        # Seen at an angle, the part reaches further along the view than its depth.
+        self.assertGreater(told["extents"]["along_the_view"][1], depth * (1 + slack))
+        for own in (square, oblique):
+            self.assertEqual(own["custom"]["depth"], own["phase1"]["depth"])
+            self.assertLessEqual(abs(own["custom"]["depth"] - depth), depth * slack)
 
     def test_size_gate(self) -> None:
         self.misses("2", "mobile", lambda own: own.update(bytes=int(limit("mobile_weight_max"))), "mobile_weight_max")
@@ -266,9 +355,12 @@ class EvalTest(unittest.TestCase):
 
     def test_report_reproduced(self) -> None:
         self.assertTrue(judge.REPORT.is_file(), "reports/custom_models.json is written once the models are evaluated")
-        report = json.loads(judge.REPORT.read_text(encoding="utf-8"))
-        self.assertEqual(report["inputs"]["eval"], judge.digest(judge.EVAL))
-        self.assertEqual(report["inputs"]["limits"], judge.digest(judge.LIMITS))
+        subprocess.run([sys.executable, str(ROOT / "scripts/fetch_checkpoints.py"), str(judge.CHECKPOINTS)], check=True)
+        report, results = judge.joined(judge.CHECKPOINTS, judge.EVAL)
+        self.assertEqual(judge.REPORT.read_text(encoding="utf-8"), json.dumps(report, indent=2, ensure_ascii=False) + "\n")
+        self.assertEqual({entry["name"] for entry in judge.read(judge.STORED)["entries"]}, {own["name"] for own in results})
+        for own in results:
+            self.assertEqual((own["lineage"]["eval"], own["lineage"]["limits"]), (judge.digest(judge.EVAL), judge.digest(judge.LIMITS)))
 
 
 if __name__ == "__main__":

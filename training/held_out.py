@@ -66,6 +66,14 @@ def job(kind: str, views: list[Json], depth: float | None, posed: bool) -> Json:
     return {"kind": kind, "photos": photos, **({"depth": depth} if depth is not None else {})}
 
 
+def asked(reference: Path, seen: list[Json], parametric: bool) -> dict[str, Json]:
+    """The jobs of a custom model and of the Phase 1 route for one object. Both get the same depth of a part, and the Phase 1 route the poses of several views too."""
+    kind, depth = "parametric" if parametric else "organic", None
+    if parametric:
+        depth = reference_depth(*shapes.load(reference), np.array(seen[0]["pose"]["rotation"]))
+    return {"custom": job(kind, seen, depth, posed=False), "phase1": job(kind, seen, depth, posed=len(seen) > 1)}
+
+
 def stored(out: Path, name: str, image: Array) -> Json:
     path = out / "photos" / f"{name}.rgba"
     path.write_bytes(image.astype(np.uint8).tobytes())
@@ -211,11 +219,8 @@ def main() -> int:
         listed[split] = [{"object": name, "reference": str(out / "references" / f"{name}.stl"), **({"shape": keys[name], "kind": "photograph"} if keys else {})} for name in own["objects"]]
         jobs: dict[str, list[Json]] = {"custom": [], "phase1": []}
         for name in own["objects"]:
-            seen, depth = views[name][: own["views"]], None
-            if keys:
-                depth = reference_depth(*shapes.load(out / "references" / f"{name}.stl"), np.array(seen[0]["pose"]["rotation"]))
-            jobs["custom"].append(job("parametric" if keys else "organic", seen, depth, posed=False))
-            jobs["phase1"].append(job("parametric" if keys else "organic", seen, depth, posed=own["views"] > 1))
+            for who, line in asked(out / "references" / f"{name}.stl", views[name][: own["views"]], bool(keys)).items():
+                jobs[who].append(line)
         for who, lines in jobs.items():
             (out / f"{split}.{who}.jsonl").write_text("".join(json.dumps(line) + "\n" for line in lines), encoding="utf-8")
     (out / "objects.json").write_text(json.dumps(listed), encoding="utf-8")

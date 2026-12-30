@@ -58,7 +58,8 @@ def scored(objects: list[Json]) -> dict[str, float]:
     if not objects:
         raise Rejected("a split holds no object")
     found: dict[str, float] = {}
-    if "surface_error" in objects[0] or "closed" in objects[0]:
+    # Only what a decoder made, or failed to make, tells of a first decode.
+    if not any("compiled_first" in own for own in objects):
         found["surface_error"] = mean([float(own["surface_error"]) if own.get("output") else 1.0 for own in objects])
         found["closed"] = mean([float(bool(own.get("output") and own["closed_before_repair"])) for own in objects])
     else:
