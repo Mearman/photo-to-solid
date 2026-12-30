@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Judge the custom models of Phases 2 and 3 (`A-031`, `A-068`, `A-069`, `A-070`, `A-154` to `A-157`).
 
-`--assemble RESULTS` joins the stored results of the suite `eval` into `reports/custom_models.json`: for each checkpoint it applies the gates and gives a status, which is `promoted`, `not promoted` with every gate that it missed, or `baseline`. `--check` fails where the committed report differs from what the stored results give.
+`--out FOLDER` is the suite `eval`: it fetches the stored checkpoints, evaluates every one again with `training/measure.py`, writes a result for each into `FOLDER/measured`, and prints whether each test of the suite passes. It needs a GPU and the data that `training/prepare.py` fills, in the folder that `PHOTO_TO_SOLID_TRAINING_DATA` names, and otherwise in `target/training-data`, where it prepares them itself.
 
-A result is one JSON file for each checkpoint, which `training/evaluate.py` writes on the cluster. Everything here is arithmetic on such files, so that it runs without a model.
+`--assemble RESULTS` joins stored results into `reports/custom_models.json`: for each checkpoint it applies the gates and gives a status, which is `promoted`, `not promoted` with every gate that it missed, or `baseline`. `--check` fails where the committed report differs from what the stored results give. This is arithmetic on such files, so that it runs without a model.
 """
 
 from __future__ import annotations
@@ -12,18 +12,24 @@ import argparse
 import hashlib
 import json
 import math
+import os
+import subprocess
 import sys
+import traceback
 from pathlib import Path
 from typing import Any, Callable
 
 ROOT = Path(__file__).resolve().parent.parent
 EVAL, LIMITS = ROOT / "configs/eval.json", ROOT / "configs/limits.json"
 MANIFEST, CANDIDATES, REPORT = ROOT / "manifests/deps.json", ROOT / "configs/candidates.json", ROOT / "reports/custom_models.json"
+TOLERANCES, CHECKPOINTS, STORED = ROOT / "configs/parity_tolerances.json", ROOT / "target/checkpoints", ROOT / "configs/checkpoints.json"
 Json = dict[str, Any]
 
 # What each metric is called, and whether more of it is better.
 METRICS: dict[str, bool] = {"surface_error": False, "closed": True, "overlap": True, "compilation": True}
 ROLES = ("base", "teacher", "dataset")
+# What the candidates of Phase 3 are, by the kind that a result names.
+KINDS = {"dino": "DINO encoder with our token decoder", "wireframe": "Transformer over the lines of the photographs with the same token decoder"}
 # A tensor that a product or convolution reads has to be in blocks of 4 bits in a mobile checkpoint. The others may have these precisions.
 FOUR_BITS, OTHERS = {"int4", "int4-32"}, {"int8", "int8-32", "fp16", "fp32"}
 
@@ -301,7 +307,16 @@ def active(phase: str, results: list[Json], statuses: dict[str, tuple[str, list[
     return "phase1"
 
 
-def chosen_kind(results: dict[str, Json], config: Json, tolerance: dict[str, float]) -> str:
+def tolerance() -> float:
+    """The largest relative difference of two values of a metric that counts as none."""
+    return float(read(TOLERANCES)["evaluation_metrics"]["values"]["relative_error_max"]["value"])
+
+
+def differ(one: float, two: float, share: float) -> bool:
+    return abs(one - two) > share * max(abs(one), abs(two))
+
+
+def chosen_kind(results: dict[str, Json], config: Json, share: float) -> str:
     """The better kind of Phase 3 candidate: the one that wins the first pair, in the order of `configs/eval.json`, on which they differ beyond tolerance."""
     kinds = sorted(results)
     if len({results[kind]["held_out_digest"] for kind in kinds}) != 1:
@@ -309,14 +324,57 @@ def chosen_kind(results: dict[str, Json], config: Json, tolerance: dict[str, flo
     for metric, name in config["phases"]["3"]["comparisons"]:
         values = {kind: scored(results[kind]["splits"][name]["objects"])[metric] for kind in kinds}
         best = max(kinds, key=lambda kind: values[kind] if METRICS[metric] else -values[kind])
-        if all(kind == best or abs(values[kind] - values[best]) > tolerance[metric] for kind in kinds):
+        if all(kind == best or differ(values[kind], values[best], share) for kind in kinds):
             return best
     return kinds[0]
+
+
+def compared(results: list[Json], config: Json) -> Json | None:
+    """The candidates of Phase 3 side by side, by their mobile checkpoints, which every kind has."""
+    kinds = {str(own["kind"]): own for own in results if own["phase"] == "3" and own["tier"] == "mobile" and own["kind"] != "baseline"}
+    if not kinds:
+        return None
+    return {
+        "held_out": next(iter(kinds.values()))["held_out_digest"], "chosen": chosen_kind(kinds, config, tolerance()),
+        "kinds": {kind: {"what": KINDS.get(kind, kind), "checkpoint": own["digest"], "splits": {name: rounded(scored(split["objects"])) for name, split in own["splits"].items()}} for kind, own in sorted(kinds.items())},
+    }
+
+
+def dropped(results: list[Json], limits: Json) -> Json | None:
+    """The share of the programs that the representation cannot hold for their operations, against `op_drop_max`, with the operations, and what else the preparation left out."""
+    told = [own["training"]["conversion"] for own in results if "conversion" in own["training"]]
+    if not told:
+        return None
+    if any(one != told[0] for one in told):
+        raise Rejected("the checkpoints learnt from different conversions")
+    counts = dict(told[0])
+    operations, programs = counts.pop("operations"), counts["programs"]
+    share, most = counts["unsupported"] / programs, limit(limits, "op_drop_max")
+    return {"share": round(share, 6), "op_drop_max": most, "within": share <= most, "operations": {name: round(count / programs, 6) for name, count in operations.items()}, "counts": counts}
+
+
+def losses(own: Json, parent: Json | None) -> Json | None:
+    """What a mobile checkpoint loses on each metric and split against its FP16 parent (`A-156`)."""
+    if parent is None:
+        return None
+    pairs = {name: (scored(split["objects"]), scored(parent["splits"][name]["objects"])) for name, split in own["splits"].items()}
+    return {name: {metric: round(loss(metric, one[metric], two[metric]), 6) for metric in one} for name, (one, two) in pairs.items()}
+
+
+def against_mobile(own: Json, results: list[Json], config: Json) -> list[Json]:
+    """A larger tier beside the mobile one of its kind, on each fixed pair of metric and split."""
+    mobiles = [one for one in results if one["tier"] == "mobile" and (one["phase"], one["kind"]) == (own["phase"], own["kind"])]
+    found = []
+    for metric, name in config["phases"][own["phase"]]["comparisons"] if mobiles else []:
+        larger, smaller = (round(scored(one["splits"][name]["objects"])[metric], 6) for one in (own, mobiles[0]))
+        found.append({"metric": metric, "split": name, "own": larger, "mobile": smaller})
+    return found
 
 
 def assembled(results: list[Json], config: Json, limits: Json, states: dict[str, Json], digests: Json) -> Json:
     """The committed report."""
     statuses = judged(results, config, limits, {phase: state["state"] for phase, state in states.items()})
+    by_digest = {own["digest"]: own for own in results}
     checkpoints = {}
     for own in sorted(results, key=lambda own: str(own["digest"])):
         status, missed = statuses[own["digest"]]
@@ -328,11 +386,16 @@ def assembled(results: list[Json], config: Json, limits: Json, states: dict[str,
             for name, split in own["splits"].items()
         }
         checkpoints[own["digest"]] = {
-            "name": own["name"], "phase": own["phase"], "kind": own["kind"], "tier": own["tier"], "status": status, "missed": missed, "bytes": own["bytes"], "peak": own["peak"], "encoder": own["encoder"]["counted"],
-            "splits": splits, "training": gate_training(own, limits), "lineage": own["lineage"],
+            "name": own["name"], "phase": own["phase"], "kind": own["kind"], "tier": own["tier"], "status": status, "missed": missed, "bytes": own["bytes"], "format": own["format"], "precisions": sorted({tensor["precision"] for tensor in own["tensors"] if tensor["multiplied"]}), "peak": own["peak"], "encoder": own["encoder"]["counted"],
+            "configuration": own["configuration"], "splits": splits,
+            **({"losses": losses(own, by_digest.get(own["lineage"]["parent"]))} if own["tier"] == "mobile" else {}), **({"against_mobile": against_mobile(own, results, config)} if own["tier"] == "desktop" else {}),
+            "training": {**{run: numbers for run, numbers in own["training"].items() if run in ("distillation", "reinforcement")}, "photographs": own["training"]["photographs"], "missed": gate_training(own, limits)}, "lineage": own["lineage"],
         }
-    serves = {phase: {tier: active(phase, results, statuses, tier) for tier in ("desktop", "mobile")} for phase in config["phases"]}
-    return {"schema": 1, "inputs": digests, "phases": states, "active": serves, "checkpoints": checkpoints}
+    candidates = compared(results, config)
+    # Only the chosen kind of Phase 3 may serve its slot.
+    serving = [own for own in results if own["phase"] != "3" or candidates is None or own["kind"] == candidates["chosen"]]
+    serves = {phase: {tier: active(phase, serving, statuses, tier) for tier in ("desktop", "mobile")} for phase in config["phases"]}
+    return {"schema": 1, "inputs": digests, "phases": states, "active": serves, "candidates": candidates, "conversion": dropped(results, limits), "checkpoints": checkpoints}
 
 
 def rounded(metrics: dict[str, float]) -> dict[str, float]:
@@ -360,28 +423,255 @@ def read(path: Path) -> Json:
     return found
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, default=EVAL, help="the splits, metrics, and seeds (default: configs/eval.json)")
-    parser.add_argument("--assemble", type=Path, metavar="RESULTS", required=True, help="the folder of the stored results")
-    parser.add_argument("--check", action="store_true", help="compare with the committed report instead of writing it")
-    given = parser.parse_args()
-    config, limits, candidates = read(given.config), read(LIMITS), read(CANDIDATES)
+def stored_results(folder: Path) -> dict[str, Json]:
+    """The results among the files of a folder, by their names. A log has no digest of a checkpoint."""
+    found = {path.name: read(path) for path in sorted(folder.glob("*.json"))}
+    return {name: own for name, own in found.items() if "digest" in own}
+
+
+def declared(entry: Json) -> Json:
+    """The lineage of an entry of a manifest in the words of a result."""
+    lineage = entry["lineage"]
+    return {"base": lineage["bases"], "teachers": sorted(lineage["teachers"]), "datasets": sorted(lineage["datasets"])}
+
+
+def joined(folder: Path, config_path: Path) -> tuple[Json, list[Json]]:
+    """The report that the results in a folder give, and those results."""
+    config, limits, candidates = read(config_path), read(LIMITS), read(CANDIDATES)
     entries = {str(entry["name"]): entry for entry in read(MANIFEST)["entries"]}
-    files = sorted(given.assemble.glob("*.json"))
-    results = [read(path) for path in files]
+    found = stored_results(folder)
+    if not found:
+        raise Rejected(f"{folder} holds no result")
+    results = list(found.values())
     states: dict[str, Json] = {}
     for phase, told in config["phases"].items():
         published = {name: len(split["objects"]) for name, split in told["splits"].items()}
         state, rejected = phase_state(phase, candidates, entries, published, limits)
         states[phase] = {"state": state, "rejected": rejected}
-    digests = {"eval": digest(given.config), "limits": digest(LIMITS), "results": {path.name: digest(path) for path in files}}
-    text = json.dumps(assembled(results, config, limits, states, digests), indent=2, ensure_ascii=False) + "\n"
+    digests = {"eval": digest(config_path), "limits": digest(LIMITS), "results": {name: digest(folder / name) for name in found}}
+    listed = [{str(entry["name"]): entry for entry in read(STORED)["entries"]}] if STORED.is_file() else []
+    if listed and set(listed[0]) != {own["name"] for own in results}:
+        raise Rejected(f"{folder} does not hold a result of every checkpoint in configs/checkpoints.json")
+    for own in results:
+        for entry in [table.get(own["name"]) for table in (*listed, entries)]:
+            if faults := lineage_faults(own, declared(entry) if entry else None, digests["eval"], digests["limits"]):
+                raise Rejected(f"{own['name']}: {'; '.join(faults)}")
+    return assembled(results, config, limits, states, digests), results
+
+
+# --- the suite eval -------------------------------------------------------------------------
+
+
+class Suite:
+    """The tests of the suite `eval` over the results of this run, the report that they give, and the stored results."""
+
+    def __init__(self, report: Json, results: list[Json], stored: list[Json], config: Json, limits: Json) -> None:
+        self.report, self.results, self.stored, self.config, self.limits = report, results, stored, config, limits
+
+    def told(self, phase: str, tiers: tuple[str, ...] = ("mobile", "desktop")) -> list[tuple[Json, Json]]:
+        """The candidates of a phase, each with what the report tells of it. A phase without one is a failure."""
+        found = [(own, self.report["checkpoints"][own["digest"]]) for own in self.results if own["phase"] == phase and own["tier"] in tiers and own["kind"] != "baseline"]
+        assert {own["tier"] for own, _ in found} == set(tiers), f"phase {phase} lacks a checkpoint"
+        return found
+
+    def decoder_emits_representation(self) -> None:
+        for own in self.results:
+            if own["phase"] == "3":
+                for name, split in own["splits"].items():
+                    first = [one for one in split["objects"] if "parsed" in one]
+                    assert first and all(one["parsed"] for one in first), f"{own['name']}: an output for {name} is no representation"
+                    assert all("parsed" in one for one in split["objects"] if one["output"]), f"{own['name']}: an output for {name} was not parsed"
+        told = self.report["conversion"]
+        assert sum(told["counts"][key] for key in ("compiled", "unsupported", "unread", "broken")) <= told["counts"]["programs"]
+        assert differ(told["share"], told["counts"]["unsupported"] / told["counts"]["programs"], 1e-4) is False
+        assert told["op_drop_max"] == limit(self.limits, "op_drop_max") and told["within"] == (told["share"] <= told["op_drop_max"])
+        assert told["operations"], "the report names no operation"
+
+    def phase2_gate(self) -> None:
+        for own, told in self.told("2"):
+            for name in split_names("2", self.config):
+                split, objects = told["splits"][name], own["splits"][name]["objects"]
+                for part, source in (("metrics", "objects"), ("phase1", "phase1")):
+                    listed = own["splits"][name][source]
+                    assert [one["object"] for one in listed] == self.config["phases"]["2"]["splits"][name]["objects"], f"{part} of {name} have other objects"
+                    error = mean([one["surface_error"] if one["output"] else 1.0 for one in listed])
+                    assert not differ(split[part]["surface_error"], error, 1e-4) and split[part]["closed"] == round(mean([float(one["output"] and one["closed_before_repair"]) for one in listed]), 6)
+                assert split["hidden_error"] >= 0 and split["hidden_error_of_one_view"] >= 0 and len(objects) >= limit(self.limits, "split_objects_min")
+                # The ablation gates nothing.
+                changed = json.loads(json.dumps(own))
+                changed["splits"][name]["further"]["hidden_error_of_one_view"] = 0.0
+                assert gate_quality(changed, self.config, self.limits) == gate_quality(own, self.config, self.limits)
+                beaten = f"{name}: surface error against the Phase 1 route" not in told["missed"]
+                assert beaten == (split["metrics"]["surface_error"] < split["phase1"]["surface_error"])
+
+    def trained(self, phase: str) -> None:
+        for own, told in self.told(phase):
+            assert told["training"]["missed"] == [], f"{own['name']}: {told['training']['missed']}"
+            numbers, least = told["training"]["distillation"], limit(self.limits, "train_gain_min")
+            assert numbers["weights_before"] != numbers["weights_after"] and numbers["loss_after"] <= numbers["loss_before"] * (1 - least)
+            # A run that taught nothing fails this suite.
+            for change in ({"weights_after": numbers["weights_before"]}, {"loss_after": numbers["loss_before"]}):
+                idle = json.loads(json.dumps(own))
+                idle["training"]["distillation"] |= change
+                assert gate_training(idle, self.limits), f"{list(change)[0]} makes no difference"
+
+    def phase2_training_effect(self) -> None:
+        self.trained("2")
+
+    def phase3_gate(self) -> None:
+        for own, told in self.told("3"):
+            for name in split_names("3", self.config):
+                split, source = told["splits"][name], own["splits"][name]
+                for part, listed in (("metrics", source["objects"]), ("phase1", source["phase1"]), ("before_reinforcement", source["before_reinforcement"])):
+                    assert [one["object"] for one in listed] == self.config["phases"]["3"]["splits"][name]["objects"], f"{part} of {name} have other objects"
+                    first = [bool(one["output"] and one["compiled_first"]) for one in listed]
+                    assert split[part]["compilation"] == round(mean([float(one) for one in first]), 6)
+                    assert not differ(split[part]["overlap"], mean([one["overlap"] if good else 0.0 for one, good in zip(listed, first)]), 1e-4)
+                assert split["without_grammar"] <= split["metrics"]["compilation"] <= split["after_retries"]
+                assert split["exact_kernel"] is not None and split["parsed"] is not None
+                assert split["blended"] == 0 or split["analytic_blends"] is not None
+
+    def training_effect(self) -> None:
+        self.trained("3")
+        for own, told in self.told("3"):
+            numbers = told["training"]["reinforcement"]
+            assert numbers["weights_before"] != numbers["weights_after"] and numbers["reward_after"] - numbers["reward_before"] >= limit(self.limits, "reward_gain_min")
+            assert numbers["reward_of_valid"] > numbers["reward_of_invalid"]
+            for change in ({"weights_after": numbers["weights_before"]}, {"reward_after": numbers["reward_before"]}, {"reward_of_valid": numbers["reward_of_invalid"]}):
+                idle = json.loads(json.dumps(own))
+                idle["training"]["reinforcement"] |= change
+                assert gate_training(idle, self.limits), f"{list(change)[0]} makes no difference"
+
+    def candidate_comparison(self) -> None:
+        told = self.report["candidates"]
+        kinds = set(self.config["phases"]["3"]["candidates"].values())
+        assert set(told["kinds"]) == kinds and all(told["kinds"][kind]["what"] == KINDS[kind] for kind in kinds)
+        held = {own["held_out_digest"] for own, _ in self.told("3")}
+        assert held == {told["held_out"]}, "the kinds were evaluated on different held-out manifests"
+        share = tolerance()
+        for metric, name in self.config["phases"]["3"]["comparisons"]:
+            values = {kind: told["kinds"][kind]["splits"][name][metric] for kind in kinds}
+            best = max(values, key=lambda kind: values[kind])
+            if differ(max(values.values()), min(values.values()), share):
+                assert told["chosen"] == best, f"{best} is better on {metric} of {name}"
+                break
+        for own, _ in self.told("3"):
+            assert own["kind"] == told["chosen"] or own["digest"] not in self.report["active"]["3"].values()
+
+    def mobile_candidates(self) -> None:
+        for phase in self.config["phases"]:
+            for own, told in self.told(phase, ("mobile",)):
+                parent = next(one for one in self.results if one["digest"] == own["lineage"]["parent"])
+                assert told["bytes"] == own["measured"]["bytes"] and told["format"] == own["measured"]["format"], f"{own['name']} is not the file that ran"
+                assert own["configuration"] == parent["configuration"] == self.config["configuration"]
+                assert {own["measured"]["run"], parent["measured"]["run"]} == {self.results[0]["measured"]["run"]}, "the parent was not evaluated in this run"
+                for name in split_names(phase, self.config):
+                    ours, theirs = (scored(one["splits"][name]["objects"]) for one in (own, parent))
+                    assert told["losses"][name] == {metric: round(loss(metric, ours[metric], theirs[metric]), 6) for metric in ours}
+                    for metric in ours:
+                        # A loss above the bound keeps even a checkpoint without another fault from promotion.
+                        far = json.loads(json.dumps(own))
+                        for one in far["splits"][name]["objects"]:
+                            one |= {"output": False}
+                        assert f"{name}: mobile_loss_max of {metric}" in gate_mobile(far, parent, self.config, self.limits) or not theirs[metric]
+                        above = told["losses"][name][metric] > limit(self.limits, "mobile_loss_max")
+                        assert above == (f"{name}: mobile_loss_max of {metric}" in told["missed"]) and not (above and told["status"] == "promoted")
+
+    def desktop_beats_mobile(self) -> None:
+        for phase, config in self.config["phases"].items():
+            for own, told in self.told(phase, ("desktop",)):
+                assert [[one["metric"], one["split"]] for one in told["against_mobile"]] == config["comparisons"], "a metric or split is missing or pooled"
+                mobile = next(one for one, _ in self.told(phase, ("mobile",)) if one["kind"] == own["kind"])
+                for one in told["against_mobile"]:
+                    ours, theirs = (scored(source["splits"][one["split"]]["objects"])[one["metric"]] for source in (own, mobile))
+                    assert (one["own"], one["mobile"]) == (round(ours, 6), round(theirs, 6))
+                    tied = one["metric"] == "compilation" and ours == theirs == 1.0
+                    assert (tied or better(one["metric"], ours, theirs)) == (f"{one['split']}: {one['metric']} against the mobile tier" not in told["missed"])
+
+    def encoder_count(self) -> None:
+        for own in self.results:
+            told = self.report["checkpoints"][own["digest"]]
+            assert told["encoder"] == own["measured"]["encoder"] == own["encoder"]["declared"], f"{own['name']} holds another encoder than its run"
+
+    def repeatable(self) -> None:
+        stored, share = {own["digest"]: own for own in self.stored}, tolerance()
+        assert stored and set(stored) == {own["digest"] for own in self.results}, "there is no stored result of the same checkpoints"
+        for own in self.results:
+            before = stored[own["digest"]]
+            assert all(own["lineage"][key] == before["lineage"][key] for key in ("eval", "limits")), f"{own['name']} was evaluated with other files"
+            for name, split in own["splits"].items():
+                for part in ("objects", "phase1", "before_reinforcement"):
+                    if part in split:
+                        now, then = scored(split[part]), scored(before["splits"][name][part])
+                        assert now.keys() == then.keys() and not any(differ(now[metric], then[metric], share) for metric in now), f"{own['name']}: {part} of {name} give {now} and gave {then}"
+
+
+TESTS = ("decoder_emits_representation", "phase2_gate", "phase2_training_effect", "phase3_gate", "training_effect", "candidate_comparison", "mobile_candidates", "desktop_beats_mobile", "encoder_count", "repeatable")
+
+
+def measured(folder: Path, checkpoints: Path) -> None:
+    """Evaluates every stored checkpoint into a folder."""
+    sys.path.insert(0, str(ROOT / "training"))
+    import environment
+
+    python = str(environment.interpreter("train"))
+    data = Path(os.environ.get("PHOTO_TO_SOLID_TRAINING_DATA", ROOT / "target/training-data"))
+    work, exact = ROOT / "target/eval", ROOT / "target/occt-evaluation"
+    built = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target")) / "release/examples"
+    for package, example in (("orchestrator", "make_solids"), ("cad-testkit", "compile_parts")):
+        subprocess.run(["cargo", "build", "--locked", "--release", "-p", package, "--example", example], cwd=ROOT, check=True)
+    if not (exact / "whole").exists():
+        subprocess.run([str(ROOT / "scripts/native_occt.sh"), "--build", "host", str(exact)], cwd=ROOT, check=True)
+        (exact / "whole").touch()
+    if "PHOTO_TO_SOLID_TRAINING_DATA" not in os.environ:
+        subprocess.run([str(environment.interpreter("prepare")), str(ROOT / "training/prepare.py"), str(data), str(built / "compile_parts")], check=True)
+    subprocess.run([python, str(ROOT / "training/measure.py"), str(checkpoints), str(data), str(work), str(folder), "--runner", str(built / "make_solids"), "--compiler", str(built / "compile_parts"), "--exact", str(exact)], check=True)
+
+
+def suite(out: Path, config: Path, checkpoints: Path) -> int:
+    if checkpoints == CHECKPOINTS:
+        subprocess.run([sys.executable, str(ROOT / "scripts/fetch_checkpoints.py"), str(checkpoints)], check=True)
+    folder = out / "measured"
+    measured(folder, checkpoints)
+    report, results = joined(folder, config)
+    own = Suite(report, results, list(stored_results(checkpoints).values()), read(config), read(LIMITS))
+    only, failed = os.environ.get("PHOTO_TO_SOLID_ONLY"), 0
+    for name in TESTS:
+        if only and only != f"eval::{name}":
+            continue
+        try:
+            getattr(own, name)()
+            print(f"test eval::{name} ... ok")
+        except Exception:
+            traceback.print_exc()
+            print(f"test eval::{name} ... FAILED")
+            failed += 1
+    return 1 if failed else 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", type=Path, default=EVAL, help="the splits, metrics, and seeds (default: configs/eval.json)")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--out", type=Path, metavar="FOLDER", help="evaluate every stored checkpoint, and keep the results in FOLDER/measured")
+    mode.add_argument("--assemble", type=Path, metavar="RESULTS", help="the folder of the stored results")
+    parser.add_argument("--checkpoints", type=Path, default=CHECKPOINTS, help="a folder with the checkpoints, which are then not fetched")
+    parser.add_argument("--check", action="store_true", help="compare with the committed report instead of writing it")
+    given = parser.parse_args()
+    if given.out:
+        return suite(given.out, given.config, given.checkpoints)
+    try:
+        report, _ = joined(given.assemble, given.config)
+    except Rejected as error:
+        print(f"eval_custom_models.py: {error}", file=sys.stderr)
+        return 1
+    text = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
     if given.check:
         same = REPORT.is_file() and REPORT.read_text(encoding="utf-8") == text
         if not same:
             print(f"{REPORT.relative_to(ROOT)} differs from what the stored results give", file=sys.stderr)
         return 0 if same else 1
+    REPORT.parent.mkdir(exist_ok=True)
     REPORT.write_text(text, encoding="utf-8")
     return 0
 
