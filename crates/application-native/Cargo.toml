@@ -10,6 +10,9 @@ license.workspace = true
 [lints]
 workspace = true
 
+[package.metadata.dist]
+targets = ["linux", "android", "windows", "macos", "ios"]
+
 [features]
 default = ["occt"]
 occt = ["exact-slot/occt"]
