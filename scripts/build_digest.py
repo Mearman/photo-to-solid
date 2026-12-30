@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The build digest of `A-120`: what an item of support evidence names, so that it counts for one set of files only.
 
-`build_digest.py [FOLDER]` prints the digest of the repository at FOLDER, by default this one. It covers the path, the executable bit, and the content of every file that Git tracks, apart from the support matrix, whose records name the digest, the release notes, and the reports that runs write. So it covers more than a release build reads and never less: the sources, the configuration, the lockfiles, which pin every dependency by its digest, and the pinned toolchain.
+`build_digest.py [FOLDER]` prints the digest of the repository at FOLDER, by default this one. It covers the path, the executable bit, and the content of every file that Git tracks, apart from the support matrix, whose records name the digest, the release notes, and the reports of benchmarks and verification, which no build reads. The other reports, such as the baseline that decides which weights ship, are covered. So it covers more than a release build reads and never less: the sources, the configuration, the lockfiles, which pin every dependency by its digest, and the pinned toolchain.
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 # Files, and folders ending in a slash, that the digest leaves out.
-LEFT_OUT = ("configs/support_matrix.json", "RELEASE_NOTES.md", "reports/")
+LEFT_OUT = ("configs/support_matrix.json", "RELEASE_NOTES.md", "reports/benchmark/", "reports/verify/")
 
 
 def covered(root: Path) -> list[tuple[str, str]]:
