@@ -25,6 +25,7 @@ harness = false
 [dev-dependencies]
 cad-ir.workspace = true
 cad-testkit.workspace = true
+compute-backend.workspace = true
 ingestion-calibration.workspace = true
 manifold-adapter.workspace = true
 measured-recon.workspace = true

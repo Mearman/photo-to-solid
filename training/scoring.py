@@ -13,6 +13,8 @@ import shapes
 
 Array = np.ndarray[Any, Any]
 Json = dict[str, Any]
+# How far behind what a camera sees a point has to lie to count as hidden, in diagonals of the reference.
+BEHIND = 0.02
 
 
 def diagonal(places: Array) -> float:
@@ -89,3 +91,19 @@ def overlap(own: tuple[Array, Array], reference: tuple[Array, Array], search: Js
     inside = [shapes.distances(shapes.mesh(*mesh, winding=True), places, signed=True)[0] < 0 for mesh in ((placed, own[1]), reference)]
     together = int((inside[0] | inside[1]).sum())
     return float((inside[0] & inside[1]).sum() / together) if together else 0.0
+
+
+def hidden_error(own: tuple[Array, Array], reference: tuple[Array, Array], search: Json, camera: tuple[Array, Array, float], side: int) -> float | None:
+    """The mean distance to an output, in diagonals of the reference, of the points of the reference that one camera does not see, or None where it sees them all. The camera has a rotation, a move, and a focal length, and takes a square image of `side` pixels."""
+    turn, move, focal = camera
+    random = np.random.default_rng(search["seed"] + 1)
+    points = shapes.sampled(*reference, search["scored_points"], random)
+    depths = shapes.look(shapes.mesh(*reference), turn[None], move[None], np.array([focal]), side)[1][0]
+    seen = points @ turn.T + move
+    across, down = (np.clip((seen[:, axis] / seen[:, 2] * focal + side / 2).astype(int), 0, side - 1) for axis in (0, 1))
+    hidden = seen[:, 2] > depths[down, across] + diagonal(reference[0]) * BEHIND
+    if not hidden.any():
+        return None
+    around, scale, shift = aligned(own, reference, search)
+    away, _ = shapes.distances(shapes.mesh(scale * own[0] @ around.T + shift, own[1]), points[hidden])
+    return float(away.mean()) / diagonal(reference[0])

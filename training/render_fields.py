@@ -27,16 +27,28 @@ OPEN_MAX = 0.002
 
 
 def read_obj(text: str) -> tuple[Array, Array]:
-    places, faces = [], []
+    """The corners and triangles of a scan, with equal corners joined."""
+    return read_painted(text)[:2]
+
+
+def read_painted(text: str) -> tuple[Array, Array, Array]:
+    """The corners and triangles of a scan, with equal corners joined, and for the corners of each triangle their places on its texture."""
+    places, spots, faces, painted = [], [], [], []
     for line in text.splitlines():
         if line.startswith("v "):
             places.append(line.split()[1:4])
+        elif line.startswith("vt "):
+            spots.append(line.split()[1:3])
         elif line.startswith("f "):
-            corners = [int(own.split("/")[0]) - 1 for own in line.split()[1:]]
-            faces += [(corners[0], corners[at], corners[at + 1]) for at in range(1, len(corners) - 1)]
+            corners = [[int(own) - 1 for own in one.split("/")[:2]] for one in line.split()[1:]]
+            for at in range(1, len(corners) - 1):
+                three = (corners[0], corners[at], corners[at + 1])
+                faces.append([own[0] for own in three])
+                painted.append([own[1] for own in three])
     own, index = np.unique(np.array(places, float).round(7), axis=0, return_inverse=True)
     found = index.reshape(-1)[np.array(faces)]
-    return own, found[(found[:, 0] != found[:, 1]) & (found[:, 1] != found[:, 2]) & (found[:, 2] != found[:, 0])]
+    kept = (found[:, 0] != found[:, 1]) & (found[:, 1] != found[:, 2]) & (found[:, 2] != found[:, 0])
+    return own, found[kept], np.array(spots, float)[np.array(painted)[kept]]
 
 
 def open_share(faces: Array) -> float:
