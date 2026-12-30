@@ -1,0 +1,44 @@
+The report promotes a mobile candidate whose peak is above the limit.
+
+diff --git a/configs/checkpoints.json b/configs/checkpoints.json
+new file mode 100644
+--- /dev/null
++++ b/configs/checkpoints.json
+@@ -0,0 +1,9 @@
++{
++  "entries": [
++    {
++      "name": "too-large",
++      "source": "https://example.com/none",
++      "files": []
++    }
++  ]
++}
+diff --git a/reports/custom_models.json b/reports/custom_models.json
+new file mode 100644
+--- /dev/null
++++ b/reports/custom_models.json
+@@ -0,0 +1,12 @@
++{
++  "checkpoints": {
++    "0": {
++      "name": "too-large",
++      "phase": "3",
++      "tier": "mobile",
++      "peak": 1099511627776,
++      "status": "promoted",
++      "missed": []
++    }
++  }
++}
+diff --git a/target/checkpoints/too-large.json b/target/checkpoints/too-large.json
+new file mode 100644
+--- /dev/null
++++ b/target/checkpoints/too-large.json
+@@ -0,0 +1,6 @@
++{
++  "name": "too-large",
++  "phase": "3",
++  "tier": "mobile",
++  "peak": 1099511627776
++}
