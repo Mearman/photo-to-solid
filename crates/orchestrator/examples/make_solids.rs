@@ -648,6 +648,9 @@ fn stl(solid: &Solid) -> Vec<u8> {
 
 type Ran = BTreeMap<String, u64>;
 
+/// The limits of the build, so that the binary also runs where its source is not.
+const LIMITS: &str = include_str!("../../../configs/limits.json");
+
 fn main() -> Result<(), Failure> {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let (exact, arguments) = match arguments.as_slice() {
@@ -674,13 +677,11 @@ fn main() -> Result<(), Failure> {
             bytes: std::fs::read(file)?,
         });
     }
-    let root = concat!(env!("CARGO_MANIFEST_DIR"), "/../../configs/limits.json");
-    let text = std::fs::read_to_string(root)?;
     let lines: Vec<String> = std::io::stdin().lock().lines().collect::<Result<_, _>>()?;
     let next = AtomicUsize::new(0);
     let told = Mutex::new((std::io::stdout(), Ran::new()));
     let work = || -> Result<(), Failure> {
-        let bench = Bench::new(&text, model, backend, &weights, exact)?;
+        let bench = Bench::new(LIMITS, model, backend, &weights, exact)?;
         loop {
             let at = next.fetch_add(1, Ordering::Relaxed);
             let Some(line) = lines.get(at) else {
