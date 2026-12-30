@@ -642,7 +642,8 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool, baselin
     keep_pinned_notices(entries, target, output)
     files = [{"path": path, "sha256": digest, "entry": path.split("/")[1 if path.startswith("licences/") else 0], **evidence_of(path, output)} for path, digest in digests(output).items() if not path.startswith(f"{EVIDENCE}/")]
     keep_graph(target, output / EVIDENCE)
-    commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+    # A copy that holds only what the digest covers is no repository, and its files have no commit.
+    commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip() if (ROOT / ".git").exists() else None
     # Libraries and copied files fetch nothing and fill no slot. A built application does both.
     listing = {"target": target, "profile": profile, "commit": commit, "digest": build_digest(), "slots": {}, "files": files, "fetches": [], "absent": absent, "evidence": digests(output / EVIDENCE)}
     (output / LISTING).write_text(json.dumps(listing, indent=1) + "\n", encoding="utf-8")

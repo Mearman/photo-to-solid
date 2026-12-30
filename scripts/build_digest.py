@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -16,13 +17,30 @@ ROOT = Path(__file__).resolve().parent.parent
 LEFT_OUT = ("configs/support_matrix.json", "RELEASE_NOTES.md", "reports/benchmark/", "reports/verify/")
 
 
+def left_out(path: str) -> bool:
+    return any(path == left or (left.endswith("/") and path.startswith(left)) for left in LEFT_OUT)
+
+
+def every_file(root: Path) -> list[tuple[str, str]]:
+    """The files of a folder that is no repository, such as a copy that holds only what the digest covers. What builds there leave behind is not part of it."""
+    built = {"target", "dist", "node_modules", "vendored", "__pycache__", ".cargo-home"}
+    files = []
+    for path in root.rglob("*"):
+        relative = path.relative_to(root)
+        if path.is_file() and not built & set(relative.parts) and not left_out(relative.as_posix()):
+            files.append((relative.as_posix(), "100755" if os.name != "nt" and path.stat().st_mode & 0o111 else "100644"))
+    return sorted(files)
+
+
 def covered(root: Path) -> list[tuple[str, str]]:
     """The path and Git's mode of each tracked file that the digest covers, sorted by path."""
+    if not (root / ".git").exists():
+        return every_file(root)
     listed = subprocess.run(["git", "ls-files", "--stage", "-z"], cwd=root, check=True, capture_output=True, text=True, encoding="utf-8").stdout
     files = []
     for item in filter(None, listed.split("\0")):
         stated, path = item.split("\t", 1)
-        if not any(path == left or (left.endswith("/") and path.startswith(left)) for left in LEFT_OUT):
+        if not left_out(path):
             files.append((path, stated.split(" ", 1)[0]))
     return sorted(files)
 

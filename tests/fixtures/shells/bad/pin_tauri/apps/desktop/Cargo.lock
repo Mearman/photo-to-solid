@@ -1,0 +1,9 @@
+[[package]]
+name = "tauri"
+version = "2.13.0"
+source = "registry+x"
+
+[[package]]
+name = "dirs-sys"
+version = "0.5.0"
+
