@@ -291,10 +291,12 @@ async fn storage_exhausted(rig: &dyn Rig) -> Outcome {
         [Solidification.name(), Export.name()],
         "stages after the checkpoint"
     );
-    ensure!(
-        runs(&log)[0].contains("balanced balanced gpu"),
-        "the tier changed: {log:?}"
-    );
+    let tiers = if rig.traits().isolates {
+        "balanced balanced gpu"
+    } else {
+        "reduced balanced gpu"
+    };
+    ensure!(runs(&log)[0].contains(tiers), "the tier changed: {log:?}");
 
     unrecorded(rig, Refusal::Full, JobState::StorageExhausted).await
 }
@@ -689,12 +691,6 @@ async fn delivery_repeat(rig: &dyn Rig) -> Outcome {
 }
 
 async fn marker_before_launch(rig: &dyn Rig) -> Outcome {
-    // A host that cannot end a stage starts it one tier lower.
-    let tier = if rig.traits().isolates {
-        MemoryTier::Balanced
-    } else {
-        MemoryTier::Reduced
-    };
     let targets = HEAVY.iter().map(|stage| (*stage, ExportFormat::ThreeMf));
     for (index, (stage, format)) in targets.chain([(Export, ExportFormat::Step)]).enumerate() {
         rig.fresh().await?;
@@ -724,6 +720,12 @@ async fn marker_before_launch(rig: &dyn Rig) -> Outcome {
             StepKind::Stage
         };
         equal!(marker.step_kind, kind, "the marker's step");
+        // A host that cannot end a stage starts a heavy one a tier lower.
+        let tier = if stage.is_heavy() && !rig.traits().isolates {
+            MemoryTier::Reduced
+        } else {
+            MemoryTier::Balanced
+        };
         equal!(marker.memory_tier, tier, "the marker's tier");
         equal!(marker.backend, "gpu", "the marker's backend");
         equal!(
