@@ -1,5 +1,6 @@
 //! The learned generator for small photo sets (`A-031`): one network turns each photograph into a memory, one paints three planes from the memory of up to four, and one gives for places in them how surely they are inside.
 
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use core_contracts::choices::RouteReport;
@@ -16,6 +17,7 @@ use core_contracts::stage::{
 
 use crate::adapters::{array, cut_out, features, infer, infer_once, output, unfit, weights, wrong};
 use crate::governor::quality;
+use crate::survey::Survey;
 
 /// The share of an image that its object fills, as `training/render_parts.py` frames it.
 const SHARE: f64 = 1.0 / 1.05;
@@ -180,24 +182,18 @@ impl GeneratorModel {
             return Err(wrong("the network gave planes of another size"));
         }
         context.work_unit_done();
-        let count = steps * steps * steps;
         let along = |at: usize| 2.0 * at as f64 / (steps - 1) as f64 - 1.0;
-        let axes = |sample: usize| {
-            [
-                sample % steps,
-                sample / steps % steps,
-                sample / (steps * steps),
-            ]
-        };
-        let each = |turn: usize| {
-            let first = turn * sizes.samples;
-            if first >= count {
-                return None;
-            }
+        // The field is closed: nothing reaches the border of its cube.
+        let survey = RefCell::new(Survey::new(steps, 0.0, Some(f32::NEG_INFINITY)));
+        let each = |_: usize| {
+            let mut survey = survey.borrow_mut();
+            let asked = survey.next(sizes.samples).to_vec();
+            let last = *asked.last()?;
             let mut values = Vec::with_capacity(sizes.samples * channels * 3);
-            for sample in first..first + sizes.samples {
-                // The last turn repeats the last place, whose further values are left out.
-                let [x, y, z] = axes(sample.min(count - 1)).map(along);
+            // The network takes a fixed number of places. A turn with fewer repeats its last one, whose further scores are left out.
+            let padded = asked.into_iter().chain(std::iter::repeat(last));
+            for sample in padded.take(sizes.samples) {
+                let [x, y, z] = survey.axes(sample).map(along);
                 let pairs = [[x, y], [x, z], [y, z]];
                 for (plane, pair) in planes.chunks_exact(area).zip(pairs) {
                     features(plane, [height, width], pair, &mut values);
@@ -206,24 +202,21 @@ impl GeneratorModel {
             let shape = vec![sizes.samples as u64, channels as u64 * 3];
             Some(vec![("features", Tensor { shape, values })])
         };
-        let mut occupancies: Vec<u8> = Vec::with_capacity(count * 4);
         let take = |_: usize, mut outputs: Vec<(String, Tensor)>| {
             let scores = output(&mut outputs, "score")?.values;
-            let done = occupancies.len() / 4;
-            for (at, score) in scores.iter().take(count - done).enumerate() {
-                // The field is closed: nothing reaches the border of its cube.
-                let border = axes(done + at).iter().any(|at| [0, steps - 1].contains(at));
-                let occupancy = if border {
-                    0.0
-                } else {
-                    1.0 / (1.0 + (-score).exp())
-                };
-                occupancies.extend(occupancy.to_le_bytes());
+            if scores.len() != sizes.samples {
+                return Err(wrong("the network gave scores of other places"));
             }
+            survey.borrow_mut().learn(&scores);
             context.work_unit_done();
             Ok(())
         };
         infer(runtime, context, &decoder, each, take).await?;
+        let survey = survey.into_inner();
+        let occupancies: Vec<u8> = survey
+            .finish()
+            .flat_map(|score| (1.0 / (1.0 + (-score).exp())).to_le_bytes())
+            .collect();
         let shape = vec![steps as u64; 3];
         let occupancies = array(context, &occupancies, ElementType::F32, shape).await?;
         let field = write_artefact(context, &OccupancyField { grid, occupancies }).await?;

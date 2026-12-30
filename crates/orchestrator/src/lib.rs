@@ -21,5 +21,6 @@ pub mod routing;
 pub mod slots;
 pub mod stereo;
 pub mod supervisor;
+mod survey;
 pub mod watchdog;
 pub mod worker;
