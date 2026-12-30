@@ -73,7 +73,9 @@ print(json.dumps(found))
 def measured() -> Json:
     """What the code of the evaluation makes of the solids of `JUDGE`, in the environment in which it runs."""
     with tempfile.TemporaryDirectory() as folder:
-        ended = subprocess.run([str(environment.interpreter("train")), "-c", JUDGE, folder], cwd=ROOT / "training", check=True, stdout=subprocess.PIPE, text=True)
+        ended = subprocess.run([str(environment.interpreter("train")), "-c", JUDGE, folder], cwd=ROOT / "training", capture_output=True, text=True)
+    # What the environment says on its error stream would split the line on which the test runner gives the outcome.
+    assert ended.returncode == 0, ended.stderr
     found: Json = json.loads(ended.stdout.splitlines()[-1])
     return found
 
