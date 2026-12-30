@@ -21,7 +21,7 @@ import data
 import models
 import triposr
 from packs import AROUND, NEAR, packs
-from train_decoder import digest, rate
+from train_decoder import begun, digest, fingerprint, rate
 
 Json = dict[str, Any]
 REACH = 1.6
@@ -138,7 +138,7 @@ def main() -> int:
         optimiser.load_state_dict(last["optimiser"])
         step, told = last["step"], json.loads(log.read_text(encoding="utf-8"))
     else:
-        told = {"config": config, "opened": {}, "before": held_out(own, test, device), "lines": []}
+        told = {"config": config, "opened": {}, **begun(own), "before": held_out(own, test, device), "lines": []}
     opened = {path for one in (solids, checked) for pack in one.packs for path in (pack.path, pack.path.with_suffix(".json"))} | {Path(one) for one in (base, teacher) if one}
     told["opened"] |= {path.name: digest(path) for path in sorted(opened) if path.name not in told["opened"]}
     told["solids"] = len(solids)
@@ -176,7 +176,7 @@ def main() -> int:
             mean = 0.0
         if step % STORED == 0:
             store()
-    told["after"] = held_out(own, test, device)
+    told |= {"after": held_out(own, test, device), "weights_after": fingerprint(own)}
     torch.save({"network": own.state_dict(), "shape": config["shape"]}, run / "final.pt")
     store()
     print(json.dumps({"step": step, "before": told["before"], "after": told["after"]}))

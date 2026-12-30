@@ -23,6 +23,7 @@ import models
 import parts
 
 Json = dict[str, Any]
+CONFIGS = Path(__file__).resolve().parent.parent / "configs"
 # The steps after which a run is stored, and those between two lines of the log.
 STORED, TOLD = 1000, 100
 # The share of the loss that follows the teacher's scores instead of the recorded token.
@@ -35,6 +36,20 @@ def digest(path: Path) -> str:
         while block := source.read(1 << 22):
             found.update(block)
     return found.hexdigest()
+
+
+def fingerprint(own: torch.nn.Module) -> str:
+    """The digest of a network's numbers."""
+    found = hashlib.sha256()
+    for name, numbers in sorted(own.state_dict().items()):
+        found.update(name.encode())
+        found.update(numbers.detach().cpu().contiguous().numpy().tobytes())
+    return found.hexdigest()
+
+
+def begun(own: torch.nn.Module) -> Json:
+    """What a run's lineage states of its start: the files that fix how it will be judged, and the numbers that it changes (`A-096`)."""
+    return {"judged_by": {name: digest(CONFIGS / f"{name}.json") for name in ("eval", "limits")}, "weights_before": fingerprint(own)}
 
 
 def network(shape: Json, checkpoint: Path | None) -> models.CadDecoder:
@@ -125,7 +140,7 @@ def main() -> int:
         optimiser.load_state_dict(last["optimiser"])
         step, told = last["step"], json.loads(log.read_text(encoding="utf-8"))
     else:
-        told = {"config": config, "opened": {}, "parts": len(sets[0]), "before": held_out(own, test, device), "lines": []}  # type: ignore[arg-type]
+        told = {"config": config, "opened": {}, "parts": len(sets[0]), **begun(own), "before": held_out(own, test, device), "lines": []}  # type: ignore[arg-type]
     # More packs may have come since the run was last stopped.
     told["opened"] |= {path.name: digest(path) for path in sorted(opened) if path.name not in told["opened"]}
 
@@ -173,7 +188,7 @@ def main() -> int:
             if stopping or step >= steps:
                 break
     if step >= steps:
-        told["after"] = held_out(own, test, device)
+        told |= {"after": held_out(own, test, device), "weights_after": fingerprint(own)}
         torch.save({"network": own.state_dict(), "shape": config["shape"]}, run / "final.pt")
     store()
     print(json.dumps({"step": step, "before": told["before"], "after": told.get("after"), "vocabulary": parts.VOCABULARY}))

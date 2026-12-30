@@ -19,7 +19,8 @@ import check_programs
 import data
 import decoding
 import models
-from train_decoder import digest, network
+import parts
+from train_decoder import begun, digest, fingerprint, network
 
 Json = dict[str, Any]
 COMPILED = 0.3
@@ -36,6 +37,16 @@ def rewards(compiler: str, found: list[list[int]], wanted: list[list[int]]) -> l
         overlap = answer["shared"] / answer["together"] if "shared" in answer else 0.0
         earned.append(COMPILED + (1 - COMPILED) * overlap if answer["valid"] else 0.0)
     return earned
+
+
+def separation(compiler: str, jobs: DataLoader[Any]) -> dict[str, float]:
+    """The mean reward of the recorded parts of the held-out jobs, which compile, and that of the same parts after a cut that leaves nothing of them, which the compiler refuses."""
+    corners = [(-1.0, -1.0, -1.0), (1.0, -1.0, -1.0), (1.0, 1.0, -1.0), (-1.0, 1.0, -1.0)]
+    whole = parts.Path(corners[0], tuple((corner,) for corner in (*corners[1:], corners[0])))
+    cut = parts.feature_tokens(parts.Extrusion("difference", (whole,), (0.0, 0.0, 1.0), 2.0))
+    known = [decoding.told(row) for _, _, tokens, _ in jobs for row in tokens]
+    emptied = [[*own[:-1], *cut, own[-1]] for own in known]
+    return {name: sum(earned) / len(earned) for name, earned in (("valid", rewards(compiler, known, known)), ("invalid", rewards(compiler, emptied, known)))}
 
 
 def likelihoods(own: models.CadDecoder, seen: Tensor, present: Tensor, found: decoding.Decoded) -> Tensor:
@@ -98,7 +109,7 @@ def main() -> int:
         optimiser.load_state_dict(last["optimiser"])
         step, told = last["step"], json.loads(log.read_text(encoding="utf-8"))
     else:
-        told = {"config": config, "steps": given.steps, "opened": {}, "before": held_out(own, test, given.compiler, device), "lines": []}
+        told = {"config": config, "steps": given.steps, "opened": {}, **begun(own), "separation": separation(given.compiler, test), "before": held_out(own, test, given.compiler, device), "lines": []}
         print("before", told["before"], flush=True)
     opened = {given.checkpoint} | {path for pack in rendered + photographs + checked for path in (pack.path, pack.path.with_suffix(".json"))}
     told["opened"] |= {path.name: digest(path) for path in sorted(opened) if path.name not in told["opened"]}
@@ -142,7 +153,7 @@ def main() -> int:
             total, compiled = 0.0, 0.0
         if step % STORED == 0:
             store()
-    told["after"] = held_out(own, test, given.compiler, device)
+    told |= {"after": held_out(own, test, given.compiler, device), "weights_after": fingerprint(own)}
     torch.save({"network": own.state_dict(), "shape": config["shape"]}, run / "final.pt")
     store()
     print(json.dumps({"step": step, "before": told["before"], "after": told["after"]}))
