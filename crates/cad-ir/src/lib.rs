@@ -10,6 +10,7 @@ pub mod compose;
 pub mod contour;
 pub mod edges;
 pub mod exact;
+pub mod grammar;
 pub mod matching;
 pub mod outline;
 pub mod parts;
