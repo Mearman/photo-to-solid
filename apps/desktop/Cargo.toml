@@ -1,0 +1,27 @@
+# The desktop shell is a workspace of its own until the manifest clears what Tauri brings in, so that the bundles and lockfile of the other targets hold none of it.
+[workspace]
+
+[package]
+name = "desktop-shell"
+description = "The desktop shell (A-032): a window over the application, which only shows what it gives"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[[bin]]
+name = "photo-to-solid"
+path = "src/main.rs"
+
+[dependencies]
+application = { path = "../../crates/application" }
+application-native = { path = "../../crates/application-native" }
+core-contracts = { path = "../../crates/core-contracts" }
+serde = { version = "1", features = ["derive"] }
+tauri = "=2.13.1"
+
+[build-dependencies]
+tauri-build = "2"
+
+[patch.crates-io]
+dirs-sys = { path = "../../vendor/dirs-sys" }
