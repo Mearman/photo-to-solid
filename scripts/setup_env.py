@@ -293,8 +293,17 @@ def install_android(environment: str, prefix: Path, variables: Variables, scratc
 def install_ubuntu(variables: Variables) -> None:
     """Install the pinned system packages."""
     quiet = {**variables, "DEBIAN_FRONTEND": "noninteractive"}
-    run(["sudo", "apt-get", "update", "--quiet", "--snapshot", UBUNTU_SNAPSHOT], quiet)
-    run(["sudo", "apt-get", "install", "--quiet", "--yes", "--allow-downgrades", "--no-install-recommends", "--snapshot", UBUNTU_SNAPSHOT, *UBUNTU_PACKAGES], quiet)
+    for pause in (*PAUSES, None):
+        try:
+            # An update reports a server that fails only when asked to, and the install after it then finds no package.
+            run(["sudo", "apt-get", "update", "--quiet", "--error-on=any", "--snapshot", UBUNTU_SNAPSHOT], quiet)
+            run(["sudo", "apt-get", "install", "--quiet", "--yes", "--allow-downgrades", "--no-install-recommends", "--snapshot", UBUNTU_SNAPSHOT, *UBUNTU_PACKAGES], quiet)
+            break
+        except subprocess.CalledProcessError as error:
+            if pause is None:
+                raise
+            print(f"{error}, again in {pause} seconds", flush=True)
+            time.sleep(pause)
 
 
 def grant_kvm(variables: Variables) -> None:
