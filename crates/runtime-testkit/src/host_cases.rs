@@ -175,10 +175,20 @@ async fn boundary_ends_first(rig: &dyn Rig) -> Outcome {
             .count();
         equal!(ran, if command.is_empty() { 1 } else { 2 }, "{command}");
     }
-    // Timeout and cancellation, each followed by a rerun.
-    for cancelled in [false, true] {
+    // Timeout and cancellation, each followed by a rerun. A thread that hangs cannot be ended, so it is only cancelled, and asked to stop itself.
+    let stop = if rig.traits().isolates {
+        "hang"
+    } else {
+        "poll"
+    };
+    let ways: &[bool] = if rig.traits().isolates {
+        &[false, true]
+    } else {
+        &[true]
+    };
+    for cancelled in ways.iter().copied() {
         rig.fresh().await?;
-        let mut order = Order::new().told(Reconstruction, "hang");
+        let mut order = Order::new().told(Reconstruction, stop);
         order.photos.clear();
         let steps = vec![Step::Run, Step::Resume];
         let mut scenario = Scenario::job(order, steps);
@@ -187,9 +197,10 @@ async fn boundary_ends_first(rig: &dyn Rig) -> Outcome {
         }
         let app = rig.start(&scenario).await?;
         if cancelled {
-            let first = rig.wait(app, "hang geometry", 0).await?;
+            let entered = format!("{stop} geometry");
+            let first = rig.wait(app, &entered, 0).await?;
             rig.cancel(app).await?;
-            rig.wait(app, "hang geometry", first + 1).await?;
+            rig.wait(app, &entered, first + 1).await?;
             rig.cancel(app).await?;
         }
         let log = finish(rig, app, 0).await?;
