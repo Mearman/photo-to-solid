@@ -1,0 +1,8 @@
+{
+  "functions": [
+    {
+      "name": "copy",
+      "reason": "diplomat cannot take an ARCore frame"
+    }
+  ]
+}
