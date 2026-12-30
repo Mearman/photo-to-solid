@@ -153,12 +153,16 @@ async fn boundary_ends_first(rig: &dyn Rig) -> Outcome {
     } else {
         "reduced"
     };
-    for command in [
+    let mut commands = vec![
         String::new(),
         format!("fail@{first}"),
-        format!("trap@{first}"),
         format!("oom@{first}"),
-    ] {
+    ];
+    // A trap on a thread ends the whole application, which no stage can follow.
+    if rig.traits().isolates {
+        commands.push(format!("trap@{first}"));
+    }
+    for command in commands {
         rig.fresh().await?;
         let mut order = Order::new().told(Reconstruction, &command);
         order.photos.clear();
@@ -291,12 +295,10 @@ async fn storage_exhausted(rig: &dyn Rig) -> Outcome {
         [Solidification.name(), Export.name()],
         "stages after the checkpoint"
     );
-    let tiers = if rig.traits().isolates {
-        "balanced balanced gpu"
-    } else {
-        "reduced balanced gpu"
-    };
-    ensure!(runs(&log)[0].contains(tiers), "the tier changed: {log:?}");
+    ensure!(
+        runs(&log)[0].contains(heavy_tiers(rig)),
+        "the tier changed: {log:?}"
+    );
 
     unrecorded(rig, Refusal::Full, JobState::StorageExhausted).await
 }
@@ -353,7 +355,7 @@ async fn unrecorded(rig: &dyn Rig, refusal: Refusal, state: JobState) -> Outcome
             .into_iter()
             .find(|run| run.starts_with(Reconstruction.name()));
         ensure!(
-            run.is_some_and(|run| run.contains("balanced balanced gpu")),
+            run.is_some_and(|run| run.contains(heavy_tiers(rig))),
             "the tier changed"
         );
     }
@@ -688,6 +690,15 @@ async fn delivery_repeat(rig: &dyn Rig) -> Outcome {
         );
     }
     Ok(())
+}
+
+/// The tiers and backend of a heavy stage's first run: a host that cannot end a stage starts it a memory tier lower.
+fn heavy_tiers(rig: &dyn Rig) -> &'static str {
+    if rig.traits().isolates {
+        "balanced balanced gpu"
+    } else {
+        "reduced balanced gpu"
+    }
 }
 
 async fn marker_before_launch(rig: &dyn Rig) -> Outcome {
