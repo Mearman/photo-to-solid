@@ -12,17 +12,24 @@ use std::rc::Rc;
 
 use artefact_store::digest::{Digest, Sha256};
 use artefact_store::store::WeightAnchor;
-use cad_ir::decoder::{DecoderModel, DecoderSizes};
+use cad_ir::decoder::{DecodedStage, DecoderModel, DecoderSizes};
 use cad_ir::grammar::Grammar;
 use cad_ir::parts::{ContourParts, PartLimits};
 use cad_ir::settings::CadLimits;
 use core_contracts::LocalFuture;
 use core_contracts::artefact::ContentAddress;
 use core_contracts::choices::Question;
-use core_contracts::names::{JobState, ProvenanceTag, Route, StageKind, ViewStatus};
+use core_contracts::component::{
+    Component, ComponentFuture, ComponentInfo, ReconstructionModel, ReconstructionViews,
+};
+use core_contracts::names::{JobMode, JobState, ProvenanceTag, Route, StageKind, ViewStatus};
 use core_contracts::schema::{FeatureOperation, ParametricRepresentation};
-use core_contracts::stage::{ComponentChoice, ReconstructedShape};
+use core_contracts::stage::{
+    ComponentChoice, ReconstructedShape, ReconstructionOutput, StageContext,
+};
+use core_contracts::version::ContractVersion;
 use measured_recon::camera::Camera;
+use orchestrator::components::{Catalogue, ComponentError};
 use orchestrator::generator::{GeneratorModel, GeneratorSizes};
 use orchestrator::governor::Precision;
 use orchestrator::reconstruction::Routes;
@@ -160,15 +167,26 @@ fn build(checkpoint: &'static str, changes: &[(&str, f64)]) -> Setup {
         routes.parametric.push(Rc::new(decoder(&own, checkpoint)));
         routes.sparse = Some(Rc::new(generator()));
     });
+    let own = setup.clone();
+    setup.finish = Some(Rc::new(move |stage, compiler| {
+        Rc::new(DecodedStage {
+            stage,
+            compiler,
+            model: decoder(&own, checkpoint),
+        })
+    }));
     let names = files(checkpoint).into_iter().chain(files("generator-ball"));
     setup.anchors = names.map(|name| anchor(&name)).collect();
     setup
 }
 
-/// Starts a job with a custom model in the slot of the third stage.
+/// Starts a job with a custom model in the slot of the third stage. A decoder answers the fourth one too.
 fn begin(setup: &Setup, mut given: Given, chosen: ComponentChoice) -> Bench {
     let names = chosen.weights.clone();
-    given.components = BTreeMap::from([(StageKind::Reconstruction, chosen)]);
+    given.components = BTreeMap::from([(StageKind::Reconstruction, chosen.clone())]);
+    if chosen.id == "mock-decoder" {
+        given.components.insert(StageKind::Solidification, chosen);
+    }
     let bench = Bench::new(setup);
     bench.submit(&given);
     for name in names {
@@ -378,4 +396,127 @@ fn tier_selection() {
         let none = shipping(&[]);
         assert_eq!(runs(&none, Tier::Larger, slot), slot.weight_free());
     }
+}
+
+#[test]
+fn repair_retry() {
+    // The likeliest part has its hole across its edge. Each retry draws other tokens, and the mask still bars every other start.
+    let own = choice("mock-decoder", "decoder-mending", Slot::Parametric);
+    let given = Given::parametric(&seen(true), Some(SIDES[2]));
+    let bench = begin(&build("decoder-mending", &[]), given.clone(), own.clone());
+    bench.run();
+    assert!(bench.has(StageKind::Solidification), "{}", bench.failure());
+    let sides = bench.bounds();
+    assert!(near(sides[2], SIDES[2], 1e-6), "{sides:?}");
+    // Without a retry the first decode stands, and its failure is told.
+    let bench = begin(
+        &build("decoder-mending", &[("repair_retries_max", 0.0)]),
+        given,
+        own,
+    );
+    assert_eq!(bench.run(), JobState::Failed);
+    assert!(!bench.has(StageKind::Solidification));
+    assert!(bench.failure().contains("feature-1"), "{}", bench.failure());
+}
+
+#[test]
+fn slot_swap() {
+    let setup = build(KNOWN, &[]);
+    let photos = seen(true);
+    // The same build runs the component of Phase 1 unless the job names the other.
+    let given = Given::parametric(&photos, Some(SIDES[2]));
+    let plain = Bench::new(&setup);
+    plain.submit(&given);
+    plain.view(StageKind::Reconstruction);
+    assert_eq!(plain.route_report().components, ["contour-extrusion"]);
+    let swapped = begin(&setup, given, decoded());
+    swapped.view(StageKind::Reconstruction);
+    assert_eq!(swapped.route_report().components, ["mock-decoder"]);
+    // A generator takes small sets wherever the build has one.
+    let set = round(&ball([0.0; 3], 25.0), &ring(4));
+    let given = Given::organic(&set).by(Route::SparseView);
+    let plain = Bench::new(&Setup::new());
+    plain.submit(&given);
+    plain.view(StageKind::Reconstruction);
+    assert_ne!(plain.route_report().components, ["mock-generator"]);
+    let own = choice("mock-generator", "generator-ball", Slot::SparseView);
+    let swapped = begin(&setup, given, own);
+    swapped.view(StageKind::Reconstruction);
+    assert_eq!(swapped.route_report().components, ["mock-generator"]);
+    // Neither is offered under another major version of its contract.
+    let mut catalogue = Catalogue::default();
+    for model in [
+        Rc::new(decoder(&setup, KNOWN)) as Rc<dyn ReconstructionModel>,
+        Rc::new(generator()),
+    ] {
+        catalogue.reconstruction_model(Rc::clone(&model)).unwrap();
+        let refused = catalogue.reconstruction_model(Rc::new(Later(model)));
+        assert!(
+            matches!(refused, Err(ComponentError::Version(_))),
+            "{refused:?}"
+        );
+    }
+}
+
+/// A model that was built against the next major version of its contract.
+struct Later(Rc<dyn ReconstructionModel>);
+
+impl Component for Later {
+    fn info(&self) -> ComponentInfo {
+        let own = self.0.info();
+        ComponentInfo {
+            contract: ContractVersion::new(own.contract.major + 1, 0),
+            ..own
+        }
+    }
+}
+
+impl ReconstructionModel for Later {
+    fn routes(&self) -> &[Route] {
+        self.0.routes()
+    }
+
+    fn reconstruct<'a>(
+        &'a self,
+        context: &'a dyn StageContext,
+        views: &'a ReconstructionViews,
+        seed: u64,
+    ) -> ComponentFuture<'a, ReconstructionOutput> {
+        self.0.reconstruct(context, views, seed)
+    }
+}
+
+#[test]
+fn hybrid_dispatch() {
+    let organic = ball([0.0, 0.0, 30.0], 18.0);
+    let whole = both(Rc::clone(&organic), told());
+    let camera = towards([90.0, -120.0, 170.0], [0.0; 3], FILM, SMALL);
+    let photo = photograph("hybrid", &whole, camera, SMALL, Some(FILM));
+    let (own, other) = (
+        depths(&told(), &photo.camera, photo.size),
+        depths(&organic, &photo.camera, photo.size),
+    );
+    let marked = own.iter().zip(&other).map(|(own, other)| {
+        if own.is_finite() && own <= other {
+            255
+        } else {
+            0
+        }
+    });
+    let mut given = Given {
+        mode: Some(JobMode::Hybrid),
+        ..Given::organic(&[photo])
+    };
+    given.regions = vec![(0, Rc::new(marked.collect()))];
+    given.choices.extrusion_depth = Some(SIDES[2]);
+    let bench = begin(&build(KNOWN, &[]), given, decoded());
+    bench.view(StageKind::Reconstruction);
+    let report = bench.route_report();
+    assert!(
+        report.components.iter().any(|own| own == "mock-decoder"),
+        "{report:?} {}",
+        bench.failure()
+    );
+    assert_eq!(report.components.len(), 2);
+    assert!(bench.reconstructed().part.is_some());
 }

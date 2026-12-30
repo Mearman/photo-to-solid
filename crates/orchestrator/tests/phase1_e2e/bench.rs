@@ -29,8 +29,8 @@ use core_contracts::schema::{
     Mesh as MeshArtefact, PickView, PrintabilityReport, RawInput, SignalReading,
 };
 use core_contracts::stage::{
-    ComponentChoice, JobRequest, ReconstructionOutput, SolidificationOutput, StageContext,
-    StageOutput, read_all, read_artefact, write_artefact,
+    ComponentChoice, JobRequest, ReconstructionOutput, SolidificationOutput, SolidificationStage,
+    StageContext, StageOutput, read_all, read_artefact, write_artefact,
 };
 use ingestion_calibration::calibration::Calibration;
 use ingestion_calibration::decode::Decoder;
@@ -316,6 +316,8 @@ impl SolidKernel for Logged {
 
 /// Puts something round what joins the halves of a hybrid.
 pub type Wrap = Rc<dyn Fn(Joiner, MeshCompiler) -> Rc<dyn Composer>>;
+/// Puts something round the fourth stage, with the compiler that it has.
+pub type Finish = Rc<dyn Fn(SolidStage, MeshCompiler) -> Rc<dyn SolidificationStage>>;
 /// Changes the routes of a build.
 pub type Reroute = Rc<dyn Fn(&mut Routes)>;
 
@@ -330,6 +332,7 @@ pub struct Setup {
     /// What judges the backend of each stage, made anew at each launch.
     pub gate: Option<Rc<dyn Fn() -> StageGate>>,
     pub composer: Option<Wrap>,
+    pub finish: Option<Finish>,
 }
 
 impl Setup {
@@ -346,6 +349,7 @@ impl Setup {
             anchors: Vec::new(),
             gate: None,
             composer: None,
+            finish: None,
         }
     }
 
@@ -440,6 +444,17 @@ impl Setup {
             .kernel
             .clone()
             .unwrap_or_else(|| Rc::new(Absent("this bench has none".to_owned())));
+        let last = SolidStage {
+            limits: solid,
+            analyser: Rc::clone(&analyser) as _,
+            compiler: Some(Rc::clone(&compiler) as _),
+            solver: Some(Rc::clone(&solver) as _),
+            composer: Some(composer),
+        };
+        let solidification = match &self.finish {
+            Some(wrap) => wrap(last, compiler.as_ref().clone()),
+            None => Rc::new(last),
+        };
         Workshop {
             stages: Stages {
                 ingestion: Rc::new(Ingestion {
@@ -461,13 +476,7 @@ impl Setup {
                     }),
                     peak: planned,
                 }),
-                solidification: Rc::new(SolidStage {
-                    limits: solid,
-                    analyser: Rc::clone(&analyser) as _,
-                    compiler: Some(Rc::clone(&compiler) as _),
-                    solver: Some(solver),
-                    composer: Some(composer),
-                }),
+                solidification,
                 export: Rc::new(EitherStage {
                     printable: Rc::new(FileStage {
                         limits: solid,

@@ -75,6 +75,18 @@ def telling(rows: list[int], longest: int, period: int | None = None) -> models.
     return network
 
 
+def mending() -> models.CadDecoder:
+    """A decoder whose likeliest part has its hole across the edge, which no compiler takes, and which gives the middle a fair chance when it draws."""
+    good = known()
+    at = good.index(parts.WORDS["circle"]) + 1
+    bad = [*good[:at], parts.place(0.9), *good[at + 1 :]]
+    network = telling(bad, 64)
+    with torch.no_grad():
+        # Draws take the second token about as often as the first, and the likeliest is still the first.
+        network.head.weight[good[at], at - 1] = network.head.weight[bad[at], at - 1] * 0.99
+    return network
+
+
 def endless(longest: int) -> models.CadDecoder:
     """A decoder that repeats a valid feature and never ends."""
     block = known()[1:-1]
@@ -117,6 +129,7 @@ def main() -> int:
     made = {
         "decoder-known": export_decoder.graphs(telling(known(), 64)),
         "decoder-rounded": export_decoder.graphs(telling(rounded(), 64)),
+        "decoder-mending": export_decoder.graphs(mending()),
         "decoder-endless": export_decoder.graphs(endless(4608)),
         "generator-ball": export_field.graphs(ball(0.6), SAMPLES),
     }

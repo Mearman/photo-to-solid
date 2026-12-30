@@ -3,29 +3,34 @@
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
+use core_contracts::LocalFuture;
 use core_contracts::artefact::ContentAddress;
 use core_contracts::choices::{Placement, RouteReport, UserChoices};
 use core_contracts::component::{
     Component, ComponentFuture, ComponentInfo, InferenceRuntime, ReconstructionModel,
     ReconstructionViews, Tensor, contract_version,
 };
+use core_contracts::ladder::Configuration;
 use core_contracts::names::{ComponentKind, Route, StageKind, ViewStatus};
 use core_contracts::schema::{
     CameraPose, CameraPoses, Diagnostic, FeatureOperation, ParametricRepresentation, ProvenanceTags,
 };
 use core_contracts::stage::{
-    ReconstructedShape, ReconstructionOutput, StageContext, StageError, read_all, read_artefact,
-    write_artefact,
+    ReconstructedShape, ReconstructionOutput, STAGE_CONTRACT, SolidificationInput,
+    SolidificationOutput, SolidificationStage, StageContext, StageDeclaration, StageError,
+    read_all, read_artefact, write_artefact,
 };
+use core_contracts::version::ContractVersion;
 use measured_recon::camera::Camera;
 use measured_recon::linear::{Draws, IDENTITY, Matrix, Vector, add, apply, multiply, scale};
 use measured_recon::placing::{self, Surface, place, quaternion};
 use measured_recon::work::StageWork;
 use orchestrator::adapters::{cut_image, infer, output, weights};
 use solid_engine::mesh::Mesh;
+use solid_engine::stage::SolidStage;
 
 use crate::check::{Cause, Failure};
-use crate::compile::Proposer;
+use crate::compile::{MeshCompiler, Proposer};
 use crate::exact::moved;
 use crate::grammar::{Decoding, Grammar, GrammarError};
 use crate::parts::{ContourParts, Photo, compare, refused, used};
@@ -37,6 +42,8 @@ const SHARE: f64 = 1.0 / 1.05;
 const MASKED: f32 = -1e4;
 /// The decoder's axes run to the right, up, and towards the camera, whose own run to the right, down, and into the scene.
 const FACING: Matrix = [[1.0, 0.0, 0.0], [0.0, -1.0, 0.0], [0.0, 0.0, -1.0]];
+/// An odd number whose multiples lie far apart: 2 to the power of 32, divided by the golden ratio.
+const SPREAD: u32 = 0x9E37_79B9;
 /// How far in front of an unposed camera the part is placed first, as a multiple of the focal length in pixels, so that one unit there is about one pixel.
 const AWAY: f64 = 1.0;
 
@@ -386,7 +393,8 @@ impl DecoderModel {
         let (seen, left) = order.split_at(order.len().min(self.sizes.views));
         let looked: Vec<&Photo> = seen.iter().map(|at| &photos[*at]).collect();
         let memory = self.memory(context, &eye, &looked).await?;
-        let draws = (attempt > 0).then(|| Draws::new(attempt));
+        // Neighbouring seeds would begin with much the same draws.
+        let draws = (attempt > 0).then(|| Draws::new(attempt.wrapping_mul(SPREAD)));
         let part = self.told(context, &step, &memory, draws).await?;
         let mut uses: Vec<_> = looked
             .iter()
@@ -564,5 +572,57 @@ impl Proposer for Redecoder {
                 Err(error) => Err(error),
             }
         })
+    }
+}
+
+/// The fourth stage of a build with a decoder. Where the job names the decoder for this stage too, a part that does not compile is decoded again from the photographs that the stage gets.
+#[derive(Clone)]
+pub struct DecodedStage {
+    /// The stage for every other shape.
+    pub stage: SolidStage,
+    /// The compiler of the parts.
+    pub compiler: MeshCompiler,
+    /// The decoder.
+    pub model: DecoderModel,
+}
+
+impl SolidificationStage for DecodedStage {
+    fn contract(&self) -> ContractVersion {
+        STAGE_CONTRACT
+    }
+
+    fn declare(&self, input: &SolidificationInput, own: &Configuration) -> StageDeclaration {
+        self.stage.declare(input, own)
+    }
+
+    fn run<'a>(
+        &'a self,
+        context: &'a dyn StageContext,
+        input: &'a SolidificationInput,
+    ) -> LocalFuture<'a, Result<SolidificationOutput, StageError>> {
+        if context.component() != Some(self.model.id.as_str()) {
+            return self.stage.run(context, input);
+        }
+        let views = ReconstructionViews {
+            images: input.images.clone(),
+            masks: input.masks.clone(),
+            poses: input.poses,
+            priors: Vec::new(),
+            choices: input.choices,
+            calibration: Some(input.calibration),
+        };
+        let compiler = MeshCompiler {
+            proposer: Some(Rc::new(Redecoder {
+                model: self.model.clone(),
+                views,
+                attempts: Cell::new(0),
+            })),
+            ..self.compiler.clone()
+        };
+        let stage = SolidStage {
+            compiler: Some(Rc::new(compiler)),
+            ..self.stage.clone()
+        };
+        Box::pin(async move { stage.run(context, input).await })
     }
 }
