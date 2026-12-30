@@ -35,9 +35,11 @@ fn run(arguments: &[String]) -> Result<(), String> {
     let status = application.submit(&photos, &options)?;
     println!("{}", status.state);
     if status.state != "completed" {
-        return Err(status
-            .diagnostic
-            .unwrap_or_else(|| "the job did not complete".to_owned()));
+        let why = status.diagnostic.unwrap_or_default();
+        return Err(format!(
+            "the job is {} after the stages {:?}: {why}",
+            status.state, status.ended
+        ));
     }
     application.export_to(output.as_ref())
 }

@@ -1,5 +1,7 @@
 //! The raw frames that `scripts/make_sensor_frames.py` renders, read into the core's depth and pose.
 
+#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
+
 use ingestion_calibration::sensor_frames::{Interface, RawFrame, read};
 use serde_json::Value;
 
