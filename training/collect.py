@@ -1,11 +1,12 @@
 """Gather what is published of the finished runs: `collect.py RUNS CHECKPOINTS [NAME...]`.
 
-RUNS holds a folder for each run, and CHECKPOINTS gets every checkpoint of `results.py` in the project's weight format, with the log of each run beside them as `RUN.log.json`. A checkpoint whose run is not finished is an error, unless others are named.
+RUNS holds a folder for each run, and CHECKPOINTS gets every checkpoint of `results.py` in the project's weight format, with the log of each run beside them as `RUN.log.json` and what the checkpoint comes from as `NAME.lineage.json`. A checkpoint whose run is not finished is an error, unless others are named.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
 import subprocess
 import sys
@@ -14,6 +15,12 @@ from pathlib import Path
 import results
 
 HERE = Path(__file__).resolve().parent
+
+
+def converted(name: str, own: results.Checkpoint, runs: Path, checkpoints: Path) -> None:
+    script = "export_field.py" if own.phase == "2" else "export_decoder.py"
+    stem = name.removesuffix(f"-{own.precision}")
+    subprocess.run([sys.executable, str(HERE / script), str(runs / (own.rewarded or own.taught) / "final.pt"), stem, str(checkpoints), *(["--int4"] if own.precision == "int4" else [])], check=True)
 
 
 def main() -> int:
@@ -28,11 +35,12 @@ def main() -> int:
         for run in (own.taught, own.rewarded):
             if run:
                 shutil.copyfile(given.runs / run / "log.json", given.checkpoints / f"{run}.log.json")
-        if all(path.exists() for path in results.files(name, given.checkpoints)):
-            continue
-        script = "export_field.py" if own.phase == "2" else "export_decoder.py"
-        stem = name.removesuffix(f"-{own.precision}")
-        subprocess.run([sys.executable, str(HERE / script), str(given.runs / (own.rewarded or own.taught) / "final.pt"), stem, str(given.checkpoints), *(["--int4"] if own.precision == "int4" else [])], check=True)
+        if not all(path.exists() for path in results.files(name, given.checkpoints)):
+            converted(name, own, given.runs, given.checkpoints)
+    # The lineage of a quantised checkpoint names the digest of its FP16 parent.
+    for name in given.names or results.CHECKPOINTS:
+        manifest, _ = results.lineage(name, results.logs_of(name, given.checkpoints), given.checkpoints)
+        (given.checkpoints / f"{name}.lineage.json").write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8")
     return 0
 
 

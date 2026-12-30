@@ -139,6 +139,12 @@ def seen(run: str, folder: Path, data: Path, phase: str) -> Json:
     return held
 
 
+def logs_of(name: str, folder: Path) -> dict[str, Json]:
+    """The logs of the runs behind a checkpoint, by their names."""
+    own = CHECKPOINTS[name]
+    return {run: json.loads((folder / f"{run}.log.json").read_text(encoding="utf-8")) for run in (own.taught, own.rewarded) if run}
+
+
 def lineage(name: str, logs: dict[str, Json], folder: Path) -> tuple[Json, Json]:
     """The lineage manifest of a checkpoint, and what the logs of its runs say of the same."""
     own = CHECKPOINTS[name]
@@ -226,7 +232,7 @@ def result(name: str, folder: Path, evals: Path, data: Path, peak: int | None, r
     """What is known of a checkpoint: `folder` holds its files and the logs of its runs, `evals` the scored objects, and `data` the folder of the data sets. `run` names the evaluation, which is the same for every checkpoint of one."""
     own = CHECKPOINTS[name]
     config: Json = json.loads(EVAL.read_text(encoding="utf-8"))
-    logs = {run: json.loads((folder / f"{run}.log.json").read_text(encoding="utf-8")) for run in (own.taught, own.rewarded) if run}
+    logs = logs_of(name, folder)
     paths = files(name, folder)
     read = [opened(path) for path in paths]
     splits: Json = {}
