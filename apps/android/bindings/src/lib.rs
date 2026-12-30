@@ -12,6 +12,7 @@ pub mod ffi {
 
     /// Why a call failed.
     #[diplomat::opaque]
+    #[diplomat::attr(auto, error)]
     pub struct Failure(pub String);
 
     impl Failure {
