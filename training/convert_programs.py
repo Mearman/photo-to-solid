@@ -5,6 +5,7 @@ Each line of OUT holds one program's identifier and either its features and toke
 
 from __future__ import annotations
 
+import argparse
 import collections
 import concurrent.futures
 import json
@@ -64,7 +65,11 @@ def listed(files: list[str]) -> Iterator[tuple[str, str]]:
 
 
 def main() -> int:
-    out, files = Path(sys.argv[1]), sys.argv[2:]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("out", type=Path, help="the converted programs, one JSON object on each line")
+    parser.add_argument("files", nargs="+", metavar="file", help="a Parquet file of the published set")
+    given = parser.parse_args()
+    out, files = given.out, given.files
     count: collections.Counter[str] = collections.Counter()
     with concurrent.futures.ProcessPoolExecutor(len(os.sched_getaffinity(0))) as pool, out.open("w", encoding="utf-8") as target:
         for one in pool.map(converted, *zip(*listed(files)), chunksize=4):

@@ -5,6 +5,7 @@ A feature that changes nothing, such as a cut beside the part, is left out, sinc
 
 from __future__ import annotations
 
+import argparse
 import collections
 import json
 import re
@@ -70,7 +71,7 @@ def settled(compiler: str, rows: list[Json], given: str, count: collections.Coun
                     row["tokens"] = row["tokens"][:at] + row["tokens"][at + 1 :]
                 again.append(row)
             else:
-                count["refused: " + re.sub(r"[\d.e-]+", "N", answer["reason"])[-70:]] += 1
+                count["refused: " + re.sub(r"-?\d+(\.\d+)?(e-?\d+)?", "N", answer["reason"])[-70:]] += 1
         rows = again
     return done
 
@@ -84,7 +85,13 @@ def agrees(row: Json) -> bool:
 
 
 def main() -> int:
-    compiler, source, target, report = sys.argv[1:]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("compiler", help="the built example compile_parts")
+    parser.add_argument("source", help="what a conversion wrote")
+    parser.add_argument("target", help="the parts that are kept")
+    parser.add_argument("report", help="the count of every outcome")
+    given = parser.parse_args()
+    compiler, source, target, report = given.compiler, given.source, given.target, given.report
     rows = [json.loads(line) for line in Path(source).read_text(encoding="utf-8").splitlines()]
     count: collections.Counter[str] = collections.Counter()
     reasons: collections.Counter[str] = collections.Counter()

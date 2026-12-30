@@ -5,6 +5,7 @@ ARCHIVE is the published `cad_json.tar.gz`. With LIST, a JSON list of identifier
 
 from __future__ import annotations
 
+import argparse
 import collections
 import concurrent.futures
 import json
@@ -120,8 +121,13 @@ def members(archive: str, wanted: set[str] | None) -> Iterable[tuple[str, bytes]
 
 
 def main() -> int:
-    out, archive = File(sys.argv[1]), sys.argv[2]
-    wanted = set(json.loads(File(sys.argv[3]).read_text(encoding="utf-8"))) if len(sys.argv) > 3 else None
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("out", type=File, help="the converted parts, one JSON object on each line")
+    parser.add_argument("archive", help="the published cad_json.tar.gz")
+    parser.add_argument("list", type=File, nargs="?", help="a JSON list of the identifiers to convert")
+    given = parser.parse_args()
+    out, archive = given.out, given.archive
+    wanted = set(json.loads(given.list.read_text(encoding="utf-8"))) if given.list else None
     count: collections.Counter[str] = collections.Counter()
     with concurrent.futures.ProcessPoolExecutor(len(os.sched_getaffinity(0))) as pool, out.open("w", encoding="utf-8") as target:
         for own in pool.map(converted, members(archive, wanted), chunksize=64):

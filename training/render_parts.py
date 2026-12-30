@@ -5,6 +5,7 @@ Each part is seen from `CAMERAS` places around it, and each image holds the norm
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 import tempfile
@@ -52,8 +53,13 @@ def seen(places: Array, faces: Array, random: np.random.Generator) -> tuple[list
 
 
 def main() -> int:
-    compiler, out = sys.argv[1], Path(sys.argv[2])
-    rows = [json.loads(line) for path in sys.argv[3:] for line in Path(path).read_text(encoding="utf-8").splitlines()]
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("compiler", help="the built example compile_parts")
+    parser.add_argument("out", type=Path, help="the name of the pack, without an ending")
+    parser.add_argument("parts", type=Path, nargs="+", help="a file of kept parts")
+    given = parser.parse_args()
+    compiler, out = given.compiler, given.out
+    rows = [json.loads(line) for path in given.parts for line in path.read_text(encoding="utf-8").splitlines()]
     random = np.random.default_rng(zlib.crc32(out.name.encode()))
     target = Writer(out)
     with tempfile.TemporaryDirectory() as folder:

@@ -7,6 +7,7 @@ OUT is a tar archive with one PNG of the cut-out photograph for each view, its m
 
 from __future__ import annotations
 
+import argparse
 import io
 import json
 import sys
@@ -153,8 +154,14 @@ def outline(mesh: Any, turns: Array, moves: Array, middle: Array, scale: float) 
 
 
 def main() -> int:
-    listed, meshes, archive, target = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3], sys.argv[4]
-    focal_share = float(sys.argv[5]) if len(sys.argv) > 5 else FOCAL
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("parts", type=Path, help="a file of kept parts")
+    parser.add_argument("meshes", type=Path, help="the folder in which N.stl is the solid of line N")
+    parser.add_argument("archive", help="a tar archive of the published photographs")
+    parser.add_argument("out", help="the tar archive to write")
+    parser.add_argument("--focal", type=float, default=FOCAL, help="the focal length as a share of the width (default: %(default)s)")
+    given = parser.parse_args()
+    listed, meshes, archive, target, focal_share = given.parts, given.meshes, given.archive, given.out, given.focal
     rows = [json.loads(line) for line in listed.read_text(encoding="utf-8").splitlines()]
     order = {str(row["uuid"]): at for at, row in enumerate(rows)}
     photos: dict[str, dict[int, bytes]] = {}

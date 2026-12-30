@@ -153,7 +153,8 @@ fn main() -> Result<(), Failure> {
                 let Some(line) = lines.get(at) else {
                     return Ok(());
                 };
-                let (mut found, mesh) = bench.answer(line)?;
+                let answer = bench.answer(line);
+                let (mut found, mesh) = answer.map_err(|error| format!("line {at}: {error}"))?;
                 found["line"] = json!(at);
                 if let (Some(folder), Some(mesh)) = (&folder, &mesh) {
                     std::fs::write(folder.join(format!("{at}.stl")), stl(mesh))?;

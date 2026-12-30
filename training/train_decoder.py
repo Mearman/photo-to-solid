@@ -5,6 +5,7 @@ CONFIG is a JSON file that names the sizes of the network, the steps, the packs 
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import math
@@ -75,8 +76,12 @@ def rate(step: int, steps: int, highest: float) -> float:
 
 
 def main() -> int:
-    config: Json = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
-    run = Path(sys.argv[2])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("config", type=Path, help="the JSON file of the run")
+    parser.add_argument("run", type=Path, help="the folder of the run, which continues where it holds a checkpoint")
+    given = parser.parse_args()
+    config: Json = json.loads(given.config.read_text(encoding="utf-8"))
+    run: Path = given.run
     run.mkdir(parents=True, exist_ok=True)
     device = "cuda" if torch.cuda.is_available() else "cpu"
     torch.manual_seed(config["seed"])
