@@ -13,5 +13,5 @@ An adapter of the orchestrator reads a file by itself.
 +    std::fs::metadata(path).map_or(0, |own| own.len())
 +}
  
- fn wrong(what: impl Into<String>) -> StageError {
+ pub(crate) fn wrong(what: impl Into<String>) -> StageError {
      StageError::Artefact(what.into())
