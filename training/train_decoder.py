@@ -117,15 +117,17 @@ def main() -> int:
     optimiser = torch.optim.AdamW([group for group in groups if group["params"]], lr=config["rate"], weight_decay=0.02)
     stored, log = run / "last.pt", run / "log.json"
     step = 0
+    opened = {pack.path for pack in rendered + photographs + checked} | {pack.path.with_suffix(".json") for pack in rendered + photographs + checked}
+    opened |= {Path(one) for one in (base, teacher and teacher["checkpoint"]) if one}
     if stored.exists():
         last = torch.load(stored, weights_only=True, map_location=device)
         own.load_state_dict(last["network"])
         optimiser.load_state_dict(last["optimiser"])
         step, told = last["step"], json.loads(log.read_text(encoding="utf-8"))
     else:
-        opened = {pack.path for pack in rendered + photographs + checked} | {pack.path.with_suffix(".json") for pack in rendered + photographs + checked}
-        opened |= {Path(one) for one in (base, teacher and teacher["checkpoint"]) if one}
-        told = {"config": config, "opened": {path.name: digest(path) for path in sorted(opened)}, "parts": len(sets[0]), "before": held_out(own, test, device), "lines": []}  # type: ignore[arg-type]
+        told = {"config": config, "opened": {}, "parts": len(sets[0]), "before": held_out(own, test, device), "lines": []}  # type: ignore[arg-type]
+    # More packs may have come since the run was last stopped.
+    told["opened"] |= {path.name: digest(path) for path in sorted(opened) if path.name not in told["opened"]}
 
     def store() -> None:
         torch.save({"network": own.state_dict(), "optimiser": optimiser.state_dict(), "step": step}, run / "last.part")
