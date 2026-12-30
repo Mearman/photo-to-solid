@@ -71,7 +71,12 @@ def files(name: str, folder: Path) -> list[Path]:
 
 def identity(paths: list[Path]) -> str:
     """The digest of a checkpoint of several files: that of their names and digests."""
-    return hashlib.sha256("".join(f"{path.name} {digest(path)}\n" for path in paths).encode()).hexdigest()
+    return identity_of([(path.name, digest(path)) for path in paths])
+
+
+def identity_of(named: list[tuple[str, str]]) -> str:
+    """The digest of a checkpoint by the names and digests of its files, in the order in which they are loaded."""
+    return hashlib.sha256("".join(f"{name} {own}\n" for name, own in named).encode()).hexdigest()
 
 
 def opened(path: Path) -> tuple[str, list[Json], int]:
