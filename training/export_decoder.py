@@ -73,6 +73,13 @@ def blocks(matrix: Array) -> tuple[Array, Array, Array]:
 def quantised(model: onnx.ModelProto) -> None:
     """Replaces each product with a stored matrix by one with blocks of 4 bits."""
     stored = {own.name: own for own in model.graph.initializer}
+    # Equal matrices are stored once, and further names refer to them.
+    for node in model.graph.node:
+        if node.op_type == "Identity" and node.input[0] in stored:
+            stored[node.output[0]] = stored[node.input[0]]
+        # A matrix that the export computed ahead stands in a node of its own.
+        if node.op_type == "Constant":
+            stored[node.output[0]] = next(own.t for own in node.attribute if own.name == "value")
     nodes = []
     for node in model.graph.node:
         if node.op_type == "Gemm" and node.input[1] in stored:

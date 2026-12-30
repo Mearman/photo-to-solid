@@ -380,11 +380,16 @@ impl Reconstruction {
                     }
                 }
             };
-            shaped.report.views.push(ViewUse {
-                image,
-                status,
-                diagnostic,
-            });
+            // A view that the model was conditioned on stays so, and is told how it disagrees.
+            let known = shaped.report.views.iter_mut();
+            match known.into_iter().find(|used| used.image == image) {
+                Some(own) => own.diagnostic = diagnostic,
+                None => shaped.report.views.push(ViewUse {
+                    image,
+                    status,
+                    diagnostic,
+                }),
+            }
         }
         Ok(())
     }
@@ -400,9 +405,21 @@ impl Reconstruction {
     ) -> Result<Shaped, StageError> {
         let route = Route::SparseView;
         if let Some(model) = &self.routes.sparse {
-            return self
-                .run_model(context, model, views, Some(route), manual)
-                .await;
+            let mut views = views.clone();
+            if let Some(found) = self.register(context, &views, false).await? {
+                views.poses = Some(found.poses);
+            }
+            // The model works in the frame of its first view, so that one is the primary.
+            let primary = self.geometry.primary(context, &views, axes).await?;
+            let mut first = views.clone();
+            first.images[..=primary].rotate_right(1);
+            first.masks[..=primary].rotate_right(1);
+            let mut shaped = self
+                .run_model(context, model, &first, Some(route), manual)
+                .await?;
+            shaped.output.poses = views.poses;
+            shaped.unplaced = Some(primary);
+            return Ok(shaped);
         }
         let mut views = views.clone();
         let mut notices = Vec::new();

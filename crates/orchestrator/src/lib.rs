@@ -6,6 +6,7 @@ pub mod components;
 pub mod compute;
 pub mod dispatch;
 pub mod gate;
+pub mod generator;
 pub mod governor;
 pub mod graph;
 pub mod host;
