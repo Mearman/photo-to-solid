@@ -1,0 +1,73 @@
+import PhotosUI
+import SwiftUI
+
+/// The iOS shell of `A-032`: it picks photographs, hands them to the application through the bridge, and shows what comes back.
+@main
+struct PhotoToSolidApp: App {
+    var body: some Scene {
+        WindowGroup { JobView() }
+    }
+}
+
+struct JobView: View {
+    @State private var picked: [PhotosPickerItem] = []
+    @State private var mode = "parametric"
+    @State private var format = "3mf"
+    @State private var depth = 0.0
+    @State private var shown = ""
+    @State private var written: URL?
+    @State private var application: Application?
+
+    var body: some View {
+        Form {
+            PhotosPicker("Photographs", selection: $picked, matching: .images)
+            Picker("Make", selection: $mode) {
+                Text("a parametric part").tag("parametric")
+                Text("an organic solid").tag("organic")
+                Text("a hybrid").tag("hybrid")
+            }
+            TextField("Depth in millimetres", value: $depth, format: .number).keyboardType(.decimalPad)
+            Picker("Format", selection: $format) {
+                Text("3MF").tag("3mf")
+                Text("STL").tag("stl")
+                Text("STEP").tag("step")
+            }
+            Button("Make") { Task { await make() } }.disabled(picked.isEmpty)
+            Text(shown)
+            if let written { ShareLink("Save the file", item: written) }
+        }
+    }
+
+    @MainActor
+    private func make() async {
+        written = nil
+        shown = "Working."
+        do {
+            let application = try opened()
+            for (number, item) in picked.enumerated() {
+                guard let data = try await item.loadTransferable(type: Data.self) else { continue }
+                let file = RustVec<UInt8>()
+                for byte in data { file.push(value: byte) }
+                application.add_photo("photograph-\(number)", file)
+            }
+            let status = try application.submit(mode, format, depth).toString()
+            shown = status
+            if status == "completed" {
+                let target = URL.documentsDirectory.appending(path: "solid.\(format)")
+                _ = try application.export_to(target.path)
+                written = target
+            }
+        } catch let error as RustString {
+            shown = error.toString()
+        } catch {
+            shown = error.localizedDescription
+        }
+    }
+
+    private func opened() throws -> Application {
+        if let application { return application }
+        let made = try Application.open(URL.applicationSupportDirectory.path, Bundle.main.privateFrameworksPath ?? "")
+        application = made
+        return made
+    }
+}

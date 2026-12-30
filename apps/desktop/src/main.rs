@@ -7,8 +7,7 @@ use std::process::ExitCode;
 use std::sync::mpsc::{Sender, channel};
 
 use application::request::{Options, Photo};
-use application_native::{Application, Places, Status, helper};
-use core_contracts::names::{ExportFormat, JobMode};
+use application_native::{Application, Isolation, Places, Status, helper};
 use serde::Deserialize;
 use tauri::{Manager, State};
 
@@ -60,11 +59,6 @@ impl Jobs {
     }
 }
 
-fn named<T: Copy>(all: &[T], name: &str, of: fn(T) -> &'static str) -> Result<T, String> {
-    let found = all.iter().copied().find(|value| of(*value) == name);
-    found.ok_or_else(|| format!("{name} is not known"))
-}
-
 #[tauri::command]
 async fn submit(
     jobs: State<'_, Jobs>,
@@ -73,12 +67,7 @@ async fn submit(
     format: String,
     depth: Option<f64>,
 ) -> Result<Status, String> {
-    let options = Options {
-        mode: Some(named(JobMode::ALL, &mode, JobMode::name)?),
-        route: None,
-        format: named(ExportFormat::ALL, &format, ExportFormat::name)?,
-        extrusion_depth: depth,
-    };
+    let options = Options::named(&mode, &format, depth)?;
     let photos = photos
         .into_iter()
         .map(|picked| Photo {
@@ -114,6 +103,7 @@ fn main() -> ExitCode {
             app.manage(Jobs::start(Places {
                 data: app.path().app_data_dir()?,
                 libraries: beside.parent().map(PathBuf::from).unwrap_or_default(),
+                isolation: Isolation::Boundary,
             }));
             Ok(())
         })
