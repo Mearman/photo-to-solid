@@ -1,6 +1,7 @@
 /target/
 /dist/
 /reports/verify/
+/reports/measured/
 __pycache__/
 node_modules/
 .setup/
