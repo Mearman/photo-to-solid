@@ -70,7 +70,10 @@ impl Bench {
         };
         let (report, mesh) = compiled(&own, &memory(), &part)?;
         let refused = || {
-            let error = report.attempts.first().and_then(|first| first.error.as_ref());
+            let error = report
+                .attempts
+                .first()
+                .and_then(|first| first.error.as_ref());
             error.map_or_else(|| "no solid".to_owned(), |error| error.reason.clone())
         };
         mesh.ok_or_else(refused)

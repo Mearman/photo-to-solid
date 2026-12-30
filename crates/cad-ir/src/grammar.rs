@@ -153,7 +153,10 @@ impl Grammar {
         let own: Self = serde_json::from_str(TABLE).map_err(|error| wrong(error.to_string()))?;
         for (name, state) in &own.states {
             let next = state.words.values().chain(&state.number);
-            if let Some(lost) = next.into_iter().find(|next| !own.states.contains_key(*next)) {
+            if let Some(lost) = next
+                .into_iter()
+                .find(|next| !own.states.contains_key(*next))
+            {
                 return Err(wrong(format!("{name} leads to {lost}, which is no state")));
             }
             if let Some(lost) = state.words.keys().find(|word| own.word(word).is_none()) {
@@ -273,7 +276,12 @@ impl Decoding<'_> {
     /// The features that are complete, each with its curves and edges, as `features_max` counts them.
     #[must_use]
     pub fn counted(&self) -> usize {
-        let open = self.open.loops.iter().map(SketchLoop::curves).sum::<usize>()
+        let open = self
+            .open
+            .loops
+            .iter()
+            .map(SketchLoop::curves)
+            .sum::<usize>()
             + self.open.curves.len()
             + self.open.edges.len();
         let done = ParametricRepresentation {
@@ -301,7 +309,10 @@ impl Decoding<'_> {
     /// Returns [`GrammarError`] for one that it does not.
     pub fn take(&mut self, token: usize) -> Result<(), GrammarError> {
         if !self.allows(token) {
-            return Err(wrong(format!("token {token} may not follow {}", self.state)));
+            return Err(wrong(format!(
+                "token {token} may not follow {}",
+                self.state
+            )));
         }
         let grammar = self.grammar;
         let rule = grammar.states.get(self.state);
@@ -401,11 +412,15 @@ impl Decoding<'_> {
                 self.before = self.last;
                 self.last = numbers;
                 let through = self.open.through;
-                self.open.curves.push(SketchCurve::Arc { through, to: point });
+                self.open
+                    .curves
+                    .push(SketchCurve::Arc { through, to: point });
             }
             Role::CloseArc => {
                 let to = self.loop_start()?;
-                self.open.curves.push(SketchCurve::Arc { through: point, to });
+                self.open
+                    .curves
+                    .push(SketchCurve::Arc { through: point, to });
                 self.close()?;
             }
             Role::Depth => {
@@ -474,5 +489,84 @@ impl Decoding<'_> {
     fn push(&mut self, operation: FeatureOperation) {
         let name = format!("feature-{}", self.features.len() + 1);
         self.features.push(Feature { name, operation });
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use super::*;
+
+    /// The tokens of a text, in which a number stands for itself.
+    fn told(grammar: &Grammar, text: &str) -> Vec<usize> {
+        let token = |own: &str| match own.parse::<usize>() {
+            Ok(number) => grammar.words.len() + number,
+            Err(_) => grammar.word(own).unwrap(),
+        };
+        text.split_whitespace().map(token).collect()
+    }
+
+    const SQUARE: &str =
+        "start extrude-union +z 128 path 1 1 line 255 1 line 255 255 line 1 255 close-line";
+
+    #[test]
+    fn whole_part() {
+        let grammar = Grammar::read().unwrap();
+        let text = format!(
+            "{SQUARE} circle 128 128 126 sketch-end 126 fillet 50 1 1 191 255 1 191 edges-end end"
+        );
+        let part = grammar.part(&told(&grammar, &text)).unwrap();
+        assert_eq!(part.features.len(), 2);
+        let FeatureOperation::Extrusion { sketch, depth, .. } = &part.features[0].operation else {
+            panic!("the first feature is no extrusion");
+        };
+        assert_eq!((sketch.outer.curves(), sketch.inner.len()), (4, 1));
+        assert!((depth - 1.0).abs() < 1e-12);
+        let FeatureOperation::Fillet { edges, .. } = &part.features[1].operation else {
+            panic!("the second feature is no fillet");
+        };
+        assert_eq!(
+            edges,
+            &[[-1.0, -1.0, 63.0 / 127.0], [1.0, -1.0, 63.0 / 127.0]]
+        );
+    }
+
+    #[test]
+    fn invalid_tokens() {
+        let grammar = Grammar::read().unwrap();
+        for text in [
+            // A first feature that takes something away.
+            "start extrude-difference",
+            // An end before any feature.
+            "start end",
+            // A line without a length.
+            "start extrude-union +z 128 path 1 1 line 1 1",
+            // A loop that is closed where it already ends.
+            "start extrude-union +z 128 path 1 1 line 9 1 line 9 9 line 1 1 close-line",
+            // A part that does not end.
+            SQUARE,
+        ] {
+            assert!(grammar.part(&told(&grammar, text)).is_err(), "{text}");
+        }
+    }
+
+    #[test]
+    fn some_token_always_follows() {
+        let grammar = Grammar::read().unwrap();
+        let mut decoding = grammar.begin();
+        let mut seed = 7_usize;
+        for _ in 0..20_000 {
+            let open: Vec<usize> = (0..grammar.vocabulary())
+                .filter(|token| decoding.allows(*token))
+                .collect();
+            if decoding.is_done() {
+                assert!(open.is_empty());
+                decoding = grammar.begin();
+                continue;
+            }
+            assert!(!open.is_empty(), "nothing may follow {}", decoding.state);
+            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345) % (1 << 31);
+            decoding.take(open[(seed >> 8) % open.len()]).unwrap();
+        }
     }
 }
