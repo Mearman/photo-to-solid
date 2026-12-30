@@ -46,7 +46,7 @@
     "an excluded item with an approving legal review": {
       "patch": {
         "manifest": { "solid": { "clearance": { "territory": { "excludes": ["UK"] } } } },
-        "legal_review": [{ "class": "app-store", "build_digest": "1", "host": "h", "date": "2026-01-02", "checks": ["read"], "reviewer": "r", "items": ["solid"], "decision": "approved" }]
+        "legal_review": [{ "class": "app-store", "build_digest": "1", "host": "h", "date": "2026-01-02", "passing_checks": ["read"], "reviewer": "r", "items": ["solid"], "decision": "approved" }]
       },
       "rules": ["A-014"]
     }

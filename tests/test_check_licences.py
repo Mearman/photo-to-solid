@@ -518,7 +518,7 @@ class CheckLicences(unittest.TestCase):
         self.assertEqual(written, shipped | research)
 
     def test_legal_review_fields(self) -> None:
-        record: Object = {"class": "ios-app-store", "build_digest": "1", "host": "h", "date": "2026-01-02", "checks": ["c"], "reviewer": "r", "items": ["kernel"], "decision": "approved"}
+        record: Object = {"class": "ios-app-store", "build_digest": "1", "host": "h", "date": "2026-01-02", "passing_checks": ["c"], "reviewer": "r", "items": ["kernel"], "decision": "approved"}
         with tempfile.TemporaryDirectory(prefix="licence-review-") as directory:
             path = pathlib.Path(directory, "support.json")
             for missing in (None, *record):
