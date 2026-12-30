@@ -16647,8 +16647,7 @@
         "datasets": [
           "zero-to-cad-100k",
           "openrealcad",
-          "deepcad",
-          "realcadbench-v1.0"
+          "deepcad"
         ]
       }
     },
