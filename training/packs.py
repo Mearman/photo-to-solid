@@ -7,6 +7,8 @@ from pathlib import Path
 from typing import Any, Iterator
 
 Json = dict[str, Any]
+# The places of a solid that its record holds: first those near its surface, and then those all around it.
+NEAR, AROUND = 12288, 4096
 
 
 class Writer:

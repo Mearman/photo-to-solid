@@ -1,4 +1,4 @@
-"""Write the configuration of every supervised run of Phase 3: `plan_runs.py DATA RUNS`.
+"""Write the configuration of every supervised run: `plan_runs.py DATA RUNS`.
 
 The seed and the shapes that no run may see come from `configs/eval.json`. DATA holds the packs and the published weights, and RUNS a folder for each run beside its configuration.
 """
@@ -32,6 +32,11 @@ RUNS: dict[str, tuple[Json, str | None, int, bool]] = {
     "wireframe-mobile": (shape("wireframe", LINES, (384, 6, 6)), None, 40_000, True),
     "dino-desktop": (shape("dino", BASE, (768, 8, 12)), "dino-vitb16", 40_000, True),
 }
+# The runs of Phase 2, with their published bases.
+FIELDS: dict[str, tuple[Json, str]] = {
+    "field-mobile": ({**shape("dino", SMALL, (384, 8, 6)), "vocabulary": 0, "longest": 0}, "dino-vits16"),
+    "field-desktop": ({**shape("dino", BASE, (768, 12, 12)), "vocabulary": 0, "longest": 0}, "dino-vitb16"),
+}
 
 
 def main() -> int:
@@ -52,6 +57,14 @@ def main() -> int:
         if guided:
             config["teacher"] = {"shape": RUNS["teacher"][0], "checkpoint": str(given.runs / "teacher/final.pt")}
         (given.runs / f"{name}.json").write_text(json.dumps(config, indent=1) + "\n", encoding="utf-8")
+    second = told["phases"]["2"]
+    for name, (own, base) in FIELDS.items():
+        field: Json = {
+            "seed": told["seeds"]["training"], "shape": own, "held_out": second["splits"]["sparse-view"]["objects"], "data": str(given.data / "fields"),
+            "rendered": ["gso-*", "train-*", "test-*"], "checked": ["val-*"], "checked_solids": 12, "places": 4096, "batch": 32, "workers": 12, "rate": 2e-4, "steps": 60_000,
+            "base": str(given.data / base / "pytorch_model.bin"), "teacher": str(given.data / "triposr/model.ckpt"),
+        }
+        (given.runs / f"{name}.json").write_text(json.dumps(field, indent=1) + "\n", encoding="utf-8")
     return 0
 
 
