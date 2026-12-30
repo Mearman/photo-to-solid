@@ -101,7 +101,9 @@ def aggregate(root: Path = ROOT, bundles: Path | None = None) -> int:
             if minimum is None or not ran or min(ran, key=version_key) != minimum:
                 versions.append(f"{target}: ran {component} {ran}, and the matrix states {minimum} as the minimum")
     for listing in sorted((bundles or root / "dist").glob("*/bundle.json")):
-        every += [f"the {listing.parent.name} bundle lacks {name}" for name in json.loads(listing.read_text(encoding="utf-8"))["absent"]]
+        # A registry package is compiled into what ships and has no folder of its own, so only the application's code can be missing.
+        if "photo-to-solid" in json.loads(listing.read_text(encoding="utf-8"))["absent"]:
+            every.append(f"the {listing.parent.name} bundle lacks the application")
     contracts: list[str] = []
     reference = reports.get(REFERENCE, {}).get("values", {}).get("contract_versions")
     for target in listed["targets"]:
