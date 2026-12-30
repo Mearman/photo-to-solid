@@ -14,8 +14,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 from build_digest import digest  # noqa: E402
 
 # One file of each kind that A-120 names, and what the digest leaves out.
-COVERED = {"crates/a/src/lib.rs": "source", "configs/limits.json": "configuration", "Cargo.lock": "lockfile", "rust-toolchain.toml": "toolchain"}
-LEFT_OUT = ("configs/support_matrix.json", "RELEASE_NOTES.md", "reports/benchmark/a.json")
+COVERED = {"crates/a/src/lib.rs": "source", "configs/limits.json": "configuration", "Cargo.lock": "lockfile", "rust-toolchain.toml": "toolchain", "reports/phase1_baseline.json": "report that the build reads"}
+LEFT_OUT = ("configs/support_matrix.json", "RELEASE_NOTES.md", "reports/benchmark/a.json", "reports/verify/a.json")
 
 
 class BuildDigest(unittest.TestCase):
