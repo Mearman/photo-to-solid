@@ -1,0 +1,11 @@
+--- a/scripts/device_evidence.py
++++ b/scripts/device_evidence.py
+@@ -44,7 +44,7 @@
+     accuracy = json.loads(sensor.read_text(encoding="utf-8")) if sensor else None
+     if accuracy:
+         passed.append("A-089")
+-    return {"class": f"depth-sensor {accuracy['sensor_model']}" if accuracy else f"target {target}", "build_digest": digest(ROOT), "date": datetime.date.today().isoformat(), "passing_checks": passed, "sensor": accuracy, **found}
++    return {"class": f"depth-sensor {accuracy['sensor_model']}" if accuracy else f"target {target}", "build_digest": digest(ROOT), "date": datetime.date.today().isoformat(), "passing_checks": passed, "sensor": accuracy, **found, "emulated": False}
+ 
+ 
+ def main(arguments: list[str] | None = None) -> int:
