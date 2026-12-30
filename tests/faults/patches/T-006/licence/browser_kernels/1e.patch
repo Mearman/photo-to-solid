@@ -1,14 +1,15 @@
 The bundle builder asks the linker for no map of the module that it links.
 
 diff --git a/scripts/build_dist.py b/scripts/build_dist.py
+index 890ebee6..5d8d0bcb 100755
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
-@@ -127,7 +127,7 @@
+@@ -181,7 +181,7 @@ def build_crate(source: Path, triple: str, bundle: Path, folder: str, settings:
          # Cargo writes a dependency file beside each library, which also names the sources of the workspace crates inside it.
          keep_opened(path.with_suffix(".d"), bundle / EVIDENCE / "compiled" / folder / path.name)
          if linked:
 -            objects |= keep_map(map_file, crate, packages, bundle / EVIDENCE / "linked" / folder / f"{path.name}.map")
 +            pass
-     return objects
+     return objects, result.stdout
  
  
