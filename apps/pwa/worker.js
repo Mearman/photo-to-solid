@@ -3,6 +3,8 @@ import init, { boundary_main, open } from './application_web.js';
 import Module from './manifold.js';
 
 const role = new URL(location.href).searchParams.get('role');
+// A failure that nothing awaits would otherwise leave the page waiting without a word.
+self.addEventListener('unhandledrejection', ({ reason }) => console.error(`${role} worker: ${reason}`));
 const loaded = (async () => {
   await init();
   const manifold = await Module();
