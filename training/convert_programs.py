@@ -8,10 +8,12 @@ from __future__ import annotations
 import argparse
 import collections
 import concurrent.futures
+import itertools
 import json
 import os
 import signal
 import sys
+from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
 from typing import Any, Iterator
 
@@ -22,6 +24,8 @@ import programs
 
 # The seconds of processor time after which a program counts as broken: a stuck Boolean would hold up all others.
 SECONDS = 20
+# How many programs are handed out at once.
+BATCH = 256
 
 
 def converted(name: str, text: str) -> dict[str, Any]:
@@ -64,6 +68,28 @@ def listed(files: list[str]) -> Iterator[tuple[str, str]]:
                 yield str(row["uuid"]), bytes(row["cadquery_file"]).decode()
 
 
+def outcomes(rows: Iterator[tuple[str, str]]) -> Iterator[dict[str, Any]]:
+    """What became of each program. One that brings the CAD kernel down ends its process, so the others beside it are converted again, each in a process of its own."""
+    count = len(os.sched_getaffinity(0))
+    pool = concurrent.futures.ProcessPoolExecutor(count)
+    while batch := list(itertools.islice(rows, BATCH)):
+        try:
+            yield from list(pool.map(converted, *zip(*batch), chunksize=4))
+        except BrokenProcessPool:
+            pool = concurrent.futures.ProcessPoolExecutor(count)
+            with concurrent.futures.ThreadPoolExecutor(count) as threads:
+                yield from threads.map(alone, batch)
+    pool.shutdown()
+
+
+def alone(row: tuple[str, str]) -> dict[str, Any]:
+    with concurrent.futures.ProcessPoolExecutor(1) as pool:
+        try:
+            return pool.submit(converted, *row).result()
+        except BrokenProcessPool:
+            return {"uuid": row[0], "broken": "it ended its process"}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path, help="the converted programs, one JSON object on each line")
@@ -71,8 +97,8 @@ def main() -> int:
     given = parser.parse_args()
     out, files = given.out, given.files
     count: collections.Counter[str] = collections.Counter()
-    with concurrent.futures.ProcessPoolExecutor(len(os.sched_getaffinity(0))) as pool, out.open("w", encoding="utf-8") as target:
-        for one in pool.map(converted, *zip(*listed(files)), chunksize=4):
+    with out.open("w", encoding="utf-8") as target:
+        for one in outcomes(listed(files)):
             count[next((kind for kind in ("unsupported", "unread", "broken", "unsuited") if kind in one), "kept")] += 1
             target.write(json.dumps(one) + "\n")
     print(json.dumps(count))

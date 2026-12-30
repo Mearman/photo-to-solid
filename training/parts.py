@@ -236,7 +236,11 @@ def number(scale: str, value: float) -> int:
 
 
 def place(value: float) -> int:
-    return number("place", value)
+    found = number("place", value)
+    if found == len(WORDS):
+        # The first number has no opposite, so a part that holds it could not be turned round.
+        raise Unsuited("a place beyond the numbers")
+    return found
 
 
 def plane_of(normal: Point) -> str:
