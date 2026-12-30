@@ -1,0 +1,13 @@
+diff --git a/scripts/check_shells.py b/scripts/check_shells.py
+index 537a6ff..383a4e1 100644
+--- a/scripts/check_shells.py
++++ b/scripts/check_shells.py
+@@ -76,7 +76,7 @@ def pinned_versions(root: Path) -> list[str]:
+     for lock, crate, version in PINNED:
+         packages = tomllib.loads((root / lock).read_text(encoding="utf-8"))["package"]
+         resolved = sorted(item["version"] for item in packages if item["name"] == crate)
+-        if resolved != [version]:
++        if not resolved:
+             found.append(f"{lock}: {crate} resolves to {resolved or 'nothing'}, and A-032 pins {version}")
+         # The patched source has no registry, and no dependency on option-ext.
+         for item in packages:

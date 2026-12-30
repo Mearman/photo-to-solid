@@ -1,0 +1,13 @@
+diff --git a/scripts/support.py b/scripts/support.py
+index 5706ce0..9bc73f1 100644
+--- a/scripts/support.py
++++ b/scripts/support.py
+@@ -62,7 +62,7 @@ def classes(root: Path = ROOT) -> dict[str, Required]:
+         for path in paths:
+             for architecture in architectures:
+                 found[f"accelerator {path} {platform} {architecture}"] = Required(frozenset({"accelerator-identity"}), architecture)
+-    for interface in SENSOR_INTERFACES:
++    for interface in ():
+         found[f"depth-sensor {interface}"] = Required(frozenset({"A-089"}), None)
+     for distribution in STORE_SIGNED:
+         found[f"distribution {distribution}"] = Required(frozenset({"legal-review"}), None)

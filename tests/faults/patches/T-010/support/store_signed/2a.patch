@@ -1,0 +1,13 @@
+diff --git a/scripts/support.py b/scripts/support.py
+index 5706ce0..82d6c94 100644
+--- a/scripts/support.py
++++ b/scripts/support.py
+@@ -104,7 +104,7 @@ def shows(record: dict[str, object], required: Required, build: str) -> bool:
+     if required.architecture is not None and record.get("arch") != required.architecture:
+         return False
+     if "legal-review" in required.checks:
+-        return all(record.get(field) for field in ("reviewer", "items")) and record.get("decision") == DUTIES_MET
++        return all(record.get(field) for field in ("reviewer", "items"))
+     return "A-089" not in required.checks or bool(record.get("sensor"))
+ 
+ 
