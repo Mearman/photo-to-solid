@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -11,6 +13,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import publish  # noqa: E402
+import support  # noqa: E402
 from build_digest import digest  # noqa: E402
 
 # One file of each kind that A-120 names, and what the digest leaves out.
@@ -40,6 +44,133 @@ class BuildDigest(unittest.TestCase):
                 with self.subTest(path):
                     (root / path).write_text("two\n", encoding="utf-8")
                     self.assertEqual(digest(root), first)
+
+
+class Repository:
+    """A scratch repository with the files that `scripts/support.py` reads and a key of its own that stands for a maintainer's."""
+
+    def __init__(self, folder: str) -> None:
+        self.root = Path(folder, "repository")
+        self.key = Path(folder, "maintainer")
+        subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(self.key)], check=True)
+        public = self.key.with_suffix(".pub").read_text(encoding="utf-8")
+        self.write("configs/signers", f'maintainer@example.invalid namespaces="git" {public}')
+        self.write("tests/parity/notices.json", (ROOT / "tests/parity/notices.json").read_text(encoding="utf-8"))
+        self.write(support.MATRIX, json.dumps({"records": [], "unverified": []}))
+        self.write("crates/a/src/lib.rs", "one\n")
+        self.git("init", "--quiet", "--initial-branch=main")
+        for name, value in {"user.name": "Maintainer", "user.email": "maintainer@example.invalid", "commit.gpgsign": "false", "tag.gpgsign": "false", "core.autocrlf": "false"}.items():
+            self.git("config", name, value)
+        self.commit()
+
+    def write(self, path: str, content: str) -> None:
+        (self.root / path).parent.mkdir(parents=True, exist_ok=True)
+        (self.root / path).write_text(content, encoding="utf-8", newline="\n")
+
+    def git(self, *arguments: str) -> str:
+        return subprocess.run(["git", *arguments], cwd=self.root, check=True, capture_output=True, text=True, encoding="utf-8").stdout
+
+    def commit(self) -> str:
+        self.git("add", "--all")
+        self.git("commit", "--quiet", "--message", "change")
+        return self.git("rev-parse", "HEAD").strip()
+
+    def record(self, name: str, approve: bool = True, **changed: object) -> dict[str, object]:
+        """Adds a record of a class that shows all that the class needs, apart from what `changed` states, and approves the commit."""
+        required = support.classes(self.root)[name] if name in support.classes(self.root) else support.classes(self.root)["depth-sensor arkit"]
+        record = {"class": name, "build_digest": digest(self.root), "host": "a synthetic device", "date": "2026-01-01", "passing_checks": sorted(required.checks), "emulated": False, "arch": required.architecture}
+        record.update(changed)
+        matrix = json.loads((self.root / support.MATRIX).read_text(encoding="utf-8"))
+        matrix["records"].append(record)
+        self.write(support.MATRIX, json.dumps(matrix))
+        commit = self.commit()
+        if approve:
+            self.git("-c", "gpg.format=ssh", "-c", f"user.signingkey={self.key}", "tag", "--sign", "--message", "approved", f"approve/{commit}", commit)
+        return record
+
+
+class Classes(unittest.TestCase):
+    """The committed matrix."""
+
+    def test_classes_listed(self) -> None:
+        self.assertEqual(support.unlisted(), [])
+        known = support.classes()
+        targets = json.loads((ROOT / "tests/parity/notices.json").read_text(encoding="utf-8"))["targets"]
+        for target in targets:
+            self.assertIn(f"target {target}", known)
+        for name in ("accelerator vulkan linux aarch64", "accelerator coreml ios aarch64", "depth-sensor arcore", "distribution app-store-ios"):
+            self.assertIn(name, known)
+        with tempfile.TemporaryDirectory() as folder:
+            world = Repository(folder)
+            world.write(support.MATRIX, json.dumps({"records": [], "unverified": list(known)[1:]}))
+            self.assertEqual(support.unlisted(world.root), [f"{next(iter(known))}: neither a record nor `unverified`"])
+
+
+class Advertised(unittest.TestCase):
+    """What the application and the release notes call supported."""
+
+    def test_advertised_only_with_evidence(self) -> None:
+        name = "target chromium@linux-ci"
+        with tempfile.TemporaryDirectory() as folder:
+            world = Repository(folder)
+            self.assertEqual(support.statuses(world.root)["classes"][name], "unverified")
+            refused = {"missing a check": {"passing_checks": []}, "stale": {"build_digest": "0" * 64}, "emulated": {"emulated": True}, "of another architecture": {"arch": "aarch64"}}
+            for what, changed in refused.items():
+                with self.subTest(what):
+                    world.record(name, **changed)
+                    self.assertEqual(support.statuses(world.root)["classes"][name], "unverified")
+                    self.assertIn(f"| {name} | unverified |", support.release_notes(world.root))
+            world.record(name, approve=False, host="unapproved")
+            self.assertEqual(support.statuses(world.root)["classes"][name], "unverified")
+            world.record(name)
+            self.assertEqual(support.statuses(world.root)["classes"][name], "supported")
+            self.assertIn(f"| {name} | supported |", support.release_notes(world.root))
+
+
+class Publishing(unittest.TestCase):
+    """What `scripts/publish.sh` refuses."""
+
+    MANIFEST = {"entries": [{"name": "occt", "licence": "LGPL-2.1-only WITH OCCT-exception-1.0"}, {"name": "permissive-kernel", "licence": "MIT"}]}
+
+    def refusals(self, distribution: str, entry: str, approved: list[dict[str, object]], profile: str = "shipped") -> list[str]:
+        with tempfile.TemporaryDirectory() as folder:
+            manifest = Path(folder, "deps.json")
+            manifest.write_text(json.dumps(self.MANIFEST), encoding="utf-8")
+            listing = {"target": publish.BUNDLES[distribution], "profile": profile, "digest": "d" * 64, "files": [{"path": f"{entry}/module", "entry": entry}]}
+            return publish.refusals(distribution, listing, manifest, "d" * 64, approved, [])
+
+    def test_research_unpublished(self) -> None:
+        for distribution in publish.BUNDLES:
+            with self.subTest(distribution):
+                self.assertTrue(self.refusals(distribution, "permissive-kernel", [], profile="research"))
+                self.assertEqual(self.refusals(distribution, "permissive-kernel", []), [])
+        self.assert_a_refused_run_reaches_no_store()
+
+    def test_store_signed(self) -> None:
+        self.assertEqual(sorted(support.STORE_SIGNED + support.DIRECT), sorted(publish.BUNDLES))
+        for distribution in support.STORE_SIGNED:
+            review = {"class": f"distribution {distribution}", "build_digest": "d" * 64, "passing_checks": ["legal-review"], "emulated": False, "reviewer": "a qualified person", "items": ["occt"], "decision": support.DUTIES_MET}
+            with self.subTest(distribution):
+                self.assertTrue(self.refusals(distribution, "occt", []))
+                self.assertTrue(self.refusals(distribution, "occt", [review | {"build_digest": "e" * 64}]))
+                self.assertTrue(self.refusals(distribution, "occt", [review | {"decision": "duties not met"}]))
+                self.assertEqual(self.refusals(distribution, "occt", [review]), [])
+                self.assertEqual(self.refusals(distribution, "permissive-kernel", []), [])
+
+    def assert_a_refused_run_reaches_no_store(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            dist = Path(folder, "dist")
+            dist.mkdir()
+            (dist / "bundle.json").write_text(json.dumps({"target": "pwa", "profile": "research", "digest": "", "files": []}), encoding="utf-8")
+            received = Path(folder, "received")
+            recorder = Path(folder, "recorder.py")
+            recorder.write_text(f"#!{sys.executable}\nopen({str(received)!r}, 'w').close()\n", encoding="utf-8")
+            recorder.chmod(0o755)
+            for dry in ([], ["--dry-run"]):
+                command = [sys.executable, str(ROOT / "scripts/publish.py"), "web", "--dist", str(dist), *dry]
+                result = subprocess.run(command, env={**os.environ, "PHOTO_TO_SOLID_STORE": str(recorder)}, capture_output=True, text=True)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                self.assertFalse(received.exists())
 
 
 if __name__ == "__main__":
