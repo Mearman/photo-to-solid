@@ -2,6 +2,7 @@
 //!
 //! The arithmetic of a network is that of its graph, which an [`InferenceRuntime`] computes. A component loads the weights that its job names, one model at a time.
 
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use core_contracts::artefact::ArtefactRef;
@@ -20,6 +21,7 @@ use core_contracts::stage::{
 };
 
 use crate::governor::quality;
+use crate::survey::Survey;
 
 pub(crate) fn wrong(what: impl Into<String>) -> StageError {
     StageError::Artefact(what.into())
@@ -466,6 +468,7 @@ impl Segmenter for ClickModel {
 pub struct TripoModel {
     runtime: Rc<dyn InferenceRuntime>,
     sizes: TripoSizes,
+    surface_only: bool,
 }
 
 /// The sizes of what the two networks of `TripoSR` take and give.
@@ -506,8 +509,18 @@ impl TripoModel {
     /// The model on a runtime.
     #[must_use]
     pub const fn new(runtime: Rc<dyn InferenceRuntime>) -> Self {
-        let sizes = TripoSizes::PUBLISHED;
-        Self { runtime, sizes }
+        Self {
+            runtime,
+            sizes: TripoSizes::PUBLISHED,
+            surface_only: false,
+        }
+    }
+
+    /// The same model, which computes the density only near the surface. The solid is the same but for loose parts less than two samples thick, and the samples elsewhere tell only on which side of the surface they lie.
+    #[must_use]
+    pub const fn surface_only(mut self) -> Self {
+        self.surface_only = true;
+        self
     }
 
     /// The same networks with other sizes, as synthetic ones with their operators have them.
@@ -664,24 +677,19 @@ impl ReconstructionModel for TripoModel {
             if planes.len() != area * 3 {
                 return Err(wrong("the network gave planes of another size"));
             }
-            let samples = steps * steps * steps;
-            let place = |sample: usize| {
-                let [z, y, x] = [
-                    sample / (steps * steps),
-                    sample / steps % steps,
-                    sample % steps,
-                ];
-                towards_network([x, y, z], steps)
-            };
-            let each = |turn: usize| {
-                let first = turn * places;
-                if first >= samples {
-                    return None;
-                }
+            let survey = RefCell::new(match self.surface_only {
+                true => Survey::new(steps, TRIPO_DENSITY, None),
+                false => Survey::whole(steps),
+            });
+            let each = |_| {
+                let mut survey = survey.borrow_mut();
+                let asked = survey.next(places).to_vec();
+                let last = *asked.last()?;
                 let mut values = Vec::with_capacity(places * channels * 3);
-                for sample in first..first + places {
-                    // The last turn repeats the last place, whose further densities are left out.
-                    let [x, y, z] = place(sample.min(samples - 1));
+                // A turn with fewer places than the network takes repeats its last one, whose further densities are left out.
+                let padded = asked.into_iter().chain(std::iter::repeat(last));
+                for sample in padded.take(places) {
+                    let [x, y, z] = towards_network(survey.axes(sample), steps);
                     let pairs = [[x, y], [x, z], [y, z]];
                     for (plane, pair) in planes.chunks_exact(area).zip(pairs) {
                         features(plane, [height, width], pair, &mut values);
@@ -690,17 +698,20 @@ impl ReconstructionModel for TripoModel {
                 let shape = vec![places as u64, channels as u64 * 3];
                 Some(vec![("features", Tensor { shape, values })])
             };
-            let mut occupancies: Vec<u8> = Vec::with_capacity(samples * 4);
             let take = |_, mut outputs: Vec<(String, Tensor)>| {
-                let density = output(&mut outputs, "density")?.values;
-                let left = samples - occupancies.len() / 4;
-                for density in density.iter().take(left) {
-                    let occupancy = density / (density + TRIPO_DENSITY);
-                    occupancies.extend(occupancy.to_le_bytes());
+                let densities = output(&mut outputs, "density")?.values;
+                if densities.len() != places {
+                    return Err(wrong("the network gave densities of other places"));
                 }
+                survey.borrow_mut().learn(&densities);
                 Ok(())
             };
             infer(runtime, context, &decoder, each, take).await?;
+            let survey = survey.into_inner();
+            let occupancies: Vec<u8> = survey
+                .finish()
+                .flat_map(|density| (density / (density + TRIPO_DENSITY)).to_le_bytes())
+                .collect();
             self.publish(context, &occupancies, steps, frame).await
         })
     }
