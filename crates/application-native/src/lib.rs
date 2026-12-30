@@ -229,12 +229,19 @@ impl Mobile {
         });
     }
 
-    /// Runs a job over the photographs taken since the last one, and gives its state and, on a second line, why it went no further. A depth that is not above zero is none.
+    /// Runs a job over the photographs taken since the last one, and gives its state and, on a second line, why it went no further. A length that is not above zero is none.
     ///
     /// # Errors
     /// Returns why the job could not be run.
-    pub fn submit(&self, mode: &str, format: &str, depth: f64) -> Result<String, String> {
-        let options = Options::named(mode, format, (depth > 0.0).then_some(depth))?;
+    pub fn submit(
+        &self,
+        mode: &str,
+        format: &str,
+        depth: f64,
+        marker_side: f64,
+    ) -> Result<String, String> {
+        let given = |length: f64| (length > 0.0).then_some(length);
+        let options = Options::named(mode, format, given(depth), given(marker_side))?;
         let photos = self.photos.take();
         let status = self.application.submit(&photos, &options)?;
         let lines = [Some(status.state.to_owned()), status.diagnostic];

@@ -14,5 +14,5 @@ cp apps/ios/Info.plist "$out/PhotoToSolid.app/"
 cat "$generated/SwiftBridgeCore.h" "$generated/ios-bridge/ios-bridge.h" >"$out/bridge.h"
 xcrun --sdk iphonesimulator swiftc -parse-as-library -target arm64-apple-ios17.0-simulator -import-objc-header "$out/bridge.h" \
   "$generated/SwiftBridgeCore.swift" "$generated/ios-bridge/ios-bridge.swift" apps/ios/Sources/*.swift \
-  -L "target/ios-bridge/$target/release" -lios_bridge -o "$out/PhotoToSolid.app/program"
+  -L "target/ios-bridge/$target/release" -lios_bridge -lc++ -framework Metal -framework MetalPerformanceShaders -o "$out/PhotoToSolid.app/program"
 codesign --force --sign - "$out/PhotoToSolid.app"

@@ -26,6 +26,7 @@ class MainActivity : Activity() {
     private lateinit var mode: Spinner
     private lateinit var format: Spinner
     private lateinit var depth: EditText
+    private lateinit var marker: EditText
     private lateinit var shown: TextView
     private lateinit var save: Button
 
@@ -33,21 +34,24 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         mode = choice(listOf("parametric", "organic", "hybrid"))
         format = choice(listOf("3mf", "stl", "step"))
-        depth = EditText(this).apply {
-            hint = "Depth in millimetres"
-            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-        }
+        depth = length("Depth in millimetres")
+        marker = length("Side of the printed marker in millimetres")
         shown = TextView(this)
         save = button("Save the file") { askWhereToSave() }.apply { isEnabled = false }
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             fitsSystemWindows = true
         }
-        listOf(button("Photographs") { pick() }, mode, depth, format, button("Make") { make() }, shown, save).forEach(column::addView)
+        listOf(button("Photographs") { pick() }, mode, depth, marker, format, button("Make") { make() }, shown, save).forEach(column::addView)
         setContentView(column)
     }
 
     private fun choice(values: List<String>) = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, values) }
+
+    private fun length(label: String) = EditText(this).apply {
+        hint = label
+        inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+    }
 
     private fun button(label: String, action: () -> Unit) = Button(this).apply {
         text = label
@@ -87,6 +91,7 @@ class MainActivity : Activity() {
         val chosenMode = mode.selectedItem as String
         val chosenFormat = format.selectedItem as String
         val millimetres = depth.text.toString().toDoubleOrNull() ?: 0.0
+        val side = marker.text.toString().toDoubleOrNull() ?: 0.0
         val photographs = picked
         thread {
             try {
@@ -94,7 +99,7 @@ class MainActivity : Activity() {
                     val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@forEachIndexed
                     application.addPhoto("photograph-$number", bytes.asUByteArray())
                 }
-                val status = application.submit(chosenMode, chosenFormat, millimetres).getOrThrow()
+                val status = application.submit(chosenMode, chosenFormat, millimetres, side).getOrThrow()
                 val completed = status == "completed"
                 if (completed) application.exportTo(written().path).getOrThrow()
                 runOnUiThread {

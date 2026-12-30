@@ -10,8 +10,9 @@ element('job').addEventListener('submit', async (event) => {
   show('Working.');
   const photos = await Promise.all([...element('photos').files].map(async (file) => ({ name: file.name, file: [...new Uint8Array(await file.arrayBuffer())] })));
   const depth = element('depth').value;
+  const marker = element('marker').value;
   try {
-    const job = await application.invoke('submit', { photos, mode: element('mode').value, format: element('format').value, depth: depth === '' ? null : Number(depth) });
+    const job = await application.invoke('submit', { photos, mode: element('mode').value, format: element('format').value, depth: depth === '' ? null : Number(depth), markerSide: marker === '' ? null : Number(marker) });
     show([job.state, job.diagnostic].filter(Boolean).join('\n'));
     element('export').hidden = job.state !== 'completed';
   } catch (reason) {

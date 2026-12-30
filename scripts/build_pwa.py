@@ -24,7 +24,6 @@ def exact_kernel(folder: Path) -> None:
     """The exact worker's bridge in one file, and the kernel that it loads when a part is first exported, under `kernel/` with the digests that the bridge checks."""
     package = ROOT / "packages/brep-worker"
     run("npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund", cwd=package)
-    run("npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund")
     run("esbuild", "packages/brep-worker/src/index.js", "--bundle", "--format=esm", "--target=es2022", "--log-level=warning", f"--outfile={folder / 'bridge.js'}")
     entries = json.loads((ROOT / "manifests/deps.json").read_text(encoding="utf-8"))["entries"]
     entry = next(item for item in entries if item["name"] == "replicad-opencascadejs")

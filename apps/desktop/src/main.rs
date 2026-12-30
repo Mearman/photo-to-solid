@@ -66,8 +66,9 @@ async fn submit(
     mode: String,
     format: String,
     depth: Option<f64>,
+    marker_side: Option<f64>,
 ) -> Result<Status, String> {
-    let options = Options::named(&mode, &format, depth)?;
+    let options = Options::named(&mode, &format, depth, marker_side)?;
     let photos = photos
         .into_iter()
         .map(|picked| Photo {
