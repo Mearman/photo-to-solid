@@ -11,6 +11,7 @@ license = "MIT OR Apache-2.0"
 
 [workspace.dependencies]
 ash = { version = "=0.38.0", default-features = false, features = ["loaded", "std"] }
+application = { path = "crates/application" }
 artefact-store = { path = "crates/artefact-store" }
 block2 = "0.6.2"
 brep-web = { path = "crates/brep-web" }
