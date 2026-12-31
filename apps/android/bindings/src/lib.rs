@@ -40,19 +40,9 @@ pub mod ffi {
             self.0.add_photo(name, file);
         }
 
-        /// Runs a job and writes its state and, on a second line, why it went no further.
-        pub fn submit(
-            &self,
-            mode: &str,
-            format: &str,
-            depth: f64,
-            marker_side: f64,
-            marker_level: bool,
-            write: &mut DiplomatWrite,
-        ) -> Result<(), Box<Failure>> {
-            let status = self
-                .0
-                .submit(mode, format, depth, marker_side, marker_level);
+        /// Runs a job with the choices in JSON, and writes its state and, on a second line, why it went no further.
+        pub fn submit(&self, choices: &str, write: &mut DiplomatWrite) -> Result<(), Box<Failure>> {
+            let status = self.0.submit(choices);
             let status = status.map_err(|reason| Box::new(Failure(reason)))?;
             let _ = write.write_str(&status);
             Ok(())

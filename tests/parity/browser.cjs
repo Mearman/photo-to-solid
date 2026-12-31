@@ -24,6 +24,8 @@ const JOBS = {
   'state-completed': { mode: 'parametric', format: '3mf' },
   'mode-organic': { mode: 'organic', format: '3mf' },
   'capability-organic-reconstruction': { mode: 'organic', format: '3mf' },
+  // One photograph is enough for the route of single images, and too few for a relief, which says so.
+  'capability-manual-route-override': { mode: 'organic', format: '3mf', route: 'single-image', refused: ['relief', 'route needs at least'] },
   'format-step': { mode: 'parametric', format: 'step' },
   'capability-exact-boundary-representation-export': { mode: 'parametric', format: 'step' },
   'capability-explicit-scale-calibration': { mode: 'parametric', format: 'stl', scaled: true },
@@ -53,7 +55,7 @@ function sides(file) {
 }
 
 /** Makes the file of a job through the page, and gives it, or the state that the page shows instead. */
-async function made(browser, address, { mode, format }, side) {
+async function made(browser, address, { mode, format, route = '' }, side) {
   const context = await browser.newContext();
   try {
     const page = await context.newPage();
@@ -62,6 +64,7 @@ async function made(browser, address, { mode, format }, side) {
     await page.getByLabel('Side of the printed marker in millimetres').fill(String(side));
     await page.getByRole('checkbox').check();
     await page.getByLabel('Make').selectOption(mode);
+    await page.getByLabel('Route').selectOption(route);
     await page.getByLabel('Format').selectOption(format);
     await page.getByLabel('Depth in millimetres').fill('5');
     await page.getByRole('button', { name: 'Make' }).click();
@@ -81,6 +84,11 @@ async function job(browser, address, asked) {
   const small = await made(browser, address, asked, 60);
   if (small.state !== undefined) return { passed: false, why: small.state };
   if (small.name !== `solid.${asked.format}` || !HOLDS[asked.format](small.file)) return { passed: false, why: `${small.name} is misnamed or no ${asked.format} file` };
+  if (asked.refused) {
+    const [route, words] = asked.refused;
+    const other = await made(browser, address, { ...asked, route }, 60);
+    if (other.state === undefined || !other.state.includes(words)) return { passed: false, why: `the route ${route} gave ${other.state ?? 'a file'}` };
+  }
   if (!asked.scaled) return { passed: true };
   // The same photograph of a marker said to be twice as large shows a part twice as large.
   const large = await made(browser, address, asked, 120);

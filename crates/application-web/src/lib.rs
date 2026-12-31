@@ -123,7 +123,7 @@ fn shown(status: &Status) -> Result<String, JsValue> {
 #[wasm_bindgen]
 #[allow(unsafe_code)]
 impl Application {
-    /// Runs a job over the photographs, whose bytes `files` holds in the order of `names`, and gives its status as JSON.
+    /// Runs a job over the photographs, whose bytes `files` holds in the order of `names`, with the choices in JSON, and gives its status as JSON.
     ///
     /// # Errors
     /// Returns why the job could not be run.
@@ -131,11 +131,7 @@ impl Application {
         &self,
         names: Vec<String>,
         files: Array,
-        mode: String,
-        format: String,
-        depth: Option<f64>,
-        marker_side: Option<f64>,
-        marker_level: bool,
+        choices: String,
     ) -> Result<String, JsValue> {
         let photos: Vec<Photo> = names
             .into_iter()
@@ -145,7 +141,7 @@ impl Application {
                 file: Uint8Array::new(&file).to_vec(),
             })
             .collect();
-        let options = Options::named(&mode, &format, depth, marker_side, marker_level)?;
+        let options = Options::read(&choices)?;
         shown(&self.session.submit(&photos, &options).await?)
     }
 
