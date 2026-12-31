@@ -32,6 +32,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+import build_pwa
 import slot_status
 from build_digest import digest as build_digest
 from check_licences import depfile_paths, linked_objects, owned_patterns
@@ -49,6 +50,7 @@ LISTING = "bundle.json"
 # The browser worker of exact exports, the package that it wraps the kernel with, and its place in the bundle.
 WORKER = "packages/brep-worker"
 WRAPPER = "replicad"
+WEB, WEB_CRATE = "photo-to-solid/web", "photo-to-solid/application-web/application_web.wasm"
 WORKER_OUTPUT = "photo-to-solid/brep-worker"
 # Each target whose application loads the native exact kernel, by the name that scripts/native_occt.sh has for it.
 KERNEL_ADAPTER, KERNEL_SLOT = "occt-adapter", "exact-slot"
@@ -547,7 +549,9 @@ def vendored_library(entry: dict[str, object]) -> str | None:
 
 
 def evidence_of(path: str, output: Path) -> dict[str, str]:
-    """Where the evidence of a file lies if it is not named after the file: the libraries of a native kernel are built together and share it."""
+    """Where the evidence of a file lies if it is not named after the file: the libraries of a native kernel are built together and share it, and the bound web application is what the compiler built."""
+    if path == f"{WEB}/application_web_bg.wasm":
+        return {"evidence": WEB_CRATE}
     kernel = path.partition("/")[0]
     return {"evidence": kernel} if (output / EVIDENCE / "linked" / f"{kernel}.map").is_file() else {}
 
@@ -642,6 +646,8 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool, baselin
     keep_linked_notices(entries, objects, output)
     keep_pinned_notices(entries, target, output)
     if target == "pwa":
+        if any(entry["name"] == "photo-to-solid" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
+            build_web(output)
         keep_chunk_graph(output)
     files = [{"path": path, "sha256": digest, "entry": path.split("/")[1 if path.startswith("licences/") else 0], **evidence_of(path, output)} for path, digest in digests(output).items() if not path.startswith(f"{EVIDENCE}/")]
     keep_graph(target, output / EVIDENCE)
@@ -651,6 +657,26 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool, baselin
     listing = {"target": target, "profile": profile, "commit": commit, "digest": build_digest(), "slots": {}, "files": files, "fetches": [], "absent": absent, "evidence": digests(output / EVIDENCE)}
     (output / LISTING).write_text(json.dumps(listing, indent=1) + "\n", encoding="utf-8")
     return absent
+
+
+def build_web(output: Path) -> None:
+    """Put the web application into the project's folder of the bundle. The modules of its stages stay with their own entries, and it loads them from there."""
+    folder = output / WEB
+    folder.mkdir(parents=True)
+    build_pwa.bind(output / WEB_CRATE, folder)
+    for declared in folder.glob("*.d.ts"):
+        declared.unlink()
+    kernel = "../../replicad-opencascadejs/dist"
+    manifold, bridge = "../../manifold-3d/manifold.js", "../brep-worker/bridge.js"
+    build_pwa.shell(folder, manifold, bridge, kernel)
+    beside = [bridge, manifold, manifold.replace(".js", ".wasm"), *(part["url"] for part in build_pwa.pins(kernel).values())]
+    build_pwa.keep_offline(folder, beside)
+    # Each script is its own source, copied or written by this build from the project's files.
+    for script in sorted(folder.glob("*.js")):
+        named = f"crates/application-web/dist/{script.name}"
+        kept = output / EVIDENCE / "maps" / WEB / f"{script.name}.map"
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        kept.write_text(json.dumps({"version": 3, "sources": [named], "sourcesContent": [script.read_text(encoding="utf-8")], "mappings": ""}), encoding="utf-8")
 
 
 def keep_chunk_graph(output: Path) -> None:
@@ -674,8 +700,8 @@ def keep_chunk_graph(output: Path) -> None:
             found = posixpath.normpath(posixpath.join(posixpath.dirname(script), item["path"]))
             if found in scripts:
                 loads["dynamicImports" if item["kind"] == "dynamic-import" else "imports"].append(found)
-        # A worker of the application starts at the one script that this build bundles. That script fetches any other itself, on demand.
-        graph[script] = {"file": script, "isEntry": script == f"{WORKER_OUTPUT}/bridge.js", **loads}
+        # The page and each new worker start at one of these. Any other script is loaded only by what another imports or fetches.
+        graph[script] = {"file": script, "isEntry": script in {f"{WEB}/{name}" for name in build_pwa.STARTED}, **loads}
     (output / EVIDENCE).mkdir(exist_ok=True)
     (output / EVIDENCE / "chunks.json").write_text(json.dumps(graph, indent=1) + "\n", encoding="utf-8")
 

@@ -1,6 +1,7 @@
 // The script of every worker of the web application: `role=app` runs the orchestrator, `role=boundary` one stage.
 import init, { boundary_main, open } from './application_web.js';
-import Module from './manifold.js';
+// The build writes where the other modules lie, since each layout of the application puts them elsewhere.
+import { bridge, Module } from './modules.js';
 
 const role = new URL(location.href).searchParams.get('role');
 // A failure that nothing awaits would otherwise leave the page waiting without a word.
@@ -11,7 +12,7 @@ const loaded = (async () => {
   manifold.setup();
   return manifold;
 })();
-const exact = async () => (await import('./bridge.js')).open(await (await fetch('pins.json')).json());
+const exact = async () => (await bridge()).open(await (await fetch('pins.json')).json());
 
 if (role === 'boundary') {
   await boundary_main(await loaded, exact);
