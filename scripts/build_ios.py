@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import plistlib
 import re
 import shutil
 import subprocess
@@ -89,7 +90,10 @@ def main() -> int:
     (out / "PhotoToSolid.app").mkdir(parents=True, exist_ok=True)
     program = application(kind, out, flags)[0]
     shutil.copy(program, out / "PhotoToSolid.app")
-    shutil.copy(HOME / "Info.plist", out / "PhotoToSolid.app")
+    settings = plistlib.loads((HOME / "Info.plist").read_bytes())
+    if kind == "simulator":
+        settings["CFBundleSupportedPlatforms"] = ["iPhoneSimulator"]
+    (out / "PhotoToSolid.app/Info.plist").write_bytes(plistlib.dumps(settings))
     told(["codesign", "--force", "--sign", "-", out / "PhotoToSolid.app"])
     return 0
 
