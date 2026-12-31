@@ -1,12 +1,16 @@
 //! One job as a user runs it, on whatever host a shell has opened. Every shell calls this and only shows what it gives (`A-025`).
 
 use core_contracts::LocalFuture;
-use core_contracts::artefact::{ContentAddress, decode};
+use core_contracts::artefact::{ContentAddress, Schema, decode};
+use core_contracts::choices::RouteReport;
 use core_contracts::limits::Limits;
 use core_contracts::names::{JobState, StageKind};
-use core_contracts::schema::{CalibrationResult, Export, SignalDecision};
+use core_contracts::schema::{
+    CalibrationResult, Export, Metric, PrintabilityReport, SignalDecision,
+};
 use core_contracts::stage::StageOutput;
 use orchestrator::supervisor::{Opened, Orchestrator, OwnedJob};
+use solid_engine::settings::SolidLimits;
 
 use crate::LIMITS;
 use crate::request::{Options, Photo, Store, request};
@@ -20,6 +24,8 @@ pub struct Status {
     pub ended: Vec<&'static str>,
     /// Why the job went no further, where it says.
     pub diagnostic: Option<String>,
+    /// What the user is told about the shape and whether it can be printed, one sentence each.
+    pub said: Vec<String>,
 }
 
 /// An application that owns one job.
@@ -37,6 +43,49 @@ impl Store for Session {
             added.map_err(|error| error.to_string())
         })
     }
+}
+
+/// The printability report as sentences: each figure with its verdict, and what else there is to say.
+fn printability(report: &PrintabilityReport) -> Vec<String> {
+    let line = |what: &str, metric: &Metric, unit: &str, scale: f64| {
+        let figure = metric.value.map_or(String::new(), |value| {
+            let digits = usize::from(!unit.is_empty());
+            format!("{:.digits$}{unit}, ", value * scale)
+        });
+        format!("{what}: {figure}{}.", metric.verdict)
+    };
+    let mut said = vec![
+        line("Thinnest wall", &report.wall_thickness, " mm", 1.0),
+        line(
+            "Unsupported overhang",
+            &report.overhang,
+            "% of the surface",
+            100.0,
+        ),
+        line("Separate bodies", &report.bodies, "", 1.0),
+        line(
+            "Angle at which it topples",
+            &report.stability,
+            " degrees",
+            1.0,
+        ),
+        line(
+            "Share of the build volume",
+            &report.build_volume,
+            "%",
+            100.0,
+        ),
+    ];
+    if report.enclosed_voids > 0 {
+        said.push(format!("Enclosed voids: {}.", report.enclosed_voids));
+    }
+    said.extend(
+        report
+            .notices
+            .iter()
+            .map(|notice| format!("Note: {notice}.")),
+    );
+    said
 }
 
 impl Session {
@@ -61,7 +110,8 @@ impl Session {
         let limits = Limits::parse(LIMITS).map_err(|error| error.to_string())?;
         let pixels_max = limits.scalar("image_pixels_max", "pixels");
         let pixels_max = pixels_max.map_err(|error| error.to_string())?;
-        let request = request(self, photos, options, pixels_max as u64).await?;
+        let solid = SolidLimits::read(&limits).map_err(|error| error.to_string())?;
+        let request = request(self, photos, options, pixels_max as u64, solid.printer).await?;
         let started = self.orchestrator.start(&self.job, request).await;
         started.map_err(|error| error.to_string())?;
         let ran = self.orchestrator.run(&self.job).await;
@@ -75,7 +125,36 @@ impl Session {
                 .collect::<Vec<_>>();
             status.diagnostic = (!why.is_empty()).then(|| why.join("; "));
         }
+        status.said = self.said().await?;
         Ok(status)
+    }
+
+    /// What the stages that have ended tell the user about the shape (`A-013`, `A-094`).
+    async fn said(&self) -> Result<Vec<String>, String> {
+        let manifest = self.job.manifest();
+        let output = |stage| manifest.stages.get(&stage).map(|record| &record.output);
+        let mut said = Vec::new();
+        if let Some(StageOutput::Reconstruction(shape)) = output(StageKind::Reconstruction)
+            && let Some(report) = shape.report
+        {
+            let report: RouteReport = self.artefact(report.address()).await?;
+            said.extend(report.route.map(|route| {
+                let by = if report.manual { ", as you chose" } else { "" };
+                format!("The shape was made by the route {route}{by}.")
+            }));
+            said.extend(report.notices);
+            said.extend(report.views.into_iter().filter_map(|view| view.diagnostic));
+        }
+        if let Some(StageOutput::Solidification(solid)) = output(StageKind::Solidification) {
+            let report: PrintabilityReport = self.artefact(solid.report.address()).await?;
+            said.extend(printability(&report));
+        }
+        Ok(said)
+    }
+
+    async fn artefact<T: Schema>(&self, address: ContentAddress) -> Result<T, String> {
+        let bytes = self.read(address).await?;
+        decode(&bytes).map_err(|error| error.to_string())
     }
 
     /// Why calibration took no scale from the signals that it was given, where it says.
@@ -118,6 +197,7 @@ impl Session {
                 .diagnostic
                 .or_else(|| self.job.last_failure())
                 .map(|diagnostic| diagnostic.reason),
+            said: Vec::new(),
         }
     }
 

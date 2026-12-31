@@ -4,7 +4,9 @@ use core_contracts::artefact::{ArtefactRef, ContentAddress, Schema, encode};
 use core_contracts::choices::UserChoices;
 use core_contracts::ladder::{Configuration, MemoryTier, QualityTier};
 use core_contracts::names::{ExportFormat, JobMode, Route};
-use core_contracts::schema::{CalibrationSignal, RawInput};
+use core_contracts::schema::{
+    BuildSettings, CalibrationSignal, Click, ClickPrompts, ImagePoint, PrinterThresholds, RawInput,
+};
 use core_contracts::stage::JobRequest;
 use ingestion_calibration::decode::{CHANNELS, decode_into};
 use ingestion_calibration::header::{Probe, probe};
@@ -35,6 +37,55 @@ pub struct Options {
     pub marker_side: Option<f64>,
     /// That the user says the markers lie level with the face of the part that a lone photograph shows (`A-065`).
     pub marker_level: bool,
+    /// Where the user clicked on the photographs.
+    pub marks: Vec<Mark>,
+    /// The limits of the user's printer.
+    pub printer: Printer,
+}
+
+/// A click on a photograph that says whether the object is there (`A-001`).
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Mark {
+    /// The number of the photograph, from 0.
+    pub photo: usize,
+    /// The place as shares of the width and height, from the left and from the top of the image as it is stored.
+    pub place: [f64; 2],
+    /// Whether the object is there.
+    pub foreground: bool,
+}
+
+/// The limits of the user's printer, each of which is the default where the user gave none (`A-013`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields, default)]
+pub struct Printer {
+    /// The smallest wall thickness in millimetres.
+    pub wall_min: Option<f64>,
+    /// The steepest unsupported overhang in degrees from vertical.
+    pub overhang_max: Option<f64>,
+    /// The largest number of separate bodies.
+    pub bodies_max: Option<u32>,
+    /// The smallest toppling angle in degrees.
+    pub topple_min: Option<f64>,
+    /// The largest extents in millimetres.
+    pub build_volume: Option<[f64; 3]>,
+}
+
+impl Printer {
+    /// The settings that a job needs for these limits, or `None` where the user gave none.
+    fn settings(&self, default: PrinterThresholds) -> Option<BuildSettings> {
+        (*self != Self::default()).then(|| BuildSettings {
+            // As the solid lies.
+            rotation: [1.0, 0.0, 0.0, 0.0],
+            thresholds: PrinterThresholds {
+                wall_min: self.wall_min.unwrap_or(default.wall_min),
+                overhang_max: self.overhang_max.unwrap_or(default.overhang_max),
+                components_max: self.bodies_max.unwrap_or(default.components_max),
+                topple_min: self.topple_min.unwrap_or(default.topple_min),
+                build_volume: self.build_volume.unwrap_or(default.build_volume),
+            },
+        })
+    }
 }
 
 /// The choices as a page or a mobile shell sends them, whose names are those of the contracts. A length that is not above zero is none.
@@ -47,6 +98,10 @@ pub struct Choices {
     depth: Option<f64>,
     marker_side: Option<f64>,
     marker_level: bool,
+    #[serde(default)]
+    marks: Vec<Mark>,
+    #[serde(default)]
+    printer: Printer,
 }
 
 impl From<Choices> for Options {
@@ -59,6 +114,8 @@ impl From<Choices> for Options {
             extrusion_depth: given(choices.depth),
             marker_side: given(choices.marker_side),
             marker_level: choices.marker_level,
+            marks: choices.marks,
+            printer: choices.printer,
         }
     }
 }
@@ -112,25 +169,58 @@ fn marked(
         .collect()
 }
 
+/// The clicks as the first stage reads them, in pixels of the images. A photograph that cannot be read has none, and the first stage says why.
+fn prompts(
+    photos: &[Photo],
+    images: &[ContentAddress],
+    marks: &[Mark],
+) -> Result<Option<ClickPrompts>, String> {
+    let mut clicks = Vec::with_capacity(marks.len());
+    for mark in marks {
+        let photo = photos.get(mark.photo).zip(images.get(mark.photo));
+        let (photo, image) = photo.ok_or("a click names a photograph that is not there")?;
+        if !mark.place.iter().all(|share| (0.0..=1.0).contains(share)) {
+            return Err("a click lies outside its photograph".to_owned());
+        }
+        let Ok(Probe::Header(header)) = probe(&photo.file, true) else {
+            continue;
+        };
+        clicks.push(Click {
+            point: ImagePoint {
+                image: *image,
+                position: [
+                    mark.place[0] * f64::from(header.width),
+                    mark.place[1] * f64::from(header.height),
+                ],
+            },
+            foreground: mark.foreground,
+        });
+    }
+    Ok((!clicks.is_empty()).then_some(ClickPrompts { clicks }))
+}
+
 async fn stored<T: Schema>(store: &dyn Store, value: &T) -> Result<ArtefactRef<T>, String> {
     let bytes = encode(value).map_err(|error| error.to_string())?;
     Ok(ArtefactRef::new(store.put(&bytes).await?))
 }
 
-/// Stores the photographs and the choices, and gives the request that names them. Photographs of more than `pixels_max` pixels are not searched for markers.
+/// Stores the photographs and the choices, and gives the request that names them. `default` holds the limits of a printer of which the user said nothing. Photographs of more than `pixels_max` pixels are not searched for markers.
 ///
 /// # Errors
-/// Returns why an input could not be stored, or that a marker side was given and no photograph shows a marker.
+/// Returns why an input could not be stored, or that a marker side was given and no photograph shows a marker, or that a click lies on no photograph.
 pub async fn request(
     store: &dyn Store,
     photos: &[Photo],
     options: &Options,
     pixels_max: u64,
+    default: PrinterThresholds,
 ) -> Result<JobRequest, String> {
     let mut images = Vec::with_capacity(photos.len());
+    let mut files = Vec::with_capacity(photos.len());
     let mut signals = Vec::new();
     for photo in photos {
         let image = store.put(&photo.file).await?;
+        files.push(image);
         // The first stage reads the size from the file itself.
         let input = RawInput {
             image,
@@ -155,9 +245,17 @@ pub async fn request(
         target_is_level: options.marker_level,
         ..UserChoices::default()
     };
+    let clicks = match prompts(photos, &files, &options.marks)? {
+        Some(clicks) => Some(stored(store, &clicks).await?),
+        None => None,
+    };
+    let settings = match options.printer.settings(default) {
+        Some(settings) => Some(stored(store, &settings).await?),
+        None => None,
+    };
     Ok(JobRequest {
         images,
-        clicks: None,
+        clicks,
         signals,
         priors: Vec::new(),
         object_signals: Vec::new(),
@@ -172,7 +270,7 @@ pub async fn request(
             backend: "cpu".to_owned(),
         },
         components: std::collections::BTreeMap::new(),
-        settings: None,
+        settings,
         thicken: false,
     })
 }
@@ -194,6 +292,8 @@ mod tests {
                 extrusion_depth: None,
                 marker_side: Some(60.0),
                 marker_level: true,
+                marks: Vec::new(),
+                printer: Printer::default(),
             };
             assert_eq!(Options::read(&text), Ok(expected));
         }
@@ -202,5 +302,65 @@ mod tests {
         assert_eq!((options.route, options.extrusion_depth), (None, Some(5.0)));
         assert!(Options::read(&text.replace("null, \"format", "\"shortest\", \"format")).is_err());
         assert!(Options::read(&text.replace("depth", "deep")).is_err());
+    }
+
+    #[test]
+    fn a_limit_of_the_printer_leaves_the_others_at_their_defaults() {
+        let text = r#"{"mode": "organic", "route": null, "format": "stl", "depth": null, "markerSide": null, "markerLevel": false, "marks": [{"photo": 0, "place": [0.5, 0.25], "foreground": false}], "printer": {"wallMin": 2}}"#;
+        let options = Options::read(text).unwrap();
+        let mark = Mark {
+            photo: 0,
+            place: [0.5, 0.25],
+            foreground: false,
+        };
+        assert_eq!(options.marks, [mark]);
+        let default = PrinterThresholds {
+            wall_min: 0.8,
+            overhang_max: 45.0,
+            components_max: 1,
+            topple_min: 10.0,
+            build_volume: [220.0; 3],
+        };
+        let settings = options.printer.settings(default).unwrap();
+        let expected = PrinterThresholds {
+            wall_min: 2.0,
+            ..default
+        };
+        assert_eq!(settings.thresholds, expected);
+        assert_eq!(Printer::default().settings(default), None);
+    }
+
+    #[test]
+    fn a_click_is_turned_into_pixels_of_its_photograph() {
+        let folder = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/fixtures/marker");
+        let photo = Photo {
+            name: "marker".to_owned(),
+            file: std::fs::read(format!("{folder}/marker.png")).unwrap(),
+        };
+        let Ok(Probe::Header(header)) = probe(&photo.file, true) else {
+            panic!("the photograph has no header");
+        };
+        let image = ContentAddress::from_digest([7; 32]);
+        let mark = Mark {
+            photo: 0,
+            place: [0.5, 0.25],
+            foreground: true,
+        };
+        let at = |mark: Mark| prompts(std::slice::from_ref(&photo), &[image], &[mark]);
+        let clicks = at(mark).unwrap().unwrap().clicks;
+        let expected = [
+            f64::from(header.width) / 2.0,
+            f64::from(header.height) / 4.0,
+        ];
+        assert_eq!(clicks[0].point.position, expected);
+        assert!(at(Mark { photo: 1, ..mark }).is_err());
+        let outside = [1.5, 0.0];
+        assert!(
+            at(Mark {
+                place: outside,
+                ..mark
+            })
+            .is_err()
+        );
     }
 }
