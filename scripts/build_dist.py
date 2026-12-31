@@ -668,17 +668,14 @@ def keep_chunk_graph(output: Path) -> None:
         subprocess.run([bundler, *scripts, *options], cwd=output, check=True)
         inputs = json.loads(told.read_text(encoding="utf-8"))["inputs"]
     graph: dict[str, dict[str, object]] = {}
-    imported: set[str] = set()
     for script in scripts:
         loads: dict[str, list[str]] = {"imports": [], "dynamicImports": []}
         for item in inputs[script]["imports"]:
             found = posixpath.normpath(posixpath.join(posixpath.dirname(script), item["path"]))
             if found in scripts:
                 loads["dynamicImports" if item["kind"] == "dynamic-import" else "imports"].append(found)
-        graph[script] = {"file": script, **loads}
-        imported.update(*loads.values())
-    for script, chunk in graph.items():
-        chunk["isEntry"] = script not in imported
+        # A worker of the application starts at the one script that this build bundles. That script fetches any other itself, on demand.
+        graph[script] = {"file": script, "isEntry": script == f"{WORKER_OUTPUT}/bridge.js", **loads}
     (output / EVIDENCE).mkdir(exist_ok=True)
     (output / EVIDENCE / "chunks.json").write_text(json.dumps(graph, indent=1) + "\n", encoding="utf-8")
 
