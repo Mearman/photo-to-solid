@@ -921,6 +921,10 @@ pub fn mobile_peak() {
             let mut listed = told["checkpoints"].as_object().unwrap().values();
             let own = listed.find(|own| own["name"] == **name).unwrap();
             assert_eq!(own["peak"].as_u64(), *peak, "{name}");
+            // One as it was before reinforcement learning is no candidate, and no gate is told of it.
+            if own["status"] == "baseline" {
+                continue;
+            }
             let missed = own["missed"].as_array().unwrap();
             let above = peak.is_none_or(|peak| peak > cap);
             let reason = |reason: &Value| reason.as_str().unwrap().starts_with("inflight_cap");
