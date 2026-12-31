@@ -2,3 +2,9 @@
 main { max-width: 40rem; margin: 0 auto; padding: 1rem; }
 label { display: block; margin: 0.75rem 0; }
 output { display: block; margin: 1rem 0; white-space: pre-line; }
+#views { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.view { position: relative; max-width: 100%; }
+/* The application reads a photograph as it is stored, so the page shows it so too. */
+.view img { display: block; max-width: 100%; max-height: 16rem; image-orientation: none; cursor: crosshair; }
+.view i { position: absolute; width: 0.75rem; height: 0.75rem; translate: -50% -50%; border: 2px solid white; border-radius: 50%; background: green; pointer-events: none; }
+.view i.background { background: crimson; }

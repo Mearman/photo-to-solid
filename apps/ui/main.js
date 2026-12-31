@@ -4,17 +4,52 @@ const application = window.__TAURI__.core;
 const element = (id) => document.getElementById(id);
 const show = (text) => { element('status').textContent = text; };
 
+const numberOf = (id) => (element(id).value === '' ? null : Number(element(id).value));
+let marks = [];
+
+/** Shows each photograph, on which a click marks the object or the background. */
+element('photos').addEventListener('change', () => {
+  marks = [];
+  const views = [...element('photos').files].map((file, photo) => {
+    const view = document.createElement('div');
+    const image = document.createElement('img');
+    view.className = 'view';
+    image.alt = file.name;
+    image.src = URL.createObjectURL(file);
+    image.addEventListener('load', () => URL.revokeObjectURL(image.src), { once: true });
+    image.addEventListener('click', ({ offsetX, offsetY }) => {
+      const foreground = document.querySelector('input[name=mark]:checked').value === 'object';
+      const place = [offsetX / image.clientWidth, offsetY / image.clientHeight].map((share) => Math.min(Math.max(share, 0), 1));
+      marks.push({ photo, place, foreground });
+      const dot = document.createElement('i');
+      dot.classList.toggle('background', !foreground);
+      dot.style.left = `${place[0] * 100}%`;
+      dot.style.top = `${place[1] * 100}%`;
+      view.append(dot);
+    });
+    view.append(image);
+    return view;
+  });
+  element('views').replaceChildren(...views);
+  element('marking').hidden = views.length === 0;
+});
+
+element('unmark').addEventListener('click', () => {
+  marks = [];
+  for (const dot of element('views').querySelectorAll('i')) dot.remove();
+});
+
 element('job').addEventListener('submit', async (event) => {
   event.preventDefault();
   element('export').hidden = true;
+  element('said').replaceChildren();
   show('Working.');
   const photos = await Promise.all([...element('photos').files].map(async (file) => ({ name: file.name, file: [...new Uint8Array(await file.arrayBuffer())] })));
-  const depth = element('depth').value;
-  const marker = element('marker').value;
-  const level = element('level').checked;
+  const printer = Object.fromEntries(['wallMin', 'overhangMax', 'bodiesMax', 'toppleMin'].map((id) => [id, numberOf(id)]));
   try {
-    const job = await application.invoke('submit', { photos, choices: { mode: element('mode').value, route: element('route').value || null, format: element('format').value, depth: depth === '' ? null : Number(depth), markerSide: marker === '' ? null : Number(marker), markerLevel: level } });
+    const job = await application.invoke('submit', { photos, choices: { mode: element('mode').value, route: element('route').value || null, format: element('format').value, depth: numberOf('depth'), markerSide: numberOf('marker'), markerLevel: element('level').checked, marks, printer } });
     show([job.state, job.diagnostic].filter(Boolean).join('\n'));
+    element('said').replaceChildren(...job.said.map((sentence) => Object.assign(document.createElement('li'), { textContent: sentence })));
     element('export').hidden = job.state !== 'completed';
   } catch (reason) {
     show(String(reason));

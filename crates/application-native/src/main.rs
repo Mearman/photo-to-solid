@@ -3,7 +3,7 @@
 use std::process::ExitCode;
 use std::time::Instant;
 
-use application::request::{Options, Photo};
+use application::request::{Options, Photo, Printer};
 use application_native::{Application, Places, helper};
 use core_contracts::names::{ExportFormat, JobMode};
 
@@ -30,6 +30,8 @@ fn run(arguments: &[String]) -> Result<(), String> {
                 .map_err(|_| format!("{marker} is no length"))?,
         ),
         marker_level: true,
+        marks: Vec::new(),
+        printer: Printer::default(),
     };
     let application = Application::open(&places, "command-line")?;
     let status = application.submit(&photos, &options)?;
