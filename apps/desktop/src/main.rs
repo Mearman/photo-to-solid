@@ -30,6 +30,9 @@ enum Request {
     Download(String, Sender<Result<(), String>>),
 }
 
+/// The file that lists the licences of what the bundle holds.
+struct Licences(PathBuf);
+
 /// The thread that owns the application, and what stops the job that keeps it busy, once the application is open.
 struct Jobs(Sender<Request>, Arc<OnceLock<Remote>>);
 
@@ -120,6 +123,12 @@ async fn submit(
     jobs.ask(|answer| Request::Submit(photos, options, answer))
 }
 
+/// The licence texts of what the bundle holds, in JSON (`A-044`).
+#[tauri::command]
+async fn licences(list: State<'_, Licences>) -> Result<String, String> {
+    std::fs::read_to_string(&list.0).map_err(|error| format!("{}: {error}", list.0.display()))
+}
+
 /// Asks the running job to stop. Its own call then answers how it stands.
 #[tauri::command]
 fn cancel(jobs: State<'_, Jobs>) {
@@ -195,6 +204,11 @@ fn main() -> ExitCode {
     let run = tauri::Builder::default()
         .setup(|app| {
             let beside = std::env::current_exe()?;
+            let own = beside
+                .ancestors()
+                .nth(2)
+                .ok_or("the program lies in no bundle")?;
+            app.manage(Licences(own.join("licences.json")));
             app.manage(Jobs::start(Places {
                 data: app.path().app_data_dir()?,
                 libraries: kernel_folder(&beside),
@@ -204,7 +218,7 @@ fn main() -> ExitCode {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            submit, cancel, export, take, object, measure, components, download
+            submit, cancel, licences, export, take, object, measure, components, download
         ])
         .run(tauri::generate_context!());
     match run {

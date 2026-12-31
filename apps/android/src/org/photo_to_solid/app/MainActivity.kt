@@ -2,6 +2,7 @@ package org.photo_to_solid.app
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.Drawable
@@ -126,7 +127,7 @@ class MainActivity : Activity() {
         cancel = button("Cancel") { application.cancel() }.apply { visibility = View.GONE }
         form = listOf(button("Photographs") { pick() }, mode, route, depth, marker, level, format, *limits.values.toTypedArray(), button("Make") { make() })
         val (photographs, choices) = form.take(1) to form.drop(1)
-        (photographs + listOf(side, views) + choices + listOf(cancel, ways, measuring, shown, save, delivered, notice)).forEach(column::addView)
+        (photographs + listOf(side, views) + choices + listOf(cancel, ways, measuring, shown, save, delivered, notice, button("Licences") { listLicences() })).forEach(column::addView)
         setContentView(ScrollView(this).apply {
             // The system draws its bars over the application, so what scrolls stays between them.
             fitsSystemWindows = true
@@ -154,6 +155,18 @@ class MainActivity : Activity() {
     private fun askWhereToSave() {
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, "solid.$made")
         startActivityForResult(intent, SAVE_FILE)
+    }
+
+    /** Lists every component of the application, and shows the licence texts of the one that the user picks (A-044). */
+    private fun listLicences() {
+        val listed = JSONArray(assets.open("licences.json").use { it.readBytes().decodeToString() })
+        val components = (0 until listed.length()).map(listed::getJSONObject)
+        val names = components.map { if (it.isNull("licence")) it.getString("name") else "${it.getString("name")}: ${it.getString("licence")}" }
+        AlertDialog.Builder(this).setTitle("Licences").setItems(names.toTypedArray()) { _, picked ->
+            val texts = components[picked].getJSONObject("texts")
+            val words = texts.keys().asSequence().joinToString("\n\n") { "$it\n\n${texts.getString(it)}" }
+            AlertDialog.Builder(this).setTitle(names[picked]).setMessage(words).setPositiveButton("Close", null).show()
+        }.setPositiveButton("Close", null).show()
     }
 
     private fun written() = File(cacheDir, "solid.$made")

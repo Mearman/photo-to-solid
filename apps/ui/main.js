@@ -168,3 +168,18 @@ element('export').addEventListener('click', async () => {
     show(String(reason));
   }
 });
+
+/** Lists every component of the application with its licence, whose texts open below its name (A-044). */
+element('licences').addEventListener('click', async () => {
+  try {
+    const listed = JSON.parse(await application.invoke('licences', {}));
+    element('notices').replaceChildren(...listed.map(({ name, licence, texts }) => {
+      const component = document.createElement('details');
+      const own = Object.entries(texts).flatMap(([file, text]) => [Object.assign(document.createElement('h2'), { textContent: file }), Object.assign(document.createElement('pre'), { textContent: text })]);
+      component.append(Object.assign(document.createElement('summary'), { textContent: licence ? `${name}: ${licence}` : name }), ...own);
+      return component;
+    }));
+  } catch (reason) {
+    show(String(reason));
+  }
+});
