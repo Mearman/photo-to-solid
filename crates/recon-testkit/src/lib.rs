@@ -4,6 +4,7 @@
 pub use compute_backend;
 
 pub mod carving;
+pub mod files;
 pub mod kernels;
 pub mod models;
 #[cfg(not(target_family = "wasm"))]
