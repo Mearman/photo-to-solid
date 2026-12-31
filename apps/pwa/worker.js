@@ -31,6 +31,10 @@ if (role === 'boundary') {
         self.postMessage({ id: data.id, result: [] });
         return;
       }
+      if (data.command === 'take') {
+        self.postMessage({ id: data.id, result: JSON.parse(await held.take(data.given.action)) });
+        return;
+      }
       const { photos, choices } = data.given;
       const status = await held.submit(photos.map((photo) => photo.name), photos.map((photo) => Uint8Array.from(photo.file)), JSON.stringify(choices));
       self.postMessage({ id: data.id, result: JSON.parse(status) });

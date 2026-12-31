@@ -149,6 +149,14 @@ impl Application {
         shown(&self.session.submit(&photos, &options).await?)
     }
 
+    /// Does what the user chose about a job that has stopped, and gives its status as JSON.
+    ///
+    /// # Errors
+    /// Returns that the job does not offer it, or why it failed.
+    pub async fn take(&self, action: String) -> Result<String, JsValue> {
+        shown(&self.session.take(&action).await?)
+    }
+
     /// The bytes of the finished export.
     ///
     /// # Errors
