@@ -215,6 +215,27 @@ impl Application {
         pollster::block_on(self.session.take(action))
     }
 
+    /// A picture of the solid as a BMP file, from the front, the side, or above, by its number from 0.
+    ///
+    /// # Errors
+    /// Returns that the job has no solid yet or that there is no such view.
+    pub fn object(&self, view: usize) -> Result<Vec<u8>, String> {
+        pollster::block_on(self.session.object(view))
+    }
+
+    /// Sets the scale by a length in millimetres between two places of a picture, and runs the job on.
+    ///
+    /// # Errors
+    /// Returns that a place is not on the object, or why the job could not go on.
+    pub fn measure(
+        &self,
+        view: usize,
+        places: [[f64; 2]; 2],
+        millimetres: f64,
+    ) -> Result<Status, String> {
+        pollster::block_on(self.session.measure(view, places, millimetres))
+    }
+
     /// The neural components for one photograph that this device can hold.
     ///
     /// # Errors

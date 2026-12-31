@@ -149,6 +149,31 @@ impl Application {
         shown(&self.session.submit(&photos, &options).await?)
     }
 
+    /// A picture of the solid as a BMP file, from the front, the side, or above, by its number from 0.
+    ///
+    /// # Errors
+    /// Returns that the job has no solid yet or that there is no such view.
+    pub async fn object(&self, view: usize) -> Result<Vec<u8>, JsValue> {
+        Ok(self.session.object(view).await?)
+    }
+
+    /// Sets the scale by a length in millimetres between two places of a picture, given as `x, y, x, y`, and gives the job's status as JSON.
+    ///
+    /// # Errors
+    /// Returns that a place is not on the object, or why the job could not go on.
+    pub async fn measure(
+        &self,
+        view: usize,
+        places: Vec<f64>,
+        millimetres: f64,
+    ) -> Result<String, JsValue> {
+        let [a, b, c, d] = places.as_slice() else {
+            return Err(JsValue::from("a length has two ends"));
+        };
+        let places = [[*a, *b], [*c, *d]];
+        shown(&self.session.measure(view, places, millimetres).await?)
+    }
+
     /// Does what the user chose about a job that has stopped, and gives its status as JSON.
     ///
     /// # Errors

@@ -15,6 +15,7 @@
         <legend>Click on the photographs to mark</legend>
         <label><input type="radio" name="mark" value="object" checked> the object</label>
         <label><input type="radio" name="mark" value="background"> the background</label>
+        <label><input type="radio" name="mark" value="region"> the corners of a region with exact faces, for a hybrid</label>
         <div id="views"></div>
         <button type="button" id="unmark">Remove the marks</button>
       </fieldset>
@@ -62,6 +63,15 @@
     <output id="status" aria-live="polite"></output>
     <ul id="said"></ul>
     <div id="ways"></div>
+    <fieldset id="measuring" hidden>
+      <legend>Set the scale: click on both ends of a length that you measured on the object</legend>
+      <label>Seen from
+        <select id="side"><option value="0">the front</option><option value="1">the side</option><option value="2">above</option></select>
+      </label>
+      <div id="object" class="view"></div>
+      <label>Its length in millimetres <input id="length" type="number" min="0" step="any"></label>
+      <button type="button" id="measure">Set the scale</button>
+    </fieldset>
     <button id="export" hidden>Save the file</button>
   </main>
   <script type="module" src="main.js"></script>
