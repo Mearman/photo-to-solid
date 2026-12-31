@@ -23,6 +23,7 @@ use orchestrator::watchdog::TimeLimits;
 use orchestrator::worker::Workshop;
 use stage_runtime::native::host::{NativeHost, Setup};
 use stage_runtime::native::memory::HostMemory;
+pub use stage_runtime::native::meter::Exchange;
 use stage_runtime::native::{Parts as HostParts, Unrecorded, helper as process};
 use store_native::delivery::UserFolder;
 use store_native::locks::FileLocks;
@@ -116,6 +117,7 @@ pub use application::session::Status;
 /// An application that owns one job.
 pub struct Application {
     session: Session,
+    host: Rc<NativeHost>,
 }
 
 impl Application {
@@ -154,16 +156,17 @@ impl Application {
             exit_limit: Duration::from_secs(60),
             recorder: Arc::new(Unrecorded),
         })?;
-        let host: Rc<dyn Host> = Rc::new(host);
+        let host = Rc::new(host);
+        let shared = Rc::clone(&host) as Rc<dyn Host>;
         let stages = composed(places, "application")?.stages;
         let time = TimeLimits::read(&limits_of).map_err(|error| error.to_string())?;
         // What one heavy stage may hold, which the governor of each stage lowers to what its host has free.
         let budget = 4 << 30;
         pollster::block_on(async {
-            let opened = Orchestrator::open(host, stages, Vec::new(), time, budget, chunk);
+            let opened = Orchestrator::open(shared, stages, Vec::new(), time, budget, chunk);
             let orchestrator = opened.await.map_err(|error| error.to_string())?;
             let session = Session::open(orchestrator, job).await?;
-            Ok(Self { session })
+            Ok(Self { session, host })
         })
     }
 
@@ -173,6 +176,12 @@ impl Application {
     /// Returns why an input could not be stored or the job not be started or run.
     pub fn submit(&self, photos: &[Photo], options: &Options) -> Result<Status, String> {
         pollster::block_on(self.session.submit(photos, options))
+    }
+
+    /// The time that the exchange of artefacts between stages has taken since the application was opened (`A-039`, `A-059`).
+    #[must_use]
+    pub fn exchange(&self) -> Exchange {
+        self.host.exchange()
     }
 
     /// How the job stands.

@@ -24,6 +24,7 @@ use store_native::locks::{FileLock, FileLocks};
 use store_native::storage::{Mapping, NativeStorage};
 
 use super::helper::ChannelLink;
+use super::meter::{Exchange, MeteredDigest, MeteredHost, MeteredStorage, Spent};
 use super::wire::{FromHelper, ToHelper, receive, send};
 use super::{Build, Recorder, os};
 
@@ -117,7 +118,9 @@ struct Retired {
 /// A native host.
 pub struct NativeHost {
     setup: Setup,
-    storage: NativeStorage,
+    storage: MeteredHost<NativeStorage>,
+    /// The time in the exchange of artefacts, that of the boundaries included.
+    spent: Arc<Spent>,
     locks: FileLocks,
     instance: AreaId,
     _lock: Option<FileLock>,
@@ -154,10 +157,15 @@ impl NativeHost {
             )
         };
         let (sender, mail) = channel();
+        let spent = Arc::new(Spent::default());
         let host = Self {
             setup,
             // The orchestrator also reads jobs that another instance owns, so only its boundaries map files (`A-132`).
-            storage: parts.storage.mapped(Mapping::Off),
+            storage: MeteredHost {
+                inner: parts.storage.mapped(Mapping::Off),
+                spent: Arc::clone(&spent),
+            },
+            spent,
             locks,
             instance,
             _lock: lock,
@@ -185,6 +193,12 @@ impl NativeHost {
             mail: self.sender.clone(),
             recorder: Arc::clone(&self.setup.recorder),
         }
+    }
+
+    /// The time that the exchange of artefacts has taken so far, in the orchestrator and in every boundary that has reported.
+    #[must_use]
+    pub fn exchange(&self) -> Exchange {
+        self.spent.so_far()
     }
 
     fn note(&self, line: &str) {
@@ -237,11 +251,15 @@ impl NativeHost {
         .map_err(text)?;
         self.note(&format!("boundary {} started process {}", id.0, child.id()));
         send(&mut input, &ToHelper::Go).map_err(text)?;
-        let mail = self.sender.clone();
+        let (mail, spent) = (self.sender.clone(), Arc::clone(&self.spent));
         let reader = std::thread::spawn(move || {
             while let Some(message) = receive(&mut output) {
-                if let FromHelper::Message(message) = message {
-                    drop(mail.send(Mail::Event(Event::Message(id, message))));
+                match message {
+                    FromHelper::Message(message) => {
+                        drop(mail.send(Mail::Event(Event::Message(id, message))));
+                    }
+                    FromHelper::Exchange(exchange) => spent.add(exchange),
+                    FromHelper::Ready => {}
                 }
             }
             drop(mail.send(Mail::Event(Event::Exited(id))));
@@ -304,6 +322,7 @@ impl NativeHost {
             Arc::clone(&held),
         );
         let (assignment, recorder) = (assignment.clone(), Arc::clone(&self.setup.recorder));
+        let spent = Arc::clone(&self.spent);
         self.note(&format!("boundary {} started thread", id.0));
         let thread = std::thread::Builder::new().name(format!("boundary-{}", id.0));
         let handle = thread.spawn(move || {
@@ -321,11 +340,16 @@ impl NativeHost {
                 closed: Cell::new(false),
             };
             pollster::block_on(async {
-                let storage = Rc::new(parts.storage.area(&assignment.area));
+                let storage = Rc::new(MeteredStorage {
+                    inner: Rc::new(parts.storage.area(&assignment.area)),
+                    spent: Arc::clone(&spent),
+                });
+                let digest = Rc::new(MeteredDigest {
+                    inner: NativeDigest,
+                    spent,
+                });
                 // A store that does not open leaves the attempt without a reply, which counts as the boundary's death.
-                if let Ok(store) =
-                    ArtefactStore::open(storage, Rc::new(NativeDigest), chunk_max).await
-                {
+                if let Ok(store) = ArtefactStore::open(storage, digest, chunk_max).await {
                     let memory = parts.memory.as_ref();
                     serve(&parts.workshop, &assignment, &store, &link, memory).await;
                 }
@@ -546,7 +570,10 @@ impl Host for NativeHost {
     }
 
     fn digest(&self) -> Rc<dyn Digest> {
-        Rc::new(NativeDigest)
+        Rc::new(MeteredDigest {
+            inner: NativeDigest,
+            spent: Arc::clone(&self.spent),
+        })
     }
 
     fn locks(&self) -> Option<&dyn LockProvider> {
