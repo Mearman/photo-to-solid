@@ -793,7 +793,8 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool, baselin
                 packed_source(entry, output)
         elif "module" in entry and target in KERNEL_PLACES:
             build_exact_kernel(entry, target, output)
-        elif library := vendored_library(entry):
+        # The texts of a crate come with its library, wherever its source lies.
+        elif entry["kind"] != "rust-crate" and (library := vendored_library(entry)):
             keep_licence(entry, library, ROOT / "vendor" / library / "LICENSE", output)
         elif text := ported_licence(entry):
             # The text of such an entry holds the copyright notice too.
