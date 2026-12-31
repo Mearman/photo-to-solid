@@ -184,7 +184,7 @@ def build_crate(source: Path, triple: str, bundle: Path, folder: str, settings: 
     # Named by the workspace too, since several may share the folder, and Cargo links again only when something changed.
     map_file = target_directory() / triple / f"{crate.name}-{hashlib.sha256(str(crate).encode()).hexdigest()[:16]}.map"
     chosen = ["--bin", program] if program else ["--lib"]
-    command = ["cargo", "rustc" if linked else "build", "--quiet", "--release", *chosen, "--target", triple, "--manifest-path", str(crate / "Cargo.toml"), "--message-format=json", *settings]
+    command = ["cargo", "rustc" if linked else "build", "--quiet", "--release", *chosen, "--target", triple, "--manifest-path", str(crate / "Cargo.toml"), "--message-format=json-render-diagnostics", *settings]
     environment = compilers(triple)
     if program:
         # The linker must run again, so that it says how, and must leave the objects that the relink kit takes.

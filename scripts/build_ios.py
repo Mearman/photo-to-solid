@@ -37,7 +37,7 @@ def built_bridge(triple: str, flags: Iterable[str]) -> tuple[Path, dict[str, Pat
         shutil.rmtree(GENERATED)
     # The build script writes the sources, and Cargo runs it again only when its own source changed.
     os.utime(BRIDGE / "src/lib.rs")
-    lines = told(["cargo", "build", "--quiet", "--release", "--locked", "--lib", "--target", triple, "--manifest-path", BRIDGE / "Cargo.toml", "--message-format=json", *flags], IPHONEOS_DEPLOYMENT_TARGET=OLDEST_SYSTEM).splitlines()
+    lines = told(["cargo", "build", "--quiet", "--release", "--locked", "--lib", "--target", triple, "--manifest-path", BRIDGE / "Cargo.toml", "--message-format=json-render-diagnostics", *flags], IPHONEOS_DEPLOYMENT_TARGET=OLDEST_SYSTEM).splitlines()
     artefacts = [message for line in lines if line.startswith("{") and (message := json.loads(line)).get("reason") == "compiler-artifact"]
     packages = {name: Path(message["manifest_path"]).parent for message in artefacts for name in message["filenames"]}
     return next(Path(name) for name, folder in packages.items() if folder == BRIDGE and name.endswith(".a")), packages
