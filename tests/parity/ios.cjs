@@ -1,0 +1,137 @@
+// Works the screen of the iOS application as a user does, through Appium: `node tests/parity/ios.cjs SIMULATOR APPLICATION FIXTURE...`. tests/parity/ios.sh builds the application and starts both first.
+// "Save the file" opens the system's sheet for sharing, which hands on the file that the application has written. The driver sees that it is offered, and reads that file.
+const { execFileSync } = require('node:child_process');
+const { readFileSync, readdirSync } = require('node:fs');
+const { join } = require('node:path');
+const { report } = require('./jobs.cjs');
+
+const [simulator, application, ...identifiers] = process.argv.slice(2);
+const BUNDLE = 'org.phototosolid.app';
+const APPIUM = 'http://127.0.0.1:4723';
+const ELEMENT = 'element-6066-11e4-a52e-4f735466cecf';
+const START_LIMIT = 900_000;
+const SCREEN_LIMIT = 90_000;
+const JOB_LIMIT = 1_800_000;
+const MODES = { parametric: 'a parametric part', organic: 'an organic solid', hybrid: 'a hybrid' };
+const ROUTES = { '': 'chosen from the photographs', measured: 'measured from many photographs', 'sparse-view': 'from a few photographs', 'single-image': 'from one photograph', relief: 'a relief, from one viewpoint under several lights' };
+const FORMATS = { '3mf': '3MF', stl: 'STL', step: 'STEP' };
+const PRINTER = { wallMin: 'Thinnest wall in millimetres' };
+
+const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+const simctl = (...words) => execFileSync('xcrun', ['simctl', ...words], { encoding: 'utf8', stdio: ['ignore', 'pipe', 2] }).trim();
+
+async function call(method, path, body) {
+  const answer = await fetch(`${APPIUM}${path}`, { method, signal: AbortSignal.timeout(START_LIMIT), ...(body && { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }) });
+  const { value } = await answer.json();
+  if (!answer.ok) throw new Error(`${path}: ${value.error}: ${value.message}`);
+  return value;
+}
+
+const version = () => Object.entries(JSON.parse(simctl('list', 'devices', 'booted', '--json')).devices).find(([, devices]) => devices.some(({ name }) => name === simulator))[0].match(/iOS-(\d+)-(\d+)/).slice(1).join('.');
+const udid = () => Object.values(JSON.parse(simctl('list', 'devices', 'booted', '--json')).devices).flat().find(({ name }) => name === simulator).udid;
+
+/** The screen of the application in one session. */
+class Screen {
+  constructor(at) {
+    this.at = at;
+  }
+
+  async find(predicate) {
+    const found = await call('POST', `${this.at}/elements`, { using: '-ios predicate string', value: predicate });
+    return found.length === 0 ? undefined : `${this.at}/element/${found[0][ELEMENT]}`;
+  }
+
+  async seen(what, predicate, limit = SCREEN_LIMIT) {
+    for (const end = Date.now() + limit; Date.now() < end; await pause(500)) {
+      const found = await this.find(predicate);
+      if (found) return found;
+    }
+    const names = [...(await call('GET', `${this.at}/source`)).matchAll(/ (?:label|value)="([^"]+)"/g)].map(([, name]) => name);
+    throw new Error(`${what} did not appear. The screen shows: ${[...new Set(names)].join(' | ')}`);
+  }
+
+  command(name, own) {
+    return call('POST', `${this.at}/execute/sync`, { script: `mobile: ${name}`, args: [own] });
+  }
+
+  /** Scrolls the application from its top until something fits that can be tapped. */
+  async reached(what, predicate) {
+    for (let turn = 0; turn < 4; turn += 1) await this.command('swipe', { direction: 'down' });
+    for (let turn = 0; turn < 10; turn += 1) {
+      const found = await this.find(`${predicate} AND visible == 1`);
+      if (found) return found;
+      await this.command('swipe', { direction: 'up', velocity: 600 });
+    }
+    return this.seen(what, predicate, 1000);
+  }
+
+  async tap(element) {
+    await call('POST', `${element}/click`, {});
+  }
+
+  async fill(label, value) {
+    const field = await this.reached(label, `type == "XCUIElementTypeTextField" AND placeholderValue == "${label}"`);
+    await this.tap(field);
+    await call('POST', `${field}/clear`, {});
+    await call('POST', `${field}/value`, { text: String(value) });
+  }
+
+  async choose(shown, wanted) {
+    if (shown === wanted) return;
+    await this.tap(await this.reached(shown, `type == "XCUIElementTypeButton" AND (label CONTAINS "${shown}" OR value CONTAINS "${shown}")`));
+    await this.tap(await this.seen(wanted, `type == "XCUIElementTypeButton" AND label == "${wanted}" AND visible == 1`));
+  }
+}
+
+async function made({ mode, format, route = '', unscaled = false, limits = {}, marks = [] }, side) {
+  try {
+    simctl('uninstall', simulator, BUNDLE);
+  } catch {
+    // It is not there before the first job.
+  }
+  const capabilities = { platformName: 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': udid(), 'appium:app': application, 'appium:simulatorStartupTimeout': START_LIMIT, 'appium:wdaLaunchTimeout': START_LIMIT, 'appium:newCommandTimeout': 0 };
+  const { sessionId } = await call('POST', '/session', { capabilities: { alwaysMatch: capabilities } });
+  const screen = new Screen(`/session/${sessionId}`);
+  try {
+    await screen.tap(await screen.seen('Photographs', 'type == "XCUIElementTypeButton" AND label == "Photographs"'));
+    // Every photograph that a new simulator holds is years old.
+    await screen.tap(await screen.seen('the photograph', `type == "XCUIElementTypeImage" AND label CONTAINS "${new Date().getFullYear()}"`));
+    await screen.tap(await screen.seen('the button that ends the choice', 'type == "XCUIElementTypeButton" AND label IN {"Add", "Done"}'));
+    await screen.seen('the preview', 'label == "Photograph 1"');
+    for (const [x, y, foreground] of marks) {
+      const kind = foreground ? 'the object' : 'the background';
+      await screen.tap(await screen.reached(kind, `type == "XCUIElementTypeButton" AND label == "${kind}"`));
+      const view = await call('GET', `${await screen.reached('the preview', 'label == "Photograph 1"')}/rect`);
+      await screen.command('tap', { x: view.x + x * view.width, y: view.y + y * view.height });
+    }
+    await screen.choose(MODES.parametric, MODES[mode]);
+    await screen.choose(ROUTES[''], ROUTES[route]);
+    await screen.fill('Depth in millimetres', 5);
+    if (!unscaled) await screen.fill('Side of the printed marker in millimetres', side);
+    await screen.tap(await screen.reached('the switch of the level marker', 'type == "XCUIElementTypeSwitch"'));
+    await screen.choose(FORMATS['3mf'], FORMATS[format]);
+    if (Object.keys(limits).length > 0) await screen.tap(await screen.reached('the limits', 'label == "Limits of your printer"'));
+    for (const [name, limit] of Object.entries(limits)) await screen.fill(PRINTER[name], limit);
+    await screen.tap(await screen.reached('Make', 'type == "XCUIElementTypeButton" AND label == "Make"'));
+    let text = 'Working.';
+    for (const end = Date.now() + JOB_LIMIT; text === 'Working.' && Date.now() < end; await pause(1000)) {
+      text = await call('GET', `${await screen.reached('the line about the job', 'name == "status"')}/attribute/label`);
+    }
+    const [state, ...said] = text.split('\n');
+    if (state !== 'completed') return { state: text };
+    await screen.reached('Save the file', 'label == "Save the file"');
+    const folder = join(simctl('get_app_container', simulator, BUNDLE, 'data'), 'Documents');
+    const name = readdirSync(folder).find((file) => /^solid\.\w+$/.test(file));
+    if (name === undefined) throw new Error('the application wrote no file');
+    return { name, said, file: readFileSync(join(folder, name)) };
+  } finally {
+    await call('DELETE', `/session/${sessionId}`);
+  }
+}
+
+(async () => {
+  for (const end = Date.now() + START_LIMIT; !(await call('GET', '/status').then(() => true, () => false)); await pause(500)) {
+    if (Date.now() > end) throw new Error('Appium does not start');
+  }
+  await report(identifiers, made, () => ({ ios: [version()] }));
+})();
