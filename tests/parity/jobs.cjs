@@ -46,7 +46,7 @@ const HOLDS = {
   step: (file) => file.subarray(0, 13).toString('latin1') === 'ISO-10303-21;' && file.includes('MANIFOLD_SOLID_BREP'),
 };
 
-/** Runs in the page, and gives the two ends of the widest row of the object in the picture that is shown, as shares of its sides. */
+/** Runs in the page, and gives the two ends of the widest row of the object in the picture that is shown, as shares of its sides. They lie a little inside, since the page shows the picture smaller than it is. */
 const ENDS = `(() => {
   const image = document.querySelector('#object img');
   const { naturalWidth: width, naturalHeight: height } = image;
@@ -64,7 +64,7 @@ const ENDS = `(() => {
     while (last > first && !shown(last)) last -= 1;
     if (last - first > best[1] - best[0]) best = [first, last, y];
   }
-  return [[(best[0] + 0.5) / width, (best[2] + 0.5) / height], [(best[1] + 0.5) / width, (best[2] + 0.5) / height]];
+  return [[(best[0] + 3) / width, (best[2] + 0.5) / height], [(best[1] - 2) / width, (best[2] + 0.5) / height]];
 })()`;
 
 /** The width and height of a binary STL file's solid in millimetres. */
