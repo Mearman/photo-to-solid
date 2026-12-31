@@ -26,7 +26,7 @@
    }
   },
   "tauri@linux-ci": {
-   "driver": null,
+   "driver": ["node", "tests/parity/desktop.cjs"],
    "minimum": {
     "os": null,
     "webview": null
