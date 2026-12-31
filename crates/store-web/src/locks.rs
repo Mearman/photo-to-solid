@@ -1,6 +1,7 @@
 //! Web Locks, which the browser releases when the tab or worker that holds one ends, however it ends (`A-113`).
 
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
+use std::collections::BTreeMap;
 use std::rc::Rc;
 
 use artefact_store::lock::{LockGuard, LockProvider};
@@ -16,17 +17,26 @@ use crate::js::{invoke, object, reason, scope};
 #[derive(Clone, Copy, Debug, Default)]
 pub struct WebLocks;
 
+thread_local! {
+    /// The locks that this worker has let go, by their full names, with what settles once the browser has taken each back.
+    static RELEASED: RefCell<BTreeMap<String, Promise>> = RefCell::default();
+}
+
 /// A lock that is held until this value is dropped.
 struct WebLock {
+    name: String,
     release: Function,
+    ended: Promise,
 }
 
 impl LockGuard for WebLock {}
 
 impl Drop for WebLock {
     fn drop(&mut self) {
-        // The browser gives the lock up once the promise that this resolves is settled. Calling it cannot fail.
+        // The browser gives the lock up some time after the promise that this resolves is settled. Calling it cannot fail.
         drop(self.release.call0(&JsValue::UNDEFINED));
+        let (name, ended) = (std::mem::take(&mut self.name), self.ended.clone());
+        RELEASED.with_borrow_mut(|released| released.insert(name, ended));
     }
 }
 
@@ -51,6 +61,12 @@ impl WebLocks {
         let options = object(&[("ifAvailable", (!wait).into())])?;
         let held: Rc<Cell<Option<Function>>> = Rc::default();
         let (keep, name) = (Rc::clone(&held), full(name));
+        // A lock that this worker has let go would otherwise still seem to be taken.
+        let released = RELEASED.with_borrow_mut(|released| released.remove(&name));
+        if let Some(released) = released {
+            JsFuture::from(released).await?;
+        }
+        let ended: Rc<Cell<Option<Promise>>> = Rc::default();
         let manager = Self::manager()?;
         let answered = Promise::new(&mut |answer, refuse| {
             let keep = Rc::clone(&keep);
@@ -73,6 +89,7 @@ impl WebLocks {
                 Ok(request) => {
                     let request: Promise = request;
                     drop(request.catch(&failed));
+                    ended.set(Some(request));
                     // The browser calls it at most once, and only while the request is open.
                     failed.forget();
                 }
@@ -85,7 +102,12 @@ impl WebLocks {
             }
         });
         JsFuture::from(answered).await?;
-        Ok(held.take().map(|release| WebLock { release }))
+        let held = held.take().zip(ended.take());
+        Ok(held.map(|(release, ended)| WebLock {
+            name,
+            release,
+            ended,
+        }))
     }
 
     /// Resolves once nobody holds the lock called `name` any more.
