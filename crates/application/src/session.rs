@@ -13,6 +13,7 @@ use orchestrator::supervisor::{Opened, Orchestrator, OwnedJob};
 use solid_engine::settings::SolidLimits;
 
 use crate::LIMITS;
+use crate::offers::Way;
 use crate::request::{Options, Photo, Store, request};
 use crate::weights::Catalogue;
 
@@ -27,6 +28,8 @@ pub struct Status {
     pub diagnostic: Option<String>,
     /// What the user is told about the shape and whether it can be printed, one sentence each.
     pub said: Vec<String>,
+    /// What the user can do about a job that has stopped.
+    pub ways: Vec<Way>,
 }
 
 /// An application that owns one job.
@@ -132,6 +135,11 @@ impl Session {
         started.map_err(|error| error.to_string())?;
         let ran = self.orchestrator.run(&self.job).await;
         ran.map_err(|error| error.to_string())?;
+        self.told().await
+    }
+
+    /// How the job stands, with why it went no further, what there is to say of the shape, and what the user can do.
+    pub(crate) async fn told(&self) -> Result<Status, String> {
         let mut status = self.status();
         if !self.completed() {
             let why = [status.diagnostic.take()]
@@ -142,6 +150,7 @@ impl Session {
             status.diagnostic = (!why.is_empty()).then(|| why.join("; "));
         }
         status.said = self.said().await?;
+        status.ways = self.ways().await?;
         Ok(status)
     }
 
@@ -214,6 +223,7 @@ impl Session {
                 .or_else(|| self.job.last_failure())
                 .map(|diagnostic| diagnostic.reason),
             said: Vec::new(),
+            ways: Vec::new(),
         }
     }
 

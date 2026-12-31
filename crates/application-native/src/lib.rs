@@ -207,6 +207,14 @@ impl Application {
         self.host.exchange()
     }
 
+    /// Does what the user chose among the [`Status::ways`], and runs the job as far as it then goes.
+    ///
+    /// # Errors
+    /// Returns that the job does not offer it, or why it failed.
+    pub fn take(&self, action: &str) -> Result<Status, String> {
+        pollster::block_on(self.session.take(action))
+    }
+
     /// The neural components for one photograph that this device can hold.
     ///
     /// # Errors
