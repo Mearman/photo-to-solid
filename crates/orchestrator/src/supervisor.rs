@@ -752,6 +752,10 @@ impl Orchestrator {
                 let supplied = manifest.troubles.iter().map(|(item, _)| item);
                 let supplied = supplied.filter(|item| !matches!(item, Item::Artefact(_)));
                 offers.push(Offer::Supply(supplied.cloned().collect()));
+                // What the other offers depend on may be among what is lost.
+                if manifest.state == JobState::ArtefactEvicted {
+                    return Ok(offers);
+                }
             }
             JobState::AwaitingChoice if keeps_images(&manifest) => offers.push(Offer::Restart),
             JobState::AwaitingChoice if manifest.question.is_some() => {

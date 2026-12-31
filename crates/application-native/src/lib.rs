@@ -354,11 +354,10 @@ impl Application {
         let sidecar = format!("{name}.provenance.json");
         let chosen = UserFolder::new(folder.to_owned());
         let destination = Destination::Folder(&chosen);
-        let delivered =
-            self.session
-                .orchestrator
-                .deliver(&self.session.job(), name, &sidecar, destination);
-        pollster::block_on(delivered).map_err(|error| format!("{error:?}"))?;
+        let (orchestrator, job) = (&self.session.orchestrator, self.session.job());
+        let delivered = orchestrator.deliver(&job, name, &sidecar, destination);
+        pollster::block_on(delivered)
+            .map_err(|error| format!("nothing was saved in {}: {error}", folder.display()))?;
         Ok(())
     }
 }
