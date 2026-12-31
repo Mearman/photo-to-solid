@@ -14,6 +14,7 @@ use store_native::NativeDigest;
 use store_native::locks::FileLocks;
 
 use super::Parts;
+use super::meter::{MeteredDigest, MeteredStorage, Spent};
 use super::wire::{FromHelper, ToHelper, receive, send};
 
 /// How a helper ends when its orchestrator is gone.
@@ -92,21 +93,28 @@ pub fn run(
     });
 
     let parts = build(Arc::default());
+    let spent = Arc::new(Spent::default());
+    let reported = Arc::clone(&spent);
     let link = ChannelLink {
         send: |message| {
-            // A pipe that is closed ends the process through the thread above.
-            drop(send(
-                &mut io::stdout().lock(),
-                &FromHelper::Message(message),
-            ));
+            // A pipe that is closed ends the process through the thread above. The time goes first, since the last message ends the attempt.
+            let mut output = io::stdout().lock();
+            drop(send(&mut output, &FromHelper::Exchange(reported.take())));
+            drop(send(&mut output, &FromHelper::Message(message)));
         },
         answers,
         cancelled,
         closed: Cell::new(false),
     };
     pollster::block_on(async {
-        let storage = std::rc::Rc::new(parts.storage.area(&assignment.area));
-        let digest = std::rc::Rc::new(NativeDigest);
+        let storage = std::rc::Rc::new(MeteredStorage {
+            inner: std::rc::Rc::new(parts.storage.area(&assignment.area)),
+            spent: Arc::clone(&spent),
+        });
+        let digest = std::rc::Rc::new(MeteredDigest {
+            inner: NativeDigest,
+            spent,
+        });
         let store = ArtefactStore::open(storage, digest, chunk_max).await;
         let store = store.map_err(|error| error.to_string())?;
         serve(

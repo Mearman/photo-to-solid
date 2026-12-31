@@ -8,6 +8,8 @@ use orchestrator::host::{Answer, Assignment, Message};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
+use super::meter::Exchange;
+
 /// No text that a library prints is likely to hold this.
 const MARK: &str = "\u{1e}p2s\u{1f}";
 
@@ -29,6 +31,8 @@ pub(crate) enum ToHelper {
 pub(crate) enum FromHelper {
     /// The helper holds its lock.
     Ready,
+    /// The time that the exchange of artefacts took since the last such message.
+    Exchange(Exchange),
     /// A message of the work.
     Message(Message),
 }

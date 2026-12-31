@@ -4,6 +4,7 @@ pub mod helper;
 pub mod host;
 pub mod measure;
 pub mod memory;
+pub mod meter;
 mod os;
 mod wire;
 
