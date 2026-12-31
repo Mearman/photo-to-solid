@@ -23,8 +23,12 @@ cleanup() {
   start_simulator || { echo "no iOS simulator is installed, or it did not start"; exit 1; }
   # It takes the place of the one that start_simulator sets.
   trap cleanup EXIT
+  # Appium would build its agent within the request for the first session, which hides why a build fails and outlasts the request.
+  xcodebuild build-for-testing -quiet -project "$APPIUM_HOME/node_modules/appium-xcuitest-driver/node_modules/appium-webdriveragent/WebDriverAgent.xcodeproj" \
+    -scheme WebDriverAgentRunner -derivedDataPath "$work/agent" -destination "platform=iOS Simulator,name=$simulator" \
+    COMPILER_INDEX_STORE_ENABLE=NO GCC_TREAT_WARNINGS_AS_ERRORS=NO
   appium --port 4723 --log-level error &
   appium=$!
 } >&2
 # The simulator's name, which start_simulator sets.
-node tests/parity/ios.cjs "$simulator" "$work/PhotoToSolid.app" "$@"
+node tests/parity/ios.cjs "$simulator" "$work/PhotoToSolid.app" "$work/agent" "$@"

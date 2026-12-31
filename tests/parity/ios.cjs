@@ -1,11 +1,11 @@
-// Works the screen of the iOS application as a user does, through Appium: `node tests/parity/ios.cjs SIMULATOR APPLICATION FIXTURE...`. tests/parity/ios.sh builds the application and starts both first.
+// Works the screen of the iOS application as a user does, through Appium: `node tests/parity/ios.cjs SIMULATOR APPLICATION AGENT FIXTURE...`. tests/parity/ios.sh builds the application and Appium's agent, and starts the simulator and Appium first.
 // "Save the file" opens the system's sheet for sharing, which hands on the file that the application has written. The driver sees that it is offered, and reads that file.
 const { execFileSync } = require('node:child_process');
 const { readFileSync, readdirSync, statSync } = require('node:fs');
 const { join } = require('node:path');
 const { ROOT, changes, endsIn, licences, report, stored } = require('./jobs.cjs');
 
-const [simulator, application, ...identifiers] = process.argv.slice(2);
+const [simulator, application, agent, ...identifiers] = process.argv.slice(2);
 const BUNDLE = 'org.phototosolid.app';
 const APPIUM = 'http://127.0.0.1:4723';
 const ELEMENT = 'element-6066-11e4-a52e-4f735466cecf';
@@ -93,7 +93,7 @@ async function opened(work) {
   } catch {
     // It is not there before the first job.
   }
-  const capabilities = { platformName: 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': udid(), 'appium:app': application, 'appium:simulatorStartupTimeout': START_LIMIT, 'appium:wdaLaunchTimeout': START_LIMIT, 'appium:newCommandTimeout': 0 };
+  const capabilities = { platformName: 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': udid(), 'appium:app': application, 'appium:usePrebuiltWDA': true, 'appium:derivedDataPath': agent, 'appium:simulatorStartupTimeout': START_LIMIT, 'appium:wdaLaunchTimeout': START_LIMIT, 'appium:newCommandTimeout': 0 };
   const { sessionId } = await call('POST', '/session', { capabilities: { alwaysMatch: capabilities } });
   try {
     return await work(new Screen(`/session/${sessionId}`));
