@@ -10,7 +10,6 @@ mod ffi {
         #[swift_bridge(associated_to = Application)]
         fn open(data: String, libraries: String) -> Result<Application, String>;
         fn add_photo(self: &Application, name: String, file: Vec<u8>);
-        #[allow(clippy::too_many_arguments)]
         fn add_sensor_frame(
             self: &Application,
             sensor_model: String,
