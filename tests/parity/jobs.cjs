@@ -22,6 +22,11 @@ const JOBS = {
   'capability-explicit-scale-calibration': { mode: 'parametric', format: 'stl', scaled: true },
   'signal-printed-scale-target': { mode: 'parametric', format: 'stl', scaled: true },
   'printed-target-marker': { mode: 'parametric', format: 'stl', scaled: true },
+  // The object is measured from end to end as it is seen from the front, and gets that width.
+  'signal-user-measurement': { mode: 'organic', format: 'stl', unscaled: true, measured: 80 },
+  'mode-hybrid': { mode: 'hybrid', format: 'stl', regions: [[0.3, 0.3], [0.7, 0.3], [0.7, 0.7], [0.3, 0.7]] },
+  'capability-hybrid-reconstruction': { mode: 'hybrid', format: 'stl', regions: [[0.3, 0.3], [0.7, 0.3], [0.7, 0.7], [0.3, 0.7]] },
+  'notice-hybrid-without-marked-region': { mode: 'hybrid', format: 'stl', stops: /Mark the regions of at least one photo/ },
   'route-single-image': { mode: 'organic', format: 'stl', says: [/^The shape was made by the route single-image\.$/] },
   // Without a scale nothing is exported, and the report leaves out what needs millimetres.
   'uncalibrated-input': { mode: 'organic', format: 'stl', unscaled: true, stops: /no settled scale/, says: [/^Thinnest wall: blocked \(uncalibrated\)\.$/] },
@@ -40,6 +45,27 @@ const HOLDS = {
   stl: (file) => file.length > 84 && file.length === 84 + 50 * file.readUInt32LE(80),
   step: (file) => file.subarray(0, 13).toString('latin1') === 'ISO-10303-21;' && file.includes('MANIFOLD_SOLID_BREP'),
 };
+
+/** Runs in the page, and gives the two ends of the widest row of the object in the picture that is shown, as shares of its sides. */
+const ENDS = `(() => {
+  const image = document.querySelector('#object img');
+  const { naturalWidth: width, naturalHeight: height } = image;
+  const canvas = Object.assign(document.createElement('canvas'), { width, height });
+  const context = canvas.getContext('2d');
+  context.drawImage(image, 0, 0);
+  const { data } = context.getImageData(0, 0, width, height);
+  const background = data[0];
+  let best = [0, 0, 0];
+  for (let y = 0; y < height; y += 1) {
+    const shown = (x) => data[(y * width + x) * 4] !== background;
+    let first = 0;
+    let last = width - 1;
+    while (first < last && !shown(first)) first += 1;
+    while (last > first && !shown(last)) last -= 1;
+    if (last - first > best[1] - best[0]) best = [first, last, y];
+  }
+  return [[(best[0] + 0.5) / width, (best[2] + 0.5) / height], [(best[1] + 0.5) / width, (best[2] + 0.5) / height]];
+})()`;
 
 /** The width and height of a binary STL file's solid in millimetres. */
 function sides(file) {
@@ -65,6 +91,10 @@ async function job(made, asked) {
   const silent = (said, wanted = []) => wanted.find((sentence) => !said.some((line) => sentence.test(line)));
   const missing = silent([...(small.state ?? '').split('\n'), ...(small.said ?? [])], asked.says);
   if (missing) return { passed: false, why: `nothing like ${missing} is among: ${[small.state, ...(small.said ?? [])].join(' ')}` };
+  if (asked.measured) {
+    const [width] = sides(small.file);
+    if (Math.abs(width / asked.measured - 1) > 0.02) return { passed: false, why: `the object is ${width} mm wide, and was measured as ${asked.measured} mm` };
+  }
   if (asked.against) {
     const other = await made({ ...asked, ...asked.against }, 60);
     const lacking = silent(other.said ?? [], asked.against.says);
@@ -100,4 +130,4 @@ async function report(identifiers, made, versions, own = {}) {
   process.stdout.write(`${JSON.stringify({ versions: versions(), values: {}, results })}\n`);
 }
 
-module.exports = { PHOTOGRAPH, ROOT, report };
+module.exports = { ENDS, PHOTOGRAPH, ROOT, report };
