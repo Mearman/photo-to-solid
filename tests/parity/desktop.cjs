@@ -31,7 +31,7 @@ const freePort = () => new Promise((resolve) => {
   });
 });
 
-async function made({ mode, format, route = '' }, side) {
+async function made({ mode, format, route = '', unscaled = false, limits = {}, marks = [] }, side) {
   // A home of its own, so that no job finds what another one stored.
   const home = mkdtempSync(join(tmpdir(), 'parity-'));
   mkdirSync(join(home, '.config'));
@@ -58,18 +58,30 @@ async function made({ mode, format, route = '' }, side) {
     const status = async () => call('GET', `${await find('#status')}/text`);
     await until(START_LIMIT, 'the page', () => find('#photos').catch(() => undefined));
     await type('#photos', PHOTOGRAPH);
-    await type('#marker', String(side));
+    if (!unscaled) await type('#marker', String(side));
+    for (const [x, y, foreground] of marks) {
+      await click(`input[name=mark][value=${foreground ? 'object' : 'background'}]`);
+      const photograph = (await find('#views img')).split('/').pop();
+      const { width, height } = await call('GET', `${at}/element/${photograph}/rect`);
+      // WebDriver counts from the centre of the element.
+      const origin = { [ELEMENT]: photograph };
+      const move = { type: 'pointerMove', duration: 0, origin, x: Math.round((x - 0.5) * width), y: Math.round((y - 0.5) * height) };
+      await call('POST', `${at}/actions`, { actions: [{ type: 'pointer', id: 'mouse', actions: [move, { type: 'pointerDown', button: 0 }, { type: 'pointerUp', button: 0 }] }] });
+    }
+    await click('summary');
+    for (const [id, limit] of Object.entries(limits)) await type(`#${id}`, String(limit));
     await click('#level');
     for (const [list, chosen] of [['mode', mode], ['route', route], ['format', format]]) await click(`#${list} option[value="${chosen}"]`);
     await type('#depth', '5');
-    await click('#job button');
+    await click('#job button[type=submit]');
     const state = await until(JOB_LIMIT, 'the job', async () => { const text = await status(); return ['', 'Working.'].includes(text) ? undefined : text; });
     if (state !== 'completed') return { state };
+    const said = await call('POST', `${at}/execute/sync`, { script: "return [...document.querySelectorAll('#said li')].map((item) => item.textContent)", args: [] });
     await click('#export');
     const saved = await until(START_LIMIT, 'the export', async () => { const text = await status(); return text === 'completed' ? undefined : text; });
     if (!saved.startsWith('Saved as ')) return { state: saved };
     const file = saved.slice('Saved as '.length);
-    return { name: basename(file), file: readFileSync(file) };
+    return { name: basename(file), said, file: readFileSync(file) };
   } finally {
     process.kill(-driver.pid, 'SIGTERM');
     if (driver.exitCode === null) await new Promise((resolve) => driver.once('exit', resolve));
