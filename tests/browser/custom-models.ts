@@ -17,7 +17,7 @@ const FILES: Record<string, string> = {
 };
 // The files of the repository that the cases read.
 const READ = /^files\/((?:configs\/(?:limits|checkpoints)\.json|manifests\/deps\.json|reports\/custom_models\.json)|(?:tests\/fixtures\/custom|target\/checkpoints)\/[\w.-]+)$/;
-// The decodes on the software adapter of an engine take the most work. The runner ends a test later than this.
+// The time in which a case has to report something more or end. The largest network on the software adapter of an engine takes the most work between two reports.
 const PATIENCE = 1_500_000;
 
 export const NAMES = ['slot_swap', 'sparse_dispatch', 'parametric_dispatch', 'kernels_on_gpu', 'generated_is_inferred', 'tier_selection', 'grammar_masking', 'decoder_depth', 'mobile_peak'];
@@ -44,20 +44,23 @@ export async function serve(): Promise<{ address: string; server: Server }> {
   return { address: `http://localhost:${(server.address() as AddressInfo).port}`, server };
 }
 
-/** Runs one test in a worker of the open page, and fails with its reason if it does not pass. `required` says that the plan assures this engine an adapter, and `tier` is the one that the application has to find for this host. */
+/** Runs one test in a worker of the open page, and fails with its reason if it does not pass. `required` says that the plan assures this engine an adapter, and `tier` is the one that the application has to find for this host. A case may take any number of reports, but none of them longer than `PATIENCE`. */
 export async function passes(name: string, required: boolean, tier: 'Larger' | 'Mobile', evaluate: (code: string) => Promise<unknown>): Promise<void> {
   await evaluate(`window.begin('${name}', ${required})`);
-  const patience = Date.now() + PATIENCE;
+  let patience = Date.now() + PATIENCE;
+  let known = 0;
   for (;;) {
     const told = await evaluate('JSON.stringify([window.ended ?? null, window.lines])');
     const [ended, lines] = JSON.parse(String(told)) as [{ error?: string } | null, string[]];
+    for (const line of lines.slice(known)) console.log(`report: ${name}: ${line}`);
+    if (lines.length > known) patience = Date.now() + PATIENCE;
+    known = lines.length;
     if (ended !== null) {
-      for (const line of lines) console.log(`report: ${name}: ${line}`);
       if (ended.error !== undefined) throw new Error(ended.error);
       if (!lines.includes(`${tier} tier`)) throw new Error(`the host is not of the ${tier} tier`);
       return;
     }
-    if (Date.now() > patience) throw new Error(`${name} does not finish`);
+    if (Date.now() > patience) throw new Error(`${name} does not go on after ${known} lines`);
     await new Promise((done) => setTimeout(done, 100));
   }
 }
