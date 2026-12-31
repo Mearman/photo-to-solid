@@ -33,6 +33,7 @@ import zipfile
 from pathlib import Path
 
 import build_android
+import build_ios
 import build_pwa
 import slot_status
 from build_digest import digest as build_digest
@@ -59,15 +60,15 @@ WORKER_OUTPUT = "willeme/brep-worker"
 KERNEL_ADAPTER, KERNEL_SLOT = "occt-adapter", "exact-slot"
 KERNEL_PLACES = {"linux": "host", "windows": "host", "macos": "host", "android": "android-arm64-v8a", "ios": "ios"}
 EVIDENCE = "evidence"
-# The crate and the name of the program that a mobile application packages, and the manifest of each. On Android it runs the heavy stages.
-APPLICATIONS = {"ios": ("apps/shell", "program"), "android": ("crates/application-native", "application-native")}
+# The crate and the name of the program that runs the heavy stages of the Android application.
+HELPER = ("crates/application-native", "application-native")
 # The name of that program in the packaged application.
 PROGRAM = "program"
 SHELL = "willeme/shell"
 # The bindings through which the Android application calls the core, which are a workspace of their own like the desktop shell.
 BINDINGS = "apps/android/bindings"
 # The workspace of each shell whose crates go into the bundle of its target.
-SHELL_WORKSPACES = {**dict.fromkeys(DESKTOPS, DESKTOP), "android": BINDINGS}
+SHELL_WORKSPACES = {**dict.fromkeys(DESKTOPS, DESKTOP), "android": BINDINGS, "ios": "apps/ios/bridge"}
 APPLICATION_MANIFESTS = {"ios": "apps/ios/Info.plist", "android": "apps/android/AndroidManifest.xml"}
 # The script of the relink kit for each platform, and what else of the repository the kit needs to build the kernel.
 RELINK_SCRIPTS = {"ios": "crates/occt-adapter/kit/relink-ios.sh", "android": "crates/occt-adapter/kit/relink-android.sh"}
@@ -344,17 +345,34 @@ def build_android_parts(entries: list[dict[str, object]], output: Path, scratch:
     return objects, package, {"classes.dex": output / SHELL / "classes.dex", **{f"lib/{build_android.ABI}/{library.name}": library for library in native}}
 
 
-def build_application(target: str, kernel: dict[str, object], entries: list[dict[str, object]], output: Path) -> dict[str, Path]:
-    """Build the mobile application for `target` into the project's folder of the bundle, and beside the exact kernel the kit that relinks it. Return what `keep_map` does for the application."""
-    source, name = APPLICATIONS[target]
-    objects, told = build_crate(ROOT / source, TRIPLES[target], output, SHELL, [], program=name)
+def build_ios_application(kernel: dict[str, object], output: Path) -> dict[str, Path]:
+    """Build the iOS application into the bundle, with the kit that relinks it. Return the folder of the package behind each object that the linker put into it."""
     module = kernel["module"]
     assert isinstance(module, dict)
     own = output / str(kernel["name"])
-    settled = (KERNEL_PLACES[target], link_words(told), output / SHELL / name, own, output / module["source"]["archive"], ROOT / APPLICATION_MANIFESTS[target], own / "relink")
-    if target != "android":
-        relink_kit(*settled)
-        return objects
+    with tempfile.TemporaryDirectory(prefix="ios-") as name:
+        program, words, packages, library = build_ios.application("device", Path(name))
+        (output / SHELL).mkdir(parents=True)
+        shutil.copy(program, output / SHELL)
+        keep_opened(program.with_suffix(".d"), output / EVIDENCE / "compiled" / SHELL / PROGRAM)
+        content = program.with_suffix(".map").read_text(encoding="utf-8", errors="surrogateescape")
+        content = build_ios.named_members(content, library, packages).replace(words[0], "apps/ios/application.o")
+        linked = output / EVIDENCE / "linked" / SHELL / f"{PROGRAM}.map"
+        linked.parent.mkdir(parents=True)
+        linked.write_text(content, encoding="utf-8", errors="surrogateescape")
+        relink_kit(KERNEL_PLACES["ios"], words, output / SHELL / PROGRAM, own, output / module["source"]["archive"], ROOT / APPLICATION_MANIFESTS["ios"], own / "relink")
+    return {item: ROOT / Path(item).parent for item in linked_objects(content)}
+
+
+def build_application(target: str, kernel: dict[str, object], entries: list[dict[str, object]], output: Path) -> dict[str, Path]:
+    """Build the mobile application for `target` into the project's folder of the bundle, and beside the exact kernel the kit that relinks it. Return what `keep_map` does for the application."""
+    if target == "ios":
+        return build_ios_application(kernel, output)
+    objects, told = build_crate(ROOT / HELPER[0], TRIPLES[target], output, SHELL, [], program=HELPER[1])
+    module = kernel["module"]
+    assert isinstance(module, dict)
+    own = output / str(kernel["name"])
+    settled = (KERNEL_PLACES[target], link_words(told), output / SHELL / HELPER[1], own, output / module["source"]["archive"], ROOT / APPLICATION_MANIFESTS[target], own / "relink")
     with build_android.workspace() as scratch:
         further, package, files = build_android_parts(entries, output, Path(scratch))
         relink_kit(*settled, package, files)
