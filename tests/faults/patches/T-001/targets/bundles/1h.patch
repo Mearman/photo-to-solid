@@ -4,7 +4,7 @@ diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 index 5c403160..f099b0e4 100755
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
-@@ -649,7 +649,7 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool, baselin
+@@ -689,7 +689,7 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool, baselin
          if any(entry["name"] == "photo-to-solid" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
              build_web(output)
          keep_chunk_graph(output)
