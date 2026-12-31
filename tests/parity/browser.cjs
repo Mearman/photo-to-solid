@@ -2,9 +2,10 @@
 const { execFileSync } = require('node:child_process');
 const { readFileSync } = require('node:fs');
 const { createServer } = require('node:http');
+const { availableParallelism } = require('node:os');
 const { extname, join } = require('node:path');
 const playwright = require('@playwright/test');
-const { ENDS, PHOTOGRAPH, ROOT, job, licences, report } = require('./jobs.cjs');
+const { ENDS, ROOT, given, job, licences, report } = require('./jobs.cjs');
 
 // The bundle that ships, and the place of the web application in it.
 const FOLDER = join(ROOT, 'dist/pwa');
@@ -24,58 +25,61 @@ async function made(browser, address, asked, side) {
 }
 
 /** Makes the file of a job through the page that is open. */
-async function worked(page, { mode, format, route = '', unscaled = false, depth = 5, limits = {}, marks = [], regions = [], measured, level = true, cancel = false, way }, side) {
-  await page.getByLabel('Photographs', { exact: true }).setInputFiles(PHOTOGRAPH);
+async function worked(page, { mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], measured, level = true, cancel = false, ways = [] }, side) {
+  await page.getByLabel('Photographs', { exact: true }).setInputFiles(files);
   if (!unscaled) await page.getByLabel('Side of the printed marker in millimetres').fill(String(side));
+  const click = async (picture, [x, y]) => {
+    const { width, height } = await picture.boundingBox();
+    await picture.click({ position: { x: x * width, y: y * height } });
+  };
+  const view = (photo) => page.locator('#views img').nth(photo);
   for (const [x, y, foreground] of marks) {
     await page.getByRole('radio', { name: foreground ? 'the object' : 'the background' }).check();
-    const photograph = page.locator('#views img');
-    const { width, height } = await photograph.boundingBox();
-    await photograph.click({ position: { x: x * width, y: y * height } });
+    await click(view(0), [x, y]);
   }
-  if (regions.length > 0) await page.getByRole('radio', { name: 'the corners of a region' }).check();
-  for (const [x, y] of regions) {
-    const photograph = page.locator('#views img');
-    const { width, height } = await photograph.boundingBox();
-    await photograph.click({ position: { x: x * width, y: y * height } });
-  }
+  if (corners.length > 0) await page.getByRole('radio', { name: 'the corners of a region' }).check();
+  for (const [photo, place] of corners) await click(view(photo), place);
+  for (const [photo, name] of sides.entries()) await page.locator('#views select').nth(photo).selectOption(name);
   await page.getByText('Limits of your printer').click();
-  for (const [id, limit] of Object.entries(limits)) await page.locator(`#${id}`).fill(String(limit));
+  await page.getByText('Time limits', { exact: true }).click();
+  for (const [id, limit] of Object.entries({ ...limits, ...times })) await page.locator(`#${id}`).fill(String(limit));
   if (level) await page.getByRole('checkbox').check();
   await page.getByLabel('Make').selectOption(mode);
   await page.getByLabel('Route').selectOption(route);
   await page.getByLabel('Format').selectOption(format);
   if (depth !== null) await page.getByLabel('Depth in millimetres').fill(String(depth));
   await page.getByRole('button', { name: 'Make' }).click();
+  const status = page.locator('#status');
   const finished = () => page.waitForFunction(() => !['', 'Working.'].includes(document.getElementById('status').textContent), null, { timeout: 600_000 });
   if (cancel) await page.getByRole('button', { name: 'Cancel' }).click();
   await finished();
   let before;
-  if (way) {
-    before = await page.locator('#status').textContent();
-    await page.getByRole('button', { name: way, exact: true }).click();
+  const offered = [];
+  for (const way of ways) {
+    before ??= await status.textContent();
+    const button = page.locator('button', { hasText: way }).first();
+    offered.push(await button.textContent());
+    await button.click();
     await finished();
   }
   if (measured) {
     const picture = page.locator('#object img');
     await picture.waitFor();
-    for (const [x, y] of await page.evaluate(ENDS)) {
-      const { width, height } = await picture.boundingBox();
-      await picture.click({ position: { x: x * width, y: y * height } });
-    }
+    for (const place of await page.evaluate(ENDS)) await click(picture, place);
     await page.getByLabel('Its length in millimetres').fill(String(measured));
     await page.getByRole('button', { name: 'Set the scale' }).click();
     await finished();
   }
-  const state = await page.locator('#status').textContent();
+  const shown = await status.textContent();
   const said = await page.locator('#said li').allTextContents();
-  if (state !== 'completed') return { state, said, before };
+  const [state, ...notes] = shown.split('\n');
+  if (state !== 'completed') return { state: shown, said, before, offered };
   const saved = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save the file' }).click();
   const file = await saved;
-  await page.waitForFunction(() => document.getElementById('status').textContent !== 'completed');
-  said.push(await page.locator('#status').textContent());
-  return { name: file.suggestedFilename(), said, before, file: readFileSync(await file.path()) };
+  await page.waitForFunction((last) => document.getElementById('status').textContent !== last, shown);
+  said.push(...notes, await status.textContent());
+  return { name: file.suggestedFilename(), said, before, offered, file: readFileSync(await file.path()) };
 }
 
 /** Serves the shipped bundle without a header for isolation, keeps the path of each request, and refuses the paths that `refused` accepts. */
@@ -104,8 +108,9 @@ async function serve(refused = () => false, port = 0) {
 
 const STORED = 'so it starts without a connection';
 const LOST = 'The browser had removed the files of the application, but not your jobs.';
-const SOLID = { mode: 'parametric', format: 'stl' };
-const STEP = { mode: 'parametric', format: 'step' };
+const SOLID = given({ mode: 'parametric', format: 'stl' });
+const EXACT = { mode: 'parametric', format: 'step' };
+const STEP = given(EXACT);
 
 /** Runs `work` on a page of a fresh profile and a server of its own. */
 async function apart(browser, refused, work) {
@@ -119,7 +124,14 @@ async function apart(browser, refused, work) {
   }
 }
 
-const told = (page, words) => page.locator('#told li', { hasText: words }).waitFor({ timeout: 120_000 });
+/** Waits until the page says something. */
+async function told(page, words) {
+  try {
+    await page.locator('#told li', { hasText: words }).waitFor({ timeout: 120_000 });
+  } catch {
+    throw new Error(`the page does not say "${words}", but: ${(await page.locator('#told li').allTextContents()).join(' ') || 'nothing'}`);
+  }
+}
 
 /** Whether the page starts and makes a solid with no server there. */
 async function startsAlone(page) {
@@ -210,7 +222,7 @@ function own(browser) {
       await page.goto(served.address);
       const [isolated, shared] = await page.evaluate(() => [window.crossOriginIsolated === true, typeof SharedArrayBuffer]);
       if (isolated || shared !== 'undefined') return { passed: false, why: `the page is isolated: ${isolated}, and SharedArrayBuffer is ${shared}` };
-      return job(() => worked(page, STEP, 60), STEP);
+      return job((asked, side) => worked(page, asked, side), EXACT);
     }),
     'notice-exact-worker-unavailable': () => apart(browser, isKernel, async ({ served, page }) => {
       await page.goto(served.address);
@@ -235,7 +247,7 @@ async function main([engine, ...identifiers]) {
   const served = await serve();
   const browser = await playwright[engine].launch();
   try {
-    await report(identifiers, (asked, side) => made(browser, served.address, asked, side), () => ({ [engine]: [browser.version()] }), own(browser));
+    await report(identifiers, (asked, side) => made(browser, served.address, asked, side), () => ({ [engine]: [browser.version()] }), own(browser), Math.ceil(availableParallelism() / 2));
   } finally {
     await browser.close();
     await served.stop();

@@ -23,7 +23,6 @@ cleanup() {
   start_simulator || { echo "no iOS simulator is installed, or it did not start"; exit 1; }
   # It takes the place of the one that start_simulator sets.
   trap cleanup EXIT
-  xcrun simctl addmedia "$simulator" tests/fixtures/marker/marker.png
   appium --port 4723 --log-level error &
   appium=$!
 } >&2

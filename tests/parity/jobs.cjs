@@ -1,10 +1,20 @@
 // What the fixtures of tests/parity/matrix.json ask of the page that every target shows, and how the files that it gives are judged. Each driver only knows how to work the page on its target.
-const { readFileSync, readdirSync, statSync } = require('node:fs');
+const { execFileSync } = require('node:child_process');
+const { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } = require('node:fs');
+const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 
 const ROOT = join(__dirname, '../..');
 // A photograph of a printed marker, which gives the job its scale.
 const PHOTOGRAPH = join(ROOT, 'tests/fixtures/marker/marker.png');
+const MARKER = { files: [PHOTOGRAPH], sides: [], outlines: [] };
+// What the user reads of a relief, a few photographs, and those that measuring takes.
+const RELIEF = { photos: 'relief', mode: 'organic', format: 'stl', route: 'relief', unscaled: true, ways: ['Take relief shape 1'], measured: 80 };
+const GENERATED = 'Make it from a few photographs, and let the application invent what they do not show';
+const TWICE = 'Try again, and allow twice as much time';
+/** A shape of one of the sets that `parity_photographs` renders, measured at the end. */
+const shaped = (photos, route, more = {}) => ({ photos, mode: 'organic', format: 'stl', unscaled: true, measured: 80, says: [new RegExp(`^The shape was made by the route ${route}\\.$`)], ...more });
+const LEFT_OUT = { mode: 'organic', format: 'step', gives: '3mf', says: [/the STEP file is left out.*exact/] };
 // The job that each fixture asks of the page.
 const JOBS = {
   'capability-image-ingestion': { mode: 'parametric', format: '3mf' },
@@ -25,6 +35,38 @@ const JOBS = {
   'printed-target-marker': { mode: 'parametric', format: 'stl', scaled: true },
   // The object is measured from end to end as it is seen from the front, and gets that width.
   'signal-user-measurement': { mode: 'organic', format: 'stl', unscaled: true, measured: 80 },
+  'printed-target-square': { photos: 'square', mode: 'parametric', format: 'stl', scaled: true },
+  'capability-relief-reconstruction': { ...RELIEF, says: [/^The shape was made by the route relief, as you chose\.$/] },
+  'route-relief': { ...RELIEF, says: [/^The shape was made by the route relief, as you chose\.$/] },
+  'notice-relief-finished': { ...RELIEF, says: [/undercuts, side walls, and the back were not recovered/] },
+  // The job waits until the user has chosen, and says what the shapes assume.
+  'notice-relief-shape-choice': { ...RELIEF, stops: /^awaiting-choice\n.*equally strong light/ },
+  'notice-relief-stack-flat': { ...RELIEF, photos: 'flat', ways: undefined, stops: /The relief is flat or curves in one direction only.*Take photos from several sides/, also: [{ photos: 'one-way' }] },
+  'notice-relief-stack-unfit': { ...RELIEF, photos: 'unequal', ways: undefined, stops: /Take them again with equally strong lights at differing heights/, also: [{ photos: 'ring' }] },
+  'route-sparse-view': shaped('few', 'sparse-view'),
+  'route-measured': shaped('dense', 'measured'),
+  'notice-silhouette-carving': shaped('wide', 'sparse-view', { says: [/^Hollows that no outline shows stay filled, unless a depth sensor saw them\.$/] }),
+  // The last photograph shows another object, and one from the side contradicts what was invented.
+  'notice-secondary-view-mismatch': shaped('stray', 'sparse-view', { says: [/than the solid would|overlap by only/, /could not be found/] }),
+  // The photographs look from almost one place, and in the other set nothing can be recognised.
+  'notice-dense-registration-insufficient': shaped('narrow', 'sparse-view', { stops: /^awaiting-choice\n.*degrees apart/, ways: [GENERATED], also: [{ photos: 'plain', stops: /^awaiting-choice\n.*too little of the same places/ }] }),
+  'multi-view-parametric': { photos: 'sides', mode: 'parametric', format: 'stl', unscaled: true, depth: null, measured: 60 },
+  'multi-view-hybrid': { photos: 'topped', outlined: 3, mode: 'hybrid', format: 'stl', unscaled: true, depth: null, measured: 60 },
+  'notice-hybrid-with-one-marked-view': { photos: 'topped', outlined: 1, mode: 'hybrid', format: 'stl', unscaled: true, open: true, says: [/^Only one photo carries a marking, so an offset of the part along its line of sight cannot be checked\.$/] },
+  'notice-exact-export-without-exact-surfaces': { ...LEFT_OUT, also: [{ ...RELIEF, format: 'step', gives: '3mf', says: LEFT_OUT.says }, { mode: 'hybrid', regions: [[0.3, 0.3], [0.5, 0.3], [0.5, 0.7], [0.3, 0.7]], open: true, says: [/exact/] }] },
+  'notice-signal-condition-refused': { photos: 'faint', mode: 'organic', format: 'stl', stops: /contrast.*(measure|again)/ },
+  'notice-signals-conflict': { photos: 'conflict', mode: 'organic', format: 'stl', stops: /two signals of the scale disagree by \d+%/ },
+  'notice-focal-length-unfit': { photos: 'frontal', mode: 'organic', format: 'stl', stops: /take one that shows it larger, and at a slant of about 45 degrees/ },
+  // A part that is said to be this deep would show its side walls.
+  'notice-side-wall-shift': { mode: 'parametric', format: 'stl', depth: 150, stops: /The photo shows side walls of the part.*from farther away/ },
+  'notice-batch-without-valid-image': { photos: 'broken', mode: 'organic', format: 'stl', unscaled: true, stops: /^failed\n(?=.*broken-00)(?=.*broken-01)/ },
+  'state-failed': { mode: 'hybrid', format: 'stl', stops: /^failed\n/ },
+  // Only a running job can be cancelled.
+  'state-running': { mode: 'organic', format: 'stl', cancel: true, stops: /^cancelled/ },
+  'state-timed-out': { photos: 'dense', mode: 'organic', format: 'stl', unscaled: true, times: { stage: 1 }, stops: /^timed-out\n/ },
+  'notice-stage-timed-out': { photos: 'dense', mode: 'organic', format: 'stl', unscaled: true, times: { stage: 1 }, stops: /^timed-out\n/, ways: [TWICE], open: true },
+  // The job is deleted only after a second question.
+  'notice-reclaim-list-opened': { mode: 'organic', format: 'stl', ways: ['Free storage', 'Delete this job with its photographs and files', 'Delete it for good'], offers: [/^Delete this job with its photographs and files: [\d.]+ MB, of which nothing else needs [\d.]+ MB$/], open: true, ends: /^no job yet/ },
   // The left half of the marker gets exact faces, and the rest is shaped from the photograph.
   'mode-hybrid': { mode: 'hybrid', format: 'stl', regions: [[0.3, 0.3], [0.5, 0.3], [0.5, 0.7], [0.3, 0.7]] },
   'capability-hybrid-reconstruction': { mode: 'hybrid', format: 'stl', regions: [[0.3, 0.3], [0.5, 0.3], [0.5, 0.7], [0.3, 0.7]] },
@@ -39,7 +81,7 @@ const JOBS = {
   'state-awaiting-choice': { mode: 'parametric', format: '3mf', depth: null, stops: /^awaiting-choice\n.*depth/ },
   'notice-extrusion-depth-missing': { mode: 'parametric', format: '3mf', depth: null, stops: /^awaiting-choice\n.*depth/ },
   // The user stops the job, and then lets it run after all.
-  'state-cancelled': { mode: 'organic', format: 'stl', cancel: true, stops: /^cancelled/, way: 'Try again' },
+  'state-cancelled': { mode: 'organic', format: 'stl', cancel: true, stops: /^cancelled/, ways: ['Try again'] },
   // Nothing that the job has stored changes any more once it says that it is cancelled.
   'binding-cancellation': { mode: 'organic', format: 'stl', cancel: true, stops: /^cancelled/, still: true },
   'notice-override-inputs-missing': { mode: 'organic', format: 'stl', route: 'measured', stops: /The measured route needs at least \d+ photos, and 1 were accepted\./ },
@@ -106,18 +148,56 @@ function sides(file) {
   return high.map((value, axis) => value - low[axis]);
 }
 
-/** Runs what a fixture asks. `made(asked, side)` makes the file of one job in a fresh application, whose markers are said to have that side, and gives its name, its content, and what the page said, or the state that the page shows instead. `before` is the state in which the user chose the way that the fixture names. */
+let rendered;
+
+/** The photographs of a set by its name: their files, the sides that they show, and the outlines of the regions that are to have exact faces. */
+function photographs(name) {
+  if (name === undefined) return MARKER;
+  if (rendered === undefined) {
+    const folder = mkdtempSync(join(tmpdir(), 'photographs-'));
+    process.once('exit', () => rmSync(folder, { recursive: true, force: true }));
+    execFileSync('cargo', ['run', '--quiet', '--release', '--locked', '-p', 'recon-testkit', '--bin', 'parity_photographs', '--', folder], { cwd: ROOT, stdio: ['ignore', 2, 2] });
+    const sets = JSON.parse(readFileSync(join(folder, 'sets.json'), 'utf8'));
+    rendered = Object.fromEntries(Object.entries(sets).map(([key, { files, sides, regions }]) => [key, { files: files.map((file) => join(folder, file)), sides, outlines: regions }]));
+    // One file ends early, and the other is no image.
+    const broken = ['broken-00.png', 'broken-01.png'].map((file) => join(folder, file));
+    writeFileSync(broken[0], readFileSync(PHOTOGRAPH).subarray(0, 2000));
+    writeFileSync(broken[1], 'This is no image.');
+    rendered.broken = { files: broken, sides: [], outlines: [] };
+  }
+  return rendered[name];
+}
+
+/** What a driver does for a job. `corners` holds the photograph and the place of each corner of a region. */
+function given(asked) {
+  const { files, sides, outlines } = photographs(asked.photos);
+  const drawn = [...(asked.regions ? [asked.regions] : []), ...outlines.slice(0, asked.outlined ?? 0)];
+  return { ...asked, unscaled: asked.unscaled ?? false, files, sides, corners: drawn.flatMap((region, photo) => region.map((place) => [photo, place])) };
+}
+
+/** Runs what a fixture asks, and then each further job that differs from it as `also` says. */
 async function job(made, asked) {
+  for (const more of [{}, ...(asked.also ?? [])]) {
+    const result = await single((own, side) => made(given(own), side), { ...asked, ...more });
+    if (!result.passed) return result;
+  }
+  return { passed: true };
+}
+
+/** Runs one job. `made(asked, side)` makes the file of one job in a fresh application, whose markers are said to have that side, and gives its name, its content, and what the page said, or the state that the page shows instead. `before` is the state in which the user chose the first of the ways that the fixture names, and `offered` the words of each. */
+async function single(made, asked) {
   const small = await made(asked, 60);
-  const stopped = asked.way ? small.before : small.state;
+  const stopped = asked.ways ? small.before : small.state;
   if (asked.stops && !asked.stops.test(stopped ?? '')) return { passed: false, why: `the job ends with: ${stopped ?? 'a file'}` };
-  const finishes = asked.way !== undefined || !(asked.stops || asked.open);
+  if (asked.ends && !asked.ends.test(small.state ?? '')) return { passed: false, why: `the job ends with: ${small.state ?? 'a file'}` };
+  const finishes = !asked.open && (asked.ways !== undefined || !asked.stops);
   if (finishes && small.state !== undefined) return { passed: false, why: small.state };
   if (asked.still && small.changed !== false) return { passed: false, why: 'what the job stored changes after it was cancelled' };
-  if (finishes && (small.name !== `solid.${asked.format}` || !HOLDS[asked.format](small.file))) return { passed: false, why: `${small.name} is misnamed or no ${asked.format} file` };
+  const format = asked.gives ?? asked.format;
+  if (finishes && (small.name !== `solid.${format}` || !HOLDS[format](small.file))) return { passed: false, why: `${small.name} is misnamed or no ${format} file` };
   const silent = (said, wanted = []) => wanted.find((sentence) => !said.some((line) => sentence.test(line)));
-  const missing = silent([...(small.state ?? '').split('\n'), ...(small.said ?? [])], asked.says);
-  if (missing) return { passed: false, why: `nothing like ${missing} is among: ${[small.state, ...(small.said ?? [])].join(' ')}` };
+  const missing = silent([...(small.state ?? '').split('\n'), ...(small.said ?? [])], asked.says) ?? silent(small.offered ?? [], asked.offers);
+  if (missing) return { passed: false, why: `nothing like ${missing} is among: ${[small.state, ...(small.said ?? []), ...(small.offered ?? [])].join(' ')}` };
   if (asked.measured) {
     const [width] = sides(small.file);
     if (Math.abs(width / asked.measured - 1) > 0.02) return { passed: false, why: `the object is ${width} mm wide, and was measured as ${asked.measured} mm` };
@@ -146,14 +226,21 @@ async function job(made, asked) {
   return right ? { passed: true } : { passed: false, why: `the sides are ${before} mm, and ${after} mm with a marker of twice the size` };
 }
 
-/** Runs each fixture and prints what `scripts/parity.py` reads. `own` holds the fixtures that a target runs in its own way. A fixture that has no script has failed, with that as its reason. */
-async function report(identifiers, made, versions, own = {}) {
+/** Runs each fixture and prints what `scripts/parity.py` reads. `own` holds the fixtures that a target runs in its own way, and `abreast` is how many run at a time. A fixture that has no script has failed, with that as its reason. */
+async function report(identifiers, made, versions, own = {}, abreast = 1) {
   const results = {};
-  for (const identifier of identifiers) {
-    if (identifier in own) results[identifier] = await own[identifier]().catch((error) => ({ passed: false, why: String(error) }));
-    else if (!(identifier in JOBS)) results[identifier] = { passed: false, why: 'the driver has no script for this fixture' };
-    else results[identifier] = await job(made, JOBS[identifier]).catch((error) => ({ passed: false, why: String(error) }));
-  }
+  const run = async (identifier) => {
+    if (identifier in own) return own[identifier]();
+    if (identifier in JOBS) return job(made, JOBS[identifier]);
+    return { passed: false, why: 'the driver has no script for this fixture' };
+  };
+  const waiting = [...identifiers];
+  const work = async () => {
+    for (let identifier = waiting.shift(); identifier !== undefined; identifier = waiting.shift()) {
+      results[identifier] = await run(identifier).catch((error) => ({ passed: false, why: String(error) }));
+    }
+  };
+  await Promise.all(Array.from({ length: abreast }, work));
   process.stdout.write(`${JSON.stringify({ versions: versions(), values: {}, results })}\n`);
 }
 
@@ -187,4 +274,4 @@ async function changes(look) {
   return first !== await look();
 }
 
-module.exports = { ENDS, PHOTOGRAPH, ROOT, changes, endsIn, job, licences, report, stored };
+module.exports = { ENDS, ROOT, changes, endsIn, given, job, licences, report, stored };
