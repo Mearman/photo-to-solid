@@ -1,0 +1,12 @@
+diff --git a/scripts/benchmark_job.py b/scripts/benchmark_job.py
+--- a/scripts/benchmark_job.py
++++ b/scripts/benchmark_job.py
+@@ -104,7 +104,7 @@ def main(arguments: list[str] | None = None) -> int:
+     for test, lines in (judged(shares, limits) | {"bench::report_current": outdated(committed, current, shares, limits)}).items():
+         failures[test] += lines
+     path.parent.mkdir(parents=True, exist_ok=True)
+-    path.write_text(json.dumps({"workload": current, **shares}, indent=2) + "\n", encoding="utf-8", newline="\n")
++    path.write_text(json.dumps({"workload": current, **{name: value for name, value in shares.items() if name != "hash_share"}}, indent=2) + "\n", encoding="utf-8", newline="\n")
+     recorded = json.loads(path.read_text(encoding="utf-8"))
+     for name, (_, test) in SHARES.items():
+         if recorded.get(name) != shares[name]:

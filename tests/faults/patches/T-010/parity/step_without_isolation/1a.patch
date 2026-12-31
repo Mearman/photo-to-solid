@@ -1,0 +1,15 @@
+diff --git a/apps/pwa/worker.js b/apps/pwa/worker.js
+--- a/apps/pwa/worker.js
++++ b/apps/pwa/worker.js
+@@ -12,7 +12,10 @@ const loaded = (async () => {
+   manifold.setup();
+   return manifold;
+ })();
+-const exact = async () => (await bridge()).open(await (await fetch('pins.json')).json());
++const exact = async () => {
++  if (!self.crossOriginIsolated) throw new Error('the exact kernel needs an isolated page');
++  return (await bridge()).open(await (await fetch('pins.json')).json());
++};
+ 
+ if (role === 'boundary') {
+   await boundary_main(await loaded, exact);
