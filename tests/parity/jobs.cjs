@@ -82,6 +82,8 @@ const JOBS = {
   'notice-artefact-evicted': EVICTED,
   'state-storage-exhausted': EXHAUSTED,
   'notice-storage-exhausted': { ...EXHAUSTED, ways: ['Free storage'], ends: /^storage-exhausted\n|^no job yet/ },
+  // The place that takes the finished file refuses it.
+  'notice-delivery-failed': { mode: 'organic', format: 'stl', refuses: 'delivery', stops: /The file could not be (saved|handed over).*: |nothing was saved in .*Documents: /, open: true },
   'state-storage-error': REFUSED,
   'notice-storage-error': REFUSED,
   'state-halted': HALTED,

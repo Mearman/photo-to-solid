@@ -73,10 +73,15 @@ window.__TAURI__ = {
       const result = await ask(command, given);
       if (command !== 'export' && command !== 'save') return result;
       const link = document.createElement('a');
-      link.href = URL.createObjectURL(new Blob(result));
-      link.download = given.name;
-      link.click();
-      URL.revokeObjectURL(link.href);
+      try {
+        link.href = URL.createObjectURL(new Blob(result));
+        link.download = given.name;
+        link.click();
+      } catch (reason) {
+        throw new Error(`The file could not be handed over to the browser as ${given.name}: ${reason}`);
+      } finally {
+        URL.revokeObjectURL(link.href);
+      }
       return `${given.name} was handed over to the browser, which does not say whether it was saved. Save the file again if it is not among your downloads.`;
     },
   },
