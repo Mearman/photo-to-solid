@@ -14,6 +14,14 @@ private struct Status: Decodable {
     var state: String
     var diagnostic: String?
     var said: [String]
+    var ways: [Way]
+}
+
+/// A thing that the user can do about a job that has stopped.
+private struct Way: Decodable, Identifiable {
+    var action: String
+    var words: String
+    var id: String { action }
 }
 
 /// A tap on a photograph that says whether the object is there.
@@ -37,6 +45,8 @@ struct JobView: View {
     @State private var level = false
     @State private var shown = ""
     @State private var written: URL?
+    @State private var ways: [Way] = []
+    @State private var made = "3mf"
     @State private var copies: [URL] = []
     @State private var marks: [Mark] = []
     @State private var foreground = true
@@ -79,8 +89,14 @@ struct JobView: View {
                     TextField(label, text: Binding(get: { limits[name] ?? "" }, set: { limits[name] = $0 })).keyboardType(.decimalPad)
                 }
             }
-            Button("Make") { Task { await make() } }.disabled(copies.isEmpty)
+            Button("Make") { made = format; run { try $0.submit(choices()).toString() } }.disabled(copies.isEmpty)
             Text(shown).accessibilityIdentifier("status")
+            ForEach(ways) { way in
+                Button(way.words) {
+                    if way.action == "export-stl" { made = "stl" }
+                    run { try $0.take(way.action).toString() }
+                }
+            }
             if let written { ShareLink("Save the file", item: written) }
         }.onChange(of: picked) { Task { await take() } }
     }
@@ -93,17 +109,18 @@ struct JobView: View {
         return String(decoding: try JSONSerialization.data(withJSONObject: chosen), as: UTF8.self)
     }
 
-    @MainActor
-    private func make() async {
+    /// Lets the application work, and shows how the job then stands and what the user can do about it.
+    private func run(_ work: (Application) throws -> String) {
         written = nil
+        ways = []
         shown = "Working."
         do {
             let application = try opened()
-            let text = try application.submit(choices()).toString()
-            let status = try JSONDecoder().decode(Status.self, from: Data(text.utf8))
+            let status = try JSONDecoder().decode(Status.self, from: Data(work(application).utf8))
             shown = ([status.state, status.diagnostic].compactMap { $0 } + status.said).joined(separator: "\n")
+            ways = status.ways
             if status.state == "completed" {
-                let target = URL.documentsDirectory.appending(path: "solid.\(format)")
+                let target = URL.documentsDirectory.appending(path: "solid.\(made)")
                 _ = try application.export_to(target.path)
                 written = target
             }

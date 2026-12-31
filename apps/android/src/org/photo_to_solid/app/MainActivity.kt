@@ -48,6 +48,8 @@ class MainActivity : Activity() {
     private var taken = 0
     private val marks = mutableListOf<JSONObject>()
     private lateinit var views: LinearLayout
+    private lateinit var ways: LinearLayout
+    private var made = "3mf"
     private lateinit var side: RadioGroup
     private lateinit var limits: Map<String, EditText>
     private lateinit var mode: Spinner
@@ -73,6 +75,7 @@ class MainActivity : Activity() {
             check(1)
         }
         views = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        ways = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         limits = mapOf(
             "wallMin" to length("Thinnest wall in millimetres"),
             "overhangMax" to length("Steepest overhang in degrees from vertical"),
@@ -89,7 +92,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             fitsSystemWindows = true
         }
-        listOf(button("Photographs") { pick() }, side, views, mode, route, depth, marker, level, format, *limits.values.toTypedArray(), button("Make") { make() }, shown, save, notice).forEach(column::addView)
+        listOf(button("Photographs") { pick() }, side, views, mode, route, depth, marker, level, format, *limits.values.toTypedArray(), button("Make") { make() }, ways, shown, save, notice).forEach(column::addView)
         setContentView(ScrollView(this).apply { addView(column) })
     }
 
@@ -111,11 +114,11 @@ class MainActivity : Activity() {
     }
 
     private fun askWhereToSave() {
-        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, "solid.${format.selectedItem}")
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, "solid.$made")
         startActivityForResult(intent, SAVE_FILE)
     }
 
-    private fun written() = File(cacheDir, "solid.${format.selectedItem}")
+    private fun written() = File(cacheDir, "solid.$made")
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         if (resultCode != RESULT_OK || data == null) return
@@ -179,8 +182,6 @@ class MainActivity : Activity() {
     private fun number(field: EditText): Any = field.text.toString().toDoubleOrNull() ?: JSONObject.NULL
 
     private fun make() {
-        save.isEnabled = false
-        shown.text = "Working."
         val chosenRoute = if (route.selectedItemPosition == 0) JSONObject.NULL else route.selectedItem
         val choices = JSONObject()
             .put("mode", mode.selectedItem)
@@ -192,16 +193,33 @@ class MainActivity : Activity() {
             .put("marks", JSONArray(marks))
             .put("printer", JSONObject(limits.mapValues { (name, field) -> if (name == "bodiesMax") field.text.toString().toIntOrNull() ?: JSONObject.NULL else number(field) }))
             .toString()
+        made = format.selectedItem as String
+        run { application.submit(choices).getOrThrow() }
+    }
+
+    /** Lets the application work, and shows how the job then stands, with a button for each thing that the user can do about it. */
+    private fun run(work: () -> String) {
+        save.isEnabled = false
+        ways.removeAllViews()
+        shown.text = "Working."
         thread {
             try {
-                val status = JSONObject(application.submit(choices).getOrThrow())
+                val status = JSONObject(work())
                 val completed = status.getString("state") == "completed"
                 val said = status.getJSONArray("said")
+                val offered = status.getJSONArray("ways")
                 val lines = listOf(status.getString("state"), if (status.isNull("diagnostic")) null else status.getString("diagnostic")) + (0 until said.length()).map(said::getString)
                 if (completed) application.exportTo(written().path).getOrThrow()
                 runOnUiThread {
                     shown.text = lines.filterNotNull().joinToString("\n")
                     save.isEnabled = completed
+                    (0 until offered.length()).map(offered::getJSONObject).forEach { way ->
+                        val action = way.getString("action")
+                        ways.addView(button(way.getString("words")) {
+                            if (action == "export-stl") made = "stl"
+                            run { application.take(action).getOrThrow() }
+                        })
+                    }
                 }
             } catch (failure: Failure) {
                 runOnUiThread { shown.text = failure.reason() }
