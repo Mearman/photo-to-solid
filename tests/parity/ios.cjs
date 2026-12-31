@@ -2,7 +2,7 @@
 // "Save the file" opens the system's sheet for sharing, which hands on the file that the application has written. The driver sees that it is offered, and reads that file.
 const { execFileSync } = require('node:child_process');
 const { readFileSync, readdirSync, statSync } = require('node:fs');
-const { join } = require('node:path');
+const { basename, join } = require('node:path');
 const { ROOT, changes, endsIn, licences, report, stored } = require('./jobs.cjs');
 
 const [simulator, application, agent, ...identifiers] = process.argv.slice(2);
@@ -212,17 +212,19 @@ async function worked(screen, { mode, format, files, sides, corners, route = '',
   await screen.reached('Save the file', 'label == "Save the file"');
   const handed = await screen.reached('the word about the hand-over', 'label CONTAINS "handed over"');
   said.push(await call('GET', `${handed}/attribute/label`));
-  const folder = join(simctl('get_app_container', simulator, BUNDLE, 'data'), 'Documents');
+  const container = simctl('get_app_container', simulator, BUNDLE, 'data');
+  const folder = join(container, 'Documents');
+  const [log] = readdirSync(container, { recursive: true }).filter((file) => basename(file) === 'log.txt');
   const name = readdirSync(folder).find((file) => /^solid\.\w+$/.test(file));
   if (name === undefined) throw new Error('the application wrote no file');
-  return { name, said, before, offered, file: readFileSync(join(folder, name)) };
+  return { name, said, before, offered, file: readFileSync(join(folder, name)), log: readFileSync(join(container, log), 'utf8').split('\n') };
 }
 
 (async () => {
   for (const end = Date.now() + START_LIMIT; !(await call('GET', '/status').then(() => true, () => false)); await pause(500)) {
     if (Date.now() > end) throw new Error('Appium does not start');
   }
-  await report(identifiers, made, () => ({ ios: [version()] }), {
+  await report(identifiers, made, 'thread', () => ({ ios: [version()] }), {
     'notice-licence-list-opened': () => opened(readLicences),
     'sensor-bridge': async () => JSON.parse(execFileSync('python3', [join(__dirname, 'sensor.py'), 'ios', simulator], { encoding: 'utf8', stdio: ['ignore', 'pipe', 2] })),
   });
