@@ -3,7 +3,7 @@
 const { execFileSync } = require('node:child_process');
 const { readFileSync, readdirSync, statSync } = require('node:fs');
 const { join } = require('node:path');
-const { changes, endsIn, report, stored } = require('./jobs.cjs');
+const { ROOT, changes, endsIn, licences, report, stored } = require('./jobs.cjs');
 
 const [simulator, application, ...identifiers] = process.argv.slice(2);
 const BUNDLE = 'org.phototosolid.app';
@@ -83,7 +83,8 @@ class Screen {
   }
 }
 
-async function made({ mode, format, route = '', unscaled = false, depth = 5, limits = {}, marks = [], regions = [], level = true, cancel = false, way, still = false, measured }, side) {
+/** Starts the application as if newly installed, and gives `work` its screen. */
+async function opened(work) {
   try {
     simctl('uninstall', simulator, BUNDLE);
   } catch {
@@ -91,69 +92,91 @@ async function made({ mode, format, route = '', unscaled = false, depth = 5, lim
   }
   const capabilities = { platformName: 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': udid(), 'appium:app': application, 'appium:simulatorStartupTimeout': START_LIMIT, 'appium:wdaLaunchTimeout': START_LIMIT, 'appium:newCommandTimeout': 0 };
   const { sessionId } = await call('POST', '/session', { capabilities: { alwaysMatch: capabilities } });
-  const screen = new Screen(`/session/${sessionId}`);
   try {
-    await screen.tap(await screen.seen('Photographs', 'type == "XCUIElementTypeButton" AND label == "Photographs"'));
-    // Every photograph that a new simulator holds is years old.
-    await screen.tap(await screen.seen('the photograph', `type == "XCUIElementTypeImage" AND label CONTAINS "${new Date().getFullYear()}"`));
-    await screen.tap(await screen.seen('the button that ends the choice', 'type == "XCUIElementTypeButton" AND label IN {"Add", "Done"}'));
-    await screen.seen('the preview', 'label == "Photograph 1"');
-    const taps = [...marks.map(([x, y, foreground]) => [x, y, foreground ? 'the object' : 'the background']), ...regions.map(([x, y]) => [x, y, "a region's corner"])];
-    for (const [x, y, kind] of taps) {
-      await screen.tap(await screen.reached(kind, `type == "XCUIElementTypeButton" AND label == "${kind}"`));
-      const view = await call('GET', `${await screen.reached('the preview', 'label == "Photograph 1"')}/rect`);
-      await screen.command('tap', { x: view.x + x * view.width, y: view.y + y * view.height });
-    }
-    await screen.choose(MODES.parametric, MODES[mode]);
-    await screen.choose(ROUTES[''], ROUTES[route]);
-    if (depth !== null) await screen.fill('Depth in millimetres', depth);
-    if (!unscaled) await screen.fill('Side of the printed marker in millimetres', side);
-    if (level) await screen.tap(await screen.reached('the switch of the level marker', 'type == "XCUIElementTypeSwitch"'));
-    await screen.choose(FORMATS['3mf'], FORMATS[format]);
-    if (Object.keys(limits).length > 0) await screen.tap(await screen.reached('the limits', 'label == "Limits of your printer"'));
-    for (const [name, limit] of Object.entries(limits)) await screen.fill(PRINTER[name], limit);
-    await screen.tap(await screen.reached('Make', 'type == "XCUIElementTypeButton" AND label == "Make"'));
-    const finished = async () => {
-      let text = 'Working.';
-      for (const end = Date.now() + JOB_LIMIT; text === 'Working.' && Date.now() < end; await pause(1000)) {
-        text = await call('GET', `${await screen.reached('the line about the job', 'name == "status"')}/attribute/label`);
-      }
-      return text;
-    };
-    if (cancel) await screen.tap(await screen.seen('Cancel', 'type == "XCUIElementTypeButton" AND label == "Cancel"'));
-    let text = await finished();
-    if (still) return { state: text, changed: await changes(() => stored(simctl('get_app_container', simulator, BUNDLE, 'data'))) };
-    let before;
-    if (way) {
-      before = text;
-      await screen.tap(await screen.reached(way, `type == "XCUIElementTypeButton" AND label == "${way}"`));
-      text = await finished();
-    }
-    if (measured) {
-      // The newest picture that the application drew is the one that it shows.
-      const caches = join(simctl('get_app_container', simulator, BUNDLE, 'data'), 'Library/Caches');
-      const [newest] = readdirSync(caches).filter((file) => file.endsWith('.bmp')).map((file) => join(caches, file)).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
-      const shown = await screen.reached('the object', 'label == "The object"');
-      for (const [x, y] of endsIn(readFileSync(newest))) {
-        const view = await call('GET', `${shown}/rect`);
-        await screen.command('tap', { x: view.x + x * view.width, y: view.y + y * view.height });
-      }
-      await screen.fill('Its length in millimetres', measured);
-      await screen.tap(await screen.reached('Set the scale', 'type == "XCUIElementTypeButton" AND label == "Set the scale"'));
-      text = await finished();
-    }
-    const [state, ...said] = text.split('\n');
-    if (state !== 'completed') return { state: text, before };
-    await screen.reached('Save the file', 'label == "Save the file"');
-    const handed = await screen.reached('the word about the hand-over', 'label CONTAINS "handed over"');
-    said.push(await call('GET', `${handed}/attribute/label`));
-    const folder = join(simctl('get_app_container', simulator, BUNDLE, 'data'), 'Documents');
-    const name = readdirSync(folder).find((file) => /^solid\.\w+$/.test(file));
-    if (name === undefined) throw new Error('the application wrote no file');
-    return { name, said, before, file: readFileSync(join(folder, name)) };
+    return await work(new Screen(`/session/${sessionId}`));
   } finally {
     await call('DELETE', `/session/${sessionId}`);
   }
+}
+
+const made = (asked, side) => opened((screen) => worked(screen, asked, side));
+
+/** The names of the listed components, and the texts of the first. */
+async function readLicences(screen) {
+  await screen.tap(await screen.reached('Licences', 'type == "XCUIElementTypeButton" AND label == "Licences"'));
+  await screen.seen('the list', 'type == "XCUIElementTypeNavigationBar" AND name == "Licences"');
+  const labels = async (type) => [...(await call('GET', `${screen.at}/source`)).matchAll(new RegExp(`<${type} [^>]*?label="([^"]*)"`, 'g'))].map(([, label]) => label.replace(/&#10;/g, '\n').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
+  const names = new Set();
+  for (let size = -1; names.size !== size;) {
+    size = names.size;
+    for (const label of await labels('XCUIElementTypeButton')) names.add(label);
+    await screen.command('swipe', { direction: 'up', velocity: 600 });
+  }
+  const [first] = JSON.parse(readFileSync(join(ROOT, 'dist/ios/photo-to-solid/licences.json'), 'utf8'));
+  await screen.tap(await screen.reached(first.name, `type == "XCUIElementTypeButton" AND label BEGINSWITH "${first.name}"`));
+  await screen.seen('the texts', `type == "XCUIElementTypeNavigationBar" AND name == "${first.name}"`);
+  return licences(join(ROOT, 'dist/ios'), [...names], (await labels('XCUIElementTypeStaticText')).join('\n'));
+}
+
+async function worked(screen, { mode, format, route = '', unscaled = false, depth = 5, limits = {}, marks = [], regions = [], level = true, cancel = false, way, still = false, measured }, side) {
+  await screen.tap(await screen.seen('Photographs', 'type == "XCUIElementTypeButton" AND label == "Photographs"'));
+  // Every photograph that a new simulator holds is years old.
+  await screen.tap(await screen.seen('the photograph', `type == "XCUIElementTypeImage" AND label CONTAINS "${new Date().getFullYear()}"`));
+  await screen.tap(await screen.seen('the button that ends the choice', 'type == "XCUIElementTypeButton" AND label IN {"Add", "Done"}'));
+  await screen.seen('the preview', 'label == "Photograph 1"');
+  const taps = [...marks.map(([x, y, foreground]) => [x, y, foreground ? 'the object' : 'the background']), ...regions.map(([x, y]) => [x, y, "a region's corner"])];
+  for (const [x, y, kind] of taps) {
+    await screen.tap(await screen.reached(kind, `type == "XCUIElementTypeButton" AND label == "${kind}"`));
+    const view = await call('GET', `${await screen.reached('the preview', 'label == "Photograph 1"')}/rect`);
+    await screen.command('tap', { x: view.x + x * view.width, y: view.y + y * view.height });
+  }
+  await screen.choose(MODES.parametric, MODES[mode]);
+  await screen.choose(ROUTES[''], ROUTES[route]);
+  if (depth !== null) await screen.fill('Depth in millimetres', depth);
+  if (!unscaled) await screen.fill('Side of the printed marker in millimetres', side);
+  if (level) await screen.tap(await screen.reached('the switch of the level marker', 'type == "XCUIElementTypeSwitch"'));
+  await screen.choose(FORMATS['3mf'], FORMATS[format]);
+  if (Object.keys(limits).length > 0) await screen.tap(await screen.reached('the limits', 'label == "Limits of your printer"'));
+  for (const [name, limit] of Object.entries(limits)) await screen.fill(PRINTER[name], limit);
+  await screen.tap(await screen.reached('Make', 'type == "XCUIElementTypeButton" AND label == "Make"'));
+  const finished = async () => {
+    let text = 'Working.';
+    for (const end = Date.now() + JOB_LIMIT; text === 'Working.' && Date.now() < end; await pause(1000)) {
+      text = await call('GET', `${await screen.reached('the line about the job', 'name == "status"')}/attribute/label`);
+    }
+    return text;
+  };
+  if (cancel) await screen.tap(await screen.seen('Cancel', 'type == "XCUIElementTypeButton" AND label == "Cancel"'));
+  let text = await finished();
+  if (still) return { state: text, changed: await changes(() => stored(simctl('get_app_container', simulator, BUNDLE, 'data'))) };
+  let before;
+  if (way) {
+    before = text;
+    await screen.tap(await screen.reached(way, `type == "XCUIElementTypeButton" AND label == "${way}"`));
+    text = await finished();
+  }
+  if (measured) {
+    // The newest picture that the application drew is the one that it shows.
+    const caches = join(simctl('get_app_container', simulator, BUNDLE, 'data'), 'Library/Caches');
+    const [newest] = readdirSync(caches).filter((file) => file.endsWith('.bmp')).map((file) => join(caches, file)).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
+    const shown = await screen.reached('the object', 'label == "The object"');
+    for (const [x, y] of endsIn(readFileSync(newest))) {
+      const view = await call('GET', `${shown}/rect`);
+      await screen.command('tap', { x: view.x + x * view.width, y: view.y + y * view.height });
+    }
+    await screen.fill('Its length in millimetres', measured);
+    await screen.tap(await screen.reached('Set the scale', 'type == "XCUIElementTypeButton" AND label == "Set the scale"'));
+    text = await finished();
+  }
+  const [state, ...said] = text.split('\n');
+  if (state !== 'completed') return { state: text, before };
+  await screen.reached('Save the file', 'label == "Save the file"');
+  const handed = await screen.reached('the word about the hand-over', 'label CONTAINS "handed over"');
+  said.push(await call('GET', `${handed}/attribute/label`));
+  const folder = join(simctl('get_app_container', simulator, BUNDLE, 'data'), 'Documents');
+  const name = readdirSync(folder).find((file) => /^solid\.\w+$/.test(file));
+  if (name === undefined) throw new Error('the application wrote no file');
+  return { name, said, before, file: readFileSync(join(folder, name)) };
 }
 
 (async () => {
@@ -161,6 +184,7 @@ async function made({ mode, format, route = '', unscaled = false, depth = 5, lim
     if (Date.now() > end) throw new Error('Appium does not start');
   }
   await report(identifiers, made, () => ({ ios: [version()] }), {
+    'notice-licence-list-opened': () => opened(readLicences),
     'sensor-bridge': async () => JSON.parse(execFileSync('python3', [join(__dirname, 'sensor.py'), 'ios', simulator], { encoding: 'utf8', stdio: ['ignore', 'pipe', 2] })),
   });
 })();

@@ -4,7 +4,7 @@ const { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require(
 const { createServer } = require('node:net');
 const { tmpdir } = require('node:os');
 const { basename, join } = require('node:path');
-const { ENDS, PHOTOGRAPH, ROOT, changes, report, stored } = require('./jobs.cjs');
+const { ENDS, PHOTOGRAPH, ROOT, changes, licences, report, stored } = require('./jobs.cjs');
 
 const PROGRAM = join(ROOT, 'dist/linux/photo-to-solid/desktop/photo-to-solid');
 // The name under which WebDriver gives an element.
@@ -30,7 +30,8 @@ const freePort = () => new Promise((resolve) => {
   });
 });
 
-async function made({ mode, format, route = '', unscaled = false, depth = 5, limits = {}, marks = [], regions = [], measured, level = true, cancel = false, way, still = false }, side) {
+/** Starts the program in a home of its own, and gives `work` what works its page. */
+async function opened(work) {
   // A home of its own, so that no job finds what another one stored.
   const home = mkdtempSync(join(tmpdir(), 'parity-'));
   mkdirSync(join(home, '.config'));
@@ -55,52 +56,7 @@ async function made({ mode, format, route = '', unscaled = false, depth = 5, lim
     const type = async (selector, text) => call('POST', `${await find(selector)}/value`, { text });
     const status = async () => call('GET', `${await find('#status')}/text`);
     await until(START_LIMIT, 'the page', () => find('#photos').catch(() => undefined));
-    await type('#photos', PHOTOGRAPH);
-    if (!unscaled) await type('#marker', String(side));
-    // WebDriver counts from the centre of the element.
-    const point = async (selector, x, y) => {
-      const image = (await find(selector)).split('/').pop();
-      const { width, height } = await call('GET', `${at}/element/${image}/rect`);
-      const move = { type: 'pointerMove', duration: 0, origin: { [ELEMENT]: image }, x: Math.round((x - 0.5) * width), y: Math.round((y - 0.5) * height) };
-      await call('POST', `${at}/actions`, { actions: [{ type: 'pointer', id: 'mouse', actions: [move, { type: 'pointerDown', button: 0 }, { type: 'pointerUp', button: 0 }] }] });
-    };
-    for (const [x, y, foreground] of marks) {
-      await click(`input[name=mark][value=${foreground ? 'object' : 'background'}]`);
-      await point('#views img', x, y);
-    }
-    if (regions.length > 0) await click('input[name=mark][value=region]');
-    for (const [x, y] of regions) await point('#views img', x, y);
-    await click('summary');
-    for (const [id, limit] of Object.entries(limits)) await type(`#${id}`, String(limit));
-    if (level) await click('#level');
-    for (const [list, chosen] of [['mode', mode], ['route', route], ['format', format]]) await click(`#${list} option[value="${chosen}"]`);
-    if (depth !== null) await type('#depth', String(depth));
-    await click('#job button[type=submit]');
-    const finished = () => until(JOB_LIMIT, 'the job', async () => { const text = await status(); return ['', 'Working.'].includes(text) ? undefined : text; });
-    if (cancel) await click('#cancel');
-    let state = await finished();
-    if (still) return { state, changed: await changes(() => stored(join(home, 'data'))) };
-    let before;
-    if (way) {
-      before = state;
-      const button = await call('POST', `${at}/element`, { using: 'xpath', value: `//div[@id="ways"]/button[.="${way}"]` });
-      await call('POST', `${at}/element/${button[ELEMENT]}/click`, {});
-      state = await finished();
-    }
-    if (measured) {
-      await until(START_LIMIT, 'the picture', () => find('#object img').catch(() => undefined));
-      for (const [x, y] of await call('POST', `${at}/execute/sync`, { script: `return ${ENDS}`, args: [] })) await point('#object img', x, y);
-      await type('#length', String(measured));
-      await click('#measure');
-      state = await finished();
-    }
-    const said = await call('POST', `${at}/execute/sync`, { script: "return [...document.querySelectorAll('#said li')].map((item) => item.textContent)", args: [] });
-    if (state !== 'completed') return { state, said, before };
-    await click('#export');
-    const saved = await until(START_LIMIT, 'the export', async () => { const text = await status(); return text === 'completed' ? undefined : text; });
-    if (!saved.startsWith('Saved as ')) return { state: saved };
-    const file = saved.slice('Saved as '.length);
-    return { name: basename(file), said, before, file: readFileSync(file) };
+    return await work({ home, at, call, find, click, type, status });
   } finally {
     process.kill(-driver.pid, 'SIGTERM');
     if (driver.exitCode === null) await new Promise((resolve) => driver.once('exit', resolve));
@@ -108,9 +64,68 @@ async function made({ mode, format, route = '', unscaled = false, depth = 5, lim
   }
 }
 
+const made = (asked, side) => opened((page) => worked(page, asked, side));
+
+/** Makes the file of a job through the page, and gives it, or the state that the page shows instead. */
+async function worked({ home, at, call, find, click, type, status }, { mode, format, route = '', unscaled = false, depth = 5, limits = {}, marks = [], regions = [], measured, level = true, cancel = false, way, still = false }, side) {
+  await type('#photos', PHOTOGRAPH);
+  if (!unscaled) await type('#marker', String(side));
+  // WebDriver counts from the centre of the element.
+  const point = async (selector, x, y) => {
+    const image = (await find(selector)).split('/').pop();
+    const { width, height } = await call('GET', `${at}/element/${image}/rect`);
+    const move = { type: 'pointerMove', duration: 0, origin: { [ELEMENT]: image }, x: Math.round((x - 0.5) * width), y: Math.round((y - 0.5) * height) };
+    await call('POST', `${at}/actions`, { actions: [{ type: 'pointer', id: 'mouse', actions: [move, { type: 'pointerDown', button: 0 }, { type: 'pointerUp', button: 0 }] }] });
+  };
+  for (const [x, y, foreground] of marks) {
+    await click(`input[name=mark][value=${foreground ? 'object' : 'background'}]`);
+    await point('#views img', x, y);
+  }
+  if (regions.length > 0) await click('input[name=mark][value=region]');
+  for (const [x, y] of regions) await point('#views img', x, y);
+  await click('summary');
+  for (const [id, limit] of Object.entries(limits)) await type(`#${id}`, String(limit));
+  if (level) await click('#level');
+  for (const [list, chosen] of [['mode', mode], ['route', route], ['format', format]]) await click(`#${list} option[value="${chosen}"]`);
+  if (depth !== null) await type('#depth', String(depth));
+  await click('#job button[type=submit]');
+  const finished = () => until(JOB_LIMIT, 'the job', async () => { const text = await status(); return ['', 'Working.'].includes(text) ? undefined : text; });
+  if (cancel) await click('#cancel');
+  let state = await finished();
+  if (still) return { state, changed: await changes(() => stored(join(home, 'data'))) };
+  let before;
+  if (way) {
+    before = state;
+    const button = await call('POST', `${at}/element`, { using: 'xpath', value: `//div[@id="ways"]/button[.="${way}"]` });
+    await call('POST', `${at}/element/${button[ELEMENT]}/click`, {});
+    state = await finished();
+  }
+  if (measured) {
+    await until(START_LIMIT, 'the picture', () => find('#object img').catch(() => undefined));
+    for (const [x, y] of await call('POST', `${at}/execute/sync`, { script: `return ${ENDS}`, args: [] })) await point('#object img', x, y);
+    await type('#length', String(measured));
+    await click('#measure');
+    state = await finished();
+  }
+  const said = await call('POST', `${at}/execute/sync`, { script: "return [...document.querySelectorAll('#said li')].map((item) => item.textContent)", args: [] });
+  if (state !== 'completed') return { state, said, before };
+  await click('#export');
+  const saved = await until(START_LIMIT, 'the export', async () => { const text = await status(); return text === 'completed' ? undefined : text; });
+  if (!saved.startsWith('Saved as ')) return { state: saved };
+  const file = saved.slice('Saved as '.length);
+  return { name: basename(file), said, before, file: readFileSync(file) };
+}
+
 // The report is the only thing on standard output.
 execFileSync('python3', [join(ROOT, 'scripts/build_dist.py'), 'linux'], { cwd: ROOT, stdio: ['ignore', 2, 2] });
 const system = /^VERSION_ID="?([^"\n]+)/m.exec(readFileSync('/etc/os-release', 'utf8'))[1];
 // The version that WebDriver gives is that of the library between the shell and the web view.
 const webview = execFileSync('dpkg-query', ['--show', '--showformat=${source:Upstream-Version}', 'libwebkit2gtk-4.1-0'], { encoding: 'utf8' });
-report(process.argv.slice(2), made, () => ({ os: [system], webview: [webview] }));
+report(process.argv.slice(2), made, () => ({ os: [system], webview: [webview] }), {
+  'notice-licence-list-opened': () => opened(async ({ at, call, click }) => {
+    await click('#licences');
+    const read = (selector) => call('POST', `${at}/execute/sync`, { script: `return [...document.querySelectorAll('${selector}')].map((item) => item.textContent)`, args: [] });
+    const names = await until(START_LIMIT, 'the list', async () => { const found = await read('#notices summary'); return found.length > 0 ? found : undefined; });
+    return licences(join(ROOT, 'dist/linux'), names, (await read('#notices details:first-child pre')).join('\n'));
+  }),
+});

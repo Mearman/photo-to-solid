@@ -3,7 +3,7 @@ const { execFileSync } = require('node:child_process');
 const { mkdtempSync, readFileSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
-const { PHOTOGRAPH, changes, endsIn, report } = require('./jobs.cjs');
+const { PHOTOGRAPH, ROOT, changes, endsIn, licences, report } = require('./jobs.cjs');
 
 const PACKAGE = 'org.photo_to_solid.app';
 const SHARED = '/sdcard/Download';
@@ -51,12 +51,18 @@ async function seen(what, fits, limit = SCREEN_LIMIT) {
   throw new Error(`${what} did not appear. The screen shows: ${last.map(({ text }) => text).filter(Boolean).join(' | ')}`);
 }
 
-/** Scrolls the application from its top until something fits that lies wholly on the screen. */
+/** Scrolls the application from its top until something fits that lies wholly between the bars of the system. */
 async function reached(what, fits) {
   for (let turn = 0; turn < 4; turn += 1) drag(0.3, 0.9);
+  let before;
   for (let turn = 0; turn < 14; turn += 1) {
-    const found = screen().find((item) => fits(item) && item.top > height * 0.05 && item.bottom < height * 0.93);
+    const items = screen();
+    // At either end of the page nothing more can come out from under the bars of the system.
+    const now = JSON.stringify(items);
+    const end = turn === 0 || now === before;
+    const found = items.find((item) => fits(item) && (end || (item.top > height * 0.05 && item.bottom < height * 0.93)));
     if (found) return found;
+    before = now;
     drag(0.7, 0.45);
   }
   const crash = shell('logcat -d -b crash').split('\n').slice(-25).join('\n');
@@ -154,6 +160,24 @@ scan();
 for (const keyboard of shell('ime list -s').split('\n').filter(Boolean)) shell(`ime disable ${keyboard}`);
 for (const kind of ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale']) shell(`settings put global ${kind} 0`);
 report(process.argv.slice(2), made, () => ({ android: [shell('getprop ro.build.version.sdk')] }), {
+  'notice-licence-list-opened': async () => {
+    shell(`am force-stop ${PACKAGE}`);
+    shell(`am start -W -n ${PACKAGE}/.MainActivity`);
+    press(await reached('Licences', named('Licences')));
+    await seen('the list', named('Licences'));
+    // The list scrolls in a window of its own, which shows some components at a time.
+    const names = new Set();
+    for (let size = -1; names.size !== size;) {
+      size = names.size;
+      for (const { text } of screen()) names.add(text);
+      drag(0.7, 0.4);
+    }
+    for (let turn = 0; turn < names.size; turn += 4) drag(0.3, 0.8);
+    const [first] = JSON.parse(readFileSync(join(ROOT, 'dist/android/photo-to-solid/licences.json'), 'utf8'));
+    press(await seen(first.name, ({ text }) => text.startsWith(first.name)));
+    const shown = await seen('the texts', ({ text }) => Object.keys(first.texts).some((file) => text.startsWith(file)));
+    return licences(join(ROOT, 'dist/android'), [...names], shown.text);
+  },
   // tests/parity/android.sh names the key that signed the application.
   'sensor-bridge': async () => JSON.parse(execFileSync('python3', [join(__dirname, 'sensor.py'), 'android', process.env.PARITY_KEYSTORE], { encoding: 'utf8', stdio: ['ignore', 'pipe', 2] })),
 });
