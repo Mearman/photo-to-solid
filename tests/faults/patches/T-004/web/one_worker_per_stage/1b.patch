@@ -7,4 +7,4 @@ diff --git a/crates/stage-runtime/src/web/host.rs b/crates/stage-runtime/src/web
              let id = BoundaryId(self.next.get());
 -            self.next.set(id.0 + 1);
 +            self.next.set(id.0);
-             self.note(format!("launch {} with {} bytes", id.0, assignment.budget))
+             self.note(format!("launch {} with {assignment}", id.0))
