@@ -68,7 +68,7 @@ async fn submit(
     choices: Choices,
 ) -> Result<Status, String> {
     let options = Options::from(choices);
-    let photos = photos
+    let photos: Vec<Photo> = photos
         .into_iter()
         .map(|picked| Photo {
             name: picked.name,

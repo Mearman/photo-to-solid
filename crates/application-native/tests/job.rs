@@ -237,20 +237,16 @@ fn a_refused_write_is_named_and_the_job_can_go_on_later() {
 }
 
 #[test]
-fn a_mesh_takes_the_place_of_an_exact_file_that_fails() {
+fn the_step_file_is_left_out_without_an_exact_kernel() {
     // The folder of the libraries holds no exact kernel.
     let (folder, mobile) = opened("exact");
     let told = mobile.submit(&PART.replace("stl", "step")).unwrap();
-    assert!(told.contains(r#""state":"awaiting-choice""#), "{told}");
-    assert!(
-        told.contains("Save a mesh in place of the exact file"),
-        "{told}"
-    );
-    let told = mobile.take("export-stl").unwrap();
     assert!(told.contains(r#""state":"completed""#), "{told}");
+    assert!(told.contains("the STEP file is left out"), "{told}");
+    assert!(told.contains(r#""format":"3mf""#), "{told}");
     // A delivery that fails names its destination and the reason.
     let missing = folder.join("missing");
-    let refused = mobile.export_to(missing.join("solid.stl").to_str().unwrap());
+    let refused = mobile.export_to(missing.join("solid.3mf").to_str().unwrap());
     let refused = refused.unwrap_err();
     assert!(refused.contains(missing.to_str().unwrap()), "{refused}");
     std::fs::remove_dir_all(&folder).unwrap();
@@ -260,7 +256,7 @@ fn a_mesh_takes_the_place_of_an_exact_file_that_fails() {
 fn a_length_of_zero_is_refused_as_a_signal() {
     let (folder, mobile) = opened("zero");
     let told = mobile.submit(&PART.replace("60", "0")).unwrap();
-    assert!(told.contains("not above zero"), "{told}");
+    assert!(told.contains("the target has no declared size"), "{told}");
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
