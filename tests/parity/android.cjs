@@ -130,4 +130,7 @@ scan();
 // Text is typed as if from a keyboard, so none has to cover the screen.
 for (const keyboard of shell('ime list -s').split('\n').filter(Boolean)) shell(`ime disable ${keyboard}`);
 for (const kind of ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale']) shell(`settings put global ${kind} 0`);
-report(process.argv.slice(2), made, () => ({ android: [shell('getprop ro.build.version.sdk')] }));
+report(process.argv.slice(2), made, () => ({ android: [shell('getprop ro.build.version.sdk')] }), {
+  // tests/parity/android.sh names the key that signed the application.
+  'sensor-bridge': async () => JSON.parse(execFileSync('python3', [join(__dirname, 'sensor.py'), 'android', process.env.PARITY_KEYSTORE], { encoding: 'utf8', stdio: ['ignore', 'pipe', 2] })),
+});

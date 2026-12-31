@@ -1233,6 +1233,19 @@
    "tests": [
     "parity::notices"
    ]
+  },
+  {
+   "id": "sensor-bridge",
+   "covers": [
+    "case:sensor-bridge"
+   ],
+   "targets": [
+    "android-emulator@linux-ci",
+    "ios-simulator@macos-ci"
+   ],
+   "tests": [
+    "parity::sensor_bridge"
+   ]
   }
  ]
 }
