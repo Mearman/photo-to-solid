@@ -63,6 +63,9 @@ RESEARCH_ONLY = frozenset({"CC-BY-NC-4.0", "CC-BY-NC-SA-4.0"})
 CUSTOM_TERMS_KINDS = frozenset({"purchased-grant", "toolchain-runtime", "vendor-library"})
 # A-034, user decision D4: the terms of the only toolchain whose runtime objects pass without an irrevocable grant.
 REVOCABLE_TOOLCHAIN = "LicenseRef-Microsoft-Visual-Studio"
+# A-034, user decision D5: the one library whose terms pass without an irrevocable grant and a right to modify. The terms and the package name it together.
+ARCORE_TERMS = "LicenseRef-Google-ARCore"
+ARCORE_PACKAGE = "pkg:maven/com.google.ar/core@"
 STRONG = re.compile(r"A?GPL-\d")
 WEAK = re.compile(r"LGPL-\d")
 MPL = "MPL-2.0"
@@ -792,6 +795,8 @@ class Gate:
             return "A-098", f"{MPL} is banned from every build"
         if WEAK.match(identifier):
             return None if "module" in entry else ("A-016", f"{licence} is weak copyleft, and the entry is no replaceable module")
+        if identifier == ARCORE_TERMS:
+            return None if is_arcore(entry) else ("A-015", f"{identifier} covers com.google.ar:core only")
         if identifier.startswith("LicenseRef-"):
             return None if kind in CUSTOM_TERMS_KINDS else ("A-015", f"{identifier} is outside the allowlist")
         if identifier in RESEARCH_ONLY:
@@ -824,7 +829,9 @@ class Gate:
         needed = ["commercial_use", "output_use", "redistribution", "worldwide"]
         if (entry["kind"], entry.get("licence")) != ("toolchain-runtime", REVOCABLE_TOOLCHAIN):
             needed.append("irrevocable")
-        if entry["kind"] not in {"purchased-grant", "toolchain-runtime"}:
+        if is_arcore(entry):
+            needed.remove("irrevocable")
+        elif entry["kind"] not in {"purchased-grant", "toolchain-runtime"}:
             needed.append("modification")
         for term in needed:
             if grant[term] is not True:
@@ -904,6 +911,12 @@ def owned_patterns(entry: Table) -> Iterator[str]:
             yield f"*/registry/src/*/{name}-{version}/*"
         elif kind == "npm":
             yield f"*node_modules/{name}/*"
+
+
+def is_arcore(entry: Table) -> bool:
+    """Whether an entry is com.google.ar:core, and nothing else, on its own terms."""
+    packages = texts(entry.get("packages", []))
+    return entry.get("licence") == ARCORE_TERMS and bool(packages) and all(package.startswith(ARCORE_PACKAGE) for package in packages)
 
 
 def base_name(path: str) -> str:

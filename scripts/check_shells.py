@@ -27,6 +27,8 @@ RULES = {
     "platform image decoder": re.compile(r"\b(?:createImageBitmap|ImageDecoder|BitmapFactory|CGImageSource\w*|UIImage\s*\(\s*(?:data|contentsOfFile)|AVAssetImageGenerator|image::(?:open|load))\b"),
     "export format": re.compile(r"ISO-10303|\bendfacet\b|3dmanufacturing|\b3dmodel\.model\b"),
     "orchestration": re.compile(r"\bcommit_manifest\b"),
+    # User decision D5 accepts ARCore without these two, which send sensor data to Google.
+    "Cloud Anchors or Geospatial": re.compile(r"\b\w*(?:CloudAnchor|Geospatial|TerrainAnchor|RooftopAnchor)\w*"),
 }
 JNI = re.compile(r"\bfn\s+(Java_\w+)|\bexternal\s+fun\s+(\w+)|\bnative\s+[\w<>\[\]]+\s+(\w+)\s*\(")
 

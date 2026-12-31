@@ -15987,6 +15987,62 @@
       "packages": [
         "pkg:github/apple/ml-depth-pro"
       ]
+    },
+    {
+      "name": "arcore",
+      "kind": "native-library",
+      "version": "1.58.0",
+      "source": "https://dl.google.com/android/maven2/com/google/ar/core/1.58.0/core-1.58.0.aar",
+      "targets": [
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "LicenseRef-Google-ARCore",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://developers.google.com/ar/develop/terms",
+            "retrieved": "2026-12-31",
+            "sha256": "34d05d02343cf937de588a89c7126f73f6cd842f6acfa7f037a092e9bf144550"
+          },
+          {
+            "url": "https://developers.google.com/terms",
+            "retrieved": "2026-12-31",
+            "sha256": "cca5a91c86c3c7a32d63243ca49b0aa0e4943952cf0034c47b779dce8a7bf548"
+          },
+          {
+            "url": "https://developers.google.com/ar/develop/privacy-requirements",
+            "retrieved": "2026-12-31",
+            "sha256": "db0a178a707e64d4386786d7a6c2838833552b1dc1ec6c0f68e4395711d021c7"
+          },
+          {
+            "url": "https://dl.google.com/android/maven2/com/google/ar/core/1.58.0/core-1.58.0.pom",
+            "retrieved": "2026-12-31",
+            "sha256": "8bf27eb1aaa3060c83aedbd5c0c0050147dbfdffbe26fe71d18003885f455b77"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "term": "The ARCore Additional Terms and the Google APIs Terms let an application use ARCore commercially. Google may end them and the APIs at any time, forbid reverse engineering, and state no express right to redistribute beyond shipping it in an application. User decision D5 of ARCHITECTURE.md accepts that for com.google.ar:core alone.",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": false,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": false,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:maven/com.google.ar/core@1.58.0"
+      ],
+      "note": "The Android sensor bridge. The application states what the terms require it to tell its users, and uses neither Cloud Anchors nor the Geospatial API."
     }
   ]
 }

@@ -36,6 +36,14 @@
     }
   },
   "accepted": {
+    "ARCore on terms that can be revoked": {
+      "patch": {
+        "manifest": {
+          "ar": { "use": "shipped", "kind": "native-library", "licence": "LicenseRef-Google-ARCore", "packages": ["pkg:maven/com.google.ar/core@1.58.0"], "clearance": { "commercial": { "grant": { "irrevocable": false, "modification": false } } } }
+        },
+        "files": { "licences/ar/LICENSE": { "entry": "ar", "text": "Terms of the library\nCopyright the vendor\n" } }
+      }
+    },
     "a weight with a non-commercial dataset in {phase}": {
       "each": {
         "phase": {
@@ -76,6 +84,15 @@
     "a header and a start-up object of the platform's C library": {}
   },
   "rejected": {
+    "another library of Google's on the terms of ARCore": {
+      "patch": {
+        "manifest": {
+          "ar": { "use": "shipped", "kind": "native-library", "licence": "LicenseRef-Google-ARCore", "packages": ["pkg:maven/com.google.ar.sceneform/core@1.0.0"], "clearance": { "commercial": { "grant": { "irrevocable": false, "modification": false } } } }
+        },
+        "files": { "licences/ar/LICENSE": { "entry": "ar", "text": "Terms of the library\nCopyright the vendor\n" } }
+      },
+      "rules": ["A-015", "A-034"]
+    },
     "a copied {file} of the platform's C library": {
       "each": {
         "file": {
