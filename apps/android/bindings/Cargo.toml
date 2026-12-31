@@ -21,6 +21,3 @@ occt = ["application-native/occt"]
 application-native = { path = "../../../crates/application-native", default-features = false }
 diplomat = "=0.18.1"
 diplomat-runtime = "=0.15.1"
-
-[patch.crates-io]
-dirs-sys = { path = "../../../vendor/dirs-sys" }
