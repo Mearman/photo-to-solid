@@ -199,12 +199,12 @@ mod tests {
         );
     }
 
+    /// A registry is named with its revision, so that nothing published there later changes what a build fetches.
     #[test]
-    fn the_build_names_a_secure_registry_or_none() {
-        assert!(
-            registry()
-                .unwrap()
-                .is_none_or(|place| place.starts_with("https://"))
-        );
+    fn the_build_names_one_revision_of_a_secure_registry() {
+        let place = registry().unwrap().unwrap();
+        assert!(place.starts_with("https://"));
+        let revision = place.rsplit('/').next().unwrap();
+        assert!(revision.len() == 40 && revision.bytes().all(|digit| digit.is_ascii_hexdigit()));
     }
 }
