@@ -86,7 +86,9 @@ def lacked(folder: Path, root: Path = ROOT) -> list[str]:
     graph = folder / "evidence/cargo-metadata.json"
     listed = json.loads(graph.read_text(encoding="utf-8"))["packages"] if graph.is_file() else []
     built = {f"pkg:cargo/{package['name']}@{package['version']}" for package in listed}
-    return [name for name in absent if not built & set(packages.get(name, [])) and not (folder / "licences" / name).is_dir()]
+    # Texts that `manifests/licences/` holds are copied whether or not anything is built, so only a crate's texts, which a linker's map calls for, show it.
+    linked = {name for name in absent if (folder / "licences" / name).is_dir() and any(package.startswith("pkg:cargo/") for package in packages.get(name, []))}
+    return [name for name in absent if not built & set(packages.get(name, [])) and name not in linked]
 
 
 def version_key(version: str) -> list[int]:
