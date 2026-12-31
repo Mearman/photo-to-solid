@@ -36,6 +36,7 @@ dependencies = [
 name = "application"
 version = "0.1.0"
 dependencies = [
+ "artefact-store",
  "cad-ir",
  "core-contracts",
  "ingestion-calibration",
@@ -55,6 +56,7 @@ dependencies = [
  "compute-backend",
  "core-contracts",
  "exact-slot",
+ "fetch-native",
  "ingestion-calibration",
  "manifold-adapter",
  "orchestrator",
@@ -385,6 +387,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1e6853b52649d4ac5c0bd02320cddc5ba956bdb407c4b75a2c6b75bf51500f8c"
 dependencies = [
  "simd-adler32",
+]
+
+[[package]]
+name = "fetch-native"
+version = "0.1.0"
+dependencies = [
+ "core-contracts",
+ "libloading",
+ "orchestrator",
 ]
 
 [[package]]

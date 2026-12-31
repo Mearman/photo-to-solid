@@ -26,6 +26,11 @@ if (role === 'boundary') {
         self.postMessage({ id: data.id, result: await held.export_file() });
         return;
       }
+      // The web application ships no weight until it has a registry to fetch them from.
+      if (data.command === 'components') {
+        self.postMessage({ id: data.id, result: [] });
+        return;
+      }
       const { photos, choices } = data.given;
       const status = await held.submit(photos.map((photo) => photo.name), photos.map((photo) => Uint8Array.from(photo.file)), JSON.stringify(choices));
       self.postMessage({ id: data.id, result: JSON.parse(status) });

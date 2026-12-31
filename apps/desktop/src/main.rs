@@ -7,6 +7,7 @@ use std::process::ExitCode;
 use std::sync::mpsc::{Sender, channel};
 
 use application::request::{Choices, Options, Photo};
+use application::weights::Offered;
 use application_native::{Application, Places, Status, helper};
 use serde::Deserialize;
 use tauri::{Manager, State};
@@ -21,6 +22,8 @@ struct Picked {
 enum Request {
     Submit(Vec<Photo>, Options, Sender<Result<Status, String>>),
     Export(PathBuf, Sender<Result<(), String>>),
+    Components(Sender<Result<Vec<Offered>, String>>),
+    Download(String, Sender<Result<(), String>>),
 }
 
 struct Jobs(Sender<Request>);
@@ -39,10 +42,19 @@ impl Jobs {
                     (Request::Export(file, answer), Ok(application)) => {
                         let _ = answer.send(application.export_to(&file));
                     }
+                    (Request::Components(answer), Ok(application)) => {
+                        let _ = answer.send(application.components());
+                    }
+                    (Request::Download(id, answer), Ok(application)) => {
+                        let _ = answer.send(application.download(&id));
+                    }
+                    (Request::Components(answer), Err(reason)) => {
+                        let _ = answer.send(Err(reason.clone()));
+                    }
                     (Request::Submit(_, _, answer), Err(reason)) => {
                         let _ = answer.send(Err(reason.clone()));
                     }
-                    (Request::Export(_, answer), Err(reason)) => {
+                    (Request::Export(_, answer) | Request::Download(_, answer), Err(reason)) => {
                         let _ = answer.send(Err(reason.clone()));
                     }
                 }
@@ -80,6 +92,18 @@ async fn submit(
     jobs.ask(|answer| Request::Submit(photos, options, answer))
 }
 
+/// The neural components that the user can choose.
+#[tauri::command]
+async fn components(jobs: State<'_, Jobs>) -> Result<Vec<Offered>, String> {
+    jobs.ask(Request::Components)
+}
+
+/// Fetches the weights of a component.
+#[tauri::command]
+async fn download(jobs: State<'_, Jobs>, id: String) -> Result<(), String> {
+    jobs.ask(|answer| Request::Download(id, answer))
+}
+
 /// Writes the finished export into the user's downloads and gives where.
 #[tauri::command]
 async fn export(
@@ -114,11 +138,14 @@ fn main() -> ExitCode {
             app.manage(Jobs::start(Places {
                 data: app.path().app_data_dir()?,
                 libraries: kernel_folder(&beside),
+                weights: beside.ancestors().nth(2).map(|own| own.join("weights")),
                 program: Some(beside.clone()),
             }));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![submit, export])
+        .invoke_handler(tauri::generate_handler![
+            submit, export, components, download
+        ])
         .run(tauri::generate_context!());
     match run {
         Ok(()) => ExitCode::SUCCESS,

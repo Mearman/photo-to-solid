@@ -11,6 +11,7 @@ license.workspace = true
 workspace = true
 
 [dependencies]
+artefact-store.workspace = true
 cad-ir.workspace = true
 core-contracts.workspace = true
 ingestion-calibration.workspace = true

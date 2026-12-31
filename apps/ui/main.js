@@ -47,7 +47,7 @@ element('job').addEventListener('submit', async (event) => {
   const photos = await Promise.all([...element('photos').files].map(async (file) => ({ name: file.name, file: [...new Uint8Array(await file.arrayBuffer())] })));
   const printer = Object.fromEntries(['wallMin', 'overhangMax', 'bodiesMax', 'toppleMin'].map((id) => [id, numberOf(id)]));
   try {
-    const job = await application.invoke('submit', { photos, choices: { mode: element('mode').value, route: element('route').value || null, format: element('format').value, depth: numberOf('depth'), markerSide: numberOf('marker'), markerLevel: element('level').checked, marks, printer } });
+    const job = await application.invoke('submit', { photos, choices: { mode: element('mode').value, route: element('route').value || null, format: element('format').value, depth: numberOf('depth'), markerSide: numberOf('marker'), markerLevel: element('level').checked, marks, printer, component: element('component').value || null } });
     show([job.state, job.diagnostic].filter(Boolean).join('\n'));
     element('said').replaceChildren(...job.said.map((sentence) => Object.assign(document.createElement('li'), { textContent: sentence })));
     element('export').hidden = job.state !== 'completed';
@@ -55,6 +55,35 @@ element('job').addEventListener('submit', async (event) => {
     show(String(reason));
   }
 });
+
+let offered = [];
+const chosen = () => offered.find(({ id }) => id === element('component').value);
+const offerDownload = () => { element('download').hidden = chosen()?.stored !== false; };
+
+/** Lists the neural components that this device can hold. A shell that ships none lists none. */
+async function listComponents() {
+  offered = await application.invoke('components', {});
+  const own = offered.map(({ id, stored }) => new Option(stored ? id : `${id} (needs a download)`, id));
+  element('component').replaceChildren(element('component').options[0], ...own);
+  element('components').hidden = offered.length === 0;
+  offerDownload();
+}
+
+element('component').addEventListener('change', offerDownload);
+
+element('download').addEventListener('click', async () => {
+  const { id } = chosen();
+  show(`Downloading ${id}.`);
+  try {
+    await application.invoke('download', { id });
+    await listComponents();
+    show(`${id} is on this device.`);
+  } catch (reason) {
+    show(String(reason));
+  }
+});
+
+listComponents().catch((reason) => show(String(reason)));
 
 element('export').addEventListener('click', async () => {
   try {
