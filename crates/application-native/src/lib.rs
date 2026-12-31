@@ -14,11 +14,12 @@ use application::preview::preview;
 use application::request::{Options, Photo};
 use application::session::Session;
 use application::weights::{Catalogue, Offered, registry};
-use application::{LIMITS, ModelHost, Parts, workshop};
+use application::{LIMITS, ModelHost, Parts};
 use artefact_store::delivery::Destination;
 use compute_backend::cpu::CpuBackend;
 use compute_backend::model::StoredModels;
 use core_contracts::LocalFuture;
+use core_contracts::component::ComputeBackend;
 use core_contracts::limits::Limits;
 use fetch_native::NativeRegistry;
 use ingestion_calibration::sensor_frames::read;
@@ -31,7 +32,7 @@ use orchestrator::host::{Host, Isolation};
 use orchestrator::registry::DownloadLimits;
 use orchestrator::supervisor::Orchestrator;
 use orchestrator::watchdog::TimeLimits;
-use orchestrator::worker::Workshop;
+use orchestrator::worker::{Memory, Workshop};
 pub use stage_runtime::native::host::Remote;
 use stage_runtime::native::host::{NativeHost, Setup};
 use stage_runtime::native::memory::HostMemory;
@@ -86,13 +87,27 @@ pub struct Places {
     pub program: Option<PathBuf>,
 }
 
+/// The faults that the test asks for, of which there are none without its file.
+#[cfg(feature = "fault-injection")]
+fn trial(places: &Places) -> Result<application::trial::Trial, String> {
+    let file = places.data.join("trial.json");
+    match std::fs::read_to_string(&file) {
+        Ok(text) => application::trial::Trial::read(&text),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(Default::default()),
+        Err(error) => Err(format!("{}: {error}", file.display())),
+    }
+}
+
 fn composed(places: &Places, boundary: &str) -> Result<Workshop, String> {
-    workshop(Parts {
-        host: ModelHost::new(
-            &[Rc::new(CpuBackend::new())],
-            Rc::new(Started(Instant::now())),
-            THROUGHPUT,
-        ),
+    let backends: Vec<Rc<dyn ComputeBackend>> = vec![Rc::new(CpuBackend::new())];
+    #[cfg(feature = "fault-injection")]
+    let trial = trial(places)?;
+    #[cfg(feature = "fault-injection")]
+    let (backends, compose) = (trial.backends(backends), |parts| trial.workshop(parts));
+    #[cfg(not(feature = "fault-injection"))]
+    let compose = application::workshop;
+    compose(Parts {
+        host: ModelHost::new(&backends, Rc::new(Started(Instant::now())), THROUGHPUT),
         solids: Rc::new(Manifold),
         exact: exact_slot::kernel(&places.libraries, boundary),
         weights: Rc::new(StoredModels),
@@ -113,6 +128,11 @@ fn chunk() -> Result<usize, String> {
 fn host_parts(places: &Places, boundary: &str, held: Arc<AtomicU64>) -> HostParts {
     let workshop = composed(places, boundary)
         .unwrap_or_else(|reason| unreachable!("the build composes: {reason}"));
+    let memory: Rc<dyn Memory> = Rc::new(HostMemory::new(held));
+    #[cfg(feature = "fault-injection")]
+    let memory = trial(places)
+        .unwrap_or_else(|reason| unreachable!("the test names its faults: {reason}"))
+        .memory(memory);
     HostParts {
         storage: NativeStorage::new(Folders {
             durable: places.data.join("durable"),
@@ -120,7 +140,7 @@ fn host_parts(places: &Places, boundary: &str, held: Arc<AtomicU64>) -> HostPart
             user_visible: false,
         }),
         workshop,
-        memory: Rc::new(HostMemory::new(held)),
+        memory,
     }
 }
 

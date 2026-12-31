@@ -16,6 +16,8 @@ targets = ["linux", "android", "windows", "macos", "ios"]
 [features]
 default = ["occt"]
 occt = ["exact-slot/occt"]
+# The faults of the parity suite, which `trial.json` in the folder of the data names. No build that ships has them.
+fault-injection = ["application/fault-injection"]
 
 [dependencies]
 application.workspace = true

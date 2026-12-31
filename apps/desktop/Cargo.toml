@@ -13,6 +13,10 @@ license = "MIT OR Apache-2.0"
 name = "photo-to-solid"
 path = "src/main.rs"
 
+[features]
+# The faults of the parity suite. No build that ships has them.
+fault-injection = ["application-native/fault-injection"]
+
 [dependencies]
 application = { path = "../../crates/application" }
 application-native = { path = "../../crates/application-native" }
