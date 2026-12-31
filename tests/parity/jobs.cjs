@@ -14,6 +14,9 @@ const GENERATED = 'Make it from a few photographs, and let the application inven
 const TWICE = 'Try again, and allow twice as much time';
 /** A shape of one of the sets that `parity_photographs` renders, measured at the end. */
 const shaped = (photos, route, more = {}) => ({ photos, mode: 'organic', format: 'stl', unscaled: true, measured: 80, says: [new RegExp(`^The shape was made by the route ${route}\\.$`)], ...more });
+// The five stages in their order, and the note of each boundary in the application's log.
+const STAGES = ['ingestion-and-masking', 'camera-and-scale-calibration', 'geometry-reconstruction', 'solidifying-and-printability', 'export'];
+const LAUNCHED = /^launch (\d+) with \d+ bytes for ([\w-]+)(?: to (\w+))? /;
 const LEFT_OUT = { mode: 'organic', format: 'step', gives: '3mf', says: [/the STEP file is left out.*exact/] };
 // The job that each fixture asks of the page.
 const JOBS = {
@@ -92,6 +95,12 @@ const JOBS = {
   'notice-photo-not-rectified': { mode: 'parametric', format: 'stl', unscaled: true, open: true, says: [/its shape is right only if the photo was taken squarely over the part and shows none of its side walls/] },
   'notice-hand-over-delivery': { mode: 'parametric', format: 'stl', says: [/handed over/] },
   // A corner of the photograph shows only the background, so an object that reaches there has another shape.
+  // Each route has a log of its own, and the exact kernel runs for the first.
+  'stage-export': { mode: 'parametric', format: 'step', logged: true },
+  'stage-ingestion-and-masking': { mode: 'organic', format: 'stl', logged: true },
+  'stage-camera-and-scale-calibration': shaped('dense', 'measured', { logged: true }),
+  'stage-geometry-reconstruction': shaped('few', 'sparse-view', { logged: true }),
+  'stage-solidifying-and-printability': { ...RELIEF, logged: true },
   'capability-click-guided-masking': { mode: 'organic', format: 'stl', marks: [[0.03, 0.03, true]], differs: { marks: [] } },
 };
 // How the content of each format begins or is laid out, so that a file of another kind is no pass.
@@ -148,6 +157,24 @@ function sides(file) {
   return high.map((value, axis) => value - low[axis]);
 }
 
+/** What is wrong with the log of a job that has its file: the five stages must stand in it in their order, each in a boundary of the target's kind that ended before the next one began. */
+function astray(log, kind, format) {
+  const stages = log.flatMap((line, at) => {
+    const [, id, stage, written] = LAUNCHED.exec(line) ?? [];
+    return stage === undefined || stage === 'image-decoding' ? [] : [{ at, id, stage, written }];
+  });
+  const first = STAGES.map((stage) => stages.findIndex((launch) => launch.stage === stage));
+  if (first.some((at, stage) => at < 0 || at < (first[stage - 1] ?? 0))) return `the stages are not the five in their order: ${stages.map(({ stage }) => stage).join(', ')}`;
+  for (const [number, { at, id, stage }] of stages.entries()) {
+    const started = log.findIndex((line) => line.startsWith(`boundary ${id} started ${kind}`));
+    const ended = log.findIndex((line) => line.startsWith(`boundary ${id} ended ${kind}`));
+    const next = stages[number + 1]?.at ?? log.length;
+    if (!(at < started && started < ended && ended < next)) return `${stage} has no ${kind} of its own that ended before the next stage began: ${log.join('; ')}`;
+  }
+  const exact = stages.filter(({ written }) => written === 'step').length;
+  return (exact > 0) === (format === 'step') ? undefined : `${exact} boundaries ran the exact kernel for a file in the format ${format}`;
+}
+
 let rendered;
 
 /** The photographs of a set by its name: their files, the sides that they show, and the outlines of the regions that are to have exact faces. */
@@ -176,16 +203,16 @@ function given(asked) {
 }
 
 /** Runs what a fixture asks, and then each further job that differs from it as `also` says. */
-async function job(made, asked) {
+async function job(made, asked, kind) {
   for (const more of [{}, ...(asked.also ?? [])]) {
-    const result = await single((own, side) => made(given(own), side), { ...asked, ...more });
+    const result = await single((own, side) => made(given(own), side), { ...asked, ...more }, kind);
     if (!result.passed) return result;
   }
   return { passed: true };
 }
 
-/** Runs one job. `made(asked, side)` makes the file of one job in a fresh application, whose markers are said to have that side, and gives its name, its content, and what the page said, or the state that the page shows instead. `before` is the state in which the user chose the first of the ways that the fixture names, and `offered` the words of each. */
-async function single(made, asked) {
+/** Runs one job. `made(asked, side)` makes the file of one job in a fresh application, whose markers are said to have that side, and gives its name, its content, and what the page said, or the state that the page shows instead. `before` is the state in which the user chose the first of the ways that the fixture names, `offered` the words of each, and `log` what the application noted of its boundaries, which are of this kind. */
+async function single(made, asked, kind) {
   const small = await made(asked, 60);
   const stopped = asked.ways ? small.before : small.state;
   if (asked.stops && !asked.stops.test(stopped ?? '')) return { passed: false, why: `the job ends with: ${stopped ?? 'a file'}` };
@@ -198,6 +225,10 @@ async function single(made, asked) {
   const silent = (said, wanted = []) => wanted.find((sentence) => !said.some((line) => sentence.test(line)));
   const missing = silent([...(small.state ?? '').split('\n'), ...(small.said ?? [])], asked.says) ?? silent(small.offered ?? [], asked.offers);
   if (missing) return { passed: false, why: `nothing like ${missing} is among: ${[small.state, ...(small.said ?? []), ...(small.offered ?? [])].join(' ')}` };
+  if (asked.logged) {
+    const wrong = astray(small.log, kind, asked.format);
+    if (wrong) return { passed: false, why: wrong };
+  }
   if (asked.measured) {
     const [width] = sides(small.file);
     if (Math.abs(width / asked.measured - 1) > 0.02) return { passed: false, why: `the object is ${width} mm wide, and was measured as ${asked.measured} mm` };
@@ -226,12 +257,12 @@ async function single(made, asked) {
   return right ? { passed: true } : { passed: false, why: `the sides are ${before} mm, and ${after} mm with a marker of twice the size` };
 }
 
-/** Runs each fixture and prints what `scripts/parity.py` reads. `own` holds the fixtures that a target runs in its own way, and `abreast` is how many run at a time. A fixture that has no script has failed, with that as its reason. */
-async function report(identifiers, made, versions, own = {}, abreast = 1) {
+/** Runs each fixture and prints what `scripts/parity.py` reads. `kind` is what the target runs a stage in: a worker, a process, or a thread. `own` holds the fixtures that a target runs in its own way, and `abreast` is how many run at a time. A fixture that has no script has failed, with that as its reason. */
+async function report(identifiers, made, kind, versions, own = {}, abreast = 1) {
   const results = {};
   const run = async (identifier) => {
     if (identifier in own) return own[identifier]();
-    if (identifier in JOBS) return job(made, JOBS[identifier]);
+    if (identifier in JOBS) return job(made, JOBS[identifier], kind);
     return { passed: false, why: 'the driver has no script for this fixture' };
   };
   const waiting = [...identifiers];

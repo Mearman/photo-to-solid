@@ -189,7 +189,7 @@ async function made({ mode, format, files, sides, corners, route = '', unscaled,
     for (const end = Date.now() + SCREEN_LIMIT; !name && Date.now() < end; await pause(500)) name = shell(`ls -t ${SHARED} | grep '^solid' | head -n 1`);
     if (!name) throw new Error('no file was saved');
     adb('pull', `${SHARED}/${name}`, join(folder, 'file'));
-    return { name, said, before, offered, file: readFileSync(join(folder, 'file')) };
+    return { name, said, before, offered, file: readFileSync(join(folder, 'file')), log: root(`find /data/data/${PACKAGE}/files -name log.txt -exec cat {} +`).split('\n') };
   } finally {
     rmSync(folder, { recursive: true });
   }
@@ -198,7 +198,7 @@ async function made({ mode, format, files, sides, corners, route = '', unscaled,
 // Text is typed as if from a keyboard, so none has to cover the screen.
 for (const keyboard of shell('ime list -s').split('\n').filter(Boolean)) shell(`ime disable ${keyboard}`);
 for (const kind of ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale']) shell(`settings put global ${kind} 0`);
-report(process.argv.slice(2), made, () => ({ android: [shell('getprop ro.build.version.sdk')] }), {
+report(process.argv.slice(2), made, 'process', () => ({ android: [shell('getprop ro.build.version.sdk')] }), {
   'notice-licence-list-opened': async () => {
     shell(`am force-stop ${PACKAGE}`);
     shell(`am start -W -n ${PACKAGE}/.MainActivity`);
