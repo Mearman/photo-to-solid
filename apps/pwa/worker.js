@@ -17,7 +17,9 @@ const exact = async () => (await bridge()).open(await (await fetch('pins.json'))
 if (role === 'boundary') {
   await boundary_main(await loaded, exact);
 } else {
-  const application = loaded.then((manifold) => open(new URL('worker.js?role=boundary', import.meta.url).href, manifold, exact));
+  // Whoever wants to know which workers the application starts can listen to this channel.
+  const log = new BroadcastChannel('photo-to-solid log');
+  const application = loaded.then((manifold) => open(new URL('worker.js?role=boundary', import.meta.url).href, manifold, exact, (line) => log.postMessage(line)));
   // What the page can ask, by the name of the command.
   const answers = {
     licences: async () => {

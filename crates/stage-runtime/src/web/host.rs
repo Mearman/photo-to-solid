@@ -337,7 +337,7 @@ impl Host for WebHost {
         Box::pin(async move {
             let id = BoundaryId(self.next.get());
             self.next.set(id.0 + 1);
-            self.note(format!("launch {} with {} bytes", id.0, assignment.budget))
+            self.note(format!("launch {} with {assignment}", id.0))
                 .await;
             if let Err(error) = self.start(id, assignment).await {
                 self.end(id).await;

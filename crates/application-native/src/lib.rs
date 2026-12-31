@@ -6,8 +6,8 @@ use std::fs::File;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::sync::Arc;
 use std::sync::atomic::AtomicU64;
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use application::preview::preview;
@@ -36,7 +36,7 @@ pub use stage_runtime::native::host::Remote;
 use stage_runtime::native::host::{NativeHost, Setup};
 use stage_runtime::native::memory::HostMemory;
 pub use stage_runtime::native::meter::Exchange;
-use stage_runtime::native::{Parts as HostParts, Unrecorded, helper as process};
+use stage_runtime::native::{Parts as HostParts, Recorder, helper as process};
 use store_native::delivery::UserFolder;
 use store_native::locks::FileLocks;
 use store_native::storage::{Folders, NativeStorage};
@@ -45,6 +45,25 @@ use store_native::storage::{Folders, NativeStorage};
 pub const HELPER: &str = "--stage-helper";
 /// The work per second that a run assumes until its first tile is finished.
 const THROUGHPUT: f64 = 1e8;
+
+/// The log of the boundaries that the application started, in `log.txt` beside its data. It holds what ran since the application was opened, and names stages, tiers, and backends, but nothing of the user's.
+struct Log(Mutex<File>);
+
+impl Log {
+    fn begin(data: &Path) -> Result<Self, String> {
+        let file = data.join("log.txt");
+        let begun = File::create(&file).map_err(|error| format!("{}: {error}", file.display()))?;
+        Ok(Self(Mutex::new(begun)))
+    }
+}
+
+impl Recorder for Log {
+    fn note(&self, line: &str) {
+        let mut file = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        // The job must go on where the disk has no room for a line about it.
+        drop(writeln!(file, "{line}"));
+    }
+}
 
 struct Started(Instant);
 
@@ -170,7 +189,7 @@ impl Application {
             tick: Duration::from_millis(100),
             cancel_interval: Duration::from_secs(5),
             exit_limit: Duration::from_secs(60),
-            recorder: Arc::new(Unrecorded),
+            recorder: Arc::new(Log::begin(&places.data)?),
         })?;
         let host = Rc::new(host);
         let shared = Rc::clone(&host) as Rc<dyn Host>;
