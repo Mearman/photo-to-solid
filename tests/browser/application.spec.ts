@@ -37,7 +37,7 @@ test('a photograph becomes a printable file through the page', async ({ page }) 
   page.on('console', (message) => console.log(message.text()));
   page.on('pageerror', (error) => console.log(String(error)));
   await page.goto(address + PAGE);
-  await page.getByLabel('Photographs').setInputFiles(PHOTOGRAPH);
+  await page.getByLabel('Photographs', { exact: true }).setInputFiles(PHOTOGRAPH);
   await page.getByLabel('Side of the printed marker in millimetres').fill('60');
   await page.getByRole('checkbox').check();
   await page.getByLabel('Depth in millimetres').fill('5');
