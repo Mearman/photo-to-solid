@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
+import android.text.util.Linkify
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.CheckBox
@@ -19,6 +20,11 @@ import kotlin.concurrent.thread
 
 private const val PICK_PHOTOS = 1
 private const val SAVE_FILE = 2
+
+/** What the terms of ARCore require the application to tell its users, where they see it on the main screen (user decision D5). */
+private val ARCORE_NOTICE = """This app includes ARCore functionality provided by Google. Use of ARCore functionality is subject to the current Google Terms of Service (https://policies.google.com/terms) and Google Privacy Policy (https://policies.google.com/privacy).
+
+This application runs on Google Play Services for AR (ARCore), which is provided by Google and governed by the Google Privacy Policy (https://policies.google.com/privacy)."""
 
 /** The Android shell of `A-032`: it picks photographs, hands them to the application through the bindings, and shows what comes back. */
 class MainActivity : Activity() {
@@ -41,11 +47,15 @@ class MainActivity : Activity() {
         level = CheckBox(this).apply { text = "The marker lies level with the face of the part that the photo shows" }
         shown = TextView(this)
         save = button("Save the file") { askWhereToSave() }.apply { isEnabled = false }
+        val notice = TextView(this).apply {
+            text = ARCORE_NOTICE
+            Linkify.addLinks(this, Linkify.WEB_URLS)
+        }
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             fitsSystemWindows = true
         }
-        listOf(button("Photographs") { pick() }, mode, depth, marker, level, format, button("Make") { make() }, shown, save).forEach(column::addView)
+        listOf(button("Photographs") { pick() }, mode, depth, marker, level, format, button("Make") { make() }, shown, save, notice).forEach(column::addView)
         setContentView(column)
     }
 
