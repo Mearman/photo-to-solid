@@ -27,6 +27,7 @@ dependencies = [
 name = "application"
 version = "0.1.0"
 dependencies = [
+ "artefact-store",
  "cad-ir",
  "compute-backend",
  "core-contracts",
@@ -48,6 +49,7 @@ dependencies = [
  "compute-backend",
  "core-contracts",
  "exact-slot",
+ "fetch-native",
  "ingestion-calibration",
  "manifold-adapter",
  "orchestrator",

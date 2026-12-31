@@ -23,6 +23,7 @@ clipper2-rust = { version = "=2.0.4", default-features = false }
 clipper-adapter = { path = "crates/clipper-adapter" }
 compute-backend = { path = "crates/compute-backend" }
 core-contracts = { path = "crates/core-contracts" }
+fetch-native = { path = "crates/fetch-native" }
 fiducial = { path = "crates/fiducial" }
 flatbuffers = "25.12.19"
 image-webp = "=0.2.5"

@@ -14,6 +14,7 @@ use solid_engine::settings::SolidLimits;
 
 use crate::LIMITS;
 use crate::request::{Options, Photo, Store, request};
+use crate::weights::Catalogue;
 
 /// How a job stands.
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
@@ -34,6 +35,10 @@ pub struct Session {
     pub orchestrator: Orchestrator,
     /// The job.
     pub job: Box<OwnedJob>,
+    /// What the build ships for the neural slots.
+    pub(crate) catalogue: Catalogue,
+    /// The memory in bytes that a heavy stage may hold.
+    pub(crate) budget: u64,
 }
 
 impl Store for Session {
@@ -89,17 +94,27 @@ fn printability(report: &PrintabilityReport) -> Vec<String> {
 }
 
 impl Session {
-    /// Opens the job of this name, and creates it where the store does not know it.
+    /// Opens the job of this name, and creates it where the store does not know it. `budget` is that of the orchestrator, which was opened with the digests of `catalogue`.
     ///
     /// # Errors
     /// Returns why the job could not be opened, or that another instance owns it.
-    pub async fn open(orchestrator: Orchestrator, name: &str) -> Result<Self, String> {
+    pub async fn open(
+        orchestrator: Orchestrator,
+        name: &str,
+        catalogue: Catalogue,
+        budget: u64,
+    ) -> Result<Self, String> {
         let id = name.parse().map_err(|_| format!("{name} names no job"))?;
         let opened = orchestrator.open_job(id, false).await;
         let Opened::Owned(job) = opened.map_err(|error| error.to_string())? else {
             return Err("another instance owns the job".to_owned());
         };
-        Ok(Self { orchestrator, job })
+        Ok(Self {
+            orchestrator,
+            job,
+            catalogue,
+            budget,
+        })
     }
 
     /// Stores the photographs, starts the job, and runs it as far as it goes.
@@ -111,7 +126,8 @@ impl Session {
         let pixels_max = limits.scalar("image_pixels_max", "pixels");
         let pixels_max = pixels_max.map_err(|error| error.to_string())?;
         let solid = SolidLimits::read(&limits).map_err(|error| error.to_string())?;
-        let request = request(self, photos, options, pixels_max as u64, solid.printer).await?;
+        let mut request = request(self, photos, options, pixels_max as u64, solid.printer).await?;
+        request.components = self.fill(options.component.as_deref()).await?;
         let started = self.orchestrator.start(&self.job, request).await;
         started.map_err(|error| error.to_string())?;
         let ran = self.orchestrator.run(&self.job).await;

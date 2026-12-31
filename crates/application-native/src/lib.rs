@@ -11,16 +11,20 @@ use std::time::{Duration, Instant};
 use application::preview::preview;
 use application::request::{Options, Photo};
 use application::session::Session;
+use application::weights::{Catalogue, Offered, registry};
 use application::{LIMITS, ModelHost, Parts, workshop};
 use artefact_store::delivery::Destination;
 use compute_backend::cpu::CpuBackend;
+use compute_backend::model::StoredModels;
 use core_contracts::limits::Limits;
+use fetch_native::NativeRegistry;
 use ingestion_calibration::sensor_frames::read;
 pub use ingestion_calibration::sensor_frames::{Interface, RawFrame};
 use ingestion_calibration::support::QualifiedSensors;
 use manifold_adapter::Manifold;
 use orchestrator::compute::Clock;
 use orchestrator::host::{Host, Isolation};
+use orchestrator::registry::DownloadLimits;
 use orchestrator::supervisor::Orchestrator;
 use orchestrator::watchdog::TimeLimits;
 use orchestrator::worker::Workshop;
@@ -52,6 +56,8 @@ pub struct Places {
     pub data: PathBuf,
     /// The folder of the libraries that the application packages, the exact kernel among them.
     pub libraries: PathBuf,
+    /// The folder of `slots.json` and `anchor.json`, which say what weights the build ships. Without one it ships none.
+    pub weights: Option<PathBuf>,
     /// The program that is started for each heavy stage, which hands its arguments to [`helper`]. Without one the stages run in threads, as they must where the system lets no application start a process (`A-133`).
     pub program: Option<PathBuf>,
 }
@@ -65,6 +71,7 @@ fn composed(places: &Places, boundary: &str) -> Result<Workshop, String> {
         ),
         solids: Rc::new(Manifold),
         exact: exact_slot::kernel(&places.libraries, boundary),
+        weights: Rc::new(StoredModels),
         // No record of the support matrix is approved, so no sensor is qualified.
         sensors: QualifiedSensors::default(),
     })
@@ -105,6 +112,7 @@ pub fn helper(arguments: &[String]) -> Option<Result<(), String>> {
     let places = Places {
         data: data.into(),
         libraries: libraries.into(),
+        weights: None,
         program: None,
     };
     let locks = FileLocks::new(places.data.join("locks"));
@@ -162,13 +170,25 @@ impl Application {
         let host = Rc::new(host);
         let shared = Rc::clone(&host) as Rc<dyn Host>;
         let stages = composed(places, "application")?.stages;
+        let catalogue = match &places.weights {
+            Some(folder) => {
+                let read = |name: &str| {
+                    let file = folder.join(name);
+                    std::fs::read_to_string(&file)
+                        .map_err(|error| format!("{}: {error}", file.display()))
+                };
+                Catalogue::read(&read("slots.json")?, &read("anchor.json")?)?
+            }
+            None => Catalogue::default(),
+        };
         let time = TimeLimits::read(&limits_of).map_err(|error| error.to_string())?;
         // What one heavy stage may hold, which the governor of each stage lowers to what its host has free.
         let budget = 4 << 30;
         pollster::block_on(async {
-            let opened = Orchestrator::open(shared, stages, Vec::new(), time, budget, chunk);
+            let opened =
+                Orchestrator::open(shared, stages, catalogue.anchors(), time, budget, chunk);
             let orchestrator = opened.await.map_err(|error| error.to_string())?;
-            let session = Session::open(orchestrator, job).await?;
+            let session = Session::open(orchestrator, job, catalogue, budget).await?;
             Ok(Self { session, host })
         })
     }
@@ -185,6 +205,29 @@ impl Application {
     #[must_use]
     pub fn exchange(&self) -> Exchange {
         self.host.exchange()
+    }
+
+    /// The neural components for one photograph that this device can hold.
+    ///
+    /// # Errors
+    /// Returns the store's refusal to look.
+    pub fn components(&self) -> Result<Vec<Offered>, String> {
+        pollster::block_on(self.session.components())
+    }
+
+    /// Fetches the weights of a component from the registry that the build names, because the user asked for it.
+    ///
+    /// # Errors
+    /// Returns that no registry is published, or why a weight was not stored.
+    pub fn download(&self, id: &str) -> Result<(), String> {
+        let base = registry()?.ok_or("no registry of weights is published yet")?;
+        let limits = DownloadLimits::read(&limits()?).map_err(|error| error.to_string())?;
+        let registry = NativeRegistry {
+            base,
+            limits,
+            authorities: None,
+        };
+        pollster::block_on(self.session.download(&registry, id))
     }
 
     /// How the job stands.
@@ -230,6 +273,7 @@ impl Mobile {
         let places = Places {
             data: data.into(),
             libraries: libraries.into(),
+            weights: None,
             program: program.map(PathBuf::from),
         };
         Ok(Self {
