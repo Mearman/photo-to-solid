@@ -61,6 +61,30 @@ def judged(shares: dict[str, float], limits: dict[str, object]) -> dict[str, lis
     return failures
 
 
+def outdated(committed: dict[str, object], workload: str, shares: dict[str, float], limits: dict[str, object]) -> list[str]:
+    """How the committed report differs from this run: it is of another workload, or its shares get another verdict. The shares themselves differ from run to run and are not compared."""
+    if committed.get("workload") != workload:
+        return ["the committed report names another workload, or there is none"]
+    earlier, now = judged({name: float(committed[name]) for name in SHARES}, limits), judged(shares, limits)
+    return [f"{test} had another verdict in the committed report" for test in now if bool(earlier[test]) != bool(now[test])]
+
+
+def unproved(limits: dict[str, object]) -> dict[str, list[str]]:
+    """What is wrong with the judgement itself, tried on shares and reports with known verdicts."""
+    at = {name: float(limits[threshold]["value"]) for name, (threshold, _) in SHARES.items()}
+    failures: dict[str, list[str]] = {}
+    for name, (_, test) in SHARES.items():
+        breach = judged(at | {name: at[name] * 1.01}, limits)[test]
+        failures[test] = [] if not judged(at, limits)[test] else [f"{name} at its limit is refused"]
+        if not any("a reason to reopen" in line for line in breach):
+            failures[test].append(f"{name} above its limit is not reported as a reason to reopen")
+    report = {"workload": "known", **at}
+    above = {name: 2 * value for name, value in at.items()}
+    cases = {"the same report": ([], outdated(report, "known", at, limits)), "another workload": (["x"], outdated(report, "other", at, limits)), "no report": (["x"], outdated({}, "known", at, limits)), "another verdict": (["x"], outdated(report, "known", above, limits))}
+    failures["bench::report_current"] = [f"{what} is judged wrongly" for what, (wanted, found) in cases.items() if bool(wanted) != bool(found)]
+    return failures
+
+
 def main(arguments: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("configuration", type=Path)
@@ -76,10 +100,15 @@ def main(arguments: list[str] | None = None) -> int:
     committed = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
     current = workload_digest(chosen.configuration)
     limits = json.loads((ROOT / "configs/limits.json").read_text(encoding="utf-8"))
-    failures = judged(shares, limits)
-    failures["bench::report_current"] = [] if committed.get("workload") == current else ["the committed report names another workload, or there is none"]
+    failures = unproved(limits)
+    for test, lines in (judged(shares, limits) | {"bench::report_current": outdated(committed, current, shares, limits)}).items():
+        failures[test] += lines
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps({"workload": current, **shares}, indent=2) + "\n", encoding="utf-8", newline="\n")
+    recorded = json.loads(path.read_text(encoding="utf-8"))
+    for name, (_, test) in SHARES.items():
+        if recorded.get(name) != shares[name]:
+            failures[test].append(f"the report does not record {name}")
     for test, lines in failures.items():
         for line in lines:
             print(f"  {line}")
