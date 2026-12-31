@@ -42,6 +42,45 @@ private enum Kind: String, CaseIterable {
     var colour: Color { self == .object ? .green : self == .background ? .red : .blue }
 }
 
+/// A component of the application with its licence texts.
+private struct Component: Decodable, Identifiable {
+    var name: String
+    var licence: String?
+    var texts: [String: String]
+    var id: String { name }
+}
+
+/// Lists every component of the application with its licence, whose texts open from its name (A-044).
+private struct LicencesView: View {
+    @State private var components: [Component] = []
+    @State private var failed = ""
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if !failed.isEmpty { Text(failed) }
+                ForEach(components) { component in
+                    NavigationLink([component.name, component.licence].compactMap { $0 }.joined(separator: ": ")) {
+                        ScrollView {
+                            ForEach(component.texts.keys.sorted(), id: \.self) { file in
+                                Text(file).font(.headline)
+                                Text(component.texts[file] ?? "").font(.footnote).textSelection(.enabled)
+                            }.padding()
+                        }.navigationTitle(component.name)
+                    }
+                }
+            }.navigationTitle("Licences")
+        }.onAppear {
+            do {
+                let list = Bundle.main.bundleURL.appending(path: "licences.json")
+                components = try JSONDecoder().decode([Component].self, from: Data(contentsOf: list))
+            } catch {
+                failed = error.localizedDescription
+            }
+        }
+    }
+}
+
 /// The limits of the printer that the user can set, by the names that the application reads.
 private let limitNames = [("wallMin", "Thinnest wall in millimetres"), ("overhangMax", "Steepest overhang in degrees from vertical"), ("bodiesMax", "Most separate bodies"), ("toppleMin", "Smallest angle at which it may topple, in degrees")]
 
@@ -67,6 +106,7 @@ struct JobView: View {
     @State private var limits: [String: String] = [:]
     @State private var application: Application?
     @State private var working = false
+    @State private var listing = false
 
     var body: some View {
         Form {
@@ -139,7 +179,8 @@ struct JobView: View {
                 ShareLink("Save the file", item: written)
                 Text("The file is handed over to the application that you choose, which does not say whether it was saved. Save it again if it did not arrive.")
             }
-        }.onChange(of: picked) { Task { await take() } }
+            Button("Licences") { listing = true }
+        }.onChange(of: picked) { Task { await take() } }.sheet(isPresented: $listing) { LicencesView() }
     }
 
     /// The choices as the application reads them.

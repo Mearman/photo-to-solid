@@ -11,3 +11,5 @@ output { display: block; margin: 1rem 0; white-space: pre-line; }
 .view i.region { background: royalblue; }
 #object { width: fit-content; }
 #object img { max-height: 24rem; }
+#notices pre { white-space: pre-wrap; }
+#notices h2 { font-size: 1rem; }

@@ -1,7 +1,7 @@
 // The script of every worker of the web application: `role=app` runs the orchestrator, `role=boundary` one stage.
 import init, { boundary_main, open } from './application_web.js';
 // The build writes where the other modules lie, since each layout of the application puts them elsewhere.
-import { bridge, Module } from './modules.js';
+import { bridge, licences, Module } from './modules.js';
 
 const role = new URL(location.href).searchParams.get('role');
 // A failure that nothing awaits would otherwise leave the page waiting without a word.
@@ -22,6 +22,12 @@ if (role === 'boundary') {
     if (data.id === undefined) return;
     try {
       const held = await application;
+      if (data.command === 'licences') {
+        const list = await fetch(licences);
+        if (!list.ok) throw new Error(`the list of licences is not there: ${list.status}`);
+        self.postMessage({ id: data.id, result: await list.text() });
+        return;
+      }
       if (data.command === 'cancel') {
         held.cancel();
         self.postMessage({ id: data.id, result: null });
