@@ -65,6 +65,18 @@ def application(device: str, scratch: Path, flags: Iterable[str] = ()) -> tuple[
     return program, words, packages, library
 
 
+def harness(scratch: Path, source: Path) -> Path:
+    """Build a program for the simulator from `source` with the application's bridges, and return it."""
+    triple, target, sdk = DEVICES["simulator"]
+    library, _ = built_bridge(triple, ["--no-default-features"])
+    core, bridge = GENERATED / "SwiftBridgeCore", GENERATED / "ios-bridge/ios-bridge"
+    header, program = scratch / "bridge.h", scratch / "harness"
+    header.write_text("".join(part.with_suffix(".h").read_text(encoding="utf-8") for part in (core, bridge)), encoding="utf-8")
+    sources = [core.with_suffix(".swift"), bridge.with_suffix(".swift"), HOME / "Sources/SensorBridge.swift", source]
+    told(["xcrun", "--sdk", sdk, "swiftc", "-target", target, "-import-objc-header", header, *sources, library, "-lc++", *(word for name in FRAMEWORKS for word in ("-framework", name)), "-o", program])
+    return program
+
+
 def named_members(content: str, library: Path, packages: dict[str, Path]) -> str:
     """The linker's map with each object of the bridge's static library under the library of the crate that it came from. The static library holds the objects of every crate, so its own name would tell of none."""
     toolchain = Path(told(["rustc", "--print", "sysroot"]).strip(), "lib/rustlib")

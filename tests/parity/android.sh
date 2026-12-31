@@ -16,4 +16,4 @@ trap 'rm -rf "$work"; adb emu kill >/dev/null 2>&1 || true' EXIT
   # The bundle is for the processors of phones, which the image for a PC translates.
   adb install --abi arm64-v8a "$work/application.apk"
 } >&2
-node tests/parity/android.cjs "$@"
+PARITY_KEYSTORE="$work/key" node tests/parity/android.cjs "$@"

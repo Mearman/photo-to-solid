@@ -133,5 +133,7 @@ async function made({ mode, format, route = '', unscaled = false, depth = 5, lim
   for (const end = Date.now() + START_LIMIT; !(await call('GET', '/status').then(() => true, () => false)); await pause(500)) {
     if (Date.now() > end) throw new Error('Appium does not start');
   }
-  await report(identifiers, made, () => ({ ios: [version()] }));
+  await report(identifiers, made, () => ({ ios: [version()] }), {
+    'sensor-bridge': async () => JSON.parse(execFileSync('python3', [join(__dirname, 'sensor.py'), 'ios', simulator], { encoding: 'utf8', stdio: ['ignore', 'pipe', 2] })),
+  });
 })();

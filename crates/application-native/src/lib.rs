@@ -311,6 +311,26 @@ impl Mobile {
         Ok(())
     }
 
+    /// What the stages read of the frame that came with the photograph that was taken last, in JSON: the sensor's model, the depth in metres, and the camera (`A-038`).
+    ///
+    /// # Errors
+    /// Returns that the photograph has no frame.
+    pub fn sensor_view(&self) -> Result<String, String> {
+        let photos = self.photos.borrow();
+        let frame = photos.last().and_then(|photo| photo.frame.as_ref());
+        let view = read(frame.ok_or("the photograph has no frame of a sensor")?)?;
+        Ok(serde_json::json!({
+            "sensor_model": view.sensor_model,
+            "depth": view.depth,
+            "depth_focal_px": view.depth_focal_px,
+            "rotation": view.rotation,
+            "translation": view.translation,
+            "image_focal_px": view.image_focal_px,
+            "principal_point": view.principal_point,
+        })
+        .to_string())
+    }
+
     /// Writes a small copy of one of the photographs taken since the last job to `file`, for the user to mark.
     ///
     /// # Errors

@@ -70,6 +70,14 @@ pub mod ffi {
                 .map_err(failed)
         }
 
+        /// Writes what the stages read of the last photograph's frame, in JSON.
+        pub fn sensor_view(&self, write: &mut DiplomatWrite) -> Result<(), Box<Failure>> {
+            let view = self.0.sensor_view();
+            let view = view.map_err(|reason| Box::new(Failure(reason)))?;
+            let _ = write.write_str(&view);
+            Ok(())
+        }
+
         /// Writes a small copy of a photograph for the user to mark.
         pub fn preview(&self, number: usize, file: &str) -> Result<(), Box<Failure>> {
             self.0
