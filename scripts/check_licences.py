@@ -1087,6 +1087,10 @@ class Bundle:
     def pins(self, name: str) -> list[Table]:
         return tables(self.entries.get(name, {}).get("files", []))
 
+    def converted(self, name: str) -> list[Table]:
+        """The files that the project made of a weight, which the application fetches in place of the published ones."""
+        return [file for form in tables(self.entries.get(name, {}).get("converted", [])) for file in tables(form["files"])]
+
     # Files and fetches.
 
     def check_files(self) -> None:
@@ -1116,7 +1120,7 @@ class Bundle:
                     self.report.add("A-067", url, f"{checkpoint} is a territory-restricted checkpoint")
             if "sha256" not in fetch:
                 self.report.add("integrity", url, "is fetched without a pinned digest")
-            elif name in self.entries and "path" not in fetch and fetch["sha256"] not in {pin["sha256"] for pin in self.pins(name)}:
+            elif name in self.entries and "path" not in fetch and fetch["sha256"] not in {pin["sha256"] for pin in (*self.pins(name), *self.converted(name))}:
                 self.report.add("integrity", url, f"its digest is none of those that the manifest pins for {name}")
             elif self.needs_content(fetch) and self.fetched_path(url) not in self.files:
                 self.report.add("evidence", url, "the code or notice that it fetches is not kept")

@@ -28,6 +28,7 @@ import sys
 import tarfile
 import tempfile
 import tomllib
+import urllib.parse
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -733,6 +734,24 @@ def digests(folder: Path) -> dict[str, str]:
     return {path.relative_to(folder).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(folder.rglob("*")) if path.is_file()}
 
 
+def weight_fetches(entries: list[dict[str, object]], target: str, output: Path) -> list[dict[str, str]]:
+    """What the application fetches of each weight that ships for the target, at the registry that `configs/registry.json` names, and keep the model card by which the gate judges it."""
+    registry = json.loads((ROOT / "configs/registry.json").read_text(encoding="utf-8"))["address"]
+    fetches = []
+    for entry in entries:
+        targets, clearance, forms = entry["targets"], entry.get("clearance", {}), entry.get("converted", [])
+        assert isinstance(targets, list) and isinstance(clearance, dict) and isinstance(forms, list)
+        if registry is None or entry["kind"] != "weight" or entry["status"] != "shipped" or target not in targets:
+            continue
+        card = next(term for term in clearance["terms"] if term["url"].endswith("/README.md"))
+        kept = output / EVIDENCE / "cards" / f"{entry['name']}.md"
+        kept.parent.mkdir(parents=True, exist_ok=True)
+        kept.write_bytes(pinned(card["url"], card["sha256"]))
+        # The address that `orchestrator::registry::address` makes of an identifier.
+        fetches += [{"url": f"{registry}/{urllib.parse.quote(file['identifier'], safe='/~')}", "sha256": file["sha256"], "entry": str(entry["name"])} for form in forms for file in form["files"]]
+    return fetches
+
+
 def found_in(entries: list[dict[str, object]], output: Path) -> set[str]:
     """The names of the entries that the bundle holds something of: a file, an archive of classes that its bytecode was made from, or what a compiler opened or a linker took for one of its binaries. A path belongs to the entry with the longest pattern that matches it, as for the gate."""
     patterns = [(len(pattern), re.compile(fnmatch.translate(pattern)), str(entry["name"])) for entry in entries for pattern in owned_patterns(entry)]
@@ -836,10 +855,11 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool, baselin
     keep_graph(target, output / EVIDENCE)
     # A copy that holds only what the digest covers is no repository, and its files have no commit.
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip() if (ROOT / ".git").exists() else None
-    # Libraries and copied files fetch nothing and fill no slot. A built application does both.
-    held = found_in(entries, output)
+    # The application fills the slots itself, by what `slots.json` says.
+    fetches = weight_fetches(entries, target, output)
+    held = found_in(entries, output) | {fetch["entry"] for fetch in fetches}
     absent = [name for name in absent if name not in held]
-    listing = {"target": target, "profile": profile, "commit": commit, "digest": build_digest(), "slots": {}, "files": files, "fetches": [], "absent": absent, "evidence": digests(output / EVIDENCE)}
+    listing = {"target": target, "profile": profile, "commit": commit, "digest": build_digest(), "slots": {}, "files": files, "fetches": fetches, "absent": absent, "evidence": digests(output / EVIDENCE)}
     (output / LISTING).write_text(json.dumps(listing, indent=1) + "\n", encoding="utf-8")
     return absent
 

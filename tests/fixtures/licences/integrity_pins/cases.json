@@ -1,7 +1,10 @@
 {
   "base": "pwa",
   "patch": { "manifest": { "kernel": { "files": [{ "path": "package/kernel.wasm", "sha256": "$sha:assets/kernel.wasm" }] } } },
-  "accepted": { "pins that match": {} },
+  "accepted": {
+    "pins that match": {},
+    "a fetch of the file that the project made of a weight": { "patch": { "manifest": { "matte": { "converted": [{ "precision": "int8", "weights": ["matte@int8"], "peak": 1, "files": [{ "identifier": "matte@int8", "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc", "chunks": ["cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"] }] }] } }, "fetches": { "https://weights.example/matte.onnx": { "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" } } } }
+  },
   "rejected": {
     "a script that differs from its integrity attribute": {
       "patch": { "files": { "index.html": { "text": "<script type=\"module\" src=\"/assets/app.js\" integrity=\"$sri:sw.js\"></script>" } } },

@@ -81,7 +81,7 @@ class PhaseOneLicences(unittest.TestCase):
         weight = listed["ormbg"]
         weight["clearance"] = copy.deepcopy(cleared)
         weight["lineage"] = {"bases": ["synthetic-base"], "teachers": {"none": "A conversion."}, "datasets": ["synthetic-values"]}
-        weight["converted"] = [{"precision": "int8", "weights": ["ormbg@int8"], "peak": 1 << 28, "files": [{"identifier": "ormbg@int8", "chunks": ["0" * 64]}]}]
+        weight["converted"] = [{"precision": "int8", "weights": ["ormbg@int8"], "peak": 1 << 28, "files": [{"identifier": "ormbg@int8", "sha256": "0" * 64, "chunks": ["0" * 64]}]}]
         report: dict[str, object] = {"slots": {"automatic-masking": {"components": {"graph-cut-segmenter": {"score": 0.8}, "ormbg": {"score": 0.9}}}}}
         return entries, report, "ormbg"
 
