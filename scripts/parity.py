@@ -37,12 +37,13 @@ def driven(command: list[str] | None, identifiers: list[str], root: Path) -> dic
     """What the driver reports, with every fixture failed where there is none or it breaks."""
     if command is None:
         return {"versions": {}, "values": {}, "results": {name: {"passed": False, "why": "the target has no driver"} for name in identifiers}}
-    result = subprocess.run([*command, *identifiers], cwd=root, capture_output=True, text=True, encoding="utf-8")
+    # What it says of its builds and errors goes straight to the log.
+    result = subprocess.run([*command, *identifiers], cwd=root, stdout=subprocess.PIPE, text=True, encoding="utf-8")
     try:
         told = json.loads(result.stdout)
     except json.JSONDecodeError:
         told = {"versions": {}, "values": {}, "results": {}}
-    why = f"the driver gave no result and exited {result.returncode}: {result.stderr.strip()[-2000:]}"
+    why = f"the driver gave no result and exited {result.returncode}"
     told["results"] = {name: told["results"].get(name, {"passed": False, "why": why}) for name in identifiers}
     return told
 
