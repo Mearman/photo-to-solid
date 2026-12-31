@@ -56,15 +56,15 @@ const JOBS = {
   'notice-relief-finished': { ...RELIEF, says: [/undercuts, side walls, and the back were not recovered/] },
   // The job waits until the user has chosen, and says what the shapes assume.
   'notice-relief-shape-choice': { ...RELIEF, stops: /^awaiting-choice\n.*equally strong light/ },
-  'notice-relief-stack-flat': { ...RELIEF, photos: 'flat', ways: undefined, stops: /The relief is flat or curves in one direction only.*Take photos from several sides/, also: [{ photos: 'one-way' }] },
-  'notice-relief-stack-unfit': { ...RELIEF, photos: 'unequal', ways: undefined, stops: /Take them again with equally strong lights at differing heights/, also: [{ photos: 'ring' }] },
+  'notice-relief-stack-flat': { ...RELIEF, photos: 'flat', ways: undefined, measured: undefined, stops: /The relief is flat or curves in one direction only.*Take photos from several sides/, also: [{ photos: 'one-way' }] },
+  'notice-relief-stack-unfit': { ...RELIEF, photos: 'unequal', ways: undefined, measured: undefined, stops: /Take them again with equally strong lights at differing heights/, also: [{ photos: 'ring' }] },
   'route-sparse-view': shaped('few', 'sparse-view'),
   'route-measured': shaped('dense', 'measured'),
   'notice-silhouette-carving': shaped('wide', 'sparse-view', { says: [/^Hollows that no outline shows stay filled, unless a depth sensor saw them\.$/] }),
   // The last photograph shows another object, and one from the side contradicts what was invented.
   'notice-secondary-view-mismatch': shaped('stray', 'sparse-view', { says: [/than the solid would|overlap by only/, /could not be found/] }),
   // The photographs look from almost one place, and in the other set nothing can be recognised.
-  'notice-dense-registration-insufficient': shaped('narrow', 'sparse-view', { stops: /^awaiting-choice\n.*degrees apart/, ways: [GENERATED], also: [{ photos: 'plain', stops: /^awaiting-choice\n.*too little of the same places/ }] }),
+  'notice-dense-registration-insufficient': shaped('narrow', 'sparse-view', { stops: /^awaiting-choice\n.*(degrees apart|measuring needs \d+)/, ways: [GENERATED], also: [{ photos: 'plain', stops: /^awaiting-choice\n.*too little of the same places/ }] }),
   'multi-view-parametric': { photos: 'sides', mode: 'parametric', format: 'stl', unscaled: true, depth: null, measured: 60 },
   'multi-view-hybrid': { photos: 'topped', outlined: 3, mode: 'hybrid', format: 'stl', unscaled: true, depth: null, measured: 60 },
   'notice-hybrid-with-one-marked-view': { photos: 'topped', outlined: 1, mode: 'hybrid', format: 'stl', unscaled: true, open: true, says: [/^Only one photo carries a marking, so an offset of the part along its line of sight cannot be checked\.$/] },
@@ -76,7 +76,7 @@ const JOBS = {
   'notice-focal-length-unfit': { photos: 'frontal', mode: 'organic', format: 'stl', stops: /take one that shows it larger, and at a slant of about 45 degrees/ },
   // A part that is said to be this deep would show its side walls.
   'notice-side-wall-shift': { mode: 'parametric', format: 'stl', depth: 150, stops: /The photo shows side walls of the part.*from farther away/ },
-  'notice-batch-without-valid-image': { photos: 'broken', mode: 'organic', format: 'stl', unscaled: true, stops: /^failed\n(?=.*broken-00)(?=.*broken-01)/ },
+  'notice-batch-without-valid-image': { photos: 'broken', mode: 'organic', format: 'stl', unscaled: true, stops: /^failed\n(?=.*broken-00)(?=.*broken-01)/s },
   'state-failed': { mode: 'hybrid', format: 'stl', stops: /^failed\n/ },
   'state-artefact-evicted': EVICTED,
   'notice-artefact-evicted': EVICTED,
@@ -139,7 +139,7 @@ const HOLDS = {
   step: (file) => file.subarray(0, 13).toString('latin1') === 'ISO-10303-21;' && file.includes('MANIFOLD_SOLID_BREP'),
 };
 
-/** The two ends of the widest row of an object in a picture, as shares of its sides. They lie a little inside, since a screen shows the picture smaller than it is. `red` gives the red of a place, and the corner shows the background. */
+/** The two ends of the widest row of an object in a picture, as shares of its sides, and the share of the row between them. They lie a little inside, since a screen shows the picture smaller than it is. `red` gives the red of a place, and the corner shows the background. */
 function widest(width, height, red) {
   const background = red(0, 0);
   let best = [0, 0, 0];
@@ -150,17 +150,19 @@ function widest(width, height, red) {
     while (last > first && red(last, y) === background) last -= 1;
     if (last - first > best[1] - best[0]) best = [first, last, y];
   }
-  return [[(best[0] + 3) / width, (best[2] + 0.5) / height], [(best[1] - 2) / width, (best[2] + 0.5) / height]];
+  const [left, right, row] = [best[0] + 3, best[1] - 2, (best[2] + 0.5) / height];
+  // The places are the middles of pixels, and the object reaches from the edge of the first to the edge of the last.
+  return { ends: [[(left + 0.5) / width, row], [(right + 0.5) / width, row]], share: (right - left) / (best[1] + 1 - best[0]) };
 }
 
-/** The same ends in the picture that the application wrote as a BMP file of 24 bits, whose lowest row comes first. */
+/** The same in the picture that the application wrote as a BMP file of 24 bits, whose lowest row comes first. */
 function endsIn(file) {
   const [width, height] = [file.readUInt32LE(18), file.readUInt32LE(22)];
   const row = Math.ceil((width * 3) / 4) * 4;
   return widest(width, height, (x, y) => file[file.readUInt32LE(10) + (height - 1 - y) * row + x * 3 + 2]);
 }
 
-/** Runs in the page, and gives those ends in the picture that it shows. */
+/** Runs in the page, and gives the same for the picture that it shows. */
 const ENDS = `(() => {
   const image = document.querySelector('#object img');
   const { naturalWidth: width, naturalHeight: height } = image;

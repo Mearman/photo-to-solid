@@ -7,7 +7,7 @@ use fiducial::Family;
 use measured_recon::camera::Camera;
 use measured_recon::linear::{Vector, add, cross, scale};
 use recon_testkit::files::{focal, png};
-use recon_testkit::scene::{Solid, around, block, paint, ray};
+use recon_testkit::scene::{Solid, around, block, looking, paint, ray};
 use recon_testkit::weight_free::{Form, apart, stack};
 use serde_json::json;
 
@@ -137,8 +137,13 @@ struct Printed {
     side: f64,
 }
 
-/// A photograph of white sheets with a marker each, seen squarely before a grey wall. `black` is the brightness of the ink.
-fn sheets(printed: &[Printed], black: f64, film: Option<u16>) -> Result<Vec<u8>, String> {
+/// A photograph of white sheets with a marker each on a grey wall. `black` is the brightness of the ink. Without a camera it sees them squarely.
+fn sheets(
+    printed: &[Printed],
+    black: f64,
+    film: Option<u16>,
+    camera: Option<&Camera>,
+) -> Result<Vec<u8>, String> {
     /// That of the paper.
     const WHITE: f64 = 230.0;
     /// The markers' identifier, which both families have.
@@ -151,6 +156,17 @@ fn sheets(printed: &[Printed], black: f64, film: Option<u16>) -> Result<Vec<u8>,
         drawn.push((marker, cells.ok_or("the family lacks the marker")?));
     }
     let wall = (black + WHITE) / 2.0;
+    // The wall is the plane of the first two axes, with the middle of the sheets at the origin.
+    let half = SHEET as f64 / 2.0;
+    let seen = |place: [f64; 2]| {
+        let Some(camera) = camera else {
+            return place;
+        };
+        let (from, along) = (camera.position(), ray(camera, place));
+        let far = -from[2] / along[2];
+        let [x, y, _] = add(&from, &scale(&along, far));
+        [x + half, half - y]
+    };
     let brightness = |place: [f64; 2]| {
         for (marker, cells) in &drawn {
             let count = cells.len() as f64;
@@ -172,10 +188,10 @@ fn sheets(printed: &[Printed], black: f64, film: Option<u16>) -> Result<Vec<u8>,
         let sum: f64 = (0..SAMPLES * SAMPLES)
             .map(|sample| {
                 let part = |index: usize| (index as f64 + 0.5) / SAMPLES as f64;
-                brightness([
+                brightness(seen([
                     (at % SHEET) as f64 + part(sample % SAMPLES),
                     (at / SHEET) as f64 + part(sample / SAMPLES),
-                ])
+                ]))
             })
             .sum();
         pixels.extend([(sum / (SAMPLES * SAMPLES) as f64).round() as u8; 3]);
@@ -264,7 +280,7 @@ fn run(folder: &Path) -> Result<(), String> {
     // Too close together to be carved, wide enough for that, and as many as the measured route takes.
     let few = walk(paint, 3, 13.0)?;
     bare("few", few.clone())?;
-    bare("wide", walk(paint, 9, 13.0)?)?;
+    bare("wide", walk(paint, 9, 15.0)?)?;
     bare("dense", walk(paint, 30, 6.0)?)?;
     // As many, which all look from almost the same place, and as many on which nothing can be recognised.
     bare("narrow", walk(paint, 30, 1.0)?)?;
@@ -294,16 +310,21 @@ fn run(folder: &Path) -> Result<(), String> {
     let lens = Some(31);
     let ink = 25.0;
     let square = [one(Family::Aruco6x6, [500.0; 2], 250.0)];
-    bare("square", vec![sheets(&square, ink, lens)?])?;
+    bare("square", vec![sheets(&square, ink, lens, None)?])?;
     // Its file does not state the lens, which one view from the front cannot show.
-    bare("frontal", vec![sheets(&square, ink, None)?])?;
-    bare("faint", vec![sheets(&square, 150.0, lens)?])?;
-    // Two markers that are said to have the same size, and have not.
+    bare("frontal", vec![sheets(&square, ink, None, None)?])?;
+    bare("faint", vec![sheets(&square, 150.0, lens, None)?])?;
+    // Two markers that are said to have the same size, and have not, which only photographs from two sides show.
     let two = [
         one(Family::Aruco6x6, [300.0; 2], 250.0),
         one(Family::Tag36h11, [720.0; 2], 200.0),
     ];
-    bare("conflict", vec![sheets(&two, ink, lens)?])?;
+    let slanted = [-600.0, 600.0].map(|side| {
+        let film = focal(31, [SHEET; 2]);
+        looking([side, -500.0, 700.0], [0.0; 3], film, [SHEET; 2])
+    });
+    let views = slanted.map(|camera| sheets(&two, ink, lens, Some(&camera)));
+    bare("conflict", views.into_iter().collect::<Result<_, _>>()?)?;
     let (files, names, _) = sided(plate, &SIDES)?;
     write("sides", files, names, Vec::new())?;
     // From above the ball hides the middle of the plate, whose outline there would mark the ball, too.
