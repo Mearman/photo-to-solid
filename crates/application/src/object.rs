@@ -161,7 +161,7 @@ impl Picture {
 impl Session {
     async fn picture(&self, view: usize) -> Result<Picture, String> {
         let axes = VIEWS.get(view).ok_or("there is no such view")?;
-        let manifest = self.job.manifest();
+        let manifest = self.job().manifest();
         let record = manifest.stages.get(&StageKind::Solidification);
         let Some(StageOutput::Solidification(output)) = record.map(|record| &record.output) else {
             return Err("the job has no solid to measure yet".to_owned());
@@ -223,12 +223,13 @@ impl Session {
             },
         };
         let bytes = encode(&signal).map_err(|error| error.to_string())?;
-        let stored = self.orchestrator.add_input(&self.job, &bytes).await;
+        let stored = self.orchestrator.add_input(&self.job(), &bytes).await;
         let stored = stored.map_err(|error| error.to_string())?;
         let picked = [core_contracts::artefact::ArtefactRef::new(stored)];
-        let set = self.orchestrator.set_signals(&self.job, &[], &picked);
+        let job = self.job();
+        let set = self.orchestrator.set_signals(&job, &[], &picked);
         set.await.map_err(|error| error.to_string())?;
-        let ran = self.orchestrator.run(&self.job).await;
+        let ran = self.orchestrator.run(&self.job()).await;
         ran.map_err(|error| error.to_string())?;
         self.told().await
     }

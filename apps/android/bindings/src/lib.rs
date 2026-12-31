@@ -132,6 +132,29 @@ pub mod ffi {
             Ok(())
         }
 
+        /// Writes the status in JSON of the job that an earlier run left, or `null`.
+        pub fn standing(&self, write: &mut DiplomatWrite) -> Result<(), Box<Failure>> {
+            let status = self.0.standing();
+            let status = status.map_err(|reason| Box::new(Failure(reason)))?;
+            let _ = write.write_str(&status);
+            Ok(())
+        }
+
+        /// Writes the file that one of the job's ways gives.
+        pub fn save(&self, action: &str, file: &str) -> Result<(), Box<Failure>> {
+            self.0
+                .save(action, file)
+                .map_err(|reason| Box::new(Failure(reason)))
+        }
+
+        /// Takes a job that another device saved in a file, and writes its status in JSON.
+        pub fn bring(&self, file: &str, write: &mut DiplomatWrite) -> Result<(), Box<Failure>> {
+            let status = self.0.bring(file);
+            let status = status.map_err(|reason| Box::new(Failure(reason)))?;
+            let _ = write.write_str(&status);
+            Ok(())
+        }
+
         /// Writes the finished export.
         pub fn export_to(&self, file: &str) -> Result<(), Box<Failure>> {
             self.0

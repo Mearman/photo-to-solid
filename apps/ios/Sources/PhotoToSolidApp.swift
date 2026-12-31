@@ -1,5 +1,6 @@
 import PhotosUI
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// The iOS shell of `A-032`: it picks photographs, hands them to the application through the bridge, and shows what comes back.
 @main
@@ -16,12 +17,14 @@ private struct Status: Decodable {
     var said: [String]
     var ways: [Way]
     var measurable: Bool
+    var format: String
 }
 
 /// A thing that the user can do about a job that has stopped.
 private struct Way: Decodable, Identifiable {
     var action: String
     var words: String
+    var file: String?
     var id: String { action }
 }
 
@@ -38,9 +41,37 @@ private enum Kind: String, CaseIterable {
     case object = "the object"
     case background = "the background"
     case region = "a region's corner"
+    case rectangle = "a rectangle's corner"
+    case length = "a length's end"
 
-    var colour: Color { self == .object ? .green : self == .background ? .red : .blue }
+    var colour: Color {
+        switch self {
+        case .object: .green
+        case .background: .red
+        case .region: .blue
+        case .rectangle: .yellow
+        case .length: .purple
+        }
+    }
 }
+
+/// Why the marks do not say what the user means, for the user.
+private struct Unclear: LocalizedError {
+    var errorDescription: String?
+}
+
+/// A photograph as the application took it: the copy to mark, or why it cannot be shown.
+private struct Copy: Identifiable {
+    var id: Int
+    var file: URL?
+    var reason = ""
+}
+
+/// The sides of the object that a photograph can show, by the names that the application reads.
+private let sideNames = [("", "no side in particular"), ("front", "the front"), ("back", "the back"), ("left", "the left side"), ("right", "the right side"), ("above", "the top, with the front at the bottom"), ("below", "the underside, with the front at the top")]
+
+/// The time limits that the user can change, by the names that the application reads.
+private let timeNames = [("heartbeat", "Seconds that a stage may stay silent"), ("stage", "Seconds that a stage may take"), ("exactExport", "Seconds that a STEP export may take")]
 
 /// A component of the application with its licence texts.
 private struct Component: Decodable, Identifiable {
@@ -95,8 +126,13 @@ struct JobView: View {
     @State private var shown = ""
     @State private var written: URL?
     @State private var ways: [Way] = []
-    @State private var made = "3mf"
-    @State private var copies: [URL] = []
+    @State private var copies: [Copy] = []
+    @State private var sides: [Int: String] = [:]
+    @State private var ratio = ""
+    @State private var marked = ""
+    @State private var times: [String: String] = [:]
+    @State private var saved: URL?
+    @State private var bringing = false
     @State private var marks: [Mark] = []
     @State private var kind = Kind.object
     @State private var side = 0
@@ -114,8 +150,19 @@ struct JobView: View {
             if !copies.isEmpty {
                 Picker("Mark", selection: $kind) {
                     ForEach(Kind.allCases, id: \.self) { Text($0.rawValue) }
-                }.pickerStyle(.segmented)
-                ForEach(Array(copies.enumerated()), id: \.element) { number, copy in photograph(number, copy) }
+                }
+                ForEach(copies) { copy in
+                    if let file = copy.file {
+                        photograph(copy.id, file)
+                        Picker("Photograph \(copy.id + 1) shows", selection: Binding(get: { sides[copy.id] ?? "" }, set: { sides[copy.id] = $0 })) {
+                            ForEach(sideNames, id: \.0) { name, words in Text(words).tag(name) }
+                        }
+                    } else {
+                        Text("Photograph \(copy.id + 1) cannot be shown: \(copy.reason)")
+                    }
+                }
+                TextField("First side of the rectangle divided by its second one", text: $ratio).keyboardType(.decimalPad)
+                TextField("Marked length in millimetres", text: $marked).keyboardType(.decimalPad)
                 Button("Remove the marks") { marks = [] }
             }
             Picker("Make", selection: $mode) {
@@ -143,10 +190,18 @@ struct JobView: View {
                     TextField(label, text: Binding(get: { limits[name] ?? "" }, set: { limits[name] = $0 })).keyboardType(.decimalPad)
                 }
             }
+            DisclosureGroup("Time limits") {
+                ForEach(timeNames, id: \.0) { name, label in
+                    TextField(label, text: Binding(get: { times[name] ?? "" }, set: { times[name] = $0 })).keyboardType(.decimalPad)
+                }
+            }
             Button("Make") {
-                made = format
-                guard let chosen = try? choices() else { return }
-                run { try $0.submit(chosen).toString() }
+                do {
+                    let chosen = try choices()
+                    run { try $0.submit(chosen).toString() }
+                } catch {
+                    shown = words(error)
+                }
             }.disabled(copies.isEmpty || working)
             if working { Button("Cancel") { application?.cancel() } }
             Text(shown).accessibilityIdentifier("status")
@@ -171,45 +226,108 @@ struct JobView: View {
             }
             ForEach(ways) { way in
                 Button(way.words) {
-                    if way.action == "export-stl" { made = "stl" }
-                    run { try $0.take(way.action).toString() }
+                    if let name = way.file { save(way.action, name) } else { run { try $0.take(way.action).toString() } }
                 }
             }
+            if let saved { ShareLink("Hand over the file", item: saved) }
             if let written {
                 ShareLink("Save the file", item: written)
                 Text("The file is handed over to the application that you choose, which does not say whether it was saved. Save it again if it did not arrive.")
             }
+            Button("Go on with a job from another device") { bringing = true }.disabled(working)
+            Button("Free storage") { run { try $0.take("storage").toString() } }.disabled(working)
             Button("Licences") { listing = true }
-        }.onChange(of: picked) { Task { await take() } }.sheet(isPresented: $listing) { LicencesView() }
+        }.onAppear(perform: showStanding).fileImporter(isPresented: $bringing, allowedContentTypes: [.data]) { bring($0) }.onChange(of: picked) { Task { await take() } }.sheet(isPresented: $listing) { LicencesView() }
     }
 
     /// The choices as the application reads them.
     private func choices() throws -> String {
-        let placed = marks.filter { $0.kind != .region }.map { ["photo": $0.photo, "place": [$0.place.x, $0.place.y], "foreground": $0.kind == .object] as [String: Any] }
+        let placed = marks.filter { [.object, .background].contains($0.kind) }.map { ["photo": $0.photo, "place": [$0.place.x, $0.place.y], "foreground": $0.kind == .object] as [String: Any] }
         let corners = Dictionary(grouping: marks.filter { $0.kind == .region }, by: \.photo)
         let regions = corners.map { ["photo": $0.key, "corners": $0.value.map { [$0.place.x, $0.place.y] }] as [String: Any] }
         let printer = limits.compactMapValues { text in Double(text) }
-        let chosen: [String: Any] = ["mode": mode, "route": route.isEmpty ? NSNull() : route, "format": format, "depth": depth, "markerSide": marker, "markerLevel": level, "marks": placed, "regions": regions, "printer": printer]
+        let seen = sides.filter { !$0.value.isEmpty }.map { ["photo": $0.key, "side": $0.value] as [String: Any] }
+        let seconds = times.compactMapValues { text in Double(text) }
+        let chosen: [String: Any] = ["rectangle": try markedRectangle(), "length": try markedLength(), "sides": seen, "timeLimits": seconds, "mode": mode, "route": route.isEmpty ? NSNull() : route, "format": format, "depth": depth, "markerSide": marker, "markerLevel": level, "marks": placed, "regions": regions, "printer": printer]
         return String(decoding: try JSONSerialization.data(withJSONObject: chosen), as: UTF8.self)
+    }
+
+    /// The marked rectangle as the application reads it, or null where none was marked.
+    private func markedRectangle() throws -> Any {
+        let corners = marks.filter { $0.kind == .rectangle }
+        guard let photo = corners.first?.photo else { return NSNull() }
+        guard corners.count == 4, corners.allSatisfy({ $0.photo == photo }), let ratio = Double(ratio) else {
+            throw Unclear(errorDescription: "Mark the four corners of the rectangle on one photograph, and enter the ratio of its sides.")
+        }
+        return ["photo": photo, "corners": corners.map { [$0.place.x, $0.place.y] }, "sideRatio": ratio] as [String: Any]
+    }
+
+    /// The marked length, or null. The first tap on a photograph is one end, and the second tap the other.
+    private func markedLength() throws -> Any {
+        let taps = marks.filter { $0.kind == .length }
+        if taps.isEmpty { return NSNull() }
+        let photos = Dictionary(grouping: taps, by: \.photo).sorted { $0.key < $1.key }.map(\.value)
+        guard photos.count == 2, photos.allSatisfy({ $0.count == 2 }), let length = Double(marked) else {
+            throw Unclear(errorDescription: "Mark both ends of the length on two photographs, and enter it.")
+        }
+        let ends = [0, 1].map { end in photos.map { ["photo": $0[end].photo, "place": [$0[end].place.x, $0[end].place.y]] as [String: Any] } }
+        return ["millimetres": length, "ends": ends] as [String: Any]
+    }
+
+    /// Shows how the job stands that an earlier run left.
+    private func showStanding() {
+        do {
+            let left = try opened().standing().toString()
+            if left != "null" { run { _ in left } }
+        } catch {
+            shown = words(error)
+        }
+    }
+
+    /// Writes the file that a way of the job gives, for the user to hand over.
+    private func save(_ action: String, _ name: String) {
+        do {
+            let file = URL.documentsDirectory.appending(path: name)
+            _ = try opened().save(action, file.path)
+            saved = file
+        } catch {
+            shown = words(error)
+        }
+    }
+
+    /// Hands a job that another device saved to the application.
+    private func bring(_ chosen: Result<URL, Error>) {
+        do {
+            let file = try chosen.get()
+            guard file.startAccessingSecurityScopedResource() else { throw CocoaError(.fileReadNoPermission) }
+            defer { file.stopAccessingSecurityScopedResource() }
+            let copy = URL.cachesDirectory.appending(path: "brought.p2s-job")
+            try? FileManager.default.removeItem(at: copy)
+            try FileManager.default.copyItem(at: file, to: copy)
+            run { try $0.bring(copy.path).toString() }
+        } catch {
+            shown = words(error)
+        }
     }
 
     /// Lets the application work away from the screen, which stays free to cancel the job, and shows how the job then stands and what the user can do about it.
     private func run(_ work: @escaping (Application) throws -> String) {
         written = nil
+        saved = nil
         ways = []
         picture = nil
         shown = "Working."
         do {
             let application = try opened()
-            let target = URL.documentsDirectory.appending(path: "solid.\(made)")
             working = true
             DispatchQueue.global(qos: .userInitiated).async {
                 let ended = Result {
                     let status = try JSONDecoder().decode(Status.self, from: Data(work(application).utf8))
+                    let target = URL.documentsDirectory.appending(path: "solid.\(status.format)")
                     if status.state == "completed" { _ = try application.export_to(target.path) }
-                    return status
+                    return (status, target)
                 }
-                DispatchQueue.main.async { finished(ended, target) }
+                DispatchQueue.main.async { finished(ended) }
             }
         } catch {
             shown = words(error)
@@ -217,10 +335,10 @@ struct JobView: View {
     }
 
     /// Shows how a job has ended.
-    private func finished(_ ended: Result<Status, Error>, _ target: URL) {
+    private func finished(_ ended: Result<(Status, URL), Error>) {
         working = false
         switch ended {
-        case .success(let status):
+        case .success((let status, let target)):
             shown = ([status.state, status.diagnostic].compactMap { $0 } + status.said).joined(separator: "\n")
             ways = status.ways
             if status.measurable { showObject() }
@@ -240,10 +358,11 @@ struct JobView: View {
     private func take() async {
         marks = []
         copies = []
+        sides = [:]
         do {
             let application = try opened()
             application.clear()
-            var made: [URL] = []
+            var made: [Copy] = []
             for item in picked {
                 guard let data = try await item.loadTransferable(type: Data.self) else { continue }
                 let file = RustVec<UInt8>()
@@ -251,8 +370,13 @@ struct JobView: View {
                 application.add_photo("photograph-\(made.count)", file)
                 // A new name for each, since the view keeps what it has read under an address.
                 let copy = URL.cachesDirectory.appending(path: "\(UUID().uuidString).bmp")
-                _ = try application.preview(UInt(made.count), copy.path)
-                made.append(copy)
+                // A photograph that cannot be shown takes none of the others with it.
+                do {
+                    _ = try application.preview(UInt(made.count), copy.path)
+                    made.append(Copy(id: made.count, file: copy))
+                } catch {
+                    made.append(Copy(id: made.count, reason: words(error)))
+                }
             }
             copies = made
         } catch {

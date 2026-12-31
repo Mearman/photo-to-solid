@@ -16,7 +16,11 @@
         <label><input type="radio" name="mark" value="object" checked> the object</label>
         <label><input type="radio" name="mark" value="background"> the background</label>
         <label><input type="radio" name="mark" value="region"> the corners of a region with exact faces, for a hybrid</label>
+        <label><input type="radio" name="mark" value="rectangle"> the corners of a rectangle that lies in the face of the part, in order</label>
+        <label><input type="radio" name="mark" value="length"> both ends of a length, in the same order on two photographs</label>
         <div id="views"></div>
+        <label>First side of the rectangle divided by its second one <input id="ratio" type="number" min="0" step="any"></label>
+        <label>Marked length in millimetres <input id="marked" type="number" min="0" step="any"></label>
         <button type="button" id="unmark">Remove the marks</button>
       </fieldset>
       <label>Make
@@ -58,6 +62,12 @@
         <label>Most separate bodies <input id="bodiesMax" type="number" min="1" step="1"></label>
         <label>Smallest angle at which it may topple, in degrees <input id="toppleMin" type="number" min="0" max="90" step="any"></label>
       </details>
+      <details>
+        <summary>Time limits</summary>
+        <label>Seconds that a stage may stay silent <input id="heartbeat" type="number" min="1" step="any"></label>
+        <label>Seconds that a stage may take <input id="stage" type="number" min="1" step="any"></label>
+        <label>Seconds that a STEP export may take <input id="exactExport" type="number" min="1" step="any"></label>
+      </details>
       <button type="submit">Make</button>
     </form>
     <button type="button" id="cancel" hidden>Cancel</button>
@@ -74,6 +84,8 @@
       <button type="button" id="measure">Set the scale</button>
     </fieldset>
     <button id="export" hidden>Save the file</button>
+    <label>Go on with a job from another device <input id="brought" type="file" accept=".p2s-job"></label>
+    <button type="button" id="storage">Free storage</button>
     <button type="button" id="licences">Licences</button>
     <div id="notices"></div>
   </main>

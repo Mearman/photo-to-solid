@@ -36,12 +36,22 @@ import org.photo_to_solid.photo_to_solid.Failure
 
 private const val PICK_PHOTOS = 1
 private const val SAVE_FILE = 2
+private const val BRING_JOB = 3
 
 /** Half the side of the dot that shows a mark, in pixels. */
 private const val DOT = 12
 
 /** The routes of A-008, the first of which leaves the choice to the application. */
 private val ROUTES = listOf("chosen from the photographs", "measured", "sparse-view", "single-image", "relief")
+
+/** The sides of the object that a photograph can show, by the names that the application reads. */
+private val SIDES = listOf("" to "Shows no side in particular", "front" to "Shows the front", "back" to "Shows the back", "left" to "Shows the left side", "right" to "Shows the right side", "above" to "Shows the top, with the front at the bottom", "below" to "Shows the underside, with the front at the top")
+
+/** What a tap on a photograph marks. */
+private val KINDS = listOf("Mark the object", "Mark the background", "Mark the corners of a region with exact faces", "Mark the corners of a rectangle in the face of the part, in order", "Mark both ends of a length, in the same order on two photographs")
+
+/** The colours of the dots that show what was marked. */
+private val COLOURS = listOf(Color.GREEN, Color.RED, Color.BLUE, Color.YELLOW, Color.MAGENTA)
 
 /** What the terms of ARCore require the application to tell its users, where they see it on the main screen (user decision D5). */
 private val ARCORE_NOTICE = """This app includes ARCore functionality provided by Google. Use of ARCore functionality is subject to the current Google Terms of Service (https://policies.google.com/terms) and Google Privacy Policy (https://policies.google.com/privacy).
@@ -53,6 +63,13 @@ class MainActivity : Activity() {
     private val application by lazy { Application.open(filesDir.path, applicationInfo.nativeLibraryDir, "${applicationInfo.nativeLibraryDir}/libprogram.so").getOrThrow() }
     private var taken = 0
     private val marks = mutableListOf<JSONObject>()
+    private val rectangle = mutableListOf<Pair<Int, List<Double>>>()
+    private val lengths = mutableListOf<Pair<Int, List<Double>>>()
+    private val sides = mutableListOf<Spinner?>()
+    private lateinit var ratio: EditText
+    private lateinit var marked: EditText
+    private lateinit var times: Map<String, EditText>
+    private var saving: () -> File = { written() }
     private val regions = sortedMapOf<Int, MutableList<List<Double>>>()
     private val ends = mutableListOf<List<Double>>()
     private lateinit var seenFrom: Spinner
@@ -61,7 +78,7 @@ class MainActivity : Activity() {
     private lateinit var measuring: LinearLayout
     private lateinit var views: LinearLayout
     private lateinit var ways: LinearLayout
-    private var made = "3mf"
+    @Volatile private var made = ""
     private lateinit var side: RadioGroup
     private lateinit var limits: Map<String, EditText>
     private lateinit var mode: Spinner
@@ -87,7 +104,7 @@ class MainActivity : Activity() {
         level = CheckBox(this).apply { text = "The marker lies level with the face of the part that the photo shows" }
         side = RadioGroup(this).apply {
             orientation = LinearLayout.VERTICAL
-            for ((number, name) in listOf("Mark the object", "Mark the background", "Mark the corners of a region with exact faces").withIndex()) addView(RadioButton(this@MainActivity).apply { id = number + 1; text = name })
+            for ((number, name) in KINDS.withIndex()) addView(RadioButton(this@MainActivity).apply { id = number + 1; text = name })
             check(1)
         }
         views = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -98,6 +115,9 @@ class MainActivity : Activity() {
             "bodiesMax" to length("Most separate bodies"),
             "toppleMin" to length("Smallest angle at which it may topple, in degrees"),
         )
+        ratio = length("First side of the rectangle divided by its second one")
+        marked = length("Marked length in millimetres")
+        times = mapOf("heartbeat" to length("Seconds that a stage may stay silent"), "stage" to length("Seconds that a stage may take"), "exactExport" to length("Seconds that a STEP export may take"))
         shown = TextView(this)
         length = length("Its length in millimetres")
         picture = LinearLayout(this)
@@ -125,7 +145,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
         }
         cancel = button("Cancel") { application.cancel() }.apply { visibility = View.GONE }
-        form = listOf(button("Photographs") { pick() }, mode, route, depth, marker, level, format, *limits.values.toTypedArray(), button("Make") { make() })
+        form = listOf(button("Photographs") { pick() }, ratio, marked, mode, route, depth, marker, level, format, *limits.values.toTypedArray(), *times.values.toTypedArray(), button("Make") { make() }, button("Go on with a job from another device") { askForJob() }, button("Free storage") { run { application.take("storage").getOrThrow() } })
         val (photographs, choices) = form.take(1) to form.drop(1)
         (photographs + listOf(side, views) + choices + listOf(cancel, ways, measuring, shown, save, delivered, notice, button("Licences") { listLicences() })).forEach(column::addView)
         setContentView(ScrollView(this).apply {
@@ -133,6 +153,16 @@ class MainActivity : Activity() {
             fitsSystemWindows = true
             addView(column)
         })
+        // A job that an earlier run left is shown as it stands.
+        thread {
+            val left = try {
+                application.standing().getOrThrow()
+            } catch (failure: Failure) {
+                runOnUiThread { shown.text = failure.reason() }
+                return@thread
+            }
+            if (left != "null") runOnUiThread { if (shown.text.isEmpty()) run { left } }
+        }
     }
 
     private fun choice(values: List<String>) = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, values) }
@@ -152,9 +182,27 @@ class MainActivity : Activity() {
         startActivityForResult(intent, PICK_PHOTOS)
     }
 
-    private fun askWhereToSave() {
-        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, "solid.$made")
+    /** Asks for the place of a file, which `source` gives once the user has chosen it. */
+    private fun askWhereToSave(name: String = "solid.$made", source: () -> File = { written() }) {
+        saving = source
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, name)
         startActivityForResult(intent, SAVE_FILE)
+    }
+
+    private fun askForJob() {
+        startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), BRING_JOB)
+    }
+
+    /** Hands a job that another device saved to the application. */
+    private fun bring(uri: Uri) = run {
+        val copy = File(cacheDir, "brought.p2s-job")
+        val input = contentResolver.openInputStream(uri) ?: throw IOException("the file cannot be read")
+        input.use { from -> copy.outputStream().use { from.copyTo(it) } }
+        try {
+            application.bring(copy.path).getOrThrow()
+        } finally {
+            copy.delete()
+        }
     }
 
     /** Lists every component of the application, and shows the licence texts of the one that the user picks (A-044). */
@@ -181,13 +229,16 @@ class MainActivity : Activity() {
             SAVE_FILE -> data.data?.let { target ->
                 val ended = try {
                     val output = contentResolver.openOutputStream(target) ?: throw IOException("the place takes no file")
-                    output.use { written().inputStream().use { file -> file.copyTo(it) } }
+                    output.use { saving().inputStream().use { file -> file.copyTo(it) } }
                     "The file was handed over to $target. Save it again if it is not there."
                 } catch (error: IOException) {
                     "The file could not be handed over to $target: ${error.message}"
+                } catch (failure: Failure) {
+                    "The file could not be written: ${failure.reason()}"
                 }
                 delivered.text = ended
             }
+            BRING_JOB -> data.data?.let(::bring)
         }
     }
 
@@ -196,6 +247,9 @@ class MainActivity : Activity() {
     private fun take(photographs: List<Uri>) {
         marks.clear()
         regions.clear()
+        rectangle.clear()
+        lengths.clear()
+        sides.clear()
         views.removeAllViews()
         thread {
             try {
@@ -203,10 +257,20 @@ class MainActivity : Activity() {
                 val copies = photographs.mapIndexed { number, uri ->
                     val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
                     application.addPhoto("photograph-$number", bytes.asUByteArray())
-                    File(cacheDir, "preview-$number.bmp").also { application.preview(number.toULong(), it.path).getOrThrow() }
+                    // A photograph that cannot be shown takes none of the others with it.
+                    try {
+                        File(cacheDir, "preview-$number.bmp").also { application.preview(number.toULong(), it.path).getOrThrow() } to ""
+                    } catch (failure: Failure) {
+                        null to failure.reason()
+                    }
                 }
                 runOnUiThread {
-                    copies.forEachIndexed { number, copy -> views.addView(markable(number, copy)) }
+                    copies.forEachIndexed { number, (copy, reason) ->
+                        val seen = if (copy == null) null else choice(SIDES.map { it.second })
+                        sides += seen
+                        views.addView(if (copy == null) TextView(this).apply { text = "Photograph ${number + 1} cannot be shown: $reason" } else markable(number, copy))
+                        if (seen != null) views.addView(seen)
+                    }
                     taken = copies.size
                     shown.text = "$taken chosen"
                 }
@@ -239,8 +303,10 @@ class MainActivity : Activity() {
     private fun markable(number: Int, copy: File) = tappable("Photograph ${number + 1}", copy) { place ->
         val kind = side.checkedRadioButtonId
         if (kind == 3) regions.getOrPut(number) { mutableListOf() } += place
+        else if (kind == 4) rectangle += number to place
+        else if (kind == 5) lengths += number to place
         else marks += JSONObject().put("photo", number).put("place", JSONArray(place)).put("foreground", kind == 1)
-        listOf(Color.GREEN, Color.RED, Color.BLUE)[kind - 1]
+        COLOURS[kind - 1]
     }
 
     /** Shows the solid from the chosen side, to pick the ends of a length on it. */
@@ -277,7 +343,29 @@ class MainActivity : Activity() {
 
     private fun number(field: EditText): Any = field.text.toString().toDoubleOrNull() ?: JSONObject.NULL
 
+    /** The marked rectangle as the application reads it, or null where none was marked. */
+    private fun markedRectangle(): Any {
+        if (rectangle.isEmpty()) return JSONObject.NULL
+        val photos = rectangle.map { it.first }.toSet()
+        require(rectangle.size == 4 && photos.size == 1 && number(ratio) != JSONObject.NULL) { "Mark the four corners of the rectangle on one photograph, and enter the ratio of its sides." }
+        return JSONObject().put("photo", photos.first()).put("corners", JSONArray(rectangle.map { JSONArray(it.second) })).put("sideRatio", number(ratio))
+    }
+
+    /** The marked length, or null. The first tap on a photograph is one end, and the second tap the other. */
+    private fun markedLength(): Any {
+        if (lengths.isEmpty()) return JSONObject.NULL
+        val taps = lengths.groupBy({ it.first }) { JSONObject().put("photo", it.first).put("place", JSONArray(it.second)) }.values.toList()
+        require(taps.size == 2 && taps.all { it.size == 2 } && number(marked) != JSONObject.NULL) { "Mark both ends of the length on two photographs, and enter it." }
+        return JSONObject().put("millimetres", number(marked)).put("ends", JSONArray(listOf(0, 1).map { end -> JSONArray(taps.map { it[end] }) }))
+    }
+
     private fun make() {
+        val (corners, ends) = try {
+            markedRectangle() to markedLength()
+        } catch (error: IllegalArgumentException) {
+            shown.text = error.message
+            return
+        }
         val chosenRoute = if (route.selectedItemPosition == 0) JSONObject.NULL else route.selectedItem
         val choices = JSONObject()
             .put("mode", mode.selectedItem)
@@ -288,9 +376,12 @@ class MainActivity : Activity() {
             .put("markerLevel", level.isChecked)
             .put("marks", JSONArray(marks))
             .put("regions", JSONArray(regions.map { (photo, corners) -> JSONObject().put("photo", photo).put("corners", JSONArray(corners.map(::JSONArray))) }))
+            .put("rectangle", corners)
+            .put("length", ends)
+            .put("sides", JSONArray(sides.withIndex().mapNotNull { (photo, seen) -> SIDES[seen?.selectedItemPosition ?: 0].first.takeIf(String::isNotEmpty)?.let { JSONObject().put("photo", photo).put("side", it) } }))
+            .put("timeLimits", JSONObject(times.mapValues { (_, field) -> number(field) }))
             .put("printer", JSONObject(limits.mapValues { (name, field) -> if (name == "bodiesMax") field.text.toString().toIntOrNull() ?: JSONObject.NULL else number(field) }))
             .toString()
-        made = format.selectedItem as String
         run { application.submit(choices).getOrThrow() }
     }
 
@@ -315,6 +406,7 @@ class MainActivity : Activity() {
                 val said = status.getJSONArray("said")
                 val offered = status.getJSONArray("ways")
                 val lines = listOf(status.getString("state"), if (status.isNull("diagnostic")) null else status.getString("diagnostic")) + (0 until said.length()).map(said::getString)
+                made = status.getString("format")
                 if (completed) application.exportTo(written().path).getOrThrow()
                 runOnUiThread {
                     busy(false)
@@ -324,7 +416,11 @@ class MainActivity : Activity() {
                     (0 until offered.length()).map(offered::getJSONObject).forEach { way ->
                         val action = way.getString("action")
                         ways.addView(button(way.getString("words")) {
-                            if (action == "export-stl") made = "stl"
+                            if (!way.isNull("file")) {
+                                val name = way.getString("file")
+                                askWhereToSave(name) { File(cacheDir, name).also { application.save(action, it.path).getOrThrow() } }
+                                return@button
+                            }
                             run { application.take(action).getOrThrow() }
                         })
                     }
@@ -333,6 +429,11 @@ class MainActivity : Activity() {
                 runOnUiThread {
                     busy(false)
                     shown.text = failure.reason()
+                }
+            } catch (error: IOException) {
+                runOnUiThread {
+                    busy(false)
+                    shown.text = error.message
                 }
             }
         }

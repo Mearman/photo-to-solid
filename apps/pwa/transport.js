@@ -69,11 +69,11 @@ const ask = async (command, given) => {
 window.__TAURI__ = {
   core: {
     invoke: async (command, given) => {
-      if (command === 'submit') keep().catch((reason) => tell(`The browser does not say whether it keeps the data of the application: ${reason}`));
+      if (command === 'submit' || command === 'bring') keep().catch((reason) => tell(`The browser does not say whether it keeps the data of the application: ${reason}`));
       const result = await ask(command, given);
-      if (command !== 'export') return result;
+      if (command !== 'export' && command !== 'save') return result;
       const link = document.createElement('a');
-      link.href = URL.createObjectURL(new Blob([result]));
+      link.href = URL.createObjectURL(new Blob(result));
       link.download = given.name;
       link.click();
       URL.revokeObjectURL(link.href);
