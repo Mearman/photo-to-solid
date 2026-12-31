@@ -13,6 +13,8 @@ const BOOT = 900_000;
 const ROOTED = 60_000;
 // As in playwright.config.ts, the harness bounds each step itself, so this only ends a test that never stops taking steps.
 const TEST = 1_800_000;
+// Safari's inspector reports the body of every request to Appium, which ends the connection at a message above its limit of 20 MiB. A job bundle travels in pieces of up to 4 MiB, and a byte that is no printable character takes 7 in the message (`\\u0000`), so 8 leave room for the rest of it.
+const INSPECTED = 8 * (4 << 20);
 
 const HOSTS = {
   'linux-ci': {
@@ -37,6 +39,7 @@ const HOSTS = {
       'appium:deviceName': 'iPhone 17',
       'appium:simulatorStartupTimeout': BOOT,
       'appium:wdaLaunchTimeout': BOOT,
+      'appium:safariWebInspectorMaxFrameLength': INSPECTED,
     },
   },
 };
