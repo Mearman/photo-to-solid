@@ -2,6 +2,7 @@
 // "Save the file" opens the system's sheet for sharing, which hands on the file that the application has written. The driver sees that it is offered, and reads that file.
 const { execFileSync } = require('node:child_process');
 const { readFileSync, readdirSync, statSync } = require('node:fs');
+const { request } = require('node:http');
 const { basename, join } = require('node:path');
 const { ROOT, changes, endsIn, licences, report, stored } = require('./jobs.cjs');
 
@@ -23,10 +24,18 @@ const REGION = "a region's corner";
 const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const simctl = (...words) => execFileSync('xcrun', ['simctl', ...words], { encoding: 'utf8', stdio: ['ignore', 'pipe', 2] }).trim();
 
+/** Asks Appium. `fetch` gives up after five minutes without an answer, which the start of a session may take longer than. */
 async function call(method, path, body) {
-  const answer = await fetch(`${APPIUM}${path}`, { method, signal: AbortSignal.timeout(START_LIMIT), ...(body && { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }) });
-  const { value } = await answer.json();
-  if (!answer.ok) throw new Error(`${path}: ${value.error}: ${value.message}`);
+  const [code, text] = await new Promise((resolve, reject) => {
+    const asked = request(`${APPIUM}${path}`, { method, timeout: START_LIMIT, headers: { 'content-type': 'application/json' } }, async (answer) => {
+      resolve([answer.statusCode, (await answer.toArray()).map(String).join('')]);
+    });
+    asked.once('timeout', () => asked.destroy(new Error(`${path}: Appium gives no answer`)));
+    asked.once('error', reject);
+    asked.end(body && JSON.stringify(body));
+  });
+  const { value } = JSON.parse(text);
+  if (code !== 200) throw new Error(`${path}: ${value.error}: ${value.message}`);
   return value;
 }
 
