@@ -1,6 +1,7 @@
-//! The application without a user interface: `application-native DATA LIBRARIES OUTPUT MARKER_MM PHOTO...` makes a parametric part of the photographs, whose printed markers have that side and lie level with the face that they show, and writes it. The parity suite and the desktop shell build on the same library.
+//! The application without a user interface: `application-native DATA LIBRARIES OUTPUT MARKER_MM PHOTO...` makes a parametric part of the photographs, whose printed markers have that side and lie level with the face that they show, and writes it. `application-native --benchmark MODE DATA LIBRARIES PHOTO...` runs a job of that mode and prints how long it took and how much of that went into the exchange of artefacts, in nanoseconds (`A-039`, `A-059`). The parity suite and the desktop shell build on the same library.
 
 use std::process::ExitCode;
+use std::time::Instant;
 
 use application::request::{Options, Photo};
 use application_native::{Application, Places, helper};
@@ -17,16 +18,7 @@ fn run(arguments: &[String]) -> Result<(), String> {
         libraries: libraries.into(),
         program: Some(std::env::current_exe().map_err(|error| error.to_string())?),
     };
-    let photos = photos
-        .iter()
-        .map(|path| {
-            let file = std::fs::read(path).map_err(|error| format!("{path}: {error}"))?;
-            Ok(Photo {
-                name: path.clone(),
-                file,
-            })
-        })
-        .collect::<Result<Vec<_>, String>>()?;
+    let photos = read(photos)?;
     let options = Options {
         mode: Some(JobMode::Parametric),
         route: None,
@@ -52,12 +44,61 @@ fn run(arguments: &[String]) -> Result<(), String> {
     application.export_to(output.as_ref())
 }
 
+/// Reads the photographs into memory.
+fn read(paths: &[String]) -> Result<Vec<Photo>, String> {
+    let read = |path: &String| {
+        let file = std::fs::read(path).map_err(|error| format!("{path}: {error}"))?;
+        Ok(Photo {
+            name: path.clone(),
+            file,
+        })
+    };
+    paths.iter().map(read).collect()
+}
+
+/// Runs the benchmark job and prints what it measured as one JSON object.
+fn benchmark(arguments: &[String]) -> Result<(), String> {
+    let [mode, data, libraries, photos @ ..] = arguments else {
+        return Err(
+            "usage: application-native --benchmark MODE DATA LIBRARIES PHOTO...".to_owned(),
+        );
+    };
+    let places = Places {
+        data: data.into(),
+        libraries: libraries.into(),
+        program: Some(std::env::current_exe().map_err(|error| error.to_string())?),
+    };
+    let options = Options::named(mode, "3mf", None, None, false)?;
+    let photos = read(photos)?;
+    let application = Application::open(&places, "benchmark")?;
+    let before = application.exchange();
+    let started = Instant::now();
+    let status = application.submit(&photos, &options)?;
+    let elapsed = started.elapsed().as_nanos();
+    let after = application.exchange();
+    println!(
+        "{{\"state\": \"{}\", \"elapsed\": {elapsed}, \"digests\": {}, \"storage\": {}}}",
+        status.state,
+        after.digests - before.digests,
+        after.storage - before.storage
+    );
+    if status.state == "completed" {
+        Ok(())
+    } else {
+        Err(status.diagnostic.unwrap_or_default())
+    }
+}
+
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     if let Some(ended) = helper(&arguments) {
         return ExitCode::from(u8::from(ended.is_err()));
     }
-    match run(&arguments) {
+    let done = match arguments.split_first() {
+        Some((first, rest)) if first == "--benchmark" => benchmark(rest),
+        _ => run(&arguments),
+    };
+    match done {
         Ok(()) => ExitCode::SUCCESS,
         Err(reason) => {
             eprintln!("{reason}");
