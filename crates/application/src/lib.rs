@@ -7,6 +7,8 @@ pub mod offers;
 pub mod preview;
 pub mod request;
 pub mod session;
+#[cfg(feature = "fault-injection")]
+pub mod trial;
 pub mod weights;
 
 use std::cell::RefCell;
@@ -50,8 +52,16 @@ use solid_engine::stage::{FileStage, SolidStage};
 pub const LIMITS: &str = include_str!("../../../configs/limits.json");
 /// The capture conditions that every build carries.
 pub const CONDITIONS: &str = include_str!("../../../configs/calibration_conditions.json");
-/// The bytes of one tile of a kernel.
-const TILE_BYTES: u64 = 1 << 24;
+
+/// The bytes of one tile of a kernel, which a lower tier halves, so that an attempt after one that ran out of memory holds less at a time.
+const fn tile_bytes(tier: MemoryTier) -> u64 {
+    match tier {
+        MemoryTier::Minimum => 1 << 22,
+        MemoryTier::Reduced => 1 << 23,
+        MemoryTier::Balanced => 1 << 24,
+        MemoryTier::Full => 1 << 25,
+    }
+}
 
 /// What the stages say to the user and to the log. A shell only shows it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -105,7 +115,7 @@ impl Host for ModelHost {
             report: &|_| {},
             note: &|_: Note| {},
             throughput: self.throughput,
-            tile_bytes: &|_: MemoryTier| TILE_BYTES,
+            tile_bytes: &tile_bytes,
             chunk_max: None,
         };
         Run::new(context, around)

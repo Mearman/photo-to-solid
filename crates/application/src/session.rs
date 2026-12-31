@@ -11,7 +11,8 @@ use core_contracts::choices::RouteReport;
 use core_contracts::limits::Limits;
 use core_contracts::names::{ExportFormat, JobState, StageKind};
 use core_contracts::schema::{
-    CalibrationResult, Diagnostic, Export, Metric, PrintabilityReport, RawInput, SignalDecision,
+    CalibrationResult, CompileReport, Diagnostic, Export, Metric, PrintabilityReport, RawInput,
+    SignalDecision,
 };
 use core_contracts::stage::StageOutput;
 use orchestrator::job::JobError;
@@ -23,11 +24,11 @@ use crate::offers::Way;
 use crate::request::{Options, Photo, Store, request};
 use crate::weights::Catalogue;
 
-/// What the user does about memory that only the end of the application frees (`A-114`).
 /// The state of an application that holds no job.
 pub(crate) const NO_JOB: &str = "no job yet";
 /// What the user is told where no kept record of the last job can be read (`A-103`).
 const DAMAGED: &str = "The record of your last job is damaged, so the job cannot be read. Choose its photographs again.";
+/// What the user does about memory that only the end of the application frees (`A-114`).
 const RESTART: &str = "Close the application and open it again, which frees the memory that a photograph still holds. The job then goes on.";
 
 /// How a job stands.
@@ -197,7 +198,6 @@ async fn numbers(orchestrator: &Orchestrator, name: &str) -> Result<Vec<u64>, St
         .collect())
 }
 
-/// Opens a job, or creates it.
 /// Opens a job of this name, and gives `None` where no kept record of it can be read.
 async fn readable(orchestrator: &Orchestrator, name: &str) -> Result<Option<OwnedJob>, String> {
     let id = name.parse().map_err(|_| format!("{name} names no job"))?;
@@ -209,6 +209,7 @@ async fn readable(orchestrator: &Orchestrator, name: &str) -> Result<Option<Owne
     }
 }
 
+/// Opens a job, or creates it.
 async fn owned(orchestrator: &Orchestrator, name: &str) -> Result<OwnedJob, String> {
     let job = readable(orchestrator, name).await?;
     job.ok_or_else(|| format!("no record of the job {name} can be read"))
@@ -396,6 +397,15 @@ impl Session {
         if let Some(StageOutput::Solidification(solid)) = output(StageKind::Solidification) {
             let report: PrintabilityReport = self.artefact(solid.report.address()).await?;
             said.extend(printability(&report));
+            if let Some(compiled) = solid.compilation {
+                let compiled: CompileReport = self.artefact(compiled.address()).await?;
+                let lost = compiled.faceted_features.join(", ");
+                if !lost.is_empty() {
+                    said.push(format!(
+                        "A mesh of the part only approximates the curved surfaces of: {lost}."
+                    ));
+                }
+            }
         }
         Ok(said)
     }
