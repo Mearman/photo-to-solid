@@ -73,7 +73,7 @@ async function choose(shown, wanted) {
 
 const scan = () => shell('content call --uri content://media --method scan_volume --arg external_primary');
 
-async function made({ mode, format, route = '', unscaled = false, limits = {}, marks = [] }, side) {
+async function made({ mode, format, route = '', unscaled = false, depth = 5, limits = {}, marks = [] }, side) {
   shell(`rm -f ${SHARED}/solid*`);
   scan();
   shell(`pm clear ${PACKAGE}`);
@@ -89,7 +89,7 @@ async function made({ mode, format, route = '', unscaled = false, limits = {}, m
   }
   await choose('parametric', mode);
   await choose('chosen from the photographs', route || 'chosen from the photographs');
-  await fill('Depth in millimetres', 5);
+  if (depth !== null) await fill('Depth in millimetres', depth);
   if (!unscaled) await fill('Side of the printed marker in millimetres', side);
   press(await reached('the box of the level marker', ({ text }) => text.startsWith('The marker lies level')));
   await choose('3mf', format);

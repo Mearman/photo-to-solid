@@ -12,7 +12,7 @@ const PAGE = '/photo-to-solid/web/';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 
 /** Makes the file of a job through the page, and gives it, or the state that the page shows instead. */
-async function made(browser, address, { mode, format, route = '', unscaled = false, limits = {}, marks = [] }, side) {
+async function made(browser, address, { mode, format, route = '', unscaled = false, depth = 5, limits = {}, marks = [] }, side) {
   const context = await browser.newContext();
   try {
     const page = await context.newPage();
@@ -31,7 +31,7 @@ async function made(browser, address, { mode, format, route = '', unscaled = fal
     await page.getByLabel('Make').selectOption(mode);
     await page.getByLabel('Route').selectOption(route);
     await page.getByLabel('Format').selectOption(format);
-    await page.getByLabel('Depth in millimetres').fill('5');
+    if (depth !== null) await page.getByLabel('Depth in millimetres').fill(String(depth));
     await page.getByRole('button', { name: 'Make' }).click();
     await page.waitForFunction(() => !['', 'Working.'].includes(document.getElementById('status').textContent), null, { timeout: 600_000 });
     const state = await page.locator('#status').textContent();
