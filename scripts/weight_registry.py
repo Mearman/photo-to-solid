@@ -79,6 +79,8 @@ def main() -> int:
             rows.append(f"| `{file['identifier']}` | {len(file['content'])} | `{digest}` |")
             print(f"{file['identifier']} {len(file['content'])} {digest}")
         shutil.copytree(ROOT / "manifests/licences" / entry["name"], arguments.folder / entry["name"], dirs_exist_ok=True)
+    # Hugging Face gives a small file as text unless it is stored like a large one, and the application takes no text for a weight.
+    (arguments.folder / ".gitattributes").write_text("".join(f"{entry['name']}/*@* filter=lfs diff=lfs merge=lfs -text\n" for entry in shipped), encoding="utf-8")
     (arguments.folder / "README.md").write_text(CARD.format(base=json.dumps([model(entry) for entry in shipped]), rows="\n".join(rows)), encoding="utf-8")
     return 0
 
