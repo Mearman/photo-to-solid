@@ -11684,6 +11684,7 @@
       },
       "owns": [
         "MSVCRT:*",
+        "msvcrt:*",
         "vcruntime:*",
         "?:/*/VC/Tools/MSVC/*/include/ammintrin.h",
         "?:/*/VC/Tools/MSVC/*/include/concurrencysal.h",
