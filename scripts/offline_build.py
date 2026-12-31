@@ -30,10 +30,12 @@ def build(target: str, folder: Path, leave_out: str | None = None) -> subprocess
     copy(folder, leave_out)
     if leave_out is None and digest(folder) != digest(ROOT):
         raise SystemExit("the copy has another digest than the repository")
-    told = subprocess.run(["cargo", "vendor", "--locked", str(folder / "vendored")], cwd=ROOT, check=True, capture_output=True, text=True).stdout
+    # The crates lie where Cargo keeps those of a registry, so that a build of the copy names them as an ordinary one does.
+    subprocess.run(["cargo", "fetch", "--locked"], cwd=ROOT, check=True)
+    machine = Path(os.environ.get("CARGO_HOME") or Path.home() / ".cargo") / "registry"
     home = folder / ".cargo-home"
-    home.mkdir()
-    (home / "config.toml").write_text(told, encoding="utf-8")
+    for part in ("index", "cache"):
+        shutil.copytree(machine / part, home / "registry" / part)
     environment = {**os.environ, "CARGO_HOME": str(home), "CARGO_NET_OFFLINE": "true", "npm_config_offline": "true", "http_proxy": "http://127.0.0.1:9", "https_proxy": "http://127.0.0.1:9"}
     return subprocess.run([sys.executable, "scripts/build_dist.py", target], cwd=folder, env=environment, capture_output=True, text=True, encoding="utf-8")
 
