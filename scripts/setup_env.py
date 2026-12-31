@@ -32,7 +32,7 @@ WINDOWS = os.name == "nt"
 SUFFIX = ".exe" if WINDOWS else ""
 # The moment whose Ubuntu archive the system packages come from.
 UBUNTU_SNAPSHOT = "20261215T000000Z"
-UBUNTU_PACKAGES = ("xvfb", "mesa-vulkan-drivers", "libvulkan1", "vulkan-tools", "libwebkit2gtk-4.1-dev", "libgtk-3-dev", "librsvg2-dev", "libayatana-appindicator3-dev", "libxdo-dev")
+UBUNTU_PACKAGES = ("xvfb", "mesa-vulkan-drivers", "libvulkan1", "vulkan-tools", "libwebkit2gtk-4.1-dev", "libgtk-3-dev", "librsvg2-dev", "libayatana-appindicator3-dev", "libxdo-dev", "webkitgtk-webdriver")
 # The pauses in seconds before a download that its server or the connection failed is asked for again.
 PAUSES = (5, 20, 60)
 ANDROID_IMAGE = "system-images;android-36;google_apis;x86_64"
