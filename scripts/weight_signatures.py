@@ -264,7 +264,7 @@ def anchored(converted: list[Record]) -> dict[str, list[str]]:
 
 def pinned(converted: list[Record]) -> list[Record]:
     """The forms as an entry of the manifest pins them."""
-    return [{**form, "files": [{"identifier": file["identifier"], "chunks": file["chunks"]} for file in form["files"]]} for form in converted]
+    return [{**form, "files": [{"identifier": file["identifier"], "sha256": hashlib.sha256(file["content"]).hexdigest(), "chunks": file["chunks"]} for file in form["files"]]} for form in converted]
 
 
 def beyond_fp16(name: str) -> bool:

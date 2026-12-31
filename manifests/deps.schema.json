@@ -64,17 +64,18 @@
                 "type": "array",
                 "items": {
                   "type": "object",
-                  "required": ["identifier", "chunks"],
+                  "required": ["identifier", "sha256", "chunks"],
                   "additionalProperties": false,
                   "properties": {
                     "identifier": { "$ref": "#/$defs/text" },
+                    "sha256": { "$ref": "#/$defs/sha256" },
                     "chunks": { "type": "array", "items": { "$ref": "#/$defs/sha256" } }
                   }
                 }
               }
             }
           },
-          "description": "The forms that scripts/convert_weight.py made of a weight, each with the exact identifiers of its files, the memory in bytes that a run peaks at, and the digest of every chunk, which the application trusts."
+          "description": "The forms that scripts/convert_weight.py made of a weight, each with the exact identifiers of its files, the memory in bytes that a run peaks at, and the digests of the whole file, by which the gate knows a download, and of every chunk, which the application trusts."
         },
         "licence": { "$ref": "#/$defs/text", "description": "SPDX expression, or for a dataset or a recorded entry the name of its terms." },
         "stated_licence": { "$ref": "#/$defs/text", "description": "The licence field of the package's metadata, where it differs from the terms that its publisher grants." },
