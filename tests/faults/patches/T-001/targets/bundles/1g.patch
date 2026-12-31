@@ -3,7 +3,7 @@ The listing leaves the evidence out.
 diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
-@@ -647,7 +647,7 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool, baselin
+@@ -733,7 +733,7 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool, baselin
      # A copy that holds only what the digest covers is no repository, and its files have no commit.
      commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip() if (ROOT / ".git").exists() else None
      # Libraries and copied files fetch nothing and fill no slot. A built application does both.
