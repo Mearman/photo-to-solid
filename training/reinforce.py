@@ -22,7 +22,7 @@ import models
 import parts
 from packs import Pack
 from packs import packs as packed
-from train_decoder import begun, digest, fingerprint, network, rate
+from train_decoder import begun, digest, fingerprint, narrowed, network, rate
 
 Json = dict[str, Any]
 COMPILED = 0.3
@@ -68,7 +68,7 @@ def held_out(own: models.CadDecoder, jobs: DataLoader[Any], compiler: str, devic
     for images, present, tokens, photographed in jobs:
         images, present = images.to(device), present.to(device)
         seen = data.appearance(images, photographed.to(device), still=True)
-        with torch.autocast(device, torch.bfloat16):
+        with narrowed(device):
             found = decoding.decode(own, seen.repeat_interleave(times, 0), present.repeat_interleave(times, 0), own.shape.longest, temperature)
         earned += rewards(compiler, [decoding.told(row) for row in found.tokens], [decoding.told(row) for row in tokens for _ in range(times)])
     own.train()
@@ -138,14 +138,14 @@ def main() -> int:
         seen = data.appearance(images, photographed)
         many_seen, many_present = seen.repeat_interleave(DRAWN, 0), present.repeat_interleave(DRAWN, 0)
         own.eval()
-        with torch.autocast(device, torch.bfloat16):
+        with narrowed(device):
             found = decoding.decode(own, many_seen, many_present, longest, TEMPERATURE)
         wanted = [decoding.told(row) for row in tokens for _ in range(DRAWN)]
         earned = torch.tensor(rewards(given.compiler, [decoding.told(row) for row in found.tokens], wanted), device=device).reshape(-1, DRAWN)
         # Only what earned more than the mean of its job counts. To make the rest unlikelier has no bound, and the network then soon gives no part at all.
         better = ((earned - earned.mean(1, keepdim=True)) / (earned.std(1, keepdim=True) + 0.05)).clamp(min=0).flatten()
         own.train()
-        with torch.autocast(device, torch.bfloat16):
+        with narrowed(device):
             likely = likelihoods(own, many_seen, many_present, found)
             real = found.tokens[:, 1:] != data.PAD
             drawn = -(better[:, None] * likely * real).sum() / real.sum()

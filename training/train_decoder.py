@@ -32,6 +32,11 @@ STORED, TOLD = 1000, 100
 FOLLOWED = 0.5
 
 
+def narrowed(device: str) -> torch.autocast:
+    """Computes in 16 bits on a GPU. A processor computes in 32 bits, since one without instructions for the 16 bits takes far more work with them."""
+    return torch.autocast(device, torch.bfloat16, enabled=device == "cuda")
+
+
 def digest(path: Path) -> str:
     found = hashlib.sha256()
     with path.open("rb") as source:
@@ -85,7 +90,7 @@ def held_out(own: models.CadDecoder, jobs: DataLoader[Any], device: str) -> floa
     total, count = 0.0, 0
     for images, present, tokens, photographed in jobs:
         images, present, tokens = images.to(device), present.to(device), tokens.to(device)
-        with torch.autocast(device, torch.bfloat16):
+        with narrowed(device):
             scores = own(data.appearance(images, photographed.to(device), still=True), present, tokens[:, :-1])
         total += float(torch.nn.functional.cross_entropy(scores.float().flatten(0, 1), tokens[:, 1:].flatten(), ignore_index=data.PAD, reduction="sum"))
         count += int((tokens[:, 1:] != data.PAD).sum())
@@ -176,7 +181,7 @@ def main() -> int:
             seen = data.appearance(images, photographed)
             for group in optimiser.param_groups:
                 group["lr"] = rate(step, steps, config["rate"]) * group["scale"]
-            with torch.autocast(device, torch.bfloat16):
+            with narrowed(device):
                 taught = None
                 if guide is not None:
                     with torch.no_grad():
