@@ -2,15 +2,17 @@
 const { execFileSync } = require('node:child_process');
 const { mkdtempSync, readFileSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
-const { join } = require('node:path');
-const { PHOTOGRAPH, ROOT, changes, endsIn, licences, report } = require('./jobs.cjs');
+const { basename, join } = require('node:path');
+const { ROOT, changes, endsIn, licences, report } = require('./jobs.cjs');
 
 const PACKAGE = 'org.photo_to_solid.app';
 const SHARED = '/sdcard/Download';
 const DUMP = '/data/local/tmp/screen.xml';
 const SCREEN_LIMIT = 90_000;
 const JOB_LIMIT = 1_800_000;
-const PRINTER = { wallMin: 'Thinnest wall in millimetres' };
+const LIMITS = { wallMin: 'Thinnest wall in millimetres', stage: 'Seconds that a stage may take' };
+const SIDES = { front: 'Shows the front', back: 'Shows the back', left: 'Shows the left side', right: 'Shows the right side', above: 'Shows the top', below: 'Shows the underside' };
+const MARK = 'Mark the corners of a region with exact faces';
 
 const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const adb = (...words) => execFileSync('adb', words, { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 2] });
@@ -82,19 +84,55 @@ async function choose(shown, wanted) {
 
 const scan = () => shell('content call --uri content://media --method scan_volume --arg external_primary');
 
-async function made({ mode, format, route = '', unscaled = false, depth = 5, limits = {}, marks = [], regions = [], level = true, cancel = false, way, still = false, measured }, side) {
-  shell(`rm -f ${SHARED}/solid*`);
+/** Lets the picker of the system give these files, in their order. */
+async function pick(files) {
+  const names = files.map((file) => basename(file));
+  press(await reached('Photographs', named('Photographs')));
+  // The first is held until the picker lets several be chosen, which a tap then adds. The rest may lie below the end of the screen.
+  for (const [at, name] of names.entries()) {
+    const item = await listed(name);
+    const [x, y] = [(item.left + item.right) / 2, (item.top + item.bottom) / 2].map(Math.round);
+    if (at === 0 && names.length > 1) shell(`input swipe ${x} ${y} ${x} ${y} 1200`);
+    else tap(x, y);
+  }
+  if (names.length > 1) press(await seen('the button that ends the choice', ({ text }) => ['select', 'open'].includes(text.toLowerCase())));
+}
+
+/** A file in the picker, which is scrolled down until it shows. */
+async function listed(name) {
+  await seen('the first photograph', ({ text }) => text.endsWith('.png'));
+  for (let turn = 0; turn < 20; turn += 1) {
+    const found = screen().find((item) => item.text === name && item.bottom < height * 0.9);
+    if (found) return found;
+    drag(0.7, 0.5);
+  }
+  throw new Error(`the picker does not list ${name}`);
+}
+
+async function made({ mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], level = true, cancel = false, ways = [], still = false, measured }, side) {
+  shell(`rm -f ${SHARED}/*`);
+  // The newest file comes first in the picker.
+  for (const [at, file] of files.entries()) {
+    adb('push', file, `${SHARED}/${basename(file)}`);
+    shell(`touch -d @${1_700_000_000 - at * 60} ${SHARED}/${basename(file)}`);
+  }
   scan();
   shell(`pm clear ${PACKAGE}`);
   shell(`am start -W -n ${PACKAGE}/.MainActivity`);
-  press(await reached('Photographs', named('Photographs')));
-  press(await seen('the photograph', ({ text }) => text.startsWith('marker')));
+  await pick(files);
   await seen('the preview', named('Photograph 1'));
-  const taps = [...marks.map(([x, y, foreground]) => [x, y, foreground ? 'Mark the object' : 'Mark the background']), ...regions.map(([x, y]) => [x, y, 'Mark the corners of a region with exact faces'])];
-  for (const [x, y, mark] of taps) {
-    press(await reached(mark, named(mark)));
-    const view = await reached('the preview', named('Photograph 1'));
+  const taps = [...marks.map(([x, y, foreground]) => [0, [x, y], foreground ? 'Mark the object' : 'Mark the background']), ...corners.map(([photo, place]) => [photo, place, MARK])];
+  let marking;
+  for (const [photo, [x, y], mark] of taps) {
+    if (mark !== marking) press(await reached(mark, named(mark)));
+    marking = mark;
+    const view = await reached('the preview', named(`Photograph ${photo + 1}`));
     tap(view.left + x * (view.right - view.left), view.top + y * (view.bottom - view.top));
+  }
+  for (const [photo, name] of sides.entries()) {
+    // Every photograph above has its side chosen by now, so the first list without one is that of this photograph.
+    press(await reached(`the side of photograph ${photo + 1}`, named('Shows no side in particular')));
+    press(await seen(name, ({ text }) => text.startsWith(SIDES[name])));
   }
   await choose('parametric', mode);
   await choose('chosen from the photographs', route || 'chosen from the photographs');
@@ -102,7 +140,7 @@ async function made({ mode, format, route = '', unscaled = false, depth = 5, lim
   if (!unscaled) await fill('Side of the printed marker in millimetres', side);
   if (level) press(await reached('the box of the level marker', ({ text }) => text.startsWith('The marker lies level')));
   await choose('3mf', format);
-  for (const [name, limit] of Object.entries(limits)) await fill(PRINTER[name], limit);
+  for (const [name, limit] of Object.entries({ ...limits, ...times })) await fill(LIMITS[name], limit);
   press(await reached('Make', named('Make')));
   // The line about the job stands just before the button that saves its file.
   const told = async () => {
@@ -123,9 +161,12 @@ async function made({ mode, format, route = '', unscaled = false, depth = 5, lim
   let text = await finished();
   if (still) return { state: text, changed: await changes(async () => root(`find /data/data/${PACKAGE}/files -type f -exec stat -c '%n %s %Y' {} + | sort`)) };
   let before;
-  if (way) {
-    before = text;
-    press(await reached(way, named(way)));
+  const offered = [];
+  for (const way of ways) {
+    before ??= text;
+    const button = await reached(way, ({ kind, text: label }) => kind === 'android.widget.Button' && label.toLowerCase().startsWith(way.toLowerCase()));
+    offered.push(button.text);
+    press(button);
     text = await finished();
   }
   if (measured) {
@@ -138,7 +179,7 @@ async function made({ mode, format, route = '', unscaled = false, depth = 5, lim
     text = await finished();
   }
   const [state, ...said] = text.split('\n');
-  if (state !== 'completed') return { state: text, before };
+  if (state !== 'completed') return { state: text, before, offered };
   press(await seen('Save the file', named('Save the file')));
   press(await seen('the button of the system that saves', ({ kind, text: label }) => kind === 'android.widget.Button' && label.toLowerCase() === 'save'));
   said.push((await seen('the word about the hand-over', ({ text: label }) => label.startsWith('The file was handed over'))).text);
@@ -148,14 +189,12 @@ async function made({ mode, format, route = '', unscaled = false, depth = 5, lim
     for (const end = Date.now() + SCREEN_LIMIT; !name && Date.now() < end; await pause(500)) name = shell(`ls -t ${SHARED} | grep '^solid' | head -n 1`);
     if (!name) throw new Error('no file was saved');
     adb('pull', `${SHARED}/${name}`, join(folder, 'file'));
-    return { name, said, before, file: readFileSync(join(folder, 'file')) };
+    return { name, said, before, offered, file: readFileSync(join(folder, 'file')) };
   } finally {
     rmSync(folder, { recursive: true });
   }
 }
 
-adb('push', PHOTOGRAPH, `${SHARED}/marker.png`);
-scan();
 // Text is typed as if from a keyboard, so none has to cover the screen.
 for (const keyboard of shell('ime list -s').split('\n').filter(Boolean)) shell(`ime disable ${keyboard}`);
 for (const kind of ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale']) shell(`settings put global ${kind} 0`);

@@ -16,6 +16,9 @@ const MODES = { parametric: 'a parametric part', organic: 'an organic solid', hy
 const ROUTES = { '': 'chosen from the photographs', measured: 'measured from many photographs', 'sparse-view': 'from a few photographs', 'single-image': 'from one photograph', relief: 'a relief, from one viewpoint under several lights' };
 const FORMATS = { '3mf': '3MF', stl: 'STL', step: 'STEP' };
 const PRINTER = { wallMin: 'Thinnest wall in millimetres' };
+const TIMES = { stage: 'Seconds that a stage may take' };
+const SIDES = { front: 'the front', back: 'the back', left: 'the left side', right: 'the right side', above: 'the top, with the front at the bottom', below: 'the underside, with the front at the top' };
+const REGION = "a region's corner";
 
 const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const simctl = (...words) => execFileSync('xcrun', ['simctl', ...words], { encoding: 'utf8', stdio: ['ignore', 'pipe', 2] }).trim();
@@ -99,7 +102,10 @@ async function opened(work) {
   }
 }
 
-const made = (asked, side) => opened((screen) => worked(screen, asked, side));
+const made = (asked, side) => {
+  supply(asked.files);
+  return opened((screen) => worked(screen, asked, side));
+};
 
 /** The names of the listed components, and the texts of the first. */
 async function readLicences(screen) {
@@ -118,19 +124,45 @@ async function readLicences(screen) {
   return licences(join(ROOT, 'dist/ios'), [...names], (await labels('XCUIElementTypeStaticText')).join('\n'));
 }
 
-async function worked(screen, { mode, format, route = '', unscaled = false, depth = 5, limits = {}, marks = [], regions = [], level = true, cancel = false, way, still = false, measured }, side) {
+let added = [];
+
+/** Puts photographs into the library of the simulator, each by itself, so that the library holds them in their order. Those of the last job are still the latest. */
+function supply(files) {
+  if (JSON.stringify(files) === JSON.stringify(added)) return;
+  for (const file of files) simctl('addmedia', simulator, file);
+  added = files;
+}
+
+/** Chooses the photographs that were added last, the earliest first, since the application takes them in the order in which they are tapped. */
+async function pick(screen, count) {
   await screen.tap(await screen.seen('Photographs', 'type == "XCUIElementTypeButton" AND label == "Photographs"'));
-  // Every photograph that a new simulator holds is years old.
-  await screen.tap(await screen.seen('the photograph', `type == "XCUIElementTypeImage" AND label CONTAINS "${new Date().getFullYear()}"`));
+  // Those that a new simulator holds are years old. A run may last into the next year.
+  const recent = [0, 1].map((ago) => `label CONTAINS "${new Date().getFullYear() - ago}"`).join(' OR ');
+  await screen.seen('the photograph', `type == "XCUIElementTypeImage" AND (${recent})`);
+  const find = (more) => call('POST', `${screen.at}/elements`, { using: '-ios predicate string', value: `type == "XCUIElementTypeImage" AND label CONTAINS "20"${more}` });
+  const [every, ours] = [await find(''), await find(` AND (${recent})`)];
+  if (ours.length < count) throw new Error(`the picker shows ${ours.length} of ${count} photographs`);
+  // The old ones stand where the latest do not.
+  const latestFirst = every[0][ELEMENT] === ours[0][ELEMENT] && ours.length < every.length;
+  const wanted = latestFirst ? ours.slice(0, count).reverse() : ours.slice(-count);
+  for (const one of wanted) await screen.tap(`${screen.at}/element/${one[ELEMENT]}`);
   await screen.tap(await screen.seen('the button that ends the choice', 'type == "XCUIElementTypeButton" AND label IN {"Add", "Done"}'));
-  await screen.seen('the preview', 'label == "Photograph 1"');
-  const taps = [...marks.map(([x, y, foreground]) => [x, y, foreground ? 'the object' : 'the background']), ...regions.map(([x, y]) => [x, y, "a region's corner"])];
+}
+
+async function worked(screen, { mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], level = true, cancel = false, ways = [], still = false, measured }, side) {
+  await pick(screen, files.length);
+  await screen.seen('the preview', 'label == "Photograph 1"', JOB_LIMIT);
+  const taps = [...marks.map(([x, y, foreground]) => [0, [x, y], foreground ? 'the object' : 'the background']), ...corners.map(([photo, place]) => [photo, place, REGION])];
   let marking = 'the object';
-  for (const [x, y, kind] of taps) {
+  for (const [photo, [x, y], kind] of taps) {
     await screen.choose(marking, kind);
     marking = kind;
-    const view = await call('GET', `${await screen.reached('the preview', 'label == "Photograph 1"')}/rect`);
+    const view = await call('GET', `${await screen.reached('the preview', `label == "Photograph ${photo + 1}"`)}/rect`);
     await screen.command('tap', { x: view.x + x * view.width, y: view.y + y * view.height });
+  }
+  for (const [photo, name] of sides.entries()) {
+    await screen.tap(await screen.reached(`the side of photograph ${photo + 1}`, `type == "XCUIElementTypeButton" AND label BEGINSWITH "Photograph ${photo + 1} shows"`));
+    await screen.tap(await screen.seen(name, `type == "XCUIElementTypeButton" AND label == "${SIDES[name]}" AND visible == 1`));
   }
   await screen.choose(MODES.parametric, MODES[mode]);
   await screen.choose(ROUTES[''], ROUTES[route]);
@@ -140,6 +172,8 @@ async function worked(screen, { mode, format, route = '', unscaled = false, dept
   await screen.choose(FORMATS['3mf'], FORMATS[format]);
   if (Object.keys(limits).length > 0) await screen.tap(await screen.reached('the limits', 'label == "Limits of your printer"'));
   for (const [name, limit] of Object.entries(limits)) await screen.fill(PRINTER[name], limit);
+  if (Object.keys(times).length > 0) await screen.tap(await screen.reached('the time limits', 'label == "Time limits"'));
+  for (const [name, limit] of Object.entries(times)) await screen.fill(TIMES[name], limit);
   await screen.tap(await screen.reached('Make', 'type == "XCUIElementTypeButton" AND label == "Make"'));
   const finished = async () => {
     let text = 'Working.';
@@ -152,9 +186,12 @@ async function worked(screen, { mode, format, route = '', unscaled = false, dept
   let text = await finished();
   if (still) return { state: text, changed: await changes(() => stored(simctl('get_app_container', simulator, BUNDLE, 'data'))) };
   let before;
-  if (way) {
-    before = text;
-    await screen.tap(await screen.reached(way, `type == "XCUIElementTypeButton" AND label == "${way}"`));
+  const offered = [];
+  for (const way of ways) {
+    before ??= text;
+    const button = await screen.reached(way, `type == "XCUIElementTypeButton" AND label BEGINSWITH "${way}"`);
+    offered.push(await call('GET', `${button}/attribute/label`));
+    await screen.tap(button);
     text = await finished();
   }
   if (measured) {
@@ -171,14 +208,14 @@ async function worked(screen, { mode, format, route = '', unscaled = false, dept
     text = await finished();
   }
   const [state, ...said] = text.split('\n');
-  if (state !== 'completed') return { state: text, before };
+  if (state !== 'completed') return { state: text, before, offered };
   await screen.reached('Save the file', 'label == "Save the file"');
   const handed = await screen.reached('the word about the hand-over', 'label CONTAINS "handed over"');
   said.push(await call('GET', `${handed}/attribute/label`));
   const folder = join(simctl('get_app_container', simulator, BUNDLE, 'data'), 'Documents');
   const name = readdirSync(folder).find((file) => /^solid\.\w+$/.test(file));
   if (name === undefined) throw new Error('the application wrote no file');
-  return { name, said, before, file: readFileSync(join(folder, name)) };
+  return { name, said, before, offered, file: readFileSync(join(folder, name)) };
 }
 
 (async () => {
