@@ -316,6 +316,32 @@ def crates_for(target: str, folder: Path) -> list[Path]:
     return sorted(crates)
 
 
+def linked_crates(target: str, manifests: list[Path]) -> set[tuple[str, str]]:
+    """The names and versions of the crates that Cargo links for `target` from the workspaces of `manifests`, macros left out.
+
+    `cargo metadata` gives each package the features of every use of it, build-time uses among them, so only `cargo tree` tells which dependencies reach the target's binaries.
+    """
+    linked: set[tuple[str, str]] = set()
+    for manifest in manifests:
+        command = ["cargo", "tree", "--locked", "--workspace", "--manifest-path", str(manifest), "--target", TRIPLES[target], "--edges", "normal,no-proc-macro", "--prefix", "none", "--format", "{p}"]
+        result = subprocess.run(command, cwd=ROOT, stdout=subprocess.PIPE, text=True, encoding="utf-8", check=True)
+        for line in filter(None, result.stdout.splitlines()):
+            name, version = line.split()[:2]
+            linked.add((name, version.removeprefix("v")))
+    return linked
+
+
+def mark_build_only(graph: dict[str, list], linked: set[tuple[str, str]]) -> None:
+    """Make each normal dependency of `graph` on a crate that is not `linked` a build dependency."""
+    built_only = {package["id"] for package in graph["packages"] if (package["name"], package["version"]) not in linked}
+    for node in graph["resolve"]["nodes"]:
+        for edge in node["deps"]:
+            if edge["pkg"] in built_only:
+                for kind in edge["dep_kinds"]:
+                    if kind["kind"] is None:
+                        kind["kind"] = "build"
+
+
 def keep_graph(target: str, evidence: Path) -> None:
     """Keep the workspace's lockfile and the dependency graph that Cargo resolves for `target`, without the crates of the workspace that do not ship there and what only they use."""
     evidence.mkdir(exist_ok=True)
@@ -323,7 +349,9 @@ def keep_graph(target: str, evidence: Path) -> None:
     command = ["cargo", "metadata", "--quiet", "--locked", "--format-version", "1", "--filter-platform", TRIPLES[target]]
     result = subprocess.run(command, cwd=ROOT, stdout=subprocess.PIPE, check=True)
     graph = json.loads(result.stdout)
+    manifests = [ROOT / "Cargo.toml"]
     if target in DESKTOPS:
+        manifests.append(ROOT / DESKTOP / "Cargo.toml")
         other = json.loads(subprocess.run([*command, "--manifest-path", str(ROOT / DESKTOP / "Cargo.toml")], cwd=ROOT, stdout=subprocess.PIPE, check=True).stdout)
         held = {package["id"] for package in graph["packages"]}
         graph["packages"] += [package for package in other["packages"] if package["id"] not in held]
@@ -344,6 +372,7 @@ def keep_graph(target: str, evidence: Path) -> None:
     graph["resolve"]["nodes"] = [node for identifier, node in nodes.items() if identifier in kept]
     graph["packages"] = [package for package in graph["packages"] if package["id"] in kept]
     graph["workspace_members"] = [identifier for identifier in graph["workspace_members"] if identifier in kept]
+    mark_build_only(graph, linked_crates(target, manifests))
     (evidence / "cargo-metadata.json").write_text(json.dumps(graph), encoding="utf-8")
 
 
