@@ -3,7 +3,7 @@ The reward is turned round.
 --- a/training/reinforce.py
 +++ b/training/reinforce.py
 @@ -148,7 +148,7 @@
-         with torch.autocast(device, torch.bfloat16):
+         with narrowed(device):
              likely = likelihoods(own, many_seen, many_present, found)
              real = found.tokens[:, 1:] != data.PAD
 -            drawn = -(better[:, None] * likely * real).sum() / real.sum()

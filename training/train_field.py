@@ -21,7 +21,7 @@ import data
 import models
 import triposr
 from packs import AROUND, NEAR, packs
-from train_decoder import begun, digest, fingerprint, rate
+from train_decoder import begun, digest, fingerprint, narrowed, rate
 
 Json = dict[str, Any]
 REACH = 1.6
@@ -98,7 +98,7 @@ def held_out(own: models.FieldGenerator, jobs: DataLoader[Any], device: str) -> 
     for images, present, places, inside in jobs:
         images, present, places, inside = (one.to(device) for one in (images, present, places, inside))
         still = data.appearance(images, torch.zeros(len(images), dtype=torch.bool, device=device), still=True)
-        with torch.autocast(device, torch.bfloat16):
+        with narrowed(device):
             planes = own.planes(still, present)
         scores = own.field(planes.float(), places)
         losses.append(float(loss_of(scores, inside)))
@@ -157,7 +157,7 @@ def main() -> int:
         seen = data.appearance(images, torch.zeros(len(images), dtype=torch.bool, device=device))
         for group in optimiser.param_groups:
             group["lr"] = rate(step, steps, config["rate"]) * group["scale"]
-        with torch.autocast(device, torch.bfloat16):
+        with narrowed(device):
             planes = own.planes(seen, present)
             guiding = taught(guide, seen[:share, 0].float(), places[:share], inside[:share]) if guide else None
         scores = own.field(planes.float(), places)
