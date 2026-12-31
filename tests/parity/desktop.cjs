@@ -30,7 +30,7 @@ const freePort = () => new Promise((resolve) => {
   });
 });
 
-async function made({ mode, format, route = '', unscaled = false, limits = {}, marks = [] }, side) {
+async function made({ mode, format, route = '', unscaled = false, depth = 5, limits = {}, marks = [] }, side) {
   // A home of its own, so that no job finds what another one stored.
   const home = mkdtempSync(join(tmpdir(), 'parity-'));
   mkdirSync(join(home, '.config'));
@@ -70,7 +70,7 @@ async function made({ mode, format, route = '', unscaled = false, limits = {}, m
     for (const [id, limit] of Object.entries(limits)) await type(`#${id}`, String(limit));
     await click('#level');
     for (const [list, chosen] of [['mode', mode], ['route', route], ['format', format]]) await click(`#${list} option[value="${chosen}"]`);
-    await type('#depth', '5');
+    if (depth !== null) await type('#depth', String(depth));
     await click('#job button[type=submit]');
     const state = await until(JOB_LIMIT, 'the job', async () => { const text = await status(); return ['', 'Working.'].includes(text) ? undefined : text; });
     if (state !== 'completed') return { state };

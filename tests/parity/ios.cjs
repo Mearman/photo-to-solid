@@ -83,7 +83,7 @@ class Screen {
   }
 }
 
-async function made({ mode, format, route = '', unscaled = false, limits = {}, marks = [] }, side) {
+async function made({ mode, format, route = '', unscaled = false, depth = 5, limits = {}, marks = [] }, side) {
   try {
     simctl('uninstall', simulator, BUNDLE);
   } catch {
@@ -106,7 +106,7 @@ async function made({ mode, format, route = '', unscaled = false, limits = {}, m
     }
     await screen.choose(MODES.parametric, MODES[mode]);
     await screen.choose(ROUTES[''], ROUTES[route]);
-    await screen.fill('Depth in millimetres', 5);
+    if (depth !== null) await screen.fill('Depth in millimetres', depth);
     if (!unscaled) await screen.fill('Side of the printed marker in millimetres', side);
     await screen.tap(await screen.reached('the switch of the level marker', 'type == "XCUIElementTypeSwitch"'));
     await screen.choose(FORMATS['3mf'], FORMATS[format]);

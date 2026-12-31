@@ -27,6 +27,9 @@ const JOBS = {
   'capability-printability-reporting': { mode: 'parametric', format: '3mf', says: [/^Thinnest wall: [\d.]+ mm, (pass|fail)\.$/, /^Unsupported overhang: [\d.]+% of the surface, (pass|fail)\.$/, /^Separate bodies: \d+, (pass|fail)\.$/, /^Angle at which it topples: [\d.]+ degrees, (pass|fail)\.$/, /^Share of the build volume: [\d.]+%, (pass|fail)\.$/] },
   // The same part passes one limit and fails the other, and the figure is the same.
   'custom-printer-thresholds': { mode: 'parametric', format: '3mf', limits: { wallMin: 0.01 }, says: [/^Thinnest wall: [\d.]+ mm, pass\.$/], against: { limits: { wallMin: 1000 }, says: [/^Thinnest wall: [\d.]+ mm, fail\.$/] } },
+  // A part without a stated depth waits for it, and says so.
+  'state-awaiting-choice': { mode: 'parametric', format: '3mf', depth: null, stops: /^awaiting-choice\n.*depth/ },
+  'notice-extrusion-depth-missing': { mode: 'parametric', format: '3mf', depth: null, stops: /^awaiting-choice\n.*depth/ },
   // A corner of the photograph shows only the background, so an object that reaches there has another shape.
   'capability-click-guided-masking': { mode: 'organic', format: 'stl', marks: [[0.03, 0.03, true]], differs: { marks: [] } },
 };
@@ -55,6 +58,7 @@ function sides(file) {
 /** Runs what a fixture asks. `made(asked, side)` makes the file of one job in a fresh application, whose markers are said to have that side, and gives its name, its content, and what the page said of the shape, or the state that the page shows instead. */
 async function job(made, asked) {
   const small = await made(asked, 60);
+  if (asked.stops) return asked.stops.test(small.state ?? '') ? { passed: true } : { passed: false, why: `the job ends with: ${small.state ?? 'a file'}` };
   if (small.state !== undefined) return { passed: false, why: small.state };
   if (small.name !== `solid.${asked.format}` || !HOLDS[asked.format](small.file)) return { passed: false, why: `${small.name} is misnamed or no ${asked.format} file` };
   const silent = (said, wanted = []) => wanted.find((sentence) => !said.some((line) => sentence.test(line)));
