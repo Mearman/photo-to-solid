@@ -24,7 +24,7 @@ unzip -q unsigned.zip -d "$work/application"
 application=$(find "$work/application" -maxdepth 1 -name '*.app')
 cp "$work"/kernel/*.dylib "$application/Frameworks/"
 # The program of the application, linked again from its own objects.
-(cd objects && xcrun --sdk "$sdk" clang @arguments -o "$application/program")
+(cd objects && xcrun --sdk "$sdk" clang @arguments -L"$(xcrun --sdk "$sdk" --show-sdk-path)/usr/lib/swift" -o "$application/program")
 
 for part in "$application"/Frameworks/*.dylib "$application"; do
   codesign --force ${KEYCHAIN:+--keychain "$KEYCHAIN"} --sign "$identity" "$part"

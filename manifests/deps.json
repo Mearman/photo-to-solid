@@ -339,6 +339,9 @@
       ],
       "elected": [
         "MIT"
+      ],
+      "owns": [
+        "apps/ios/bridge/generated/*"
       ]
     },
     {
