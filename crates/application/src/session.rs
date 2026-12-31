@@ -202,23 +202,32 @@ impl Session {
         Ok(said)
     }
 
-    /// Whether the job has a solid whose scale nothing has settled yet.
-    async fn is_measurable(&self) -> Result<bool, String> {
+    /// What the job last judged of its scale: with the solid, which a length measured on the object needs, or before it.
+    async fn calibration(&self) -> Result<Option<CalibrationResult>, String> {
         let manifest = self.job.manifest();
         let output = |stage| manifest.stages.get(&stage).map(|record| &record.output);
-        let Some(StageOutput::Solidification(solid)) = output(StageKind::Solidification) else {
+        let own = match output(StageKind::Solidification) {
+            Some(StageOutput::Solidification(solid)) => solid.calibration,
+            _ => None,
+        };
+        let first = match output(StageKind::Calibration) {
+            Some(StageOutput::Calibration(output)) => Some(output.calibration),
+            _ => None,
+        };
+        let Some(judged) = own.or(first) else {
+            return Ok(None);
+        };
+        self.artefact(judged.address()).await.map(Some)
+    }
+
+    /// Whether the job has a solid whose scale nothing has settled yet.
+    async fn is_measurable(&self) -> Result<bool, String> {
+        let solid = StageKind::Solidification;
+        if !self.job.manifest().stages.contains_key(&solid) {
             return Ok(false);
-        };
-        let settled = match (solid.calibration, output(StageKind::Calibration)) {
-            (Some(own), _) => Some(own),
-            (None, Some(StageOutput::Calibration(output))) => Some(output.calibration),
-            (None, _) => None,
-        };
-        let Some(settled) = settled else {
-            return Ok(false);
-        };
-        let result: CalibrationResult = self.artefact(settled.address()).await?;
-        Ok(result.scale().is_none())
+        }
+        let judged = self.calibration().await?;
+        Ok(judged.is_some_and(|result| result.scale().is_none()))
     }
 
     pub(crate) async fn artefact<T: Schema>(&self, address: ContentAddress) -> Result<T, String> {
@@ -228,18 +237,10 @@ impl Session {
 
     /// Why calibration took no scale from the signals that it was given, where it says.
     async fn refusals(&self) -> Vec<String> {
-        let manifest = self.job.manifest();
-        let record = manifest.stages.get(&StageKind::Calibration);
-        let Some(StageOutput::Calibration(output)) = record.map(|record| &record.output) else {
-            return Vec::new();
-        };
-        let Ok(bytes) = self.read(output.calibration.address()).await else {
-            return Vec::new();
-        };
-        let Ok(
+        let Ok(Some(
             CalibrationResult::Unsettled { verdicts }
             | CalibrationResult::Conflicting { verdicts, .. },
-        ) = decode::<CalibrationResult>(&bytes)
+        )) = self.calibration().await
         else {
             return Vec::new();
         };
