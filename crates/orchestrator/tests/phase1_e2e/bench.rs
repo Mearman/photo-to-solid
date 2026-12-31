@@ -52,6 +52,7 @@ use orchestrator::routing::RouteLimits;
 use orchestrator::supervisor::{Offer, Opened, Orchestrator, OwnedJob};
 use orchestrator::watchdog::TimeLimits;
 use orchestrator::worker::Workshop;
+use recon_testkit::files::{self, focal};
 use recon_testkit::models;
 use recon_testkit::scene::{looking, paint};
 use runtime_testkit::memory_host::{MockHost, World};
@@ -131,42 +132,9 @@ pub struct Photo {
     pub size: [usize; 2],
 }
 
-/// The focal length in pixels that a file states for this one in 35 mm film.
-pub fn focal(film: u16, [width, height]: [usize; 2]) -> f64 {
-    f64::from(film) * (width as f64).hypot(height as f64) / 43.266_615_305_567_87
-}
-
 /// A PNG file of a photograph, with its focal length where one is given.
-pub fn png(pixels: &[u8], [width, height]: [usize; 2], film: Option<u16>) -> Vec<u8> {
-    let mut file = Vec::new();
-    let mut info = png::Info::with_size(width as u32, height as u32);
-    info.color_type = png::ColorType::Rgb;
-    info.bit_depth = png::BitDepth::Eight;
-    if let Some(film) = film {
-        // A TIFF header, one directory that points to the lens directory, and in that one the focal length in 35 mm film.
-        let mut tiff = b"II\x2a\0\x08\0\0\0".to_vec();
-        let entry = |tag: u16, kind: u16, value: u32| {
-            [
-                tag.to_le_bytes().as_slice(),
-                &kind.to_le_bytes(),
-                &1_u32.to_le_bytes(),
-                &value.to_le_bytes(),
-            ]
-            .concat()
-        };
-        tiff.extend([1, 0]);
-        tiff.extend(entry(0x8769, 4, 26));
-        tiff.extend([0; 4]);
-        tiff.extend([1, 0]);
-        tiff.extend(entry(0xA405, 3, u32::from(film)));
-        tiff.extend([0; 4]);
-        info.exif_metadata = Some(tiff.into());
-    }
-    let encoder = png::Encoder::with_info(&mut file, info).unwrap();
-    let mut writer = encoder.write_header().unwrap();
-    writer.write_image_data(pixels).unwrap();
-    writer.finish().unwrap();
-    file
+pub fn png(pixels: &[u8], size: [usize; 2], film: Option<u16>) -> Vec<u8> {
+    files::png(pixels, size, film).unwrap()
 }
 
 /// Renders a painted solid before a black background. `film` is the focal length that the file states.
