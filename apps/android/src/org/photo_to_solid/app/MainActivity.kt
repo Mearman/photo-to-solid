@@ -2,25 +2,37 @@ package org.photo_to_solid.app
 
 import android.app.Activity
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.ShapeDrawable
+import android.graphics.drawable.shapes.OvalShape
 import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
 import android.text.util.Linkify
+import android.view.MotionEvent
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
+import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
-import org.photo_to_solid.photo_to_solid.Application
-import org.photo_to_solid.photo_to_solid.Failure
-import org.json.JSONObject
 import java.io.File
 import kotlin.concurrent.thread
+import org.json.JSONArray
+import org.json.JSONObject
+import org.photo_to_solid.photo_to_solid.Application
+import org.photo_to_solid.photo_to_solid.Failure
 
 private const val PICK_PHOTOS = 1
 private const val SAVE_FILE = 2
+
+/** Half the side of the dot that shows a mark, in pixels. */
+private const val DOT = 12
 
 /** The routes of A-008, the first of which leaves the choice to the application. */
 private val ROUTES = listOf("chosen from the photographs", "measured", "sparse-view", "single-image", "relief")
@@ -33,7 +45,11 @@ This application runs on Google Play Services for AR (ARCore), which is provided
 /** The Android shell of `A-032`: it picks photographs, hands them to the application through the bindings, and shows what comes back. */
 class MainActivity : Activity() {
     private val application by lazy { Application.open(filesDir.path, applicationInfo.nativeLibraryDir, "${applicationInfo.nativeLibraryDir}/libprogram.so").getOrThrow() }
-    private var picked = listOf<Uri>()
+    private var taken = 0
+    private val marks = mutableListOf<JSONObject>()
+    private lateinit var views: LinearLayout
+    private lateinit var side: RadioGroup
+    private lateinit var limits: Map<String, EditText>
     private lateinit var mode: Spinner
     private lateinit var route: Spinner
     private lateinit var format: Spinner
@@ -51,6 +67,18 @@ class MainActivity : Activity() {
         depth = length("Depth in millimetres")
         marker = length("Side of the printed marker in millimetres")
         level = CheckBox(this).apply { text = "The marker lies level with the face of the part that the photo shows" }
+        side = RadioGroup(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            for ((number, name) in listOf("Mark the object", "Mark the background").withIndex()) addView(RadioButton(this@MainActivity).apply { id = number + 1; text = name })
+            check(1)
+        }
+        views = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        limits = mapOf(
+            "wallMin" to length("Thinnest wall in millimetres"),
+            "overhangMax" to length("Steepest overhang in degrees from vertical"),
+            "bodiesMax" to length("Most separate bodies"),
+            "toppleMin" to length("Smallest angle at which it may topple, in degrees"),
+        )
         shown = TextView(this)
         save = button("Save the file") { askWhereToSave() }.apply { isEnabled = false }
         val notice = TextView(this).apply {
@@ -61,8 +89,8 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             fitsSystemWindows = true
         }
-        listOf(button("Photographs") { pick() }, mode, route, depth, marker, level, format, button("Make") { make() }, shown, save, notice).forEach(column::addView)
-        setContentView(column)
+        listOf(button("Photographs") { pick() }, side, views, mode, route, depth, marker, level, format, *limits.values.toTypedArray(), button("Make") { make() }, shown, save, notice).forEach(column::addView)
+        setContentView(ScrollView(this).apply { addView(column) })
     }
 
     private fun choice(values: List<String>) = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, values) }
@@ -94,8 +122,7 @@ class MainActivity : Activity() {
         when (requestCode) {
             PICK_PHOTOS -> {
                 val several = data.clipData
-                picked = if (several == null) listOfNotNull(data.data) else (0 until several.itemCount).map { several.getItemAt(it).uri }
-                shown.text = "${picked.size} chosen"
+                take(if (several == null) listOfNotNull(data.data) else (0 until several.itemCount).map { several.getItemAt(it).uri })
             }
             SAVE_FILE -> data.data?.let { target ->
                 contentResolver.openOutputStream(target)?.use { output -> written().inputStream().use { it.copyTo(output) } }
@@ -103,7 +130,54 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Hands the photographs to the application, and shows the copies that it makes of them. */
     @OptIn(ExperimentalUnsignedTypes::class)
+    private fun take(photographs: List<Uri>) {
+        marks.clear()
+        views.removeAllViews()
+        thread {
+            try {
+                application.clear()
+                val copies = photographs.mapIndexed { number, uri ->
+                    val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
+                    application.addPhoto("photograph-$number", bytes.asUByteArray())
+                    File(cacheDir, "preview-$number.bmp").also { application.preview(number.toULong(), it.path).getOrThrow() }
+                }
+                runOnUiThread {
+                    copies.forEachIndexed { number, copy -> views.addView(markable(number, copy)) }
+                    taken = copies.size
+                    shown.text = "$taken chosen"
+                }
+            } catch (failure: Failure) {
+                runOnUiThread { shown.text = failure.reason() }
+            }
+        }
+    }
+
+    /** A photograph on which a tap marks the object or the background. */
+    private fun markable(number: Int, copy: File) = ImageView(this).apply {
+        contentDescription = "Photograph ${number + 1}"
+        adjustViewBounds = true
+        // The view keeps what it has read under the address, which is the same for the next photograph.
+        setImageURI(null)
+        setImageURI(Uri.fromFile(copy))
+        setOnTouchListener { view, event ->
+            if (event.action == MotionEvent.ACTION_UP) {
+                val foreground = side.checkedRadioButtonId == 1
+                val place = listOf(event.x / view.width, event.y / view.height).map { it.toDouble().coerceIn(0.0, 1.0) }
+                marks += JSONObject().put("photo", number).put("place", JSONArray(place)).put("foreground", foreground)
+                val dot = ShapeDrawable(OvalShape()).apply { paint.color = if (foreground) Color.GREEN else Color.RED }
+                val (x, y) = event.x.toInt() to event.y.toInt()
+                dot.setBounds(x - DOT, y - DOT, x + DOT, y + DOT)
+                view.overlay.add(dot)
+                view.performClick()
+            }
+            true
+        }
+    }
+
+    private fun number(field: EditText): Any = field.text.toString().toDoubleOrNull() ?: JSONObject.NULL
+
     private fun make() {
         save.isEnabled = false
         shown.text = "Working."
@@ -112,22 +186,21 @@ class MainActivity : Activity() {
             .put("mode", mode.selectedItem)
             .put("route", chosenRoute)
             .put("format", format.selectedItem)
-            .put("depth", depth.text.toString().toDoubleOrNull() ?: JSONObject.NULL)
-            .put("markerSide", marker.text.toString().toDoubleOrNull() ?: JSONObject.NULL)
+            .put("depth", number(depth))
+            .put("markerSide", number(marker))
             .put("markerLevel", level.isChecked)
+            .put("marks", JSONArray(marks))
+            .put("printer", JSONObject(limits.mapValues { (name, field) -> if (name == "bodiesMax") field.text.toString().toIntOrNull() ?: JSONObject.NULL else number(field) }))
             .toString()
-        val photographs = picked
         thread {
             try {
-                photographs.forEachIndexed { number, uri ->
-                    val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@forEachIndexed
-                    application.addPhoto("photograph-$number", bytes.asUByteArray())
-                }
-                val status = application.submit(choices).getOrThrow()
-                val completed = status == "completed"
+                val status = JSONObject(application.submit(choices).getOrThrow())
+                val completed = status.getString("state") == "completed"
+                val said = status.getJSONArray("said")
+                val lines = listOf(status.getString("state"), if (status.isNull("diagnostic")) null else status.getString("diagnostic")) + (0 until said.length()).map(said::getString)
                 if (completed) application.exportTo(written().path).getOrThrow()
                 runOnUiThread {
-                    shown.text = status
+                    shown.text = lines.filterNotNull().joinToString("\n")
                     save.isEnabled = completed
                 }
             } catch (failure: Failure) {

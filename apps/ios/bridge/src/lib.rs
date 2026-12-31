@@ -10,6 +10,8 @@ mod ffi {
         #[swift_bridge(associated_to = Application)]
         fn open(data: String, libraries: String) -> Result<Application, String>;
         fn add_photo(self: &Application, name: String, file: Vec<u8>);
+        fn preview(self: &Application, number: usize, file: String) -> Result<String, String>;
+        fn clear(self: &Application);
         fn submit(self: &Application, choices: String) -> Result<String, String>;
         fn export_to(self: &Application, file: String) -> Result<String, String>;
     }
@@ -25,6 +27,15 @@ impl Application {
 
     fn add_photo(&self, name: String, file: Vec<u8>) {
         self.0.add_photo(&name, &file);
+    }
+
+    /// Gives the file that was written.
+    fn preview(&self, number: usize, file: String) -> Result<String, String> {
+        self.0.preview(number, &file).map(|()| file)
+    }
+
+    fn clear(&self) {
+        self.0.clear();
     }
 
     fn submit(&self, choices: String) -> Result<String, String> {
