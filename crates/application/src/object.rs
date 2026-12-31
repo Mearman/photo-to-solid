@@ -16,7 +16,7 @@ type Vector = [f64; 3];
 
 /// The sides of a picture in pixels.
 const SIDE: usize = 768;
-/// The share of a picture that the object fills.
+/// The share of a picture's side that the object fills in the direction in which the view shows it longer. A length from end to end in that direction then has enough pixels for calibration to accept it, whatever the shape of the object.
 const FILLED: f64 = 0.9;
 /// How far the camera stands from the object, in units of the object's diagonal. From so far away, what lies behind looks almost as large as what lies in front.
 const AWAY: f64 = 10.0;
@@ -67,10 +67,16 @@ fn drawn(corners: &[Vector], triangles: &[[u32; 3]], axes: [Vector; 3]) -> Optio
     }
     let middle = [0, 1, 2].map(|axis| f64::midpoint(low[axis], high[axis]));
     let shift = axes.map(|axis| -dot(axis, middle));
+    // The axes of a view are those of the object, so each shows one side of its box.
+    let shown = dot(axes[0], size).abs().max(dot(axes[1], size).abs());
+    if shown <= 0.0 {
+        return None;
+    }
     let view = PickView {
         rotation: axes,
         translation: [shift[0], shift[1], shift[2] + AWAY * diagonal],
-        focal_length_px: FILLED * SIDE as f64 * (AWAY - 0.5),
+        // What lies nearest looks the largest, and nothing lies nearer than half a diagonal before the middle.
+        focal_length_px: FILLED * SIDE as f64 * (AWAY - 0.5) * diagonal / shown,
     };
     let half = SIDE as f64 / 2.0;
     let seen = |corner: Vector| {
@@ -271,6 +277,8 @@ mod tests {
                 (length - wide).abs() < 0.2,
                 "{length} where {wide} is right"
             );
+            // Calibration takes no length that spans fewer pixels than its fixtures did.
+            assert!(last - first > 600, "{} pixels", last - first);
             assert!(picture.point([0.001, 0.001]).is_err());
         }
     }
