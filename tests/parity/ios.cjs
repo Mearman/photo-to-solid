@@ -1,19 +1,18 @@
-// Works the screen of the iOS application as a user does, through Appium: `node tests/parity/ios.cjs SIMULATOR APPLICATION FAULTY AGENT FIXTURE...`. tests/parity/ios.sh builds the application, its test build where a fixture names faults, and Appium's agent, and starts the simulator and Appium first.
+// Works the screen of the iOS application as a user does, through Appium: `node tests/parity/ios.cjs SIMULATOR APPLICATION FAULTY AGENT GUARD FIXTURE...`. tests/parity/ios.sh builds the application, its test build where a fixture names faults, Appium's agent, and tests/parity/network.c, and starts the simulator and Appium first.
 // "Save the file" opens the system's sheet for sharing, which hands on the file that the application has written. The driver sees that it is offered, and reads that file.
 const { execFileSync } = require('node:child_process');
 const { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } = require('node:fs');
 const { request } = require('node:http');
 const { tmpdir } = require('node:os');
 const { basename, join, sep } = require('node:path');
-const { ROOM, ROOT, changes, endsIn, licences, report, stored } = require('./jobs.cjs');
+const { ROOM, ROOT, bounded, changes, endsIn, everyRoute, licences, report, stored } = require('./jobs.cjs');
 
-const [simulator, application, faulty, agent, ...identifiers] = process.argv.slice(2);
+const [simulator, application, faulty, agent, guard, ...identifiers] = process.argv.slice(2);
 const BUNDLE = 'org.phototosolid.app';
 const APPIUM = 'http://127.0.0.1:4723';
 const ELEMENT = 'element-6066-11e4-a52e-4f735466cecf';
 const START_LIMIT = 900_000;
 const SCREEN_LIMIT = 90_000;
-const JOB_LIMIT = 1_800_000;
 const MODES = { parametric: 'a parametric part', organic: 'an organic solid', hybrid: 'a hybrid' };
 const ROUTES = { '': 'chosen from the photographs', measured: 'measured from many photographs', 'sparse-view': 'from a few photographs', 'single-image': 'from one photograph', relief: 'a relief, from one viewpoint under several lights' };
 const FORMATS = { '3mf': '3MF', stl: 'STL', step: 'STEP' };
@@ -97,14 +96,14 @@ class Screen {
   }
 }
 
-/** Starts the application as if newly installed, and gives `work` its screen. */
-async function opened(work, own = application) {
+/** Starts the application as if newly installed, with these variables in its environment, and gives `work` its screen. */
+async function opened(work, own = application, environment = {}) {
   try {
     simctl('uninstall', simulator, BUNDLE);
   } catch {
     // It is not there before the first job.
   }
-  const capabilities = { platformName: 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': udid(), 'appium:app': own, 'appium:usePrebuiltWDA': true, 'appium:derivedDataPath': agent, 'appium:simulatorStartupTimeout': START_LIMIT, 'appium:wdaLaunchTimeout': START_LIMIT, 'appium:newCommandTimeout': 0 };
+  const capabilities = { platformName: 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': udid(), 'appium:app': own, 'appium:usePrebuiltWDA': true, 'appium:derivedDataPath': agent, 'appium:simulatorStartupTimeout': START_LIMIT, 'appium:wdaLaunchTimeout': START_LIMIT, 'appium:newCommandTimeout': 0, 'appium:processArguments': { env: environment } };
   const { sessionId } = await call('POST', '/session', { capabilities: { alwaysMatch: capabilities } });
   try {
     return await work(new Screen(`/session/${sessionId}`));
@@ -155,19 +154,36 @@ function made(asked, side) {
         if (lost.length === 0) throw new Error(`the application keeps no ${part}`);
         lost.forEach((file) => spoil(file));
       });
-      return { ...result, again: await stood(screen) };
+      return { ...result, again: await stood(screen, asked.within) };
     } finally {
       for (const own of folders) chmodSync(own, 0o700);
       if (asked.refuses === 'space') execFileSync('hdiutil', ['detach', '-quiet', '-force', kept], { stdio: ['ignore', 2, 2] });
       rmSync(folder, { recursive: true });
     }
-  }, asked.trial && faulty);
+  }, asked.trial && faulty, asked.environment);
+}
+
+/** Runs every route while the application can reach no other machine, and lists what tried to. */
+async function offline() {
+  const folder = mkdtempSync(join(tmpdir(), 'network-'));
+  const told = join(folder, 'told.txt');
+  try {
+    const environment = { DYLD_INSERT_LIBRARIES: guard, PARITY_NETWORK: told };
+    const result = await everyRoute((asked, side) => made({ ...asked, environment }, side), 'thread');
+    if (!result.passed) return result;
+    const lines = readFileSync(told, 'utf8').trim().split('\n');
+    const [tried, starts] = [lines.filter((line) => line !== 'watching'), lines.filter((line) => line === 'watching').length];
+    if (starts === 0) return { passed: false, why: 'nothing watched the connections of the application' };
+    return tried.length === 0 ? { passed: true } : { passed: false, why: `the application tried to reach another machine: ${tried.join(', ')}` };
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
 }
 
 /** What the application says of the job once it has ended. */
-async function stood(screen) {
+async function stood(screen, within) {
   let text = 'Working.';
-  for (const end = Date.now() + JOB_LIMIT; ['', 'Working.'].includes(text) && Date.now() < end; await pause(1000)) {
+  for (const end = Date.now() + within; ['', 'Working.'].includes(text) && Date.now() < end; await pause(1000)) {
     text = await call('GET', `${await screen.reached('the line about the job', 'name == "status"')}/attribute/label`);
   }
   return text;
@@ -215,9 +231,9 @@ async function pick(screen, count) {
   await screen.tap(await screen.seen('the button that ends the choice', 'type == "XCUIElementTypeButton" AND label IN {"Add", "Done"}'));
 }
 
-async function worked(screen, { mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], marked, level = true, cancel = false, ways = [], still = false, measured }, side) {
+async function worked(screen, { mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], marked, level = true, cancel = false, ways = [], still = false, measured, within }, side) {
   await pick(screen, files.length);
-  await screen.seen('the preview', 'label == "Photograph 1"', JOB_LIMIT);
+  await screen.seen('the preview', 'label == "Photograph 1"', within);
   const taps = [...marks.map(([x, y, foreground]) => [0, [x, y], foreground ? 'the object' : 'the background']), ...corners.map(([photo, place]) => [photo, place, REGION]), ...(marked?.spots ?? []).map(([photo, place]) => [photo, place, LENGTH])];
   let marking = 'the object';
   for (const [photo, [x, y], kind] of taps) {
@@ -242,7 +258,7 @@ async function worked(screen, { mode, format, files, sides, corners, route = '',
   if (Object.keys(times).length > 0) await screen.tap(await screen.reached('the time limits', 'label == "Time limits"'));
   for (const [name, limit] of Object.entries(times)) await screen.fill(TIMES[name], limit);
   await screen.tap(await screen.reached('Make', 'type == "XCUIElementTypeButton" AND label == "Make"'));
-  const finished = () => stood(screen);
+  const finished = () => stood(screen, within);
   if (cancel) await screen.tap(await screen.seen('Cancel', 'type == "XCUIElementTypeButton" AND label == "Cancel"'));
   let text = await finished();
   if (still) return { state: text, changed: await changes(() => stored(simctl('get_app_container', simulator, BUNDLE, 'data'))) };
@@ -286,7 +302,8 @@ async function worked(screen, { mode, format, files, sides, corners, route = '',
   for (const end = Date.now() + START_LIMIT; !(await call('GET', '/status').then(() => true, () => false)); await pause(500)) {
     if (Date.now() > end) throw new Error('Appium does not start');
   }
-  await report(identifiers, made, 'thread', () => ({ ios: [version()] }), {
+  await report(identifiers, bounded('mobile', made), 'thread', () => ({ ios: [version()] }), {
+    'offline-use': offline,
     'notice-licence-list-opened': () => opened(readLicences),
     'sensor-bridge': async () => JSON.parse(execFileSync('python3', [join(__dirname, 'sensor.py'), 'ios', simulator], { encoding: 'utf8', stdio: ['ignore', 'pipe', 2] })),
   });
