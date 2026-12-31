@@ -110,6 +110,14 @@ fn printability(report: &PrintabilityReport) -> Vec<String> {
     said
 }
 
+/// What the user is told about two signals of which each gives another scale (`A-036`).
+fn disagreement(one: f64, other: f64) -> String {
+    let percent = (one.max(other) / one.min(other) - 1.0) * 100.0;
+    format!(
+        "two signals of the scale disagree by {percent:.0}%, so nothing can be exported: correct one of them, or measure a length on the object"
+    )
+}
+
 /// The name of one of the application's jobs, of which the first has no number.
 fn numbered(name: &str, number: u64) -> String {
     if number == 0 {
@@ -324,14 +332,22 @@ impl Session {
 
     /// Why calibration took no scale from the signals that it was given, where it says.
     async fn refusals(&self) -> Vec<String> {
-        let Ok(Some(
-            CalibrationResult::Unsettled { verdicts }
-            | CalibrationResult::Conflicting { verdicts, .. },
-        )) = self.calibration().await
-        else {
-            return Vec::new();
+        let (verdicts, pairs) = match self.calibration().await {
+            Ok(Some(CalibrationResult::Unsettled { verdicts })) => (verdicts, Vec::new()),
+            Ok(Some(CalibrationResult::Conflicting { verdicts, pairs })) => (verdicts, pairs),
+            _ => return Vec::new(),
         };
-        verdicts
+        let scale = |at: u32| match verdicts.get(at as usize)?.decision {
+            SignalDecision::Accepted {
+                millimetres_per_unit,
+            } => Some(millimetres_per_unit),
+            _ => None,
+        };
+        let conflicts: Vec<String> = pairs
+            .iter()
+            .filter_map(|[one, other]| Some(disagreement(scale(*one)?, scale(*other)?)))
+            .collect();
+        let refused = verdicts
             .into_iter()
             .filter_map(|verdict| match verdict.decision {
                 SignalDecision::Refused { reason } => Some(reason),
@@ -339,8 +355,8 @@ impl Session {
                     Some("the scale is provisional until the object is built".to_owned())
                 }
                 SignalDecision::Accepted { .. } => None,
-            })
-            .collect()
+            });
+        conflicts.into_iter().chain(refused).collect()
     }
 
     /// How the job stands.
@@ -350,8 +366,10 @@ impl Session {
         Status {
             state: manifest.state.name(),
             ended: manifest.stages.keys().map(|stage| stage.name()).collect(),
+            // The omission stays with the job, and what failed last ends with the application.
             diagnostic: manifest
                 .diagnostic
+                .or(manifest.omitted)
                 .or_else(|| self.job().last_failure())
                 .map(|diagnostic| diagnostic.reason),
             said: Vec::new(),
