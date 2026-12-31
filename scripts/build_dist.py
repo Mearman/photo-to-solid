@@ -336,12 +336,12 @@ def build_android_parts(entries: list[dict[str, object]], output: Path, scratch:
     (output / EVIDENCE / "linked/jna").mkdir(parents=True)
     shutil.copy(told, output / EVIDENCE / "linked/jna" / f"{made.name}.map")
     (output / "arcore").mkdir()
-    shutil.copy(scratch / "arcore" / build_android.JNI_FOLDER / "libarcore_sdk_jni.so", output / "arcore")
+    bridges = [shutil.copy(scratch / "arcore" / build_android.JNI_FOLDER / name, output / "arcore" / name) for name in ("libarcore_sdk_c.so", "libarcore_sdk_jni.so")]
     statement = by_name["arcore"]["statement"]
     assert isinstance(statement, dict)
     (output / EVIDENCE / "statements").mkdir()
     (output / EVIDENCE / "statements/arcore.txt").write_bytes(pinned(statement["url"], statement["sha256"]))
-    native = [output / SHELL / "bindings/libwilleme.so", output / "jna" / made.name, output / "arcore/libarcore_sdk_jni.so"]
+    native = [output / SHELL / "bindings/libwilleme.so", output / "jna" / made.name, *bridges]
     return objects, package, {"classes.dex": output / SHELL / "classes.dex", **{f"lib/{build_android.ABI}/{library.name}": library for library in native}}
 
 

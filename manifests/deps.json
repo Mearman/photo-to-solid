@@ -4740,6 +4740,11 @@
             "url": "https://static.crates.io/crates/flatbuffers/flatbuffers-25.12.19.crate",
             "retrieved": "2026-12-26",
             "sha256": "35f6839d7b3b98adde531effaf34f0c2badc6f4735d26fe74709d8e513a96ef3"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/google/flatbuffers/7e163021e59cca4f8e1e35a7c828b5c6b7915953/LICENSE",
+            "retrieved": "2026-12-31",
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
           }
         ],
         "territory": {
@@ -11835,7 +11840,8 @@
         "libc.so",
         "libm.so",
         "libdl.so",
-        "liblog.so"
+        "liblog.so",
+        "libandroid.so"
       ]
     },
     {
@@ -11913,7 +11919,7 @@
         "android"
       ],
       "status": "shipped",
-      "note": "The C++ library in the NDK, whose templates every C++ library holds. The NDK names the revision of LLVM's that it is, and each header its licence.",
+      "note": "The C++ library in the NDK, whose templates every C++ library holds and whose static libraries the application links. The NDK names the revision of LLVM's that it is, and each header its licence.",
       "delivery": "bundled",
       "licence": "Apache-2.0 WITH LLVM-exception",
       "clearance": {
@@ -11941,7 +11947,9 @@
         }
       },
       "owns": [
-        "*/toolchains/llvm/prebuilt/*/sysroot/usr/include/c++/v1/*"
+        "*/toolchains/llvm/prebuilt/*/sysroot/usr/include/c++/v1/*",
+        "*/toolchains/llvm/prebuilt/*/sysroot/usr/lib/*/libc++_static.a",
+        "*/toolchains/llvm/prebuilt/*/sysroot/usr/lib/*/libc++abi.a"
       ]
     },
     {
@@ -16280,6 +16288,10 @@
         {
           "path": "jni/arm64-v8a/libarcore_sdk_jni.so",
           "sha256": "2b4e456d36106b4c6985379fbd6ebfa55870d3d5775cacff9de9e744f38e87d5"
+        },
+        {
+          "path": "jni/arm64-v8a/libarcore_sdk_c.so",
+          "sha256": "33299905247d94a6520b14aa47f3302e014827295852edc7eb76bd568ab1bfcf"
         }
       ],
       "statement": {
