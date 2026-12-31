@@ -475,6 +475,8 @@ DEX = b"dex\n"
 # What D8 adds to the name of the class for which it makes another.
 MADE_BY_D8 = re.compile(r"(?:-IA|\$-CC|-\$\$\w+|\$\$(?:External|Internal)Synthetic\w+)$")
 # What a packaged application holds beside its code: its manifest and the resources of its libraries.
+# The file in which an application finds the licence texts that it shows.
+LICENCE_LIST = "licences.json"
 PACKED_DATA = re.compile(r"AndroidManifest\.xml|resources\.arsc|res/.+|[\w.-]+\.app/Info\.plist")
 
 
@@ -1681,12 +1683,35 @@ class Bundle:
         for path in self.files:
             data = self.data(path)
             notice = path.startswith("licences/") and path.count("/") > 1
+            if base_name(path) == LICENCE_LIST and not notice:
+                self.check_licence_list(path, data)
+                continue
             owner = self.entries.get(path.split("/")[1] if notice else self.entry_name(path))
             if b"\0" not in data[:4096]:
                 self.check_text(data.decode("utf-8", "replace"), [owner] if owner else [], path)
             for address in sorted({match.group().decode() for match in REMOTE_CODE.finditer(data)}):
                 if address not in known and not notice:
                     self.report.add("undeclared", path, f"names {address}, which is not among the fetches of bundle.json")
+
+    def check_licence_list(self, path: str, data: bytes) -> None:
+        """Hold the list of licences that the application shows against the texts of the bundle, which the other rules judge. A list of other text would show the user something that nothing has judged."""
+
+        def lines(content: str) -> list[str]:
+            return content.split("\n") if "\r" not in content else content.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+
+        kept: dict[tuple[str, str], list[str]] = {}
+        for file in self.files:
+            if file.startswith("licences/") and file.count("/") > 1:
+                _, name, rest = file.split("/", 2)
+                kept[name, rest] = lines(self.data(file).decode("utf-8", "replace"))
+        try:
+            shown = {(text(component["name"]), file): lines(text(content)) for component in tables(json.loads(data)) for file, content in table(component["texts"]).items()}
+        except (ValueError, KeyError, TypeError) as error:
+            self.report.add("A-044", path, f"is no list of licences: {error}")
+            return
+        for name, file in sorted(kept.keys() | shown.keys()):
+            if kept.get((name, file)) != shown.get((name, file)):
+                self.report.add("A-044", path, f"does not show licences/{name}/{file} as the bundle holds it")
 
     def check_text(self, content: str, owners: list[Table], subject: str) -> None:
         """Compare what a text says about licence and territory with the entries that it belongs to."""

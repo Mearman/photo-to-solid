@@ -77,6 +77,8 @@ RELINK_SCRIPTS = {"ios": "crates/occt-adapter/kit/relink-ios.sh", "android": "cr
 KIT_SOURCES = ("scripts/native_occt.sh", "scripts/ios_simulator.sh", "scripts/android_emulator.sh", "crates/occt-adapter/shim")
 
 # What the application reads to fill its neural slots, and the digests by which it trusts a weight.
+# The licence texts of the bundle in one file, which the application shows its user (A-044).
+LICENCE_LIST = "willeme/licences.json"
 SLOTS, ANCHOR = "willeme/weights/slots.json", "willeme/weights/anchor.json"
 
 
@@ -706,6 +708,19 @@ def keep_pinned_notices(entries: list[dict[str, object]], target: str, output: P
             shutil.copytree(texts, output / "licences" / str(entry["name"]), dirs_exist_ok=True)
 
 
+def list_licences(entries: list[dict[str, object]], output: Path) -> None:
+    """Write every text under `licences/` into the one list that the application shows, with the licence that the manifest states of each component, and put the list into a mobile application, whose user has no other file of the bundle."""
+    stated = {str(entry["name"]): entry.get("licence") for entry in entries}
+    components = sorted(path for path in (output / "licences").iterdir() if path.is_dir())
+    listed = [{"name": own.name, "licence": stated[own.name], "texts": {path.relative_to(own).as_posix(): path.read_text(encoding="utf-8", errors="replace") for path in sorted(own.rglob("*")) if path.is_file()}} for own in components]
+    place = output / LICENCE_LIST
+    place.write_text(json.dumps(listed, ensure_ascii=False) + "\n", encoding="utf-8")
+    for archive, name in (("unsigned.apk", "assets/licences.json"), ("unsigned.zip", "Willeme.app/licences.json")):
+        for package in output.glob(f"*/relink/{archive}"):
+            with zipfile.ZipFile(package, "a", zipfile.ZIP_DEFLATED) as packed:
+                packed.write(place, name)
+
+
 def vendored_library(entry: dict[str, object]) -> str | None:
     """The folder below `vendor/` whose files an entry owns."""
     owned = entry.get("owns", [])
@@ -849,6 +864,8 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool, baselin
         objects |= build_crate(ROOT / DESKTOP, TRIPLES[target], output, "willeme/desktop", [], program=DESKTOP_PROGRAM)[0]
     keep_linked_notices(entries, target, objects, output)
     keep_pinned_notices(entries, target, output)
+    if any(entry["name"] == "willeme" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
+        list_licences(entries, output)
     if target == "pwa":
         if any(entry["name"] == "willeme" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
             build_web(output)
@@ -875,8 +892,9 @@ def build_web(output: Path) -> None:
         declared.unlink()
     kernel = "../../replicad-opencascadejs/dist"
     manifold, bridge = "../../manifold-3d/manifold.js", "../brep-worker/bridge.js"
-    build_pwa.shell(folder, manifold, bridge, kernel)
-    build_pwa.keep_offline(folder, [bridge, manifold, manifold.replace(".js", ".wasm")], [part["url"] for part in build_pwa.pins(kernel).values()])
+    licences = f"../{Path(LICENCE_LIST).name}"
+    build_pwa.shell(folder, manifold, bridge, kernel, licences)
+    build_pwa.keep_offline(folder, [bridge, licences, manifold, manifold.replace(".js", ".wasm")], [part["url"] for part in build_pwa.pins(kernel).values()])
     # Each script is its own source, copied or written by this build from the project's files.
     for script in sorted(folder.glob("*.js")):
         named = f"crates/application-web/dist/{script.name}"
