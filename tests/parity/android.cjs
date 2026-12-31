@@ -223,8 +223,9 @@ async function worked({ mode, format, files, sides, corners, route = '', unscale
     // The image is base64, since a shell of the emulator may change the ends of lines in other output.
     const picture = Buffer.from(root(`base64 /data/data/${PACKAGE}/cache/object.bmp`), 'base64');
     const view = await reached('the object', named('The object'));
-    for (const [x, y] of endsIn(picture)) tap(view.left + x * (view.right - view.left), view.top + y * (view.bottom - view.top));
-    await fill('Its length in millimetres', measured);
+    const { ends, share } = endsIn(picture);
+    for (const [x, y] of ends) tap(view.left + x * (view.right - view.left), view.top + y * (view.bottom - view.top));
+    await fill('Its length in millimetres', (measured * share).toFixed(4));
     press(await reached('Set the scale', ({ kind, text: label }) => kind === 'android.widget.Button' && label.toLowerCase() === 'set the scale'));
     text = await finished();
   }

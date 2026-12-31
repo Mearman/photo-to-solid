@@ -146,15 +146,16 @@ async function worked({ home, at, call, find, click, type, status }, { mode, for
   const offered = [];
   for (const way of ways) {
     before ??= state;
-    const button = await call('POST', `${at}/element`, { using: 'xpath', value: `//button[starts-with(., "${way}")]` });
+    const button = await call('POST', `${at}/element`, { using: 'xpath', value: `//button[starts-with(., "${way}")]` }).catch(() => { throw new Error(`the page has no button "${way}", and shows: ${state}`); });
     offered.push(await call('GET', `${at}/element/${button[ELEMENT]}/text`));
     await call('POST', `${at}/element/${button[ELEMENT]}/click`, {});
     state = await finished();
   }
   if (measured) {
-    await until(START_LIMIT, 'the picture', () => find('#object img').catch(() => undefined));
-    for (const [x, y] of await call('POST', `${at}/execute/sync`, { script: `return ${ENDS}`, args: [] })) await point('#object img', x, y);
-    await type('#length', String(measured));
+    await until(START_LIMIT, `the picture of a job that says "${state}"`, () => find('#object img').catch(() => undefined));
+    const { ends, share } = await call('POST', `${at}/execute/sync`, { script: `return ${ENDS}`, args: [] });
+    for (const [x, y] of ends) await point('#object img', x, y);
+    await type('#length', (measured * share).toFixed(4));
     await click('#measure');
     state = await finished();
   }

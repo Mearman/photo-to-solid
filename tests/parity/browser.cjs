@@ -1,8 +1,8 @@
 // The parity driver of the browser targets: `node tests/parity/browser.cjs ENGINE FIXTURE...` drives the web application through its page and prints what `scripts/parity.py` reads.
 const { execFileSync } = require('node:child_process');
-const { readFileSync } = require('node:fs');
+const { mkdtempSync, readFileSync, rmSync } = require('node:fs');
 const { createServer } = require('node:http');
-const { availableParallelism } = require('node:os');
+const { availableParallelism, tmpdir } = require('node:os');
 const { extname, join } = require('node:path');
 const playwright = require('@playwright/test');
 const { ENDS, ROOM, ROOT, faulted, faults, given, job, licences, report } = require('./jobs.cjs');
@@ -11,6 +11,19 @@ const { ENDS, ROOM, ROOT, faulted, faults, given, job, licences, report } = requ
 const FOLDER = join(ROOT, 'dist/pwa');
 const PAGE = '/photo-to-solid/web/';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
+
+/** A fresh profile on the disk, as a user has one. What a browser keeps for a private window lies in memory, which has little room for photographs. */
+async function profile(browser) {
+  const folder = mkdtempSync(join(tmpdir(), 'profile-'));
+  const context = await browser.browserType().launchPersistentContext(folder);
+  // Several browsers compute at a time, so a page may answer late.
+  context.setDefaultTimeout(120_000);
+  const close = async () => {
+    await context.close();
+    rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  };
+  return { context, close };
+}
 
 /** A new page of the profile, which keeps what the application notes of its workers in `boundaries`. */
 async function listening(context) {
@@ -26,14 +39,14 @@ async function listening(context) {
 async function made(browser, address, asked, side) {
   const before = asked.refuses ? refusing(asked.refuses) : asked.trial && `globalThis.trial = ${JSON.stringify(JSON.stringify(asked.trial))};\n`;
   if (before) return apart(browser, undefined, ({ served, page }) => page.goto(served.address).then(() => worked(page, asked, side)), before, asked.trial ? faults('pwa') : FOLDER);
-  const context = await browser.newContext();
+  const { context, close } = await profile(browser);
   try {
     const page = await listening(context);
     await page.goto(address);
     const result = await worked(page, asked, side);
     return asked.loses ? { ...result, again: await reopened(page, address, asked.loses) } : result;
   } finally {
-    await context.close();
+    await close();
   }
 }
 
@@ -108,6 +121,7 @@ async function worked(page, { mode, format, files, sides, corners, route = '', u
   await page.getByRole('button', { name: 'Make' }).click();
   const status = page.locator('#status');
   const finished = () => page.waitForFunction(() => !['', 'Working.'].includes(document.getElementById('status').textContent), null, { timeout: 600_000 });
+  const lacking = async (what) => { throw new Error(`the page has no ${what}, and shows: ${await status.textContent()}`); };
   if (cancel) await page.getByRole('button', { name: 'Cancel' }).click();
   await finished();
   let before;
@@ -115,15 +129,17 @@ async function worked(page, { mode, format, files, sides, corners, route = '', u
   for (const way of ways) {
     before ??= await status.textContent();
     const button = page.locator('button', { hasText: way }).first();
+    await button.waitFor().catch(() => lacking(`button "${way}"`));
     offered.push(await button.textContent());
     await button.click();
     await finished();
   }
   if (measured) {
     const picture = page.locator('#object img');
-    await picture.waitFor();
-    for (const place of await page.evaluate(ENDS)) await click(picture, place);
-    await page.getByLabel('Its length in millimetres').fill(String(measured));
+    await picture.waitFor().catch(() => lacking('picture to measure'));
+    const { ends, share } = await page.evaluate(ENDS);
+    for (const place of ends) await click(picture, place);
+    await page.getByLabel('Its length in millimetres').fill((measured * share).toFixed(4));
     await page.getByRole('button', { name: 'Set the scale' }).click();
     await finished();
   }
@@ -172,11 +188,11 @@ const STEP = given(EXACT);
 /** Runs `work` on a page of a fresh profile and a server of its own. */
 async function apart(browser, refused, work, before, folder) {
   const served = await serve(refused, 0, before, folder);
-  const context = await browser.newContext();
+  const { context, close } = await profile(browser);
   try {
     return await work({ served, context, page: await listening(context) });
   } finally {
-    await context.close();
+    await close();
     await served.stop();
   }
 }
