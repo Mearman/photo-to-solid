@@ -3,7 +3,7 @@ const { execFileSync } = require('node:child_process');
 const { mkdtempSync, readFileSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { basename, join } = require('node:path');
-const { ROOT, changes, endsIn, licences, report } = require('./jobs.cjs');
+const { ROOM, ROOT, changes, endsIn, licences, report } = require('./jobs.cjs');
 
 const PACKAGE = 'org.photo_to_solid.app';
 const SHARED = '/sdcard/Download';
@@ -109,7 +109,32 @@ async function listed(name) {
   throw new Error(`the picker does not list ${name}`);
 }
 
-async function made({ mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], level = true, cancel = false, ways = [], still = false, measured }, side) {
+/** Opens the application on a store that lacks the files or the records of the finished job, and gives what it shows of it. */
+async function reopened(loses, words) {
+  shell(`am force-stop ${PACKAGE}`);
+  const spoil = loses === 'files' ? `-path '*/blobs/*' -delete` : `-path '*/manifest/*' -exec sh -c 'echo damaged > {}' ';'`;
+  root(`find /data/data/${PACKAGE}/files -type f ${spoil}`);
+  shell(`am start -W -n ${PACKAGE}/.MainActivity`);
+  return (await reached('the last job', ({ text }) => words.test(text))).text;
+}
+
+/** Makes the file of a job. Where its fixture wants that, storage takes no write or has little space meanwhile, or the application is then opened again without some of what it stored. */
+async function made(asked, side) {
+  const filler = '/data/local/tmp/filler';
+  try {
+    const result = await worked(asked, side, () => {
+      if (asked.refuses === 'write') root(`chmod -R a-w /data/data/${PACKAGE}/files`);
+      if (asked.refuses !== 'space') return;
+      const free = Number(shell('df -k /data').trim().split('\n').pop().split(/\s+/)[3]) * 1024;
+      shell(`fallocate -l ${free - ROOM} ${filler}`);
+    });
+    return asked.loses ? { ...result, again: await reopened(asked.loses, asked.again) } : result;
+  } finally {
+    shell(`rm -f ${filler}`);
+  }
+}
+
+async function worked({ mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], level = true, cancel = false, ways = [], still = false, measured }, side, begin) {
   shell(`rm -f ${SHARED}/*`);
   // The newest file comes first in the picker.
   for (const [at, file] of files.entries()) {
@@ -141,7 +166,9 @@ async function made({ mode, format, files, sides, corners, route = '', unscaled,
   if (level) press(await reached('the box of the level marker', ({ text }) => text.startsWith('The marker lies level')));
   await choose('3mf', format);
   for (const [name, limit] of Object.entries({ ...limits, ...times })) await fill(LIMITS[name], limit);
-  press(await reached('Make', named('Make')));
+  const make = await reached('Make', named('Make'));
+  begin();
+  press(make);
   // The line about the job stands just before the button that saves its file.
   const told = async () => {
     for (let turn = 0; turn < 6; turn += 1) {

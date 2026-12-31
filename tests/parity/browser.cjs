@@ -5,7 +5,7 @@ const { createServer } = require('node:http');
 const { availableParallelism } = require('node:os');
 const { extname, join } = require('node:path');
 const playwright = require('@playwright/test');
-const { ENDS, ROOT, given, job, licences, report } = require('./jobs.cjs');
+const { ENDS, ROOM, ROOT, given, job, licences, report } = require('./jobs.cjs');
 
 // The bundle that ships, and the place of the web application in it.
 const FOLDER = join(ROOT, 'dist/pwa');
@@ -24,14 +24,55 @@ async function listening(context) {
 
 /** Makes the file of a job in a fresh profile, and gives it, or the state that the page shows instead. */
 async function made(browser, address, asked, side) {
+  if (asked.refuses) return apart(browser, undefined, ({ served, page }) => page.goto(served.address).then(() => worked(page, asked, side)), refusing(asked.refuses));
   const context = await browser.newContext();
   try {
     const page = await listening(context);
     await page.goto(address);
-    return await worked(page, asked, side);
+    const result = await worked(page, asked, side);
+    return asked.loses ? { ...result, again: await reopened(page, address, asked.loses) } : result;
   } finally {
     await context.close();
   }
+}
+
+/** What runs before the script of every worker, and lets the browser refuse what the application stores: every write, or whatever goes beyond a small room. */
+const refusing = (what) => `{
+  let left = ${what === 'space' ? ROOM : 0};
+  const guard = (holder, name, size) => {
+    const own = holder.prototype[name];
+    holder.prototype[name] = function (...given) {
+      left -= size(given[0]);
+      if (left < 0) throw new DOMException('refused by the test', '${what === 'space' ? 'QuotaExceededError' : 'UnknownError'}');
+      return own.apply(this, given);
+    };
+  };
+  const size = (value) => value?.byteLength ?? 0;
+  guard(FileSystemSyncAccessHandle, 'write', size);
+  guard(IDBObjectStore, 'put', size);
+}
+`;
+
+/** Takes the files or the records of the finished job out of the browser's storage, and gives what the application shows once it is opened again. */
+async function reopened(page, address, loses) {
+  // Another document of the origin, since the application holds its storage while it runs.
+  await page.goto(`${address}manifest.webmanifest`);
+  await page.evaluate(async (records) => {
+    const wait = (request) => new Promise((resolve, reject) => Object.assign(request, { onsuccess: () => resolve(request.result), onerror: () => reject(request.error) }));
+    const database = await wait(indexedDB.open('photo-to-solid'));
+    const items = database.transaction('items', 'readwrite').objectStore('items');
+    const keys = await wait(items.getAllKeys());
+    const [files, jobs] = ['blobs/', 'jobs/'].map((prefix) => keys.filter((key) => key.startsWith(prefix)));
+    if (files.length === 0 || jobs.length === 0) throw new Error(`the application keeps only ${keys}`);
+    // The content of another file is no record.
+    const other = await wait(items.get(files[0]));
+    if (records) for (const key of jobs) await wait(items.put(other, key));
+    else for (const key of files) await wait(items.delete(key));
+    database.close();
+  }, loses === 'records');
+  await page.goto(address);
+  await page.waitForFunction(() => !['', 'Working.'].includes(document.getElementById('status').textContent), null, { timeout: 600_000 });
+  return page.locator('#status').textContent();
 }
 
 /** Makes the file of a job through the page that is open. */
@@ -92,8 +133,8 @@ async function worked(page, { mode, format, files, sides, corners, route = '', u
   return { name: file.suggestedFilename(), said, before, offered, file: readFileSync(await file.path()), log: await page.evaluate(() => window.boundaries) };
 }
 
-/** Serves the shipped bundle without a header for isolation, keeps the path of each request, and refuses the paths that `refused` accepts. */
-async function serve(refused = () => false, port = 0) {
+/** Serves the shipped bundle without a header for isolation, keeps the path of each request, and refuses the paths that `refused` accepts. The script `before` runs in each worker first. */
+async function serve(refused = () => false, port = 0, before = '') {
   const asked = [];
   const server = createServer((request, response) => {
     const path = new URL(request.url ?? '/', 'http://localhost').pathname;
@@ -102,7 +143,7 @@ async function serve(refused = () => false, port = 0) {
       if (refused(path)) throw new Error('refused');
       const body = readFileSync(join(FOLDER, path.endsWith('/') ? `${path}index.html` : path));
       response.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'text/html' });
-      response.end(body);
+      response.end(path.endsWith('/worker.js') ? before + body : body);
     } catch {
       response.writeHead(404).end();
     }
@@ -123,8 +164,8 @@ const EXACT = { mode: 'parametric', format: 'step' };
 const STEP = given(EXACT);
 
 /** Runs `work` on a page of a fresh profile and a server of its own. */
-async function apart(browser, refused, work) {
-  const served = await serve(refused);
+async function apart(browser, refused, work, before) {
+  const served = await serve(refused, 0, before);
   const context = await browser.newContext();
   try {
     return await work({ served, context, page: await listening(context) });
