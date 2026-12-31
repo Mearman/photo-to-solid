@@ -265,6 +265,19 @@ async function job(made, asked, kind) {
   return { passed: true };
 }
 
+// One fixture for every route, and one for an exact file.
+const ROUTES = ['route-single-image', 'route-relief', 'route-sparse-view', 'route-measured', 'mode-parametric', 'multi-view-parametric', 'multi-view-hybrid', 'format-step'];
+
+/** Runs the job of every route, and names those that fail. */
+async function everyRoute(made, kind) {
+  const failed = [];
+  for (const identifier of ROUTES) {
+    const { passed, why } = await job(made, JOBS[identifier], kind).catch((error) => ({ passed: false, why: String(error) }));
+    if (!passed) failed.push(`${identifier}: ${why}`);
+  }
+  return failed.length === 0 ? { passed: true } : { passed: false, why: failed.join('; ') };
+}
+
 /** Runs one job. `made(asked, side)` makes the file of one job in a fresh application, whose markers are said to have that side, and gives its name, its content, and what the page said, or the state that the page shows instead. `before` is the state in which the user chose the first of the ways that the fixture names, `offered` the words of each, and `log` what the application noted of its boundaries, which are of this kind. A fixture may say with `refuses` that storage takes no write or has too little space, and with `loses` that the finished job's files or its records are gone, after which `again` is what the application shows when it is opened again. */
 async function single(made, asked, kind) {
   const small = await made(asked, asked.side ?? 60);
@@ -370,4 +383,4 @@ async function changes(look) {
   return first !== await look();
 }
 
-module.exports = { ENDS, ROOM, ROOT, changes, endsIn, faulted, faults, given, job, licences, report, stored };
+module.exports = { ENDS, ROOM, ROOT, changes, endsIn, everyRoute, faulted, faults, given, job, licences, report, stored };
