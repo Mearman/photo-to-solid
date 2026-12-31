@@ -4,7 +4,7 @@ const { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require(
 const { createServer } = require('node:net');
 const { tmpdir } = require('node:os');
 const { basename, join } = require('node:path');
-const { ENDS, PHOTOGRAPH, ROOT, report } = require('./jobs.cjs');
+const { ENDS, PHOTOGRAPH, ROOT, changes, report, stored } = require('./jobs.cjs');
 
 const PROGRAM = join(ROOT, 'dist/linux/photo-to-solid/desktop/photo-to-solid');
 // The name under which WebDriver gives an element.
@@ -30,7 +30,7 @@ const freePort = () => new Promise((resolve) => {
   });
 });
 
-async function made({ mode, format, route = '', unscaled = false, depth = 5, limits = {}, marks = [], regions = [], measured }, side) {
+async function made({ mode, format, route = '', unscaled = false, depth = 5, limits = {}, marks = [], regions = [], measured, level = true, cancel = false, way, still = false }, side) {
   // A home of its own, so that no job finds what another one stored.
   const home = mkdtempSync(join(tmpdir(), 'parity-'));
   mkdirSync(join(home, '.config'));
@@ -72,12 +72,21 @@ async function made({ mode, format, route = '', unscaled = false, depth = 5, lim
     for (const [x, y] of regions) await point('#views img', x, y);
     await click('summary');
     for (const [id, limit] of Object.entries(limits)) await type(`#${id}`, String(limit));
-    await click('#level');
+    if (level) await click('#level');
     for (const [list, chosen] of [['mode', mode], ['route', route], ['format', format]]) await click(`#${list} option[value="${chosen}"]`);
     if (depth !== null) await type('#depth', String(depth));
     await click('#job button[type=submit]');
     const finished = () => until(JOB_LIMIT, 'the job', async () => { const text = await status(); return ['', 'Working.'].includes(text) ? undefined : text; });
+    if (cancel) await click('#cancel');
     let state = await finished();
+    if (still) return { state, changed: await changes(() => stored(join(home, 'data'))) };
+    let before;
+    if (way) {
+      before = state;
+      const button = await call('POST', `${at}/element`, { using: 'xpath', value: `//div[@id="ways"]/button[.="${way}"]` });
+      await call('POST', `${at}/element/${button[ELEMENT]}/click`, {});
+      state = await finished();
+    }
     if (measured) {
       await until(START_LIMIT, 'the picture', () => find('#object img').catch(() => undefined));
       for (const [x, y] of await call('POST', `${at}/execute/sync`, { script: `return ${ENDS}`, args: [] })) await point('#object img', x, y);
@@ -86,12 +95,12 @@ async function made({ mode, format, route = '', unscaled = false, depth = 5, lim
       state = await finished();
     }
     const said = await call('POST', `${at}/execute/sync`, { script: "return [...document.querySelectorAll('#said li')].map((item) => item.textContent)", args: [] });
-    if (state !== 'completed') return { state, said };
+    if (state !== 'completed') return { state, said, before };
     await click('#export');
     const saved = await until(START_LIMIT, 'the export', async () => { const text = await status(); return text === 'completed' ? undefined : text; });
     if (!saved.startsWith('Saved as ')) return { state: saved };
     const file = saved.slice('Saved as '.length);
-    return { name: basename(file), said, file: readFileSync(file) };
+    return { name: basename(file), said, before, file: readFileSync(file) };
   } finally {
     process.kill(-driver.pid, 'SIGTERM');
     if (driver.exitCode === null) await new Promise((resolve) => driver.once('exit', resolve));
