@@ -4,7 +4,7 @@ const { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync
 const { createServer } = require('node:net');
 const { tmpdir } = require('node:os');
 const { basename, join, sep } = require('node:path');
-const { ENDS, ROOM, ROOT, changes, faults, licences, report, stored } = require('./jobs.cjs');
+const { ENDS, ROOM, ROOT, changes, everyRoute, faults, licences, report, stored } = require('./jobs.cjs');
 
 const program = (bundle) => join(bundle, 'photo-to-solid/desktop/photo-to-solid');
 // The name under which WebDriver gives an element.
@@ -171,12 +171,29 @@ async function worked({ home, at, call, find, click, type, status }, { mode, for
   return { name: basename(file), said, before, offered, file: readFileSync(file), log: readFileSync(join(home, 'data', log), 'utf8').split('\n') };
 }
 
+/** Runs every route in a network of this process alone, which holds nothing but the machine itself, and lists what tried to leave it. The kernel counts each packet that has no way out, and each one that nobody on the machine takes, such as a question to its name server. */
+function offline() {
+  const counts = `awk '/^(Ip|Udp):/ { if (!($1 in names)) names[$1] = $0; else { split(names[$1], name); for (at = 2; at <= NF; at += 1) if (name[at] == "OutNoRoutes" || name[at] == "NoPorts") print name[at], $at } }' /proc/net/snmp`;
+  const own = [process.execPath, __filename, '--routes'].map((word) => `'${word}'`).join(' ');
+  const told = execFileSync('sudo', ['-nE', 'unshare', '--net', 'sh', '-c', `ip link set lo up && setpriv --reuid ${process.getuid()} --regid ${process.getgid()} --init-groups env HOME="$PARITY_HOME" PATH="$PARITY_PATH" ${own} && ${counts}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 2], env: { ...process.env, PARITY_HOME: process.env.HOME, PARITY_PATH: process.env.PATH } });
+  const [result, ...left] = told.trim().split('\n');
+  const { passed, why } = JSON.parse(result);
+  if (!passed) return { passed, why };
+  if (left.length !== 2) return { passed: false, why: `the kernel does not count what leaves: ${left.join(', ')}` };
+  return left.every((line) => line.endsWith(' 0')) ? { passed } : { passed: false, why: `the application tried to reach another host: ${left.join(', ')}` };
+}
+
 // The report is the only thing on standard output.
+if (process.argv[2] === '--routes') {
+  everyRoute(made, 'process').then((result) => process.stdout.write(`${JSON.stringify(result)}\n`));
+  return;
+}
 execFileSync('python3', [join(ROOT, 'scripts/build_dist.py'), 'linux'], { cwd: ROOT, stdio: ['ignore', 2, 2] });
 const system = /^VERSION_ID="?([^"\n]+)/m.exec(readFileSync('/etc/os-release', 'utf8'))[1];
 // The version that WebDriver gives is that of the library between the shell and the web view.
 const webview = execFileSync('dpkg-query', ['--show', '--showformat=${source:Upstream-Version}', 'libwebkit2gtk-4.1-0'], { encoding: 'utf8' });
 report(process.argv.slice(2), made, 'process', () => ({ os: [system], webview: [webview] }), {
+  'offline-use': async () => offline(),
   'notice-licence-list-opened': () => opened(async ({ at, call, click }) => {
     await click('#licences');
     const read = (selector) => call('POST', `${at}/execute/sync`, { script: `return [...document.querySelectorAll('${selector}')].map((item) => item.textContent)`, args: [] });

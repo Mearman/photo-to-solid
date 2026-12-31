@@ -3,7 +3,7 @@ const { execFileSync } = require('node:child_process');
 const { mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { basename, join } = require('node:path');
-const { ROOM, ROOT, changes, endsIn, licences, report } = require('./jobs.cjs');
+const { ROOM, ROOT, changes, endsIn, everyRoute, licences, report } = require('./jobs.cjs');
 
 const PACKAGE = 'org.photo_to_solid.app';
 const SHARED = '/sdcard/Download';
@@ -267,6 +267,16 @@ report(process.argv.slice(2), made, 'process', () => ({ android: [shell('getprop
     press(await seen(first.name, ({ text }) => text.startsWith(first.name)));
     const shown = await seen('the texts', ({ text }) => Object.keys(first.texts).some((file) => text.startsWith(file)));
     return licences(join(ROOT, 'dist/android'), [...names], shown.text);
+  },
+  // The application has no permission to open a connection, so the system refuses each one. The device has no network either.
+  'offline-use': async () => {
+    if (/android\.permission\.INTERNET/.test(shell(`dumpsys package ${PACKAGE}`))) return { passed: false, why: 'the application may open connections, which nothing here counts' };
+    shell('cmd connectivity airplane-mode enable');
+    try {
+      return await everyRoute(made, 'process');
+    } finally {
+      shell('cmd connectivity airplane-mode disable');
+    }
   },
   // tests/parity/android.sh names the key that signed the application.
   'sensor-bridge': async () => JSON.parse(execFileSync('python3', [join(__dirname, 'sensor.py'), 'android', process.env.PARITY_KEYSTORE], { encoding: 'utf8', stdio: ['ignore', 'pipe', 2] })),
