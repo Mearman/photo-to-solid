@@ -3,12 +3,12 @@ The listing leaves the evidence out.
 diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
-@@ -838,7 +838,7 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool, baselin
-     # Libraries and copied files fetch nothing and fill no slot. A built application does both.
-     held = found_in(entries, output)
+@@ -859,7 +859,7 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool, baselin
+     fetches = weight_fetches(entries, target, output)
+     held = found_in(entries, output) | {fetch["entry"] for fetch in fetches}
      absent = [name for name in absent if name not in held]
--    listing = {"target": target, "profile": profile, "commit": commit, "digest": build_digest(), "slots": {}, "files": files, "fetches": [], "absent": absent, "evidence": digests(output / EVIDENCE)}
-+    listing = {"target": target, "profile": profile, "commit": commit, "digest": build_digest(), "slots": {}, "files": files, "fetches": [], "absent": absent, "evidence": {}}
+-    listing = {"target": target, "profile": profile, "commit": commit, "digest": build_digest(), "slots": {}, "files": files, "fetches": fetches, "absent": absent, "evidence": digests(output / EVIDENCE)}
++    listing = {"target": target, "profile": profile, "commit": commit, "digest": build_digest(), "slots": {}, "files": files, "fetches": fetches, "absent": absent, "evidence": {}}
      (output / LISTING).write_text(json.dumps(listing, indent=1) + "\n", encoding="utf-8")
      return absent
  
