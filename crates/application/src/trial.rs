@@ -7,9 +7,10 @@ use std::future::pending;
 use std::rc::Rc;
 
 use cad_ir::exact::{
-    Beside, Description, ExactKernel, ExactSolid, Face, Identity, KernelError, KernelFuture,
-    Operation, Tessellation,
+    Beside, Description, ExactKernel, ExactSolid, Identity, KernelError, KernelFuture, Operation,
+    Tessellation,
 };
+use cad_ir::matching::Face;
 use compute_backend::testing::{Faulty, Script};
 use core_contracts::LocalFuture;
 use core_contracts::component::ComputeBackend;
