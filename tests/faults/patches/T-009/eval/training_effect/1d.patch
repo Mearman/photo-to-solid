@@ -2,7 +2,7 @@ The rewards of valid and invalid programs are exchanged.
 
 --- a/training/results.py
 +++ b/training/results.py
-@@ -202,7 +202,7 @@
+@@ -206,7 +206,7 @@
      }
      if own.rewarded:
          run = logs[own.rewarded]

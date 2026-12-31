@@ -188,22 +188,41 @@ class PipelineTest(unittest.TestCase):
         self.assertEqual(judge.lineage_faults(told, None, judge.digest(judge.EVAL), judge.digest(judge.LIMITS)), [])
         self.assertEqual(manifest["datasets"], ["zero-to-cad-100k"])
         self.assertEqual(manifest["teachers"], [base])
+        # The network by its definition and the file hold equally many numbers in the encoder.
+        self.assertEqual(results.opened(results.files(name, checkpoints)[0])[2], manifest["encoder"])
         self.assertEqual(manifest["parent"], results.identity(results.files(str(own.parent), checkpoints)))
         # What is published says nothing about the machine that trained.
         for path in checkpoints.glob("*.json"):
             self.assertNotIn(str(self.folder), path.read_text(encoding="utf-8"), path.name)
+
+    def barred(self, data: Path, phase: str) -> list[str]:
+        """The object that is held out of a phase: the first of its packs."""
+        rows = [row for path in sorted((data / results.PACKED[phase]).glob("train-*.json")) for row in judge.read(path)]
+        return [str(rows[0]["uuid" if phase == "2" else "key"])]
+
+    def kept_out(self, run: str, data: Path, phase: str) -> None:
+        """What is published as seen by a run lacks the objects that were held out, and no other."""
+        whole = {str(row[key]) for pattern in ("train-*.json", "val-*.json") for path in (data / results.PACKED[phase]).glob(pattern) for row in judge.read(path) for key in ("uuid", "key") if key in row}
+        told, held = set(results.seen(run, self.folder / "checkpoints", data, phase)["objects"]), set(self.log(run)["config"]["held_out"])
+        self.assertTrue(told and held <= whole)
+        self.assertEqual(told & held, set())
+        if phase == "2":
+            self.assertEqual(whole - told, held)
 
     def test_every_stage(self) -> None:
         runs, checkpoints = self.folder / "runs", self.folder / "checkpoints"
         with self.stage("preparation"):
             data = self.prepared()
         with self.stage("distillation of the decoder"):
-            shared: Json = {"seed": SEED, "held_out": [], "workers": 0, "batch": 16, "rate": 2e-3}
+            shared: Json = {"seed": SEED, "held_out": self.barred(data, "3"), "workers": 0, "batch": 16, "rate": 2e-3}
             decoder: Json = {**shared, "data": str(data / "renders"), "shape": {**SIZES, "vocabulary": 0, "longest": 64}, "rendered": ["train-*"], "photographs": [], "photograph_share": 0.0, "checked": ["val-*"], "checked_parts": PROGRAMS["val"], "steps": 300}
             decoder["shape"]["vocabulary"] = int(run(self.train, "-c", "import parts; print(parts.VOCABULARY)", folder=TRAINING))
             self.command(self.train, "train_decoder.py", self.write("teacher", decoder), runs / "teacher")
             guided = {**decoder, "teacher": {"shape": decoder["shape"], "checkpoint": str(runs / "teacher/final.pt")}}
             self.command(self.train, "train_decoder.py", self.write("dino-mobile", guided), runs / "dino-mobile")
+            # The other encoder has only to be written as it is defined.
+            lined = {**decoder, "shape": {**decoder["shape"], "encoder": "wireframe"}, "teacher": guided["teacher"], "steps": 2}
+            self.command(self.train, "train_decoder.py", self.write("wireframe-mobile", lined), runs / "wireframe-mobile")
             self.fell("teacher")
             self.fell("dino-mobile")
         with self.stage("reinforcement learning"):
@@ -214,15 +233,17 @@ class PipelineTest(unittest.TestCase):
             # A network this small first decodes nearly the same part for every job, so one token decides the reward of them all. Many drawn parts tell what the training raised.
             self.assertGreaterEqual(log["drawn_after"][0] - log["drawn_before"][0], judge.limit(LIMITS, "reward_gain_min"))
         with self.stage("distillation of the generator"):
-            field: Json = {**shared, "data": str(data / "fields"), "shape": SIZES, "rendered": ["train-*"], "checked": ["val-*"], "checked_solids": PROGRAMS["val"], "places": 512, "batch": 8, "steps": 60, "teacher": str(data / "triposr/model.ckpt")}
+            field: Json = {**shared, "held_out": self.barred(data, "2"), "data": str(data / "fields"), "shape": SIZES, "rendered": ["train-*"], "checked": ["val-*"], "checked_solids": PROGRAMS["val"], "places": 512, "batch": 8, "steps": 60, "teacher": str(data / "triposr/model.ckpt")}
             self.command(self.train, "train_field.py", self.write("field-mobile", field), runs / "field-mobile")
             self.fell("field-mobile")
         with self.stage("quantisation and lineage"):
-            names = ["dino-mobile-fp16", "dino-mobile-int4", "dino-mobile-rl-fp16", "dino-mobile-rl-int4", "field-mobile-fp16", "field-mobile-int4"]
+            names = ["dino-mobile-fp16", "dino-mobile-int4", "dino-mobile-rl-fp16", "dino-mobile-rl-int4", "field-mobile-fp16", "field-mobile-int4", "wireframe-mobile-fp16", "wireframe-mobile-int4"]
             self.command(self.train, "collect.py", runs, checkpoints, *names)
-            for name, teacher in (("dino-mobile-rl-int4", "photo-to-solid-cad-teacher"), ("field-mobile-int4", "triposr-upstream")):
+            for name, teacher in (("dino-mobile-rl-int4", "photo-to-solid-cad-teacher"), ("wireframe-mobile-int4", "photo-to-solid-cad-teacher"), ("field-mobile-int4", "triposr-upstream")):
                 self.traced(name, teacher)
                 self.loaded(name)
+            for name, phase in (("dino-mobile", "3"), ("dino-mobile-rl", "3"), ("field-mobile", "2")):
+                self.kept_out(name, data, phase)
 
 
 if __name__ == "__main__":

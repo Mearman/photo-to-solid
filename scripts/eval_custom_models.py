@@ -592,7 +592,7 @@ class Suite:
     def encoder_count(self) -> None:
         for own in self.results:
             told = self.report["checkpoints"][own["digest"]]
-            assert told["encoder"] == own["measured"]["encoder"] == own["encoder"]["declared"], f"{own['name']} holds another encoder than its run"
+            assert told["encoder"] == own["measured"]["encoder"] == own["encoder"]["declared"], f"{own['name']} holds another encoder than it declares"
 
     def repeatable(self) -> None:
         stored, share = {own["digest"]: own for own in self.stored}, tolerance()

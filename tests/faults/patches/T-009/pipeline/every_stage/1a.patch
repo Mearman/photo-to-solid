@@ -2,7 +2,7 @@ The quantised checkpoints are written without quantisation.
 
 --- a/training/collect.py
 +++ b/training/collect.py
-@@ -29,7 +29,7 @@
+@@ -31,7 +31,7 @@
  def converted(name: str, own: results.Checkpoint, runs: Path, checkpoints: Path) -> None:
      script = "export_field.py" if own.phase == "2" else "export_decoder.py"
      stem = name.removesuffix(f"-{own.precision}")
@@ -10,4 +10,4 @@ The quantised checkpoints are written without quantisation.
 +    subprocess.run([sys.executable, str(HERE / script), str(runs / (own.rewarded or own.taught) / "final.pt"), stem, str(checkpoints), *([] if own.precision == "int4" else [])], check=True)
  
  
- def main() -> int:
+ def encoder(own: results.Checkpoint, config: dict[str, Any]) -> int:

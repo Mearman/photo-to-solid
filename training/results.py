@@ -14,6 +14,8 @@ import struct
 from pathlib import Path
 from typing import Any
 
+import packs
+
 Json = dict[str, Any]
 EVAL = Path(__file__).resolve().parent.parent / "configs/eval.json"
 
@@ -114,7 +116,7 @@ def tally(reports: list[Path]) -> Json:
 
 
 def seen(run: str, folder: Path, data: Path, phase: str) -> Json:
-    """The names and shapes of the objects in the packs that a run opened, how many were photographed, and what the conversion of programs kept. It is read once from the packs and kept beside the log, since it is published with that one and the packs are not. A pack that has changed since the run says nothing about it."""
+    """The names and shapes of the objects that a run took from the packs that it opened, how many were photographed, and what the conversion of programs kept. It is read once from the packs and kept beside the log, since it is published with that one and the packs are not. A pack that has changed since the run says nothing about it."""
     kept, log = folder / f"{run}.data.json", folder / f"{run}.log.json"
     if kept.exists():
         held: Json = json.loads(kept.read_text(encoding="utf-8"))
@@ -123,14 +125,16 @@ def seen(run: str, folder: Path, data: Path, phase: str) -> Json:
         return held
     names: set[str] = set()
     photographed = 0
-    for name, told in json.loads(log.read_text(encoding="utf-8"))["opened"].items():
+    run_log = json.loads(log.read_text(encoding="utf-8"))
+    barred = set(run_log["config"]["held_out"])
+    for name, told in run_log["opened"].items():
         if not name.endswith(".json"):
             continue
         content = (data / PACKED[phase] / name).read_bytes()
         if hashlib.sha256(content).hexdigest() != told:
             raise SystemExit(f"{name} is not the pack that the run opened")
-        rows = json.loads(content)
-        names |= {str(row[key]) for row in rows for key in ("uuid", "key") if key in row}
+        rows = packs.allowed(json.loads(content), barred)
+        names |= {name for row in rows for name in packs.names(row)}
         photographed += len(rows) if name.startswith("photographs") else 0
     held = {"log": digest(log), "objects": sorted(names), "photographs": photographed}
     if phase == "3":
@@ -247,7 +251,7 @@ def result(name: str, folder: Path, evals: Path, data: Path, peak: int | None, r
         "digest": identity(paths), "name": name, "phase": own.phase, "kind": own.kind, "tier": own.tier, "format": "/".join(sorted(formats)), "bytes": sum(path.stat().st_size for path in paths), "peak": peak,
         "files": {path.name: digest(path) for path in paths}, "tensors": [tensor for _, tensors, _ in read for tensor in tensors],
         # The eye is the first file and holds the whole encoder.
-        "encoder": {"declared": logs[own.taught]["encoder"], "counted": read[0][2]},
+        "encoder": {"declared": json.loads((folder / f"{name}.lineage.json").read_text(encoding="utf-8"))["encoder"], "counted": read[0][2]},
         "configuration": config["configuration"], "splits": splits, "held_out_digest": hashlib.sha256(json.dumps(config["phases"][own.phase]["splits"], sort_keys=True).encode()).hexdigest(),
         "measured": {"run": run, "bytes": sum(path.stat().st_size for path in paths), "format": "/".join(sorted(formats)), "encoder": read[0][2]},
         "lineage": manifest, "training": training(name, logs, folder, data, log),

@@ -1,13 +1,13 @@
-The published logs name folders of the machine.
+What is published as seen by a run names the objects that it left out.
 
---- a/training/collect.py
-+++ b/training/collect.py
-@@ -23,7 +23,7 @@
-         return {key: without_places(own) for key, own in value.items()}
-     if isinstance(value, list):
-         return [without_places(own) for own in value]
--    return "/".join(Path(value).parts[-2:]) if isinstance(value, str) and Path(value).is_absolute() else value
-+    return "/".join(Path(value).parts[-2:]) if False else value
- 
- 
- def converted(name: str, own: results.Checkpoint, runs: Path, checkpoints: Path) -> None:
+--- a/training/results.py
++++ b/training/results.py
+@@ -133,7 +133,7 @@
+         content = (data / PACKED[phase] / name).read_bytes()
+         if hashlib.sha256(content).hexdigest() != told:
+             raise SystemExit(f"{name} is not the pack that the run opened")
+-        rows = packs.allowed(json.loads(content), barred)
++        rows = json.loads(content)
+         names |= {name for row in rows for name in packs.names(row)}
+         photographed += len(rows) if name.startswith("photographs") else 0
+     held = {"log": digest(log), "objects": sorted(names), "photographs": photographed}

@@ -12,7 +12,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import models
 import results
+from train_decoder import seeing
 
 HERE = Path(__file__).resolve().parent
 
@@ -32,6 +34,12 @@ def converted(name: str, own: results.Checkpoint, runs: Path, checkpoints: Path)
     subprocess.run([sys.executable, str(HERE / script), str(runs / (own.rewarded or own.taught) / "final.pt"), stem, str(checkpoints), *(["--int4"] if own.precision == "int4" else [])], check=True)
 
 
+def encoder(own: results.Checkpoint, config: dict[str, Any]) -> int:
+    """How many numbers the encoder of a checkpoint has by the definition of its network, which the count in its file must equal (`A-157`)."""
+    network = models.FieldGenerator if own.phase == "2" else models.CadDecoder
+    return seeing(network(models.Shape(**config["shape"])))
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("runs", type=Path, help="the folder of the runs")
@@ -49,7 +57,10 @@ def main() -> int:
             converted(name, own, given.runs, given.checkpoints)
     # The lineage of a quantised checkpoint names the digest of its FP16 parent.
     for name in given.names or results.CHECKPOINTS:
-        manifest, _ = results.lineage(name, results.logs_of(name, given.checkpoints), given.checkpoints)
+        logs = results.logs_of(name, given.checkpoints)
+        manifest, _ = results.lineage(name, logs, given.checkpoints)
+        own = results.CHECKPOINTS[name]
+        manifest["encoder"] = encoder(own, logs[own.taught]["config"])
         (given.checkpoints / f"{name}.lineage.json").write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8")
     return 0
 

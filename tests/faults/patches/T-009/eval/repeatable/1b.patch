@@ -2,7 +2,7 @@ The Phase 1 route of a run gets the outputs of the candidate.
 
 --- a/training/results.py
 +++ b/training/results.py
-@@ -238,7 +238,7 @@
+@@ -242,7 +242,7 @@
      splits: Json = {}
      for split in config["phases"][own.phase]["splits"]:
          objects = lines(evals / f"{name}.{split}.jsonl")

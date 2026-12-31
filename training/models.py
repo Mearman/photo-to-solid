@@ -146,6 +146,9 @@ class WireframeEncoder(nn.Module):
     """Sees only the lines of an image. Fixed arithmetic finds how bright changes run in each small cell, and a transformer that starts from nothing reads the strength, direction, and place of each such piece of a line."""
 
     CELL = 4
+    ones: Tensor
+    right: Tensor
+    below: Tensor
 
     def __init__(self, width: int, depth: int, heads: int) -> None:
         super().__init__()
@@ -154,6 +157,11 @@ class WireframeEncoder(nn.Module):
         self.places = nn.Parameter(torch.randn(1, CELLS * CELLS, width) * 0.02)
         self.blocks = nn.ModuleList(Block(width, heads, False) for _ in range(depth))
         self.norm = nn.LayerNorm(width, 1e-6)
+        # What each number of a cell counts for in a sum over the cell, and in the middle of its changes to the right and downwards.
+        step = (torch.arange(self.CELL) + 0.5) / self.CELL - 0.5
+        self.register_buffer("ones", torch.ones(self.CELL**2), persistent=False)
+        self.register_buffer("right", step.repeat(self.CELL), persistent=False)
+        self.register_buffer("below", step.repeat_interleave(self.CELL), persistent=False)
 
     def lines(self, images: Tensor) -> Tensor:
         """For each cell the strength of its changes, twice the angle at which they run as a direction, and the middle of them."""
@@ -171,11 +179,8 @@ class WireframeEncoder(nn.Module):
             return (own @ weights[:, None])[..., 0]
 
         power = cells(across * across + down * down)
-        ones = torch.ones(cell * cell, device=images.device, dtype=power.dtype)
+        ones, right, below = (own.to(power.dtype) for own in (self.ones, self.right, self.below))
         total = weighed(power, ones) + 1e-4
-        step = (torch.arange(cell, device=images.device, dtype=images.dtype) + 0.5) / cell - 0.5
-        right, below = step.repeat(cell), step.repeat_interleave(cell)
-        right, below = right.to(power.dtype), below.to(power.dtype)
         turned, crossed = cells(across * across - down * down), cells(across * down)
         parts = [total.sqrt(), weighed(turned, ones) / total, 2 * weighed(crossed, ones) / total, weighed(power, right) / total, weighed(power, below) / total]
         return torch.stack(parts, -1)
