@@ -22,6 +22,7 @@ struct Picked {
 enum Request {
     Submit(Vec<Photo>, Options, Sender<Result<Status, String>>),
     Export(PathBuf, Sender<Result<(), String>>),
+    Take(String, Sender<Result<Status, String>>),
     Components(Sender<Result<Vec<Offered>, String>>),
     Download(String, Sender<Result<(), String>>),
 }
@@ -41,6 +42,12 @@ impl Jobs {
                     }
                     (Request::Export(file, answer), Ok(application)) => {
                         let _ = answer.send(application.export_to(&file));
+                    }
+                    (Request::Take(action, answer), Ok(application)) => {
+                        let _ = answer.send(application.take(&action));
+                    }
+                    (Request::Take(_, answer), Err(reason)) => {
+                        let _ = answer.send(Err(reason.clone()));
                     }
                     (Request::Components(answer), Ok(application)) => {
                         let _ = answer.send(application.components());
@@ -90,6 +97,12 @@ async fn submit(
         })
         .collect();
     jobs.ask(|answer| Request::Submit(photos, options, answer))
+}
+
+/// Does what the user chose about a job that has stopped.
+#[tauri::command]
+async fn take(jobs: State<'_, Jobs>, action: String) -> Result<Status, String> {
+    jobs.ask(|answer| Request::Take(action, answer))
 }
 
 /// The neural components that the user can choose.
@@ -144,7 +157,7 @@ fn main() -> ExitCode {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            submit, export, components, download
+            submit, export, take, components, download
         ])
         .run(tauri::generate_context!());
     match run {
