@@ -76,6 +76,19 @@ def run(target: str, root: Path = ROOT) -> int:
     return verdicts(failures)
 
 
+def lacked(folder: Path, root: Path = ROOT) -> list[str]:
+    """The entries that a bundle lists as absent and that nothing in it shows to be part of what ships.
+
+    A build lists every entry without a folder of its own, a registry package among them. Such a package is part of the bundle only if its dependency graph names it or the bundle holds the texts of what a linker took from it.
+    """
+    absent = json.loads((folder / "bundle.json").read_text(encoding="utf-8"))["absent"]
+    packages = {entry["name"]: entry.get("packages", []) for entry in json.loads((root / "manifests/deps.json").read_text(encoding="utf-8"))["entries"]}
+    graph = folder / "evidence/cargo-metadata.json"
+    listed = json.loads(graph.read_text(encoding="utf-8"))["packages"] if graph.is_file() else []
+    built = {f"pkg:cargo/{package['name']}@{package['version']}" for package in listed}
+    return [name for name in absent if not built & set(packages.get(name, [])) and not (folder / "licences" / name).is_dir()]
+
+
 def version_key(version: str) -> list[int]:
     return [int(part) for part in version.split(".")]
 
@@ -101,9 +114,7 @@ def aggregate(root: Path = ROOT, bundles: Path | None = None) -> int:
             if minimum is None or not ran or min(ran, key=version_key) != minimum:
                 versions.append(f"{target}: ran {component} {ran}, and the matrix states {minimum} as the minimum")
     for listing in sorted((bundles or root / "dist").glob("*/bundle.json")):
-        # A registry package is compiled into what ships and has no folder of its own, so only the application's code can be missing.
-        if "photo-to-solid" in json.loads(listing.read_text(encoding="utf-8"))["absent"]:
-            every.append(f"the {listing.parent.name} bundle lacks the application")
+        every += [f"the {listing.parent.name} bundle lacks {name}" for name in lacked(listing.parent, root)]
     contracts: list[str] = []
     reference = reports.get(REFERENCE, {}).get("values", {}).get("contract_versions")
     for target in listed["targets"]:
