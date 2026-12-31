@@ -17597,8 +17597,8 @@
     {
       "name": "diplomat-runtime",
       "kind": "rust-crate",
-      "version": "0.15.1",
-      "source": "https://crates.io/crates/diplomat-runtime/0.15.1",
+      "version": "0.16.3",
+      "source": "https://crates.io/crates/diplomat-runtime/0.16.3",
       "targets": [
         "android"
       ],
@@ -17608,9 +17608,9 @@
       "clearance": {
         "terms": [
           {
-            "url": "https://static.crates.io/crates/diplomat-runtime/diplomat-runtime-0.15.1.crate",
+            "url": "https://static.crates.io/crates/diplomat-runtime/diplomat-runtime-0.16.3.crate",
             "retrieved": "2026-12-31",
-            "sha256": "970ac38ad677632efcee6d517e783958da9bc78ec206d8d5e35b459ffc5e4864"
+            "sha256": "d08cb8fd0996105e431abf959bccefc4d4c56626ccfcfb9f254f9e92dc10ebe6"
           }
         ],
         "territory": {
@@ -17630,7 +17630,7 @@
         }
       },
       "packages": [
-        "pkg:cargo/diplomat-runtime@0.15.1"
+        "pkg:cargo/diplomat-runtime@0.16.3"
       ],
       "elected": [
         "MIT"
