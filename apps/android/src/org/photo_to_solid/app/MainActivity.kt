@@ -219,7 +219,7 @@ class MainActivity : Activity() {
         val view = seenFrom.selectedItemPosition
         thread {
             try {
-                val file = File(cacheDir, "object.bmp").also { application.`object`(view.toULong(), it.path).getOrThrow() }
+                val file = File(cacheDir, "object.bmp").also { application.drawObject(view.toULong(), it.path).getOrThrow() }
                 runOnUiThread {
                     ends.clear()
                     picture.removeAllViews()
