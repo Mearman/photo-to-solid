@@ -19,6 +19,12 @@ const shaped = (photos, route, more = {}) => ({ photos, mode: 'organic', format:
 const ROOM = 12 * 2 ** 20;
 const EVICTED = { mode: 'parametric', format: 'stl', loses: 'files', again: /^artefact-evicted\n.*missing or unreadable/ };
 const EXHAUSTED = { photos: 'heavy', mode: 'organic', format: 'stl', unscaled: true, refuses: 'space', stops: /^storage-exhausted\n/, open: true, also: [{ photos: 'large' }] };
+// What only the test build does, with the faults of `application::trial::Trial`.
+const UNEXPORTED = { mode: 'parametric', format: 'step', gives: 'stl', trial: { exact: 'refuse' }, stops: /^awaiting-choice\n.*the test wants no solid.*a mesh in its place would have no STEP file/, ways: ['Save a mesh in place of the exact file'] };
+const HALTED = { mode: 'organic', format: 'stl', trial: { memory: 2 ** 20 }, stops: /^halted\n.*needs about \d+ bytes of memory/, open: true };
+// Both ends of a length on two photographs of a few that look from almost one place, which stop before any object is built.
+const SPOTS = [[0, [0.4, 0.5]], [0, [0.6, 0.5]], [1, [0.4, 0.5]], [1, [0.6, 0.5]]];
+const MARKED = { photos: 'narrow', mode: 'organic', format: 'stl', unscaled: true, open: true };
 const REFUSED = { mode: 'organic', format: 'stl', refuses: 'write', stops: /^storage-error\n.*: /, open: true };
 // The five stages in their order, and the note of each boundary in the application's log.
 const STAGES = ['ingestion-and-masking', 'camera-and-scale-calibration', 'geometry-reconstruction', 'solidifying-and-printability', 'export'];
@@ -64,6 +70,8 @@ const JOBS = {
   'notice-hybrid-with-one-marked-view': { photos: 'topped', outlined: 1, mode: 'hybrid', format: 'stl', unscaled: true, open: true, says: [/^Only one photo carries a marking, so an offset of the part along its line of sight cannot be checked\.$/] },
   'notice-exact-export-without-exact-surfaces': { ...LEFT_OUT, also: [{ ...RELIEF, format: 'step', gives: '3mf', says: LEFT_OUT.says }, { mode: 'hybrid', regions: [[0.3, 0.3], [0.5, 0.3], [0.5, 0.7], [0.3, 0.7]], open: true, says: [/exact/] }] },
   'notice-signal-condition-refused': { photos: 'faint', mode: 'organic', format: 'stl', stops: /contrast.*(measure|again)/ },
+  'notice-measurement-provisional': { ...MARKED, marked: { millimetres: 60, spots: SPOTS }, stops: /the scale is provisional until the object is built/ },
+  'notice-signal-invalid': { mode: 'organic', format: 'stl', side: 0, stops: /the target has no declared size: enter the side/, also: [{ ...MARKED, side: undefined, marked: { millimetres: 0, spots: SPOTS }, stops: /the length is not above zero: enter it in millimetres/ }] },
   'notice-signals-conflict': { photos: 'conflict', mode: 'organic', format: 'stl', stops: /two signals of the scale disagree by \d+%/ },
   'notice-focal-length-unfit': { photos: 'frontal', mode: 'organic', format: 'stl', stops: /take one that shows it larger, and at a slant of about 45 degrees/ },
   // A part that is said to be this deep would show its side walls.
@@ -76,6 +84,13 @@ const JOBS = {
   'notice-storage-exhausted': { ...EXHAUSTED, ways: ['Free storage'], ends: /^storage-exhausted\n|^no job yet/ },
   'state-storage-error': REFUSED,
   'notice-storage-error': REFUSED,
+  'state-halted': HALTED,
+  'notice-clean-halt': HALTED,
+  'notice-exact-export-failed': UNEXPORTED,
+  // A blend keeps its name, and a mesh does not hold its surface.
+  'notice-faceted-features': { mode: 'parametric', format: 'stl', trial: { further: [{ fillet: 0.2 }, { chamfer: 0.2 }] }, says: [/^A mesh of the part only approximates the curved surfaces of: .*fillet 1, chamfer 2/] },
+  // No edge of the part has room for so large a radius.
+  'notice-parametric-compile-failed': { mode: 'parametric', format: 'stl', trial: { further: [{ fillet: 100 }] }, stops: /^failed\n.*fillet 1/ },
   // The photographs of the damaged job are asked for again.
   'notice-manifests-unreadable': { mode: 'parametric', format: 'stl', loses: 'records', again: /^no job yet\nThe record of your last job is damaged.*Choose its photographs again/ },
   // Only a running job can be cancelled.
@@ -250,7 +265,7 @@ async function job(made, asked, kind) {
 
 /** Runs one job. `made(asked, side)` makes the file of one job in a fresh application, whose markers are said to have that side, and gives its name, its content, and what the page said, or the state that the page shows instead. `before` is the state in which the user chose the first of the ways that the fixture names, `offered` the words of each, and `log` what the application noted of its boundaries, which are of this kind. A fixture may say with `refuses` that storage takes no write or has too little space, and with `loses` that the finished job's files or its records are gone, after which `again` is what the application shows when it is opened again. */
 async function single(made, asked, kind) {
-  const small = await made(asked, 60);
+  const small = await made(asked, asked.side ?? 60);
   const stopped = asked.ways ? small.before : small.state;
   if (asked.stops && !asked.stops.test(stopped ?? '')) return { passed: false, why: `the job ends with: ${stopped ?? 'a file'}` };
   if (asked.ends && !asked.ends.test(small.state ?? '')) return { passed: false, why: `the job ends with: ${small.state ?? 'a file'}` };
@@ -324,6 +339,16 @@ function licences(folder, names, texts) {
   return untold.length === 0 ? { passed: true } : { passed: false, why: `${listed[0].name} is listed without its ${untold.map(([file]) => file).join(', ')}` };
 }
 
+/** Whether one of these fixtures needs the test build, by the faults that its job names. */
+const faulted = (identifiers) => identifiers.some((identifier) => JOBS[identifier]?.trial !== undefined);
+
+/** The folder of the test build for a target, which only a fixture that names faults needs. */
+let faulty;
+function faults(target) {
+  faulty ??= execFileSync('python3', [join(ROOT, 'scripts/build_faulty.py'), target], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 2] }).trim().split('\n').pop();
+  return faulty;
+}
+
 /** Every file below a folder with its size and the time of its last change. */
 function stored(folder) {
   return readdirSync(folder, { recursive: true, withFileTypes: true }).filter((item) => item.isFile()).map((item) => {
@@ -343,4 +368,4 @@ async function changes(look) {
   return first !== await look();
 }
 
-module.exports = { ENDS, ROOM, ROOT, changes, endsIn, given, job, licences, report, stored };
+module.exports = { ENDS, ROOM, ROOT, changes, endsIn, faulted, faults, given, job, licences, report, stored };

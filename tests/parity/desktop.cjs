@@ -4,9 +4,9 @@ const { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync
 const { createServer } = require('node:net');
 const { tmpdir } = require('node:os');
 const { basename, join, sep } = require('node:path');
-const { ENDS, ROOM, ROOT, changes, licences, report, stored } = require('./jobs.cjs');
+const { ENDS, ROOM, ROOT, changes, faults, licences, report, stored } = require('./jobs.cjs');
 
-const PROGRAM = join(ROOT, 'dist/linux/photo-to-solid/desktop/photo-to-solid');
+const program = (bundle) => join(bundle, 'photo-to-solid/desktop/photo-to-solid');
 // The name under which WebDriver gives an element.
 const ELEMENT = 'element-6066-11e4-a52e-4f735466cecf';
 const JOB_LIMIT = 600_000;
@@ -36,16 +36,21 @@ const DATA = 'org.phototosolid.app';
 /** Every file and folder below a folder. */
 const below = (folder) => readdirSync(folder, { recursive: true }).map((name) => join(folder, name));
 
-/** Starts the program in a home of its own, whose data get a file system of `room` bytes where that is given, and hands `work` what works its page. */
-async function opened(work, room) {
+/** Starts the program in a home of its own, whose data get a file system of `room` bytes where that is given, and hands `work` what works its page. A `trial` names the faults of the test build. */
+async function opened(work, { room, trial } = {}) {
   // A home of its own, so that no job finds what another one stored.
   const home = mkdtempSync(join(tmpdir(), 'parity-'));
   mkdirSync(join(home, '.config'));
   mkdirSync(join(home, 'Downloads'));
   writeFileSync(join(home, '.config/user-dirs.dirs'), 'XDG_DOWNLOAD_DIR="$HOME/Downloads"\n');
   const environment = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, '.config'), XDG_DATA_HOME: join(home, 'data'), XDG_CACHE_HOME: join(home, 'cache'), TAURI_WEBVIEW_AUTOMATION: 'true' };
+  const binary = program(trial ? faults('linux') : join(ROOT, 'dist/linux'));
   mkdirSync(join(home, 'data'));
   if (room) execFileSync('sudo', ['-n', 'mount', '-t', 'tmpfs', '-o', `size=${room},uid=${process.getuid()},mode=700`, 'tmpfs', join(home, 'data')]);
+  if (trial) {
+    mkdirSync(join(home, 'data', DATA));
+    writeFileSync(join(home, 'data', DATA, 'trial.json'), JSON.stringify(trial));
+  }
   const port = await freePort();
   // In a group of its own, so that the display and the program end with the driver.
   const driver = spawn('xvfb-run', ['--auto-servernum', 'WebKitWebDriver', `--port=${port}`], { env: environment, stdio: ['ignore', 2, 2], detached: true });
@@ -58,7 +63,7 @@ async function opened(work, room) {
   try {
     await until(START_LIMIT, 'the start of the driver', () => call('GET', '/status').catch(() => undefined));
     const start = async () => {
-      const session = await call('POST', '/session', { capabilities: { alwaysMatch: { 'webkitgtk:browserOptions': { binary: PROGRAM, args: [] } } } });
+      const session = await call('POST', '/session', { capabilities: { alwaysMatch: { 'webkitgtk:browserOptions': { binary, args: [] } } } });
       const at = `/session/${session.sessionId}`;
       const find = async (selector) => `${at}/element/${(await call('POST', `${at}/element`, { using: 'css selector', value: selector }))[ELEMENT]}`;
       const click = async (selector) => call('POST', `${await find(selector)}/click`, {});
@@ -99,11 +104,11 @@ async function made(asked, side) {
     } finally {
       folders.forEach((folder) => chmodSync(folder, 0o700));
     }
-  }, asked.refuses === 'space' && ROOM);
+  }, { room: asked.refuses === 'space' && ROOM, trial: asked.trial });
 }
 
 /** Makes the file of a job through the page, and gives it, or the state that the page shows instead. */
-async function worked({ home, at, call, find, click, type, status }, { mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], measured, level = true, cancel = false, ways = [], still = false }, side) {
+async function worked({ home, at, call, find, click, type, status }, { mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], marked, measured, level = true, cancel = false, ways = [], still = false }, side) {
   // WebDriver takes several files as lines.
   await type('#photos', files.join('\n'));
   if (!unscaled) await type('#marker', String(side));
@@ -121,6 +126,11 @@ async function worked({ home, at, call, find, click, type, status }, { mode, for
   }
   if (corners.length > 0) await click('input[name=mark][value=region]');
   for (const [photo, [x, y]] of corners) await point(view(photo), x, y);
+  if (marked) {
+    await click('input[name=mark][value=length]');
+    for (const [photo, [x, y]] of marked.spots) await point(view(photo), x, y);
+    await type('#marked', String(marked.millimetres));
+  }
   for (const [photo, name] of sides.entries()) await click(`#views > :nth-child(${photo + 1}) option[value="${name}"]`);
   for (const [own, wanted] of [['wallMin', limits], ['heartbeat', times]]) if (Object.keys(wanted).length > 0) await click(`details:has(#${own}) summary`);
   for (const [id, limit] of Object.entries({ ...limits, ...times })) await type(`#${id}`, String(limit));

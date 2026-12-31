@@ -5,7 +5,7 @@ const { createServer } = require('node:http');
 const { availableParallelism } = require('node:os');
 const { extname, join } = require('node:path');
 const playwright = require('@playwright/test');
-const { ENDS, ROOM, ROOT, given, job, licences, report } = require('./jobs.cjs');
+const { ENDS, ROOM, ROOT, faulted, faults, given, job, licences, report } = require('./jobs.cjs');
 
 // The bundle that ships, and the place of the web application in it.
 const FOLDER = join(ROOT, 'dist/pwa');
@@ -24,7 +24,8 @@ async function listening(context) {
 
 /** Makes the file of a job in a fresh profile, and gives it, or the state that the page shows instead. */
 async function made(browser, address, asked, side) {
-  if (asked.refuses) return apart(browser, undefined, ({ served, page }) => page.goto(served.address).then(() => worked(page, asked, side)), refusing(asked.refuses));
+  const before = asked.refuses ? refusing(asked.refuses) : asked.trial && `globalThis.trial = ${JSON.stringify(JSON.stringify(asked.trial))};\n`;
+  if (before) return apart(browser, undefined, ({ served, page }) => page.goto(served.address).then(() => worked(page, asked, side)), before, asked.trial ? faults('pwa') : FOLDER);
   const context = await browser.newContext();
   try {
     const page = await listening(context);
@@ -76,7 +77,7 @@ async function reopened(page, address, loses) {
 }
 
 /** Makes the file of a job through the page that is open. */
-async function worked(page, { mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], measured, level = true, cancel = false, ways = [] }, side) {
+async function worked(page, { mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], marked, measured, level = true, cancel = false, ways = [] }, side) {
   await page.getByLabel('Photographs', { exact: true }).setInputFiles(files);
   if (!unscaled) await page.getByLabel('Side of the printed marker in millimetres').fill(String(side));
   const click = async (picture, [x, y]) => {
@@ -90,6 +91,11 @@ async function worked(page, { mode, format, files, sides, corners, route = '', u
   }
   if (corners.length > 0) await page.getByRole('radio', { name: 'the corners of a region' }).check();
   for (const [photo, place] of corners) await click(view(photo), place);
+  if (marked) {
+    await page.getByRole('radio', { name: 'both ends of a length' }).check();
+    for (const [photo, place] of marked.spots) await click(view(photo), place);
+    await page.locator('#marked').fill(String(marked.millimetres));
+  }
   for (const [photo, name] of sides.entries()) await page.locator('#views select').nth(photo).selectOption(name);
   await page.getByText('Limits of your printer').click();
   await page.getByText('Time limits', { exact: true }).click();
@@ -134,14 +140,14 @@ async function worked(page, { mode, format, files, sides, corners, route = '', u
 }
 
 /** Serves the shipped bundle without a header for isolation, keeps the path of each request, and refuses the paths that `refused` accepts. The script `before` runs in each worker first. */
-async function serve(refused = () => false, port = 0, before = '') {
+async function serve(refused = () => false, port = 0, before = '', folder = FOLDER) {
   const asked = [];
   const server = createServer((request, response) => {
     const path = new URL(request.url ?? '/', 'http://localhost').pathname;
     asked.push(path);
     try {
       if (refused(path)) throw new Error('refused');
-      const body = readFileSync(join(FOLDER, path.endsWith('/') ? `${path}index.html` : path));
+      const body = readFileSync(join(folder, path.endsWith('/') ? `${path}index.html` : path));
       response.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'text/html' });
       response.end(path.endsWith('/worker.js') ? before + body : body);
     } catch {
@@ -164,8 +170,8 @@ const EXACT = { mode: 'parametric', format: 'step' };
 const STEP = given(EXACT);
 
 /** Runs `work` on a page of a fresh profile and a server of its own. */
-async function apart(browser, refused, work, before) {
-  const served = await serve(refused, 0, before);
+async function apart(browser, refused, work, before, folder) {
+  const served = await serve(refused, 0, before, folder);
   const context = await browser.newContext();
   try {
     return await work({ served, context, page: await listening(context) });
@@ -209,6 +215,30 @@ function own(browser) {
       const shown = page.locator('#notices details');
       await shown.first().waitFor();
       return licences(FOLDER, await shown.locator('summary').allTextContents(), (await shown.first().locator('pre').allTextContents()).join('\n'));
+    }),
+    // Every job is gone with the origin, so the application starts as on a first visit, and takes a job that was saved elsewhere.
+    'notice-origin-cleared': () => apart(browser, undefined, async ({ served, page }) => {
+      await page.goto(served.address);
+      await told(page, STORED);
+      const { state } = await worked(page, SOLID, 60);
+      if (state !== undefined) return { passed: false, why: state };
+      // Another document of the origin, since the application holds its storage while it runs.
+      await page.goto(`${served.address}manifest.webmanifest`);
+      await forget(page);
+      await page.evaluate(async () => {
+        const gone = (request) => new Promise((resolve, reject) => Object.assign(request, { onsuccess: resolve, onerror: () => reject(request.error), onblocked: () => reject(new Error('a database is still open')) }));
+        for (const { name } of await indexedDB.databases()) await gone(indexedDB.deleteDatabase(name));
+        const folder = await navigator.storage.getDirectory?.();
+        if (folder) for await (const name of folder.keys()) await folder.removeEntry(name, { recursive: true });
+      });
+      await page.goto(served.address);
+      await told(page, STORED);
+      if (await page.locator('#told li', { hasText: LOST }).count() > 0) return { passed: false, why: 'the page says that the jobs are still there' };
+      const shown = await page.locator('#status').textContent();
+      if (shown !== '') return { passed: false, why: `the page shows: ${shown}` };
+      if (!(await page.locator('#brought').isVisible())) return { passed: false, why: 'the page does not offer to open a saved job' };
+      const again = await worked(page, SOLID, 60);
+      return again.state === undefined ? passed : { passed: false, why: again.state };
     }),
     'offline-start': () => apart(browser, undefined, async ({ served, context, page }) => {
       await page.goto(served.address);
@@ -295,6 +325,8 @@ async function forget(page) {
 async function main([engine, ...identifiers]) {
   // The report is the only thing on standard output.
   execFileSync('python3', [join(ROOT, 'scripts/build_dist.py'), 'pwa'], { cwd: ROOT, stdio: ['ignore', 2, 2] });
+  // No page may wait while this runs.
+  if (faulted(identifiers)) faults('pwa');
   const served = await serve();
   const browser = await playwright[engine].launch();
   try {
