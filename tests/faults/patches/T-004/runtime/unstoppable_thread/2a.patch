@@ -9,4 +9,4 @@ diff --git a/crates/stage-runtime/src/native/host.rs b/crates/stage-runtime/src/
 +        let retired = self.retired.borrow().last().map(|retired| retired.id);
 +        let id = retired.unwrap_or(BoundaryId(self.next.get()));
          self.next.set(id.0 + 1);
-         self.note(&format!("launch {} with {} bytes", id.0, assignment.budget));
+         self.note(&format!("launch {} with {assignment}", id.0));
