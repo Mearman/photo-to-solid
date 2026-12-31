@@ -8,12 +8,13 @@ use std::rc::Rc;
 use application::request::{Options, Photo};
 use application::session::{Session, Status};
 use application::weights::Catalogue;
-use application::{LIMITS, ModelHost, Parts, workshop};
+use application::{LIMITS, ModelHost, Parts};
 use artefact_store::probe::Unwatched;
 use brep_web::Bridge;
 use compute_backend::cpu::CpuBackend;
 use compute_backend::model::StoredModels;
 use core_contracts::LocalFuture;
+use core_contracts::component::ComputeBackend;
 use core_contracts::limits::Limits;
 use ingestion_calibration::support::QualifiedSensors;
 use js_sys::{Array, Function, Uint8Array};
@@ -23,7 +24,7 @@ use orchestrator::compute::Clock;
 use orchestrator::host::Host;
 use orchestrator::supervisor::Orchestrator;
 use orchestrator::watchdog::TimeLimits;
-use orchestrator::worker::Workshop;
+use orchestrator::worker::{Memory, Workshop};
 use stage_runtime::web::host::{Setup, WebHost};
 use stage_runtime::web::memory::WebMemory;
 use stage_runtime::web::{Parts as HostParts, Recorder, boundary};
@@ -59,9 +60,26 @@ fn text(error: impl std::fmt::Display) -> JsValue {
     JsValue::from(error.to_string())
 }
 
+/// The faults that the test asks for, of which there are none without its text.
+#[cfg(feature = "fault-injection")]
+fn trial() -> Result<application::trial::Trial, String> {
+    let text = js_sys::Reflect::get(&js_sys::global(), &JsValue::from("trial"));
+    match text.ok().and_then(|text| text.as_string()) {
+        Some(text) => application::trial::Trial::read(&text),
+        None => Ok(Default::default()),
+    }
+}
+
 fn composed(manifold: JsValue, exact: Function) -> Result<Workshop, String> {
-    workshop(Parts {
-        host: ModelHost::new(&[Rc::new(CpuBackend::new())], Rc::new(Now), THROUGHPUT),
+    let backends: Vec<Rc<dyn ComputeBackend>> = vec![Rc::new(CpuBackend::new())];
+    #[cfg(feature = "fault-injection")]
+    let trial = trial()?;
+    #[cfg(feature = "fault-injection")]
+    let (backends, compose) = (trial.backends(backends), |parts| trial.workshop(parts));
+    #[cfg(not(feature = "fault-injection"))]
+    let compose = application::workshop;
+    compose(Parts {
+        host: ModelHost::new(&backends, Rc::new(Now), THROUGHPUT),
         solids: Rc::new(Manifold::new(manifold)),
         exact: Rc::new(Bridge::new(exact)),
         weights: Rc::new(StoredModels),
@@ -86,10 +104,13 @@ pub async fn boundary_main(manifold: JsValue, exact: Function) -> Result<(), JsV
     let digest = Rc::new(WebDigest::watched(Rc::new(Unwatched)));
     let build = async |_: &orchestrator::host::Assignment| {
         let storage = WebStorage::open(None).await;
+        let memory: Rc<dyn Memory> = Rc::new(WebMemory);
+        #[cfg(feature = "fault-injection")]
+        let memory = trial()?.memory(memory);
         Ok(HostParts {
             storage: storage.map_err(|error| error.to_string())?,
             workshop: composed(manifold, exact)?,
-            memory: Rc::new(WebMemory),
+            memory,
         })
     };
     boundary::run(build, digest, chunk(&limits)?)

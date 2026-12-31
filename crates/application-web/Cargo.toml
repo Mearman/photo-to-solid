@@ -23,6 +23,10 @@ targets = ["pwa"]
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[features]
+# The faults of the parity suite, which `trial` of the global scope names. No build that ships has them.
+fault-injection = ["application/fault-injection"]
+
 [target.'cfg(target_family = "wasm")'.dependencies]
 application.workspace = true
 artefact-store.workspace = true

@@ -10,9 +10,14 @@ license.workspace = true
 [lints]
 workspace = true
 
+[features]
+# The faults of the parity suite's test builds. No build that ships has them.
+fault-injection = ["compute-backend/fault-injection", "dep:compute-backend"]
+
 [dependencies]
 artefact-store.workspace = true
 cad-ir.workspace = true
+compute-backend = { workspace = true, optional = true }
 core-contracts.workspace = true
 ingestion-calibration.workspace = true
 measured-recon.workspace = true
