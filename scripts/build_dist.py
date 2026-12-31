@@ -51,6 +51,8 @@ LISTING = "bundle.json"
 WORKER = "packages/brep-worker"
 WRAPPER = "replicad"
 WEB, WEB_CRATE = "willeme/web", "willeme/application-web/application_web.wasm"
+# The shell of A-032 on the desktop, which is a workspace of its own.
+DESKTOP, DESKTOP_PROGRAM, DESKTOPS = "apps/desktop", "willeme", ("linux", "windows", "macos")
 WORKER_OUTPUT = "willeme/brep-worker"
 # Each target whose application loads the native exact kernel, by the name that scripts/native_occt.sh has for it.
 KERNEL_ADAPTER, KERNEL_SLOT = "occt-adapter", "exact-slot"
@@ -145,14 +147,14 @@ def link_words(told: str) -> list[str]:
     raise RuntimeError("rustc did not say how it linked the program")
 
 
-def build_crate(source: Path, triple: str, bundle: Path, folder: str, settings: list[str], program: bool = False) -> tuple[dict[str, Path], str]:
-    """Build the crate at `source` for `triple`, copy its libraries, or its program if `program` is set, to `folder` of the bundle, and keep what the compiler opened for each and what the linker put into one that it made. Return what `keep_map` does, which is empty for a crate that is not linked, and what Cargo printed, which for a program says how it was linked."""
+def build_crate(source: Path, triple: str, bundle: Path, folder: str, settings: list[str], program: str = "") -> tuple[dict[str, Path], str]:
+    """Build the crate at `source` for `triple`, copy its libraries, or its binary named `program`, to `folder` of the bundle, and keep what the compiler opened for each and what the linker put into one that it made. Return what `keep_map` does, which is empty for a crate that is not linked, and what Cargo printed, which for a program says how it was linked."""
     crate = source.resolve()
     library = tomllib.loads((crate / "Cargo.toml").read_text(encoding="utf-8")).get("lib", {})
-    linked = program or "cdylib" in library.get("crate-type", [])
+    linked = bool(program) or "cdylib" in library.get("crate-type", [])
     # Named by the workspace too, since several may share the folder, and Cargo links again only when something changed.
     map_file = target_directory() / triple / f"{crate.name}-{hashlib.sha256(str(crate).encode()).hexdigest()[:16]}.map"
-    chosen = ["--bin", PROGRAM] if program else ["--lib"]
+    chosen = ["--bin", program] if program else ["--lib"]
     command = ["cargo", "rustc" if linked else "build", "--quiet", "--release", *chosen, "--target", triple, "--manifest-path", str(crate / "Cargo.toml"), "--message-format=json", *settings]
     environment = compilers(triple)
     if program:
@@ -283,7 +285,7 @@ def relink_kit(place: str, words: list[str], program: Path, kernel: Path, archiv
 def build_application(target: str, kernel: dict[str, object], output: Path) -> dict[str, Path]:
     """Build the mobile application for `target` into the project's folder of the bundle, and beside the exact kernel the kit that relinks it. Return what `keep_map` does for the application."""
     folder = "willeme/shell"
-    objects, told = build_crate(ROOT / APPLICATION, TRIPLES[target], output, folder, [], program=True)
+    objects, told = build_crate(ROOT / APPLICATION, TRIPLES[target], output, folder, [], program=PROGRAM)
     module = kernel["module"]
     assert isinstance(module, dict)
     own = output / str(kernel["name"])
@@ -320,6 +322,12 @@ def keep_graph(target: str, evidence: Path) -> None:
     command = ["cargo", "metadata", "--quiet", "--locked", "--format-version", "1", "--filter-platform", TRIPLES[target]]
     result = subprocess.run(command, cwd=ROOT, stdout=subprocess.PIPE, check=True)
     graph = json.loads(result.stdout)
+    if target in DESKTOPS:
+        other = json.loads(subprocess.run([*command, "--manifest-path", str(ROOT / DESKTOP / "Cargo.toml")], cwd=ROOT, stdout=subprocess.PIPE, check=True).stdout)
+        held = {package["id"] for package in graph["packages"]}
+        graph["packages"] += [package for package in other["packages"] if package["id"] not in held]
+        graph["resolve"]["nodes"] += [node for node in other["resolve"]["nodes"] if node["id"] not in held]
+        graph["workspace_members"] += [member for member in other["workspace_members"] if member not in held]
     members = set(graph["workspace_members"])
     left_out = {package["id"] for package in graph["packages"] if package["id"] in members and not ships(package, target)}
     nodes = {node["id"]: node for node in graph["resolve"]["nodes"]}
@@ -643,6 +651,8 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool, baselin
             objects |= build_application(target, entry, output)
     if any(entry["name"] == "willeme" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
         write_slots(entries, report, output)
+    if target in DESKTOPS and any(entry["name"] == "willeme" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
+        objects |= build_crate(ROOT / DESKTOP, TRIPLES[target], output, "willeme/desktop", [], program=DESKTOP_PROGRAM)[0]
     keep_linked_notices(entries, objects, output)
     keep_pinned_notices(entries, target, output)
     if target == "pwa":
