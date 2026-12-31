@@ -314,6 +314,15 @@ class CheckLicences(unittest.TestCase):
             spec.loader.exec_module(builder)
         finally:
             sys.path.remove(str(ROOT / "scripts"))
+        def resolved(dependencies: list[str]) -> Object:
+            found = [{"id": name, "name": name, "version": "1.0.0"} for name in ["member", "shared", *dependencies]]
+            deps = [{"pkg": name, "dep_kinds": [{"kind": None}]} for name in dependencies]
+            nodes = [{"id": "member", "deps": [{"pkg": "shared", "dep_kinds": [{"kind": None}]}]}, {"id": "shared", "deps": deps}, *({"id": name, "deps": []} for name in dependencies)]
+            return {"packages": found, "resolve": {"nodes": nodes}, "workspace_members": ["member"]}
+
+        both = resolved(["first"])
+        builder.merge_graphs(both, resolved(["second"]))
+        self.assertEqual({name for name, _ in builder.reached(both)}, {"member", "shared", "first", "second"})
         packages = [{"id": name, "name": name, "version": "1.0.0"} for name in ("linked", "unlinked")]
         edges = [{"pkg": name, "dep_kinds": [{"kind": None}, {"kind": "dev"}]} for name in ("linked", "unlinked")]
         graph = {"packages": packages, "resolve": {"nodes": [{"id": "root", "deps": edges}]}}
