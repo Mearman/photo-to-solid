@@ -1,0 +1,83 @@
+// The parity driver of the desktop shell on Linux: `node tests/parity/desktop.cjs FIXTURE...` works the page of the shipped program through the WebDriver of its web view and prints what `scripts/parity.py` reads.
+const { execFileSync, spawn } = require('node:child_process');
+const { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
+const { createServer } = require('node:net');
+const { tmpdir } = require('node:os');
+const { basename, join } = require('node:path');
+const { PHOTOGRAPH, ROOT, report } = require('./jobs.cjs');
+
+const PROGRAM = join(ROOT, 'dist/linux/photo-to-solid/desktop/photo-to-solid');
+// The name under which WebDriver gives an element.
+const ELEMENT = 'element-6066-11e4-a52e-4f735466cecf';
+const JOB_LIMIT = 600_000;
+const START_LIMIT = 60_000;
+const ran = new Set();
+
+const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+
+/** Asks until `ask` gives something, or fails once the time is over. */
+async function until(limit, what, ask) {
+  for (const end = Date.now() + limit; Date.now() < end; await pause(200)) {
+    const found = await ask();
+    if (found !== undefined) return found;
+  }
+  throw new Error(`${what} took longer than ${limit / 1000} seconds`);
+}
+
+const freePort = () => new Promise((resolve) => {
+  const server = createServer().listen(0, '127.0.0.1', () => {
+    const { port } = server.address();
+    server.close(() => resolve(port));
+  });
+});
+
+async function made({ mode, format, route = '' }, side) {
+  // A home of its own, so that no job finds what another one stored.
+  const home = mkdtempSync(join(tmpdir(), 'parity-'));
+  mkdirSync(join(home, '.config'));
+  mkdirSync(join(home, 'Downloads'));
+  writeFileSync(join(home, '.config/user-dirs.dirs'), 'XDG_DOWNLOAD_DIR="$HOME/Downloads"\n');
+  const environment = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, '.config'), XDG_DATA_HOME: join(home, 'data'), XDG_CACHE_HOME: join(home, 'cache'), TAURI_WEBVIEW_AUTOMATION: 'true' };
+  const port = await freePort();
+  // In a group of its own, so that the display and the program end with the driver.
+  const driver = spawn('xvfb-run', ['--auto-servernum', 'WebKitWebDriver', `--port=${port}`], { env: environment, stdio: ['ignore', 2, 2], detached: true });
+  const call = async (method, path, body) => {
+    const answer = await fetch(`http://127.0.0.1:${port}${path}`, { method, ...(body && { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }) });
+    const { value } = await answer.json();
+    if (!answer.ok) throw new Error(`${path}: ${value.error}: ${value.message}`);
+    return value;
+  };
+  try {
+    await until(START_LIMIT, 'the start of the driver', () => call('GET', '/status').catch(() => undefined));
+    const session = await call('POST', '/session', { capabilities: { alwaysMatch: { 'webkitgtk:browserOptions': { binary: PROGRAM, args: [] } } } });
+    ran.add(session.capabilities.browserVersion);
+    const at = `/session/${session.sessionId}`;
+    const find = async (selector) => `${at}/element/${(await call('POST', `${at}/element`, { using: 'css selector', value: selector }))[ELEMENT]}`;
+    const click = async (selector) => call('POST', `${await find(selector)}/click`, {});
+    const type = async (selector, text) => call('POST', `${await find(selector)}/value`, { text });
+    const status = async () => call('GET', `${await find('#status')}/text`);
+    await until(START_LIMIT, 'the page', () => find('#photos').catch(() => undefined));
+    await type('#photos', PHOTOGRAPH);
+    await type('#marker', String(side));
+    await click('#level');
+    for (const [list, chosen] of [['mode', mode], ['route', route], ['format', format]]) await click(`#${list} option[value="${chosen}"]`);
+    await type('#depth', '5');
+    await click('#job button');
+    const state = await until(JOB_LIMIT, 'the job', async () => { const text = await status(); return ['', 'Working.'].includes(text) ? undefined : text; });
+    if (state !== 'completed') return { state };
+    await click('#export');
+    const saved = await until(START_LIMIT, 'the export', async () => { const text = await status(); return text === 'completed' ? undefined : text; });
+    if (!saved.startsWith('Saved as ')) return { state: saved };
+    const file = saved.slice('Saved as '.length);
+    return { name: basename(file), file: readFileSync(file) };
+  } finally {
+    process.kill(-driver.pid, 'SIGTERM');
+    if (driver.exitCode === null) await new Promise((resolve) => driver.once('exit', resolve));
+    rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  }
+}
+
+// The report is the only thing on standard output.
+execFileSync('python3', [join(ROOT, 'scripts/build_dist.py'), 'linux'], { cwd: ROOT, stdio: ['ignore', 2, 2] });
+const system = /^VERSION_ID="?([^"\n]+)/m.exec(readFileSync('/etc/os-release', 'utf8'))[1];
+report(process.argv.slice(2), made, () => ({ os: [system], webview: [...ran] }));
