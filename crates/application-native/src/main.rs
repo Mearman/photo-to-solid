@@ -5,7 +5,7 @@ use std::time::Instant;
 
 use application::request::{Options, Photo, Printer};
 use application_native::{Application, Places, helper};
-use core_contracts::names::{ExportFormat, JobMode};
+use core_contracts::names::{ExportFormat, JobMode, StageKind};
 
 fn run(arguments: &[String]) -> Result<(), String> {
     let [data, libraries, output, marker, photos @ ..] = arguments else {
@@ -85,12 +85,13 @@ fn benchmark(arguments: &[String]) -> Result<(), String> {
     let elapsed = started.elapsed().as_nanos();
     let after = application.exchange();
     println!(
-        "{{\"state\": \"{}\", \"elapsed\": {elapsed}, \"digests\": {}, \"storage\": {}}}",
-        status.state,
+        "{{\"ended\": \"{}\", \"elapsed\": {elapsed}, \"digests\": {}, \"storage\": {}}}",
+        status.ended.join(" "),
         after.digests - before.digests,
         after.storage - before.storage
     );
-    if status.state == "completed" {
+    // Without a scale a job ends with its gated solid, and nothing of it is exported.
+    if status.ended.contains(&StageKind::Solidification.name()) {
         Ok(())
     } else {
         Err(status.diagnostic.unwrap_or_default())
