@@ -51,10 +51,16 @@ def shell(folder: Path, manifold: str, bridge: str, kernel: str) -> None:
     (folder / "pins.json").write_text(json.dumps(pins(kernel)) + "\n", encoding="utf-8")
 
 
-def keep_offline(folder: Path, beside: list[str]) -> None:
-    """Write the list of files that the service worker keeps: those of the folder, and those at the addresses `beside` it."""
-    listed = sorted(path.relative_to(folder).as_posix() for path in folder.rglob("*") if path.is_file() and path.name not in ("files.json", "service-worker.js"))
-    (folder / "files.json").write_text(json.dumps([".", *listed, *beside]) + "\n", encoding="utf-8")
+def keep_offline(folder: Path, beside: list[str], on_demand: list[str]) -> None:
+    """Write into the service worker what it keeps: at its installation the files of the folder and those at the addresses `beside` it, and at their first use those at the addresses `on_demand`."""
+    listed = sorted(path.relative_to(folder).as_posix() for path in folder.rglob("*") if path.is_file() and path.name != "service-worker.js" and path.relative_to(folder).parts[0] != "kernel")
+    worker = folder / "service-worker.js"
+    text = worker.read_text(encoding="utf-8")
+    for empty, filled in (("precacheAndRoute([]);", f"precacheAndRoute({json.dumps([{'url': url} for url in ['.', *listed, *beside]])});"), ("const ON_DEMAND = [];", f"const ON_DEMAND = {json.dumps(on_demand)};")):
+        if text.count(empty) != 1:
+            raise SystemExit(f"the service worker has not one `{empty}`")
+        text = text.replace(empty, filled)
+    worker.write_text(text, encoding="utf-8")
 
 
 def bind(wasm: Path, folder: Path) -> None:
@@ -73,7 +79,7 @@ def build(folder: Path) -> None:
         shutil.copyfile(manifold / "node_modules/manifold-3d" / name, folder / name)
     exact_kernel(folder)
     shell(folder, "./manifold.js", "./bridge.js", "kernel")
-    keep_offline(folder, [])
+    keep_offline(folder, [], [part["url"] for part in pins("kernel").values()])
 
 
 def exact_kernel(folder: Path) -> None:

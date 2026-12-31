@@ -669,8 +669,7 @@ def build_web(output: Path) -> None:
     kernel = "../../replicad-opencascadejs/dist"
     manifold, bridge = "../../manifold-3d/manifold.js", "../brep-worker/bridge.js"
     build_pwa.shell(folder, manifold, bridge, kernel)
-    beside = [bridge, manifold, manifold.replace(".js", ".wasm"), *(part["url"] for part in build_pwa.pins(kernel).values())]
-    build_pwa.keep_offline(folder, beside)
+    build_pwa.keep_offline(folder, [bridge, manifold, manifold.replace(".js", ".wasm")], [part["url"] for part in build_pwa.pins(kernel).values()])
     # Each script is its own source, copied or written by this build from the project's files.
     for script in sorted(folder.glob("*.js")):
         named = f"crates/application-web/dist/{script.name}"
