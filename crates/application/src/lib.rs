@@ -5,6 +5,7 @@
 pub mod preview;
 pub mod request;
 pub mod session;
+pub mod weights;
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -31,8 +32,10 @@ use measured_recon::components::{
     ReliefModel, planned,
 };
 use measured_recon::views::Cameras;
+use orchestrator::adapters::TripoModel;
 use orchestrator::compute::{Clock, Note, Run, Surroundings};
 use orchestrator::dispatch::{Dispatcher, Permission};
+use orchestrator::inference::{Engine, GraphRuntime, WeightFormat};
 use orchestrator::pipeline::Stages;
 use orchestrator::reconstruction::{Reconstruction, Routes};
 use orchestrator::routing::RouteLimits;
@@ -115,6 +118,12 @@ impl Host for ModelHost {
     }
 }
 
+impl Engine for ModelHost {
+    fn run<'a>(&'a self, context: &'a dyn StageContext) -> Run<'a> {
+        Host::run(self, context)
+    }
+}
+
 /// What a shell supplies to the stages.
 pub struct Parts {
     /// The host of the models.
@@ -123,11 +132,13 @@ pub struct Parts {
     pub solids: Rc<dyn SolidKernel>,
     /// The exact kernel.
     pub exact: Rc<dyn ExactKernel>,
+    /// Reads the weights of the neural components.
+    pub weights: Rc<dyn WeightFormat>,
     /// The depth sensors that an approved record qualifies (`A-090`).
     pub sensors: QualifiedSensors,
 }
 
-/// Composes the five stages from the components that need no weights (`A-122`), with the decoder of input images.
+/// Composes the five stages with the decoder of input images. Each slot has its component that needs no weights (`A-122`), and the one for a single photograph also those that the build ships weights for.
 ///
 /// # Errors
 /// Returns what is wrong with the thresholds or the capture conditions that the build carries.
@@ -147,6 +158,7 @@ pub fn workshop(parts: Parts) -> Result<Workshop, String> {
         conditions: conditions.clone(),
         sensors: parts.sensors,
     });
+    let runtime = GraphRuntime::new(Rc::clone(&parts.host) as Rc<dyn Engine>, parts.weights);
     let host: Rc<dyn Host> = parts.host;
     let kept = Kept::default();
     let compiler = Rc::new(MeshCompiler {
@@ -169,7 +181,10 @@ pub fn workshop(parts: Parts) -> Result<Workshop, String> {
             host: Rc::clone(&host),
             kept: kept.clone(),
         }),
-        single: vec![Rc::new(InflationModel)],
+        single: vec![
+            Rc::new(InflationModel),
+            Rc::new(TripoModel::new(Rc::new(runtime))),
+        ],
         relief: vec![Rc::new(ReliefModel { limits: recon })],
         parametric: vec![Rc::new(ContourParts {
             limits: read(PartLimits::read(&limits))?,

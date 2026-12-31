@@ -7,10 +7,12 @@ use std::rc::Rc;
 
 use application::request::{Options, Photo};
 use application::session::{Session, Status};
+use application::weights::Catalogue;
 use application::{LIMITS, ModelHost, Parts, workshop};
 use artefact_store::probe::Unwatched;
 use brep_web::Bridge;
 use compute_backend::cpu::CpuBackend;
+use compute_backend::model::StoredModels;
 use core_contracts::limits::Limits;
 use ingestion_calibration::support::QualifiedSensors;
 use js_sys::{Array, Function, Uint8Array};
@@ -48,6 +50,7 @@ fn composed(manifold: JsValue, exact: Function) -> Result<Workshop, String> {
         host: ModelHost::new(&[Rc::new(CpuBackend::new())], Rc::new(Now), THROUGHPUT),
         solids: Rc::new(Manifold::new(manifold)),
         exact: Rc::new(Bridge::new(exact)),
+        weights: Rc::new(StoredModels),
         // No record of the support matrix is approved, so no sensor is qualified.
         sensors: QualifiedSensors::default(),
     })
@@ -112,7 +115,7 @@ pub async fn open(
     let stages = composed(manifold, exact)?.stages;
     let opened = Orchestrator::open(host, stages, Vec::new(), time, BUDGET, chunk(&limits)?);
     let orchestrator = opened.await.map_err(text)?;
-    let session = Session::open(orchestrator, "web").await?;
+    let session = Session::open(orchestrator, "web", Catalogue::default(), BUDGET).await?;
     Ok(Application { session })
 }
 

@@ -22,6 +22,7 @@ application.workspace = true
 artefact-store.workspace = true
 compute-backend.workspace = true
 core-contracts.workspace = true
+fetch-native.workspace = true
 exact-slot = { path = "../exact-slot", default-features = false }
 ingestion-calibration.workspace = true
 manifold-adapter.workspace = true

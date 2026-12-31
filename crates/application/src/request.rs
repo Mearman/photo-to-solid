@@ -45,6 +45,8 @@ pub struct Options {
     pub marks: Vec<Mark>,
     /// The limits of the user's printer.
     pub printer: Printer,
+    /// The component that makes a shape of one photograph, or `None` for the best that needs no download.
+    pub component: Option<String>,
 }
 
 /// A click on a photograph that says whether the object is there (`A-001`).
@@ -106,6 +108,8 @@ pub struct Choices {
     marks: Vec<Mark>,
     #[serde(default)]
     printer: Printer,
+    #[serde(default)]
+    component: Option<String>,
 }
 
 impl From<Choices> for Options {
@@ -120,6 +124,7 @@ impl From<Choices> for Options {
             marker_level: choices.marker_level,
             marks: choices.marks,
             printer: choices.printer,
+            component: choices.component,
         }
     }
 }
@@ -336,6 +341,7 @@ mod tests {
                 marker_level: true,
                 marks: Vec::new(),
                 printer: Printer::default(),
+                component: None,
             };
             assert_eq!(Options::read(&text), Ok(expected));
         }
