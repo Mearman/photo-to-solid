@@ -1,10 +1,11 @@
 // Works the screen of the iOS application as a user does, through Appium: `node tests/parity/ios.cjs SIMULATOR APPLICATION AGENT FIXTURE...`. tests/parity/ios.sh builds the application and Appium's agent, and starts the simulator and Appium first.
 // "Save the file" opens the system's sheet for sharing, which hands on the file that the application has written. The driver sees that it is offered, and reads that file.
 const { execFileSync } = require('node:child_process');
-const { readFileSync, readdirSync, statSync } = require('node:fs');
+const { chmodSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } = require('node:fs');
 const { request } = require('node:http');
-const { basename, join } = require('node:path');
-const { ROOT, changes, endsIn, licences, report, stored } = require('./jobs.cjs');
+const { tmpdir } = require('node:os');
+const { basename, join, sep } = require('node:path');
+const { ROOM, ROOT, changes, endsIn, licences, report, stored } = require('./jobs.cjs');
 
 const [simulator, application, agent, ...identifiers] = process.argv.slice(2);
 const BUNDLE = 'org.phototosolid.app';
@@ -111,10 +112,55 @@ async function opened(work) {
   }
 }
 
-const made = (asked, side) => {
+/** Every file and folder below a folder. */
+const below = (folder) => readdirSync(folder, { recursive: true }).map((name) => join(folder, name));
+
+/** Makes the file of a job. Where its fixture wants that, storage takes no write or has little space meanwhile, or the application is then opened again without some of what it stored. */
+function made(asked, side) {
   supply(asked.files);
-  return opened((screen) => worked(screen, asked, side));
-};
+  return opened(async (screen) => {
+    const kept = join(simctl('get_app_container', simulator, BUNDLE, 'data'), 'Library/Application Support');
+    const again = (change) => {
+      simctl('terminate', simulator, BUNDLE);
+      change();
+      simctl('launch', simulator, BUNDLE);
+    };
+    const [folder, folders] = [mkdtempSync(join(tmpdir(), 'room-')), []];
+    try {
+      if (asked.refuses === 'space') {
+        const image = join(folder, 'room.dmg');
+        execFileSync('hdiutil', ['create', '-quiet', '-size', `${Math.ceil(ROOM / 2 ** 20) + 4}m`, '-fs', 'HFS+', '-volname', 'room', image], { stdio: ['ignore', 2, 2] });
+        again(() => execFileSync('hdiutil', ['attach', '-quiet', '-nobrowse', '-mountpoint', kept, image], { stdio: ['ignore', 2, 2] }));
+      }
+      if (asked.refuses === 'write') {
+        folders.push(...['durable', 'purgeable'].map((name) => join(kept, name)).flatMap((name) => [name, ...below(name)]).filter((name) => statSync(name).isDirectory()));
+        for (const own of folders) chmodSync(own, 0o500);
+      }
+      const result = await worked(screen, asked, side);
+      if (!asked.loses) return result;
+      again(() => {
+        const [part, spoil] = asked.loses === 'files' ? ['blobs', rmSync] : ['manifest', (file) => writeFileSync(file, 'damaged')];
+        const lost = below(kept).filter((file) => file.split(sep).includes(part) && statSync(file).isFile());
+        if (lost.length === 0) throw new Error(`the application keeps no ${part}`);
+        lost.forEach((file) => spoil(file));
+      });
+      return { ...result, again: await stood(screen) };
+    } finally {
+      for (const own of folders) chmodSync(own, 0o700);
+      if (asked.refuses === 'space') execFileSync('hdiutil', ['detach', '-quiet', '-force', kept], { stdio: ['ignore', 2, 2] });
+      rmSync(folder, { recursive: true });
+    }
+  });
+}
+
+/** What the application says of the job once it has ended. */
+async function stood(screen) {
+  let text = 'Working.';
+  for (const end = Date.now() + JOB_LIMIT; ['', 'Working.'].includes(text) && Date.now() < end; await pause(1000)) {
+    text = await call('GET', `${await screen.reached('the line about the job', 'name == "status"')}/attribute/label`);
+  }
+  return text;
+}
 
 /** The names of the listed components, and the texts of the first. */
 async function readLicences(screen) {
@@ -184,13 +230,7 @@ async function worked(screen, { mode, format, files, sides, corners, route = '',
   if (Object.keys(times).length > 0) await screen.tap(await screen.reached('the time limits', 'label == "Time limits"'));
   for (const [name, limit] of Object.entries(times)) await screen.fill(TIMES[name], limit);
   await screen.tap(await screen.reached('Make', 'type == "XCUIElementTypeButton" AND label == "Make"'));
-  const finished = async () => {
-    let text = 'Working.';
-    for (const end = Date.now() + JOB_LIMIT; text === 'Working.' && Date.now() < end; await pause(1000)) {
-      text = await call('GET', `${await screen.reached('the line about the job', 'name == "status"')}/attribute/label`);
-    }
-    return text;
-  };
+  const finished = () => stood(screen);
   if (cancel) await screen.tap(await screen.seen('Cancel', 'type == "XCUIElementTypeButton" AND label == "Cancel"'));
   let text = await finished();
   if (still) return { state: text, changed: await changes(() => stored(simctl('get_app_container', simulator, BUNDLE, 'data'))) };
