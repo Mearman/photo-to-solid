@@ -7,6 +7,8 @@ const show = (text) => { element('status').textContent = text; };
 const numberOf = (id) => (element(id).value === '' ? null : Number(element(id).value));
 let marks = [];
 let regions = new Map();
+let rectangle = [];
+let lengths = [];
 let ends = [];
 
 /** The place of a click on an image as shares of its sides, and a dot there. */
@@ -20,37 +22,70 @@ function clicked(view, image, { offsetX, offsetY }, kind) {
   return place;
 }
 
-/** Shows each photograph, on which a click marks the object or the background. */
-element('photos').addEventListener('change', () => {
+// The sides of the object that a photograph can show, by the names that the application reads.
+const SIDES = [['', 'no side in particular'], ['front', 'the front'], ['back', 'the back'], ['left', 'the left side'], ['right', 'the right side'], ['above', 'the top, with the front at the bottom'], ['below', 'the underside, with the front at the top']];
+
+function forget() {
   marks = [];
   regions = new Map();
+  rectangle = [];
+  lengths = [];
+}
+
+/** The marked rectangle as the application reads it, or null where none was marked. */
+function markedRectangle() {
+  if (rectangle.length === 0) return null;
+  const [{ photo }] = rectangle;
+  if (rectangle.length !== 4 || rectangle.some((corner) => corner.photo !== photo) || numberOf('ratio') === null) throw new Error('Mark the four corners of the rectangle on one photograph, and enter the ratio of its sides.');
+  return { photo, corners: rectangle.map(({ place }) => place), sideRatio: numberOf('ratio') };
+}
+
+/** The marked length, or null. The first click on a photograph is one end, and the second click the other. */
+function markedLength() {
+  if (lengths.length === 0) return null;
+  const photos = [...new Set(lengths.map(({ photo }) => photo))];
+  const [first, second] = photos.map((photo) => lengths.filter((spot) => spot.photo === photo));
+  if (photos.length !== 2 || first.length !== 2 || second.length !== 2 || numberOf('marked') === null) throw new Error('Mark both ends of the length on two photographs, and enter it.');
+  return { millimetres: numberOf('marked'), ends: [[first[0], second[0]], [first[1], second[1]]] };
+}
+
+/** Shows each photograph, on which a click marks the object or the background. */
+element('photos').addEventListener('change', () => {
+  forget();
   const views = [...element('photos').files].map((file, photo) => {
     const view = document.createElement('div');
     const image = document.createElement('img');
     view.className = 'view';
     image.alt = file.name;
+    const side = document.createElement('select');
+    side.append(...SIDES.map(([value, words]) => new Option(words, value)));
+    const seen = Object.assign(document.createElement('label'), { textContent: `Photograph ${photo + 1} shows ` });
+    seen.append(side);
     image.src = URL.createObjectURL(file);
     image.addEventListener('load', () => URL.revokeObjectURL(image.src), { once: true });
     image.addEventListener('click', (event) => {
       const kind = document.querySelector('input[name=mark]:checked').value;
       const place = clicked(view, image, event, kind);
       if (kind === 'region') regions.set(photo, [...(regions.get(photo) ?? []), place]);
+      else if (kind === 'rectangle') rectangle.push({ photo, place });
+      else if (kind === 'length') lengths.push({ photo, place });
       else marks.push({ photo, place, foreground: kind === 'object' });
     });
     view.append(image);
-    return view;
+    const shown = document.createElement('div');
+    shown.append(view, seen);
+    return shown;
   });
   element('views').replaceChildren(...views);
   element('marking').hidden = views.length === 0;
 });
 
 element('unmark').addEventListener('click', () => {
-  marks = [];
-  regions = new Map();
+  forget();
   for (const dot of element('views').querySelectorAll('i')) dot.remove();
 });
 
-let made = element('format').value;
+let made = '';
 
 /** Runs a job through `work` and shows how it then stands. Meanwhile the form takes no input, and the user can cancel. */
 async function run(work) {
@@ -80,12 +115,16 @@ function clear() {
 /** Shows how a job stands, and a button for each thing that the user can do about it. */
 function report(job) {
   clear();
+  made = job.format;
   show([job.state, job.diagnostic].filter(Boolean).join('\n'));
   element('said').replaceChildren(...job.said.map((sentence) => Object.assign(document.createElement('li'), { textContent: sentence })));
-  element('ways').replaceChildren(...job.ways.map(({ action, words }) => {
+  element('ways').replaceChildren(...job.ways.map(({ action, words, file }) => {
     const button = Object.assign(document.createElement('button'), { type: 'button', textContent: words });
     button.addEventListener('click', () => {
-      if (action === 'export-stl') made = 'stl';
+      if (file !== null) {
+        application.invoke('save', { action, name: file }).then(show, (reason) => show(String(reason)));
+        return;
+      }
       run(() => application.invoke('take', { action }));
     });
     return button;
@@ -123,10 +162,12 @@ element('measure').addEventListener('click', () => {
 
 element('job').addEventListener('submit', (event) => {
   event.preventDefault();
-  made = element('format').value;
   const printer = Object.fromEntries(['wallMin', 'overhangMax', 'bodiesMax', 'toppleMin'].map((id) => [id, numberOf(id)]));
-  const choices = { mode: element('mode').value, route: element('route').value || null, format: made, depth: numberOf('depth'), markerSide: numberOf('marker'), markerLevel: element('level').checked, marks, regions: [...regions].map(([photo, corners]) => ({ photo, corners })), printer, component: element('component').value || null };
+  const timeLimits = Object.fromEntries(['heartbeat', 'stage', 'exactExport'].map((id) => [id, numberOf(id)]));
+  const sides = [...element('views').querySelectorAll('select')].flatMap(({ value }, photo) => (value ? [{ photo, side: value }] : []));
+  const choices = { mode: element('mode').value, route: element('route').value || null, format: element('format').value, depth: numberOf('depth'), markerSide: numberOf('marker'), markerLevel: element('level').checked, marks, regions: [...regions].map(([photo, corners]) => ({ photo, corners })), sides, timeLimits, printer, component: element('component').value || null };
   run(async () => {
+    Object.assign(choices, { rectangle: markedRectangle(), length: markedLength() });
     const photos = await Promise.all([...element('photos').files].map(async (file) => ({ name: file.name, file: [...new Uint8Array(await file.arrayBuffer())] })));
     return application.invoke('submit', { photos, choices });
   });
@@ -168,6 +209,19 @@ element('export').addEventListener('click', async () => {
     show(String(reason));
   }
 });
+
+element('storage').addEventListener('click', () => run(() => application.invoke('take', { action: 'storage' })));
+
+element('brought').addEventListener('change', () => {
+  const [file] = element('brought').files;
+  if (file !== undefined) run(async () => application.invoke('bring', { file: [...new Uint8Array(await file.arrayBuffer())] }));
+});
+
+// A job that an earlier run left is shown as it stands.
+application.invoke('standing', {}).then((job) => {
+  if (job === null || element('status').textContent !== '') return;
+  report(job);
+}, (reason) => show(String(reason)));
 
 /** Lists every component of the application with its licence, whose texts open below its name (A-044). */
 element('licences').addEventListener('click', async () => {

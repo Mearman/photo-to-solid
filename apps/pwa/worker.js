@@ -18,46 +18,31 @@ if (role === 'boundary') {
   await boundary_main(await loaded, exact);
 } else {
   const application = loaded.then((manifold) => open(new URL('worker.js?role=boundary', import.meta.url).href, manifold, exact));
+  // What the page can ask, by the name of the command.
+  const answers = {
+    licences: async () => {
+      const list = await fetch(licences);
+      if (!list.ok) throw new Error(`the list of licences is not there: ${list.status}`);
+      return list.text();
+    },
+    cancel: (held) => { held.cancel(); return null; },
+    standing: async (held) => JSON.parse(await held.standing()),
+    submit: async (held, { photos, choices }) => JSON.parse(await held.submit(photos.map((photo) => photo.name), photos.map((photo) => Uint8Array.from(photo.file)), JSON.stringify(choices))),
+    take: async (held, { action }) => JSON.parse(await held.take(action)),
+    bring: async (held, { file }) => JSON.parse(await held.bring(Uint8Array.from(file))),
+    object: (held, { view }) => held.object(view),
+    measure: async (held, { view, places, millimetres }) => JSON.parse(await held.measure(view, Float64Array.from(places.flat()), millimetres)),
+    export: async (held) => [await held.export_file()],
+    save: (held, { action }) => held.save(action),
+    // The web application ships no weight until it has a registry to fetch them from.
+    components: () => [],
+  };
   self.addEventListener('message', async ({ data }) => {
     if (data.id === undefined) return;
     try {
-      const held = await application;
-      if (data.command === 'licences') {
-        const list = await fetch(licences);
-        if (!list.ok) throw new Error(`the list of licences is not there: ${list.status}`);
-        self.postMessage({ id: data.id, result: await list.text() });
-        return;
-      }
-      if (data.command === 'cancel') {
-        held.cancel();
-        self.postMessage({ id: data.id, result: null });
-        return;
-      }
-      if (data.command === 'export') {
-        self.postMessage({ id: data.id, result: await held.export_file() });
-        return;
-      }
-      // The web application ships no weight until it has a registry to fetch them from.
-      if (data.command === 'components') {
-        self.postMessage({ id: data.id, result: [] });
-        return;
-      }
-      if (data.command === 'object') {
-        self.postMessage({ id: data.id, result: await held.object(data.given.view) });
-        return;
-      }
-      if (data.command === 'measure') {
-        const { view, places, millimetres } = data.given;
-        self.postMessage({ id: data.id, result: JSON.parse(await held.measure(view, Float64Array.from(places.flat()), millimetres)) });
-        return;
-      }
-      if (data.command === 'take') {
-        self.postMessage({ id: data.id, result: JSON.parse(await held.take(data.given.action)) });
-        return;
-      }
-      const { photos, choices } = data.given;
-      const status = await held.submit(photos.map((photo) => photo.name), photos.map((photo) => Uint8Array.from(photo.file)), JSON.stringify(choices));
-      self.postMessage({ id: data.id, result: JSON.parse(status) });
+      const answer = answers[data.command];
+      if (answer === undefined) throw new Error(`the web application has no ${data.command}`);
+      self.postMessage({ id: data.id, result: await answer(await application, data.given) });
     } catch (reason) {
       self.postMessage({ id: data.id, error: String(reason) });
     }

@@ -125,8 +125,10 @@ async function worked(screen, { mode, format, route = '', unscaled = false, dept
   await screen.tap(await screen.seen('the button that ends the choice', 'type == "XCUIElementTypeButton" AND label IN {"Add", "Done"}'));
   await screen.seen('the preview', 'label == "Photograph 1"');
   const taps = [...marks.map(([x, y, foreground]) => [x, y, foreground ? 'the object' : 'the background']), ...regions.map(([x, y]) => [x, y, "a region's corner"])];
+  let marking = 'the object';
   for (const [x, y, kind] of taps) {
-    await screen.tap(await screen.reached(kind, `type == "XCUIElementTypeButton" AND label == "${kind}"`));
+    await screen.choose(marking, kind);
+    marking = kind;
     const view = await call('GET', `${await screen.reached('the preview', 'label == "Photograph 1"')}/rect`);
     await screen.command('tap', { x: view.x + x * view.width, y: view.y + y * view.height });
   }

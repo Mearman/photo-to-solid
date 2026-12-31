@@ -13,10 +13,12 @@ use artefact_store::probe::Unwatched;
 use brep_web::Bridge;
 use compute_backend::cpu::CpuBackend;
 use compute_backend::model::StoredModels;
+use core_contracts::LocalFuture;
 use core_contracts::limits::Limits;
 use ingestion_calibration::support::QualifiedSensors;
 use js_sys::{Array, Function, Uint8Array};
 use manifold_adapter::Manifold;
+use orchestrator::bundle::{Sink, Source};
 use orchestrator::compute::Clock;
 use orchestrator::host::Host;
 use orchestrator::supervisor::Orchestrator;
@@ -122,6 +124,38 @@ pub async fn open(
     Ok(Application { session, host })
 }
 
+/// The parts of a file in the memory of the browser, which a blob takes as they are.
+struct Pieces(Array);
+
+impl Sink for Pieces {
+    fn write<'a>(&'a mut self, bytes: &'a [u8]) -> LocalFuture<'a, Result<(), String>> {
+        self.0.push(&Uint8Array::from(bytes));
+        Box::pin(std::future::ready(Ok(())))
+    }
+}
+
+/// A file that the page has read.
+struct Bytes {
+    file: Vec<u8>,
+    read: usize,
+}
+
+impl Source for Bytes {
+    fn read(&mut self, length: usize) -> LocalFuture<'_, Result<Vec<u8>, String>> {
+        let end = self.read.checked_add(length);
+        let part = end.and_then(|end| self.file.get(self.read..end));
+        let part = part.map(<[u8]>::to_vec);
+        self.read += part.as_ref().map_or(0, Vec::len);
+        Box::pin(std::future::ready(
+            part.ok_or_else(|| "the file is cut short".to_owned()),
+        ))
+    }
+
+    fn at_end(&mut self) -> LocalFuture<'_, Result<bool, String>> {
+        Box::pin(std::future::ready(Ok(self.read == self.file.len())))
+    }
+}
+
 fn shown(status: &Status) -> Result<String, JsValue> {
     serde_json::to_string(status).map_err(text)
 }
@@ -201,6 +235,33 @@ impl Application {
     /// Returns that the job does not offer it, or why it failed.
     pub async fn take(&self, action: String) -> Result<String, JsValue> {
         self.ran(self.session.take(&action)).await
+    }
+
+    /// The status as JSON of the job that an earlier visit left, or `null` where there is none.
+    ///
+    /// # Errors
+    /// Returns why what it holds cannot be read.
+    pub async fn standing(&self) -> Result<String, JsValue> {
+        serde_json::to_string(&self.session.standing().await?).map_err(text)
+    }
+
+    /// The parts, in order, of the file that one of the job's ways gives.
+    ///
+    /// # Errors
+    /// Returns that the job does not offer it, or why it cannot be read.
+    pub async fn save(&self, action: String) -> Result<Array, JsValue> {
+        let mut parts = Pieces(Array::new());
+        self.session.save(&action, &mut parts).await?;
+        Ok(parts.0)
+    }
+
+    /// Takes a job that another device saved, and gives its status as JSON.
+    ///
+    /// # Errors
+    /// Returns why the file is refused.
+    pub async fn bring(&self, file: Vec<u8>) -> Result<String, JsValue> {
+        let mut source = Bytes { file, read: 0 };
+        shown(&self.session.bring(&mut source).await?)
     }
 
     /// The bytes of the finished export.

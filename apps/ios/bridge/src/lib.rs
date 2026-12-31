@@ -34,6 +34,9 @@ mod ffi {
             millimetres: f64,
         ) -> Result<String, String>;
         fn take(self: &Application, action: String) -> Result<String, String>;
+        fn standing(self: &Application) -> Result<String, String>;
+        fn save(self: &Application, action: String, file: String) -> Result<String, String>;
+        fn bring(self: &Application, file: String) -> Result<String, String>;
         fn export_to(self: &Application, file: String) -> Result<String, String>;
     }
 }
@@ -108,6 +111,19 @@ impl Application {
 
     fn take(&self, action: String) -> Result<String, String> {
         self.0.take(&action)
+    }
+
+    fn standing(&self) -> Result<String, String> {
+        self.0.standing()
+    }
+
+    /// Gives the file that was written.
+    fn save(&self, action: String, file: String) -> Result<String, String> {
+        self.0.save(&action, &file).map(|()| file)
+    }
+
+    fn bring(&self, file: String) -> Result<String, String> {
+        self.0.bring(&file)
     }
 
     /// Gives the file that was written.

@@ -3,7 +3,7 @@
 use std::process::ExitCode;
 use std::time::Instant;
 
-use application::request::{Options, Photo, Printer};
+use application::request::{Options, Photo, Printer, Times};
 use application_native::{Application, Places, helper};
 use core_contracts::names::{ExportFormat, JobMode, StageKind};
 
@@ -33,6 +33,10 @@ fn run(arguments: &[String]) -> Result<(), String> {
         marker_level: true,
         marks: Vec::new(),
         regions: Vec::new(),
+        sides: Vec::new(),
+        rectangle: None,
+        length: None,
+        time_limits: Times::default(),
         printer: Printer::default(),
         component: None,
     };

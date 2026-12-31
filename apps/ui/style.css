@@ -9,6 +9,8 @@ output { display: block; margin: 1rem 0; white-space: pre-line; }
 .view i { position: absolute; width: 0.75rem; height: 0.75rem; translate: -50% -50%; border: 2px solid white; border-radius: 50%; background: green; pointer-events: none; }
 .view i.background { background: crimson; }
 .view i.region { background: royalblue; }
+.view i.rectangle { background: orange; }
+.view i.length { background: purple; }
 #object { width: fit-content; }
 #object img { max-height: 24rem; }
 #notices pre { white-space: pre-wrap; }
