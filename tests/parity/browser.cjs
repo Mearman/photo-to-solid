@@ -7,7 +7,9 @@ const { extname, join } = require('node:path');
 const playwright = require('@playwright/test');
 
 const ROOT = join(__dirname, '../..');
-const FOLDER = join(ROOT, 'target/pwa');
+// The bundle that ships, and the place of the web application in it.
+const FOLDER = join(ROOT, 'dist/pwa');
+const PAGE = '/photo-to-solid/web/';
 // A photograph of a printed marker, which gives the job its scale.
 const PHOTOGRAPH = join(ROOT, 'tests/fixtures/marker/marker.png');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
@@ -49,11 +51,11 @@ async function job(browser, address, { mode, format }) {
 
 async function main([engine, ...identifiers]) {
   // The report is the only thing on standard output.
-  execFileSync('python3', [join(ROOT, 'scripts/build_pwa.py'), FOLDER], { cwd: ROOT, stdio: ['ignore', 2, 2] });
+  execFileSync('python3', [join(ROOT, 'scripts/build_dist.py'), 'pwa'], { cwd: ROOT, stdio: ['ignore', 2, 2] });
   const server = createServer((request, response) => {
     const path = new URL(request.url ?? '/', 'http://localhost').pathname;
     try {
-      const body = readFileSync(join(FOLDER, path === '/' ? 'index.html' : path));
+      const body = readFileSync(join(FOLDER, path.endsWith('/') ? `${path}index.html` : path));
       response.writeHead(200, { 'content-type': TYPES[extname(path)] ?? 'text/html' });
       response.end(body);
     } catch {
@@ -66,7 +68,7 @@ async function main([engine, ...identifiers]) {
   try {
     for (const identifier of identifiers) {
       if (!(identifier in JOBS)) results[identifier] = { passed: false, why: 'the driver has no script for this fixture' };
-      else results[identifier] = await job(browser, `http://127.0.0.1:${server.address().port}/`, JOBS[identifier]).catch((error) => ({ passed: false, why: String(error) }));
+      else results[identifier] = await job(browser, `http://127.0.0.1:${server.address().port}${PAGE}`, JOBS[identifier]).catch((error) => ({ passed: false, why: String(error) }));
     }
     process.stdout.write(`${JSON.stringify({ versions: { [engine]: [browser.version()] }, values: {}, results })}\n`);
   } finally {
