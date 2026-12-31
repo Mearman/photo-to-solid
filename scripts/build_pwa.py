@@ -45,7 +45,7 @@ def shell(folder: Path, manifold: str, bridge: str, kernel: str) -> None:
     shutil.copyfile(ROOT / "apps/desktop/icons/icon.png", folder / "icon.png")
     # The page of the web application loads its transport before the shared script, and states what makes it installable.
     page = (ROOT / "apps/ui/index.html").read_text(encoding="utf-8")
-    added = '<link rel="manifest" href="manifest.webmanifest">\n  <script type="module" src="transport.js"></script>\n  <script type="module">navigator.serviceWorker.register(\'service-worker.js\');</script>\n</head>'
+    added = '<link rel="manifest" href="manifest.webmanifest">\n  <script type="module" src="transport.js"></script>\n</head>'
     (folder / "index.html").write_text(page.replace("</head>", added), encoding="utf-8")
     (folder / "modules.js").write_text(f"export {{ default as Module }} from '{manifold}';\nexport const bridge = () => import('{bridge}');\n", encoding="utf-8")
     (folder / "pins.json").write_text(json.dumps(pins(kernel)) + "\n", encoding="utf-8")
