@@ -20,15 +20,8 @@ struct Picked {
     file: Vec<u8>,
 }
 
-enum Request {
-    Submit(Vec<Photo>, Options, Sender<Result<Status, String>>),
-    Export(PathBuf, Sender<Result<(), String>>),
-    Object(usize, Sender<Result<Vec<u8>, String>>),
-    Measure(usize, [[f64; 2]; 2], f64, Sender<Result<Status, String>>),
-    Take(String, Sender<Result<Status, String>>),
-    Components(Sender<Result<Vec<Offered>, String>>),
-    Download(String, Sender<Result<(), String>>),
-}
+/// What a command asks of the thread that owns the application, or why that could not be opened.
+type Request = Box<dyn FnOnce(Result<&Application, String>) + Send>;
 
 /// The file that lists the licences of what the bundle holds.
 struct Licences(PathBuf);
@@ -47,60 +40,23 @@ impl Jobs {
                 opened.get_or_init(|| application.remote());
             }
             for request in receive {
-                // A page that has gone away takes no answer.
-                match (request, &application) {
-                    (Request::Submit(photos, options, answer), Ok(application)) => {
-                        let _ = answer.send(application.submit(&photos, &options));
-                    }
-                    (Request::Export(file, answer), Ok(application)) => {
-                        let _ = answer.send(application.export_to(&file));
-                    }
-                    (Request::Object(view, answer), Ok(application)) => {
-                        let _ = answer.send(application.object(view));
-                    }
-                    (Request::Measure(view, places, length, answer), Ok(application)) => {
-                        let _ = answer.send(application.measure(view, places, length));
-                    }
-                    (Request::Object(_, answer), Err(reason)) => {
-                        let _ = answer.send(Err(reason.clone()));
-                    }
-                    (Request::Measure(_, _, _, answer), Err(reason)) => {
-                        let _ = answer.send(Err(reason.clone()));
-                    }
-                    (Request::Take(action, answer), Ok(application)) => {
-                        let _ = answer.send(application.take(&action));
-                    }
-                    (Request::Take(_, answer), Err(reason)) => {
-                        let _ = answer.send(Err(reason.clone()));
-                    }
-                    (Request::Components(answer), Ok(application)) => {
-                        let _ = answer.send(application.components());
-                    }
-                    (Request::Download(id, answer), Ok(application)) => {
-                        let _ = answer.send(application.download(&id));
-                    }
-                    (Request::Components(answer), Err(reason)) => {
-                        let _ = answer.send(Err(reason.clone()));
-                    }
-                    (Request::Submit(_, _, answer), Err(reason)) => {
-                        let _ = answer.send(Err(reason.clone()));
-                    }
-                    (Request::Export(_, answer) | Request::Download(_, answer), Err(reason)) => {
-                        let _ = answer.send(Err(reason.clone()));
-                    }
-                }
+                request(application.as_ref().map_err(Clone::clone));
             }
         });
         Self(send, remote)
     }
 
-    fn ask<T>(
+    fn ask<T: Send + 'static>(
         &self,
-        request: impl FnOnce(Sender<Result<T, String>>) -> Request,
+        work: impl FnOnce(&Application) -> Result<T, String> + Send + 'static,
     ) -> Result<T, String> {
         let (answer, answered) = channel();
         let gone = "the application has stopped";
-        self.0.send(request(answer)).map_err(|_| gone.to_owned())?;
+        let request: Request = Box::new(move |application| {
+            // A page that has gone away takes no answer.
+            let _ = answer.send(application.and_then(work));
+        });
+        self.0.send(request).map_err(|_| gone.to_owned())?;
         answered.recv().map_err(|_| gone.to_owned())?
     }
 }
@@ -120,7 +76,7 @@ async fn submit(
             frame: None,
         })
         .collect();
-    jobs.ask(|answer| Request::Submit(photos, options, answer))
+    jobs.ask(move |application| application.submit(&photos, &options))
 }
 
 /// The licence texts of what the bundle holds, in JSON (`A-044`).
@@ -140,7 +96,7 @@ fn cancel(jobs: State<'_, Jobs>) {
 /// A picture of the solid.
 #[tauri::command]
 async fn object(jobs: State<'_, Jobs>, view: usize) -> Result<Vec<u8>, String> {
-    jobs.ask(|answer| Request::Object(view, answer))
+    jobs.ask(move |application| application.object(view))
 }
 
 /// Sets the scale by a length between two places of a picture.
@@ -151,43 +107,90 @@ async fn measure(
     places: [[f64; 2]; 2],
     millimetres: f64,
 ) -> Result<Status, String> {
-    jobs.ask(|answer| Request::Measure(view, places, millimetres, answer))
+    jobs.ask(move |application| application.measure(view, places, millimetres))
 }
 
 /// Does what the user chose about a job that has stopped.
 #[tauri::command]
 async fn take(jobs: State<'_, Jobs>, action: String) -> Result<Status, String> {
-    jobs.ask(|answer| Request::Take(action, answer))
+    jobs.ask(move |application| application.take(&action))
 }
 
 /// The neural components that the user can choose.
 #[tauri::command]
 async fn components(jobs: State<'_, Jobs>) -> Result<Vec<Offered>, String> {
-    jobs.ask(Request::Components)
+    jobs.ask(Application::components)
 }
 
 /// Fetches the weights of a component.
 #[tauri::command]
 async fn download(jobs: State<'_, Jobs>, id: String) -> Result<(), String> {
-    jobs.ask(|answer| Request::Download(id, answer))
+    jobs.ask(move |application| application.download(&id))
 }
 
-/// Writes the finished export into the user's downloads and says where, or why it could not.
+/// How the job stands that an earlier run left.
+#[tauri::command]
+async fn standing(jobs: State<'_, Jobs>) -> Result<Option<Status>, String> {
+    jobs.ask(Application::standing)
+}
+
+/// Takes a job that another device saved.
+#[tauri::command]
+async fn bring(
+    app: tauri::AppHandle,
+    jobs: State<'_, Jobs>,
+    file: Vec<u8>,
+) -> Result<Status, String> {
+    let folder = app.path().app_cache_dir();
+    let folder = folder.map_err(|error| error.to_string())?;
+    let failed = |error: std::io::Error| format!("{}: {error}", folder.display());
+    std::fs::create_dir_all(&folder).map_err(failed)?;
+    let copy = folder.join("brought.p2s-job");
+    std::fs::write(&copy, file).map_err(failed)?;
+    jobs.ask(move |application| {
+        let brought = application.bring(&copy);
+        std::fs::remove_file(&copy).map_err(|error| error.to_string())?;
+        brought
+    })
+}
+
+/// Writes a file into the user's downloads and says where, or why it could not.
+fn saved(
+    app: &tauri::AppHandle,
+    jobs: &Jobs,
+    name: String,
+    write: impl FnOnce(&Application, &Path) -> Result<(), String> + Send + 'static,
+) -> Result<String, String> {
+    let downloads = app.path().download_dir();
+    let downloads = downloads.map_err(|error| error.to_string())?;
+    let file = downloads.join(PathBuf::from(name).file_name().ok_or("no file name")?);
+    let written = file.display().to_string();
+    let ended = jobs.ask(move |application| write(application, &file));
+    ended.map_err(|reason| format!("The file could not be saved as {written}: {reason}"))?;
+    Ok(format!("Saved as {written}"))
+}
+
+/// Writes the finished export.
 #[tauri::command]
 async fn export(
     app: tauri::AppHandle,
     jobs: State<'_, Jobs>,
     name: String,
 ) -> Result<String, String> {
-    let downloads = app
-        .path()
-        .download_dir()
-        .map_err(|error| error.to_string())?;
-    let file = downloads.join(PathBuf::from(name).file_name().ok_or("no file name")?);
-    let written = file.display().to_string();
-    let ended = jobs.ask(|answer| Request::Export(file, answer));
-    ended.map_err(|reason| format!("The file could not be saved as {written}: {reason}"))?;
-    Ok(format!("Saved as {written}"))
+    saved(&app, &jobs, name, Application::export_to)
+}
+
+/// Writes the file that one of the job's ways gives.
+#[tauri::command]
+async fn save(
+    app: tauri::AppHandle,
+    jobs: State<'_, Jobs>,
+    action: String,
+    name: String,
+) -> Result<String, String> {
+    saved(&app, &jobs, name, move |application, file| {
+        application.save(&action, file)
+    })
 }
 
 /// The folder of the exact kernel, whose files a user may replace (`A-016`). The bundle holds it at `occt`, and this program at `photo-to-solid/desktop`.
@@ -218,7 +221,8 @@ fn main() -> ExitCode {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            submit, cancel, licences, export, take, object, measure, components, download
+            submit, cancel, licences, standing, export, save, bring, take, object, measure,
+            components, download
         ])
         .run(tauri::generate_context!());
     match run {

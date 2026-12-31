@@ -164,7 +164,7 @@ impl Session {
         for weight in &choice.weights {
             let fetched = self
                 .orchestrator
-                .download(registry, &queue, &self.job, weight)
+                .download(registry, &queue, &self.job(), weight)
                 .await;
             fetched.map_err(|error| format!("{weight}: {error}"))?;
         }

@@ -2,6 +2,8 @@
 //!
 //! A heavy stage runs in a helper process, which is the embedding program started again. The program hands its arguments to [`helper`] first of all.
 
+use std::fs::File;
+use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -16,12 +18,14 @@ use application::{LIMITS, ModelHost, Parts, workshop};
 use artefact_store::delivery::Destination;
 use compute_backend::cpu::CpuBackend;
 use compute_backend::model::StoredModels;
+use core_contracts::LocalFuture;
 use core_contracts::limits::Limits;
 use fetch_native::NativeRegistry;
 use ingestion_calibration::sensor_frames::read;
 pub use ingestion_calibration::sensor_frames::{Interface, RawFrame};
 use ingestion_calibration::support::QualifiedSensors;
 use manifold_adapter::Manifold;
+use orchestrator::bundle::{Sink, Source};
 use orchestrator::compute::Clock;
 use orchestrator::host::{Host, Isolation};
 use orchestrator::registry::DownloadLimits;
@@ -229,6 +233,45 @@ impl Application {
         self.ran(self.session.take(action))
     }
 
+    /// How the job stands that an earlier run left, or `None` where there is none.
+    ///
+    /// # Errors
+    /// Returns why what it holds cannot be read.
+    pub fn standing(&self) -> Result<Option<Status>, String> {
+        pollster::block_on(self.session.standing())
+    }
+
+    /// Writes the file that one of the [`Status::ways`] gives.
+    ///
+    /// # Errors
+    /// Returns that the job does not offer it, or why it could not be written.
+    pub fn save(&self, action: &str, file: &Path) -> Result<(), String> {
+        let failed = |error: std::io::Error| format!("{}: {error}", file.display());
+        // Under another name until it is whole.
+        let part = file.with_added_extension("part");
+        let mut sink = FileSink(File::create(&part).map_err(failed)?);
+        let saved = pollster::block_on(self.session.save(action, &mut sink));
+        let saved = saved.and_then(|()| sink.0.sync_all().map_err(failed));
+        drop(sink);
+        match saved {
+            Ok(()) => std::fs::rename(&part, file).map_err(failed),
+            Err(reason) => {
+                std::fs::remove_file(&part).map_err(failed)?;
+                Err(reason)
+            }
+        }
+    }
+
+    /// Takes a job that another device saved in `file`.
+    ///
+    /// # Errors
+    /// Returns why the file is refused.
+    pub fn bring(&self, file: &Path) -> Result<Status, String> {
+        let open = File::open(file).map_err(|error| format!("{}: {error}", file.display()))?;
+        let mut source = FileSource(BufReader::new(open));
+        pollster::block_on(self.session.bring(&mut source))
+    }
+
     /// A picture of the solid as a BMP file, from the front, the side, or above, by its number from 0.
     ///
     /// # Errors
@@ -295,9 +338,38 @@ impl Application {
         let delivered =
             self.session
                 .orchestrator
-                .deliver(&self.session.job, name, &sidecar, destination);
+                .deliver(&self.session.job(), name, &sidecar, destination);
         pollster::block_on(delivered).map_err(|error| format!("{error:?}"))?;
         Ok(())
+    }
+}
+
+/// Writes what the job gives into a file.
+struct FileSink(File);
+
+impl Sink for FileSink {
+    fn write<'a>(&'a mut self, bytes: &'a [u8]) -> LocalFuture<'a, Result<(), String>> {
+        let written = self.0.write_all(bytes);
+        Box::pin(std::future::ready(
+            written.map_err(|error| error.to_string()),
+        ))
+    }
+}
+
+/// Reads a job from a file.
+struct FileSource(BufReader<File>);
+
+impl Source for FileSource {
+    fn read(&mut self, length: usize) -> LocalFuture<'_, Result<Vec<u8>, String>> {
+        let mut bytes = vec![0; length];
+        let read = self.0.read_exact(&mut bytes);
+        let read = read.map(|()| bytes).map_err(|error| error.to_string());
+        Box::pin(std::future::ready(read))
+    }
+
+    fn at_end(&mut self) -> LocalFuture<'_, Result<bool, String>> {
+        let rest = self.0.fill_buf().map(<[u8]>::is_empty);
+        Box::pin(std::future::ready(rest.map_err(|error| error.to_string())))
     }
 }
 
@@ -430,6 +502,32 @@ impl Mobile {
     /// Returns that the job does not offer it, or why it failed.
     pub fn take(&self, action: &str) -> Result<String, String> {
         let status = self.application.take(action)?;
+        serde_json::to_string(&status).map_err(|error| error.to_string())
+    }
+
+    /// The [`Status`] in JSON of the job that an earlier run left, or `null` where there is none.
+    ///
+    /// # Errors
+    /// Returns why what it holds cannot be read.
+    pub fn standing(&self) -> Result<String, String> {
+        let status = self.application.standing()?;
+        serde_json::to_string(&status).map_err(|error| error.to_string())
+    }
+
+    /// Writes the file that one of the job's ways gives.
+    ///
+    /// # Errors
+    /// Returns that the job does not offer it, or why it could not be written.
+    pub fn save(&self, action: &str, file: &str) -> Result<(), String> {
+        self.application.save(action, Path::new(file))
+    }
+
+    /// Takes a job that another device saved in `file`, and gives its [`Status`] in JSON.
+    ///
+    /// # Errors
+    /// Returns why the file is refused.
+    pub fn bring(&self, file: &str) -> Result<String, String> {
+        let status = self.application.bring(Path::new(file))?;
         serde_json::to_string(&status).map_err(|error| error.to_string())
     }
 

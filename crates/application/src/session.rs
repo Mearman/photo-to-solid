@@ -1,10 +1,14 @@
 //! One job as a user runs it, on whatever host a shell has opened. Every shell calls this and only shows what it gives (`A-025`).
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use artefact_store::manifest::ImageFault;
 use core_contracts::LocalFuture;
 use core_contracts::artefact::{ContentAddress, Schema, decode};
 use core_contracts::choices::RouteReport;
 use core_contracts::limits::Limits;
-use core_contracts::names::{JobState, StageKind};
+use core_contracts::names::{ExportFormat, JobState, StageKind};
 use core_contracts::schema::{
     CalibrationResult, Export, Metric, PrintabilityReport, RawInput, SignalDecision,
 };
@@ -16,6 +20,9 @@ use crate::LIMITS;
 use crate::offers::Way;
 use crate::request::{Options, Photo, Store, request};
 use crate::weights::Catalogue;
+
+/// What the user does about memory that only the end of the application frees (`A-114`).
+const RESTART: &str = "Close the application and open it again, which frees the memory that a photograph still holds. The job then goes on.";
 
 /// How a job stands.
 #[derive(Clone, Debug, PartialEq, Eq, serde::Serialize)]
@@ -32,14 +39,18 @@ pub struct Status {
     pub ways: Vec<Way>,
     /// Whether the job waits for a length that the user measures on the object.
     pub measurable: bool,
+    /// The format that the job exports, which also ends the name of its file.
+    pub format: &'static str,
 }
 
 /// An application that owns one job.
 pub struct Session {
     /// The orchestrator, which a shell's host drives.
     pub orchestrator: Orchestrator,
-    /// The job.
-    pub job: Box<OwnedJob>,
+    /// The job, which gives way to another one when the user deletes it or brings one from another device.
+    pub(crate) job: RefCell<Rc<OwnedJob>>,
+    /// The name that the application gives its jobs.
+    pub(crate) name: String,
     /// What the build ships for the neural slots.
     pub(crate) catalogue: Catalogue,
     /// The memory in bytes that a heavy stage may hold.
@@ -49,7 +60,7 @@ pub struct Session {
 impl Store for Session {
     fn put<'a>(&'a self, bytes: &'a [u8]) -> LocalFuture<'a, Result<ContentAddress, String>> {
         Box::pin(async move {
-            let added = self.orchestrator.add_input(&self.job, bytes).await;
+            let added = self.orchestrator.add_input(&self.job(), bytes).await;
             added.map_err(|error| error.to_string())
         })
     }
@@ -99,8 +110,63 @@ fn printability(report: &PrintabilityReport) -> Vec<String> {
     said
 }
 
+/// The name of one of the application's jobs, of which the first has no number.
+fn numbered(name: &str, number: u64) -> String {
+    if number == 0 {
+        name.to_owned()
+    } else {
+        format!("{name}-{number}")
+    }
+}
+
+/// The numbers of the jobs of this name that the store holds.
+async fn numbers(orchestrator: &Orchestrator, name: &str) -> Result<Vec<u64>, String> {
+    let stored = orchestrator.store().jobs_where(|_| true).await;
+    let stored = stored.map_err(|error| error.to_string())?;
+    let number = |job: String| {
+        let rest = job.strip_prefix(name)?;
+        let number = rest.strip_prefix('-').map(str::parse);
+        number.map_or_else(|| rest.is_empty().then_some(0), Result::ok)
+    };
+    Ok(stored
+        .iter()
+        .filter_map(|job| number(job.to_string()))
+        .collect())
+}
+
+/// Opens a job, or creates it.
+async fn owned(orchestrator: &Orchestrator, name: &str) -> Result<OwnedJob, String> {
+    let id = name.parse().map_err(|_| format!("{name} names no job"))?;
+    let opened = orchestrator.open_job(id, false).await;
+    match opened.map_err(|error| error.to_string())? {
+        Opened::Owned(job) => Ok(*job),
+        Opened::ReadOnly(_) => Err("another instance owns the job".to_owned()),
+    }
+}
+
 impl Session {
-    /// Opens the job of this name, and creates it where the store does not know it. `budget` is that of the orchestrator, which was opened with the digests of `catalogue`.
+    /// The job.
+    #[must_use]
+    pub fn job(&self) -> Rc<OwnedJob> {
+        Rc::clone(&self.job.borrow())
+    }
+
+    /// Goes on with a job of its own, and gives the one that the application had. `fill` puts the new job into the store under the name that it is given, or leaves that to the opening.
+    pub(crate) async fn change_job(
+        &self,
+        fill: impl AsyncFnOnce(&str) -> Result<(), String>,
+    ) -> Result<Rc<OwnedJob>, String> {
+        let used = numbers(&self.orchestrator, &self.name).await?;
+        let next = numbered(
+            &self.name,
+            used.into_iter().max().map_or(0, |last| last + 1),
+        );
+        fill(&next).await?;
+        let job = owned(&self.orchestrator, &next).await?;
+        Ok(self.job.replace(Rc::new(job)))
+    }
+
+    /// Opens the newest job of this name, and creates it where the store does not know one. `budget` is that of the orchestrator, which was opened with the digests of `catalogue`.
     ///
     /// # Errors
     /// Returns why the job could not be opened, or that another instance owns it.
@@ -110,14 +176,12 @@ impl Session {
         catalogue: Catalogue,
         budget: u64,
     ) -> Result<Self, String> {
-        let id = name.parse().map_err(|_| format!("{name} names no job"))?;
-        let opened = orchestrator.open_job(id, false).await;
-        let Opened::Owned(job) = opened.map_err(|error| error.to_string())? else {
-            return Err("another instance owns the job".to_owned());
-        };
+        let number = numbers(&orchestrator, name).await?.into_iter().max();
+        let job = owned(&orchestrator, &numbered(name, number.unwrap_or(0))).await?;
         Ok(Self {
             orchestrator,
-            job,
+            job: RefCell::new(Rc::new(job)),
+            name: name.to_owned(),
             catalogue,
             budget,
         })
@@ -132,13 +196,27 @@ impl Session {
         let pixels_max = limits.scalar("image_pixels_max", "pixels");
         let pixels_max = pixels_max.map_err(|error| error.to_string())?;
         let solid = SolidLimits::read(&limits).map_err(|error| error.to_string())?;
+        for (limit, milliseconds) in options.time_limits.changed() {
+            self.orchestrator.set_limit(limit, milliseconds);
+        }
         let mut request = request(self, photos, options, pixels_max as u64, solid.printer).await?;
         request.components = self.fill(options.component.as_deref()).await?;
-        let started = self.orchestrator.start(&self.job, request).await;
+        let started = self.orchestrator.start(&self.job(), request).await;
         started.map_err(|error| error.to_string())?;
-        let ran = self.orchestrator.run(&self.job).await;
+        let ran = self.orchestrator.run(&self.job()).await;
         ran.map_err(|error| error.to_string())?;
         self.told().await
+    }
+
+    /// How the job stands that an earlier run of the application left, or `None` where there is none.
+    ///
+    /// # Errors
+    /// Returns why what it holds cannot be read.
+    pub async fn standing(&self) -> Result<Option<Status>, String> {
+        if self.job().manifest().request.is_none() {
+            return Ok(None);
+        }
+        self.told().await.map(Some)
     }
 
     /// How the job stands, with why it went no further, what there is to say of the shape, and what the user can do.
@@ -153,8 +231,17 @@ impl Session {
             status.diagnostic = (!why.is_empty()).then(|| why.join("; "));
         }
         // What is lost cannot be read, and the diagnostic names it.
-        if self.job.manifest().state != JobState::ArtefactEvicted {
+        if self.job().manifest().state != JobState::ArtefactEvicted {
             status.said = self.said().await?;
+        }
+        if self
+            .job()
+            .manifest()
+            .images
+            .values()
+            .any(|fault| *fault == ImageFault::Kept)
+        {
+            status.said.push(RESTART.to_owned());
         }
         status.ways = self.ways().await?;
         status.measurable = self.is_measurable().await?;
@@ -163,7 +250,7 @@ impl Session {
 
     /// What the stages that have ended tell the user about the shape (`A-013`, `A-094`).
     async fn said(&self) -> Result<Vec<String>, String> {
-        let manifest = self.job.manifest();
+        let manifest = self.job().manifest();
         let output = |stage| manifest.stages.get(&stage).map(|record| &record.output);
         let mut said = Vec::new();
         if let Some(StageOutput::Reconstruction(shape)) = output(StageKind::Reconstruction)
@@ -204,7 +291,7 @@ impl Session {
 
     /// What the job last judged of its scale: with the solid, which a length measured on the object needs, or before it.
     async fn calibration(&self) -> Result<Option<CalibrationResult>, String> {
-        let manifest = self.job.manifest();
+        let manifest = self.job().manifest();
         let output = |stage| manifest.stages.get(&stage).map(|record| &record.output);
         let own = match output(StageKind::Solidification) {
             Some(StageOutput::Solidification(solid)) => solid.calibration,
@@ -221,9 +308,9 @@ impl Session {
     }
 
     /// Whether the job has a solid whose scale nothing has settled yet.
-    async fn is_measurable(&self) -> Result<bool, String> {
+    pub(crate) async fn is_measurable(&self) -> Result<bool, String> {
         let solid = StageKind::Solidification;
-        if !self.job.manifest().stages.contains_key(&solid) {
+        if !self.job().manifest().stages.contains_key(&solid) {
             return Ok(false);
         }
         let judged = self.calibration().await?;
@@ -259,24 +346,29 @@ impl Session {
     /// How the job stands.
     #[must_use]
     pub fn status(&self) -> Status {
-        let manifest = self.job.manifest();
+        let manifest = self.job().manifest();
         Status {
             state: manifest.state.name(),
             ended: manifest.stages.keys().map(|stage| stage.name()).collect(),
             diagnostic: manifest
                 .diagnostic
-                .or_else(|| self.job.last_failure())
+                .or_else(|| self.job().last_failure())
                 .map(|diagnostic| diagnostic.reason),
             said: Vec::new(),
             ways: Vec::new(),
             measurable: false,
+            format: manifest
+                .request
+                .as_ref()
+                .map_or(ExportFormat::ThreeMf, |request| request.format)
+                .name(),
         }
     }
 
     /// Whether the job has finished and holds its export.
     #[must_use]
     pub fn completed(&self) -> bool {
-        self.job.manifest().state == JobState::Completed
+        self.job().manifest().state == JobState::Completed
     }
 
     /// The record of the finished export.
@@ -284,7 +376,7 @@ impl Session {
     /// # Errors
     /// Returns that there is none or why it cannot be read.
     pub async fn export_record(&self) -> Result<Export, String> {
-        let manifest = self.job.manifest();
+        let manifest = self.job().manifest();
         let record = manifest.stages.get(&StageKind::Export);
         let Some(StageOutput::Export(output)) = record.map(|record| &record.output) else {
             return Err("the job has no finished export".to_owned());
@@ -298,7 +390,7 @@ impl Session {
     /// # Errors
     /// Returns why they cannot be read.
     pub async fn read(&self, address: ContentAddress) -> Result<Vec<u8>, String> {
-        let manifest = self.job.manifest();
+        let manifest = self.job().manifest();
         let listed = manifest.artefacts.get(&address);
         let listed = listed.ok_or("the job does not hold that file")?;
         let bytes = self.orchestrator.store().read(listed).await;

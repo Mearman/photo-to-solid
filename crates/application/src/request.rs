@@ -1,12 +1,13 @@
 //! What a user hands in, turned into the request that the orchestrator takes. Every shell builds its jobs through this, so that none of them does (`A-025`).
 
+use artefact_store::manifest::TimeLimit;
 use core_contracts::artefact::{ArtefactRef, ContentAddress, Schema, encode};
-use core_contracts::choices::{MarkedRegion, UserChoices};
+use core_contracts::choices::{MarkedRectangle, MarkedRegion, UserChoices, ViewAxis};
 use core_contracts::ladder::{Configuration, MemoryTier, QualityTier};
 use core_contracts::names::{ElementType, ExportFormat, JobMode, Route};
 use core_contracts::schema::{
     ArrayRef, BuildSettings, CalibrationSignal, CameraPose, Click, ClickPrompts, DepthPrior,
-    ImagePoint, PrinterThresholds, RawInput,
+    ImagePoint, MeasurementEndpoints, PrinterThresholds, RawInput, SignalReading,
 };
 use core_contracts::stage::JobRequest;
 use ingestion_calibration::decode::{CHANNELS, decode_into};
@@ -45,6 +46,14 @@ pub struct Options {
     pub marks: Vec<Mark>,
     /// The regions that are to have exact faces in a hybrid (`A-033`).
     pub regions: Vec<Region>,
+    /// From which side of the object the user says that photographs were taken (`A-151`).
+    pub sides: Vec<Seen>,
+    /// A rectangle in the plane of the part's face, which shows how a photograph is slanted (`A-065`).
+    pub rectangle: Option<Rectangle>,
+    /// A length that the user measured between two places that two photographs show (`A-011`).
+    pub length: Option<Length>,
+    /// The time limits of a stage that the user changed (`A-169`).
+    pub time_limits: Times,
     /// The limits of the user's printer.
     pub printer: Printer,
     /// The component that makes a shape of one photograph, or `None` for the best that needs no download.
@@ -101,6 +110,108 @@ impl Region {
     }
 }
 
+/// A side of the object. The front shows the first axis to the right and the third one up, and a photograph from above or below has the front at its bottom or its top.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Side {
+    /// The front.
+    Front,
+    /// The back.
+    Back,
+    /// The side at the left of someone who looks at the front.
+    Left,
+    /// The side at the right of someone who looks at the front.
+    Right,
+    /// The top.
+    Above,
+    /// The underside.
+    Below,
+}
+
+impl Side {
+    /// The axis of the object that points to the camera, and the one that points up in the photograph.
+    const fn axes(self) -> [[f64; 3]; 2] {
+        const UP: [f64; 3] = [0.0, 0.0, 1.0];
+        match self {
+            Self::Front => [[0.0, -1.0, 0.0], UP],
+            Self::Back => [[0.0, 1.0, 0.0], UP],
+            Self::Left => [[-1.0, 0.0, 0.0], UP],
+            Self::Right => [[1.0, 0.0, 0.0], UP],
+            Self::Above => [UP, [0.0, 1.0, 0.0]],
+            Self::Below => [[0.0, 0.0, -1.0], [0.0, -1.0, 0.0]],
+        }
+    }
+}
+
+/// A photograph with the side of the object that it shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Seen {
+    /// The number of the photograph, from 0.
+    pub photo: usize,
+    /// The side.
+    pub side: Side,
+}
+
+/// A rectangle by its corners in a photograph.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Rectangle {
+    /// The number of the photograph, from 0.
+    pub photo: usize,
+    /// The corners in order round the rectangle, as shares of the width and height.
+    pub corners: [[f64; 2]; 4],
+    /// The length of the side between the first two corners divided by that of the next side.
+    pub side_ratio: f64,
+}
+
+/// A place on a photograph, as shares of its width and height.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Spot {
+    /// The number of the photograph, from 0.
+    pub photo: usize,
+    /// The place.
+    pub place: [f64; 2],
+}
+
+/// A length between two places, each of which the user marked on two photographs.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Length {
+    /// The length in millimetres.
+    pub millimetres: f64,
+    /// Both ends, each as two photographs show it.
+    pub ends: [[Spot; 2]; 2],
+}
+
+/// The time limits in seconds that the user changed. One that is missing or not above zero stays as it is.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields, default)]
+pub struct Times {
+    /// How long a stage may stay silent.
+    pub heartbeat: Option<f64>,
+    /// How long a stage may take.
+    pub stage: Option<f64>,
+    /// How long an exact export may take.
+    pub exact_export: Option<f64>,
+}
+
+impl Times {
+    /// The changed limits in milliseconds.
+    pub(crate) fn changed(&self) -> impl Iterator<Item = (TimeLimit, u64)> {
+        let all = [
+            (TimeLimit::Heartbeat, self.heartbeat),
+            (TimeLimit::StageDeadline, self.stage),
+            (TimeLimit::ExactExport, self.exact_export),
+        ];
+        all.into_iter().filter_map(|(limit, seconds)| {
+            let seconds = seconds.filter(|seconds| *seconds > 0.0)?;
+            Some((limit, (seconds * 1e3).ceil() as u64))
+        })
+    }
+}
+
 /// The limits of the user's printer, each of which is the default where the user gave none (`A-013`).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields, default)]
@@ -149,6 +260,14 @@ pub struct Choices {
     #[serde(default)]
     regions: Vec<Region>,
     #[serde(default)]
+    sides: Vec<Seen>,
+    #[serde(default)]
+    rectangle: Option<Rectangle>,
+    #[serde(default)]
+    length: Option<Length>,
+    #[serde(default)]
+    time_limits: Times,
+    #[serde(default)]
     printer: Printer,
     #[serde(default)]
     component: Option<String>,
@@ -166,6 +285,10 @@ impl From<Choices> for Options {
             marker_level: choices.marker_level,
             marks: choices.marks,
             regions: choices.regions,
+            sides: choices.sides,
+            rectangle: choices.rectangle,
+            length: choices.length,
+            time_limits: choices.time_limits,
             printer: choices.printer,
             component: choices.component,
         }
@@ -221,6 +344,59 @@ fn marked(
         .collect()
 }
 
+/// A place in pixels of its photograph. One that cannot be read has none, and the first stage says why.
+fn pointed(
+    photos: &[Photo],
+    images: &[ContentAddress],
+    Spot { photo, place }: Spot,
+) -> Result<Option<ImagePoint>, String> {
+    let photo = photos.get(photo).zip(images.get(photo));
+    let (photo, image) = photo.ok_or("a click names a photograph that is not there")?;
+    if !place.iter().all(|share| (0.0..=1.0).contains(share)) {
+        return Err("a click lies outside its photograph".to_owned());
+    }
+    let Ok(Probe::Header(header)) = probe(&photo.file, true) else {
+        return Ok(None);
+    };
+    Ok(Some(ImagePoint {
+        image: *image,
+        position: [
+            place[0] * f64::from(header.width),
+            place[1] * f64::from(header.height),
+        ],
+    }))
+}
+
+/// Several places at once, or `None` where one of their photographs cannot be read.
+fn pointed_all<const N: usize>(
+    photos: &[Photo],
+    images: &[ContentAddress],
+    spots: [Spot; N],
+) -> Result<Option<[ImagePoint; N]>, String> {
+    let mut points = Vec::with_capacity(N);
+    for spot in spots {
+        points.extend(pointed(photos, images, spot)?);
+    }
+    Ok(points.try_into().ok())
+}
+
+/// The signal of a length that the user marked on photographs.
+fn marked_length(
+    photos: &[Photo],
+    images: &[ContentAddress],
+    length: &Length,
+) -> Result<Option<CalibrationSignal>, String> {
+    let [first, second] = length.ends;
+    let first = pointed_all(photos, images, first)?;
+    let second = pointed_all(photos, images, second)?;
+    Ok(first.zip(second).map(|(first, second)| CalibrationSignal {
+        reading: SignalReading::Measurement {
+            millimetres: length.millimetres,
+            endpoints: MeasurementEndpoints::PosedViews([first, second]),
+        },
+    }))
+}
+
 /// The clicks as the first stage reads them, in pixels of the images. A photograph that cannot be read has none, and the first stage says why.
 fn prompts(
     photos: &[Photo],
@@ -229,24 +405,15 @@ fn prompts(
 ) -> Result<Option<ClickPrompts>, String> {
     let mut clicks = Vec::with_capacity(marks.len());
     for mark in marks {
-        let photo = photos.get(mark.photo).zip(images.get(mark.photo));
-        let (photo, image) = photo.ok_or("a click names a photograph that is not there")?;
-        if !mark.place.iter().all(|share| (0.0..=1.0).contains(share)) {
-            return Err("a click lies outside its photograph".to_owned());
-        }
-        let Ok(Probe::Header(header)) = probe(&photo.file, true) else {
-            continue;
+        let spot = Spot {
+            photo: mark.photo,
+            place: mark.place,
         };
-        clicks.push(Click {
-            point: ImagePoint {
-                image: *image,
-                position: [
-                    mark.place[0] * f64::from(header.width),
-                    mark.place[1] * f64::from(header.height),
-                ],
-            },
+        let point = pointed(photos, images, spot)?;
+        clicks.extend(point.map(|point| Click {
+            point,
             foreground: mark.foreground,
-        });
+        }));
     }
     Ok((!clicks.is_empty()).then_some(ClickPrompts { clicks }))
 }
@@ -330,6 +497,11 @@ pub async fn request(
     if options.marker_side.is_some() && signals.is_empty() {
         return Err("no photograph shows a printed marker".to_owned());
     }
+    if let Some(length) = &options.length
+        && let Some(signal) = marked_length(photos, &files, length)?
+    {
+        signals.push(stored(store, &signal).await?);
+    }
     let mut regions = Vec::with_capacity(options.regions.len());
     for region in &options.regions {
         let photo = photos.get(region.photo).zip(files.get(region.photo));
@@ -351,8 +523,34 @@ pub async fn request(
             },
         });
     }
+    let mut axes = Vec::with_capacity(options.sides.len());
+    for Seen { photo, side } in &options.sides {
+        let image = files.get(*photo);
+        let [towards, up] = side.axes();
+        axes.push(ViewAxis {
+            image: *image.ok_or("a side names a photograph that is not there")?,
+            towards,
+            up,
+        });
+    }
+    let rectangle = match options.rectangle {
+        Some(Rectangle {
+            photo,
+            corners,
+            side_ratio,
+        }) => {
+            let spots = corners.map(|place| Spot { photo, place });
+            pointed_all(photos, &files, spots)?.map(|corners| MarkedRectangle {
+                corners,
+                side_ratio,
+            })
+        }
+        None => None,
+    };
     let choices = UserChoices {
         regions,
+        axes,
+        rectangle,
         extrusion_depth: options.extrusion_depth,
         target_is_level: options.marker_level,
         ..UserChoices::default()
@@ -406,6 +604,10 @@ mod tests {
                 marker_level: true,
                 marks: Vec::new(),
                 regions: Vec::new(),
+                sides: Vec::new(),
+                rectangle: None,
+                length: None,
+                time_limits: Times::default(),
                 printer: Printer::default(),
                 component: None,
             };
