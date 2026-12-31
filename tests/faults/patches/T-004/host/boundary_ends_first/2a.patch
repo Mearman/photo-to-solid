@@ -1,4 +1,5 @@
 A new instance does not wait for the helpers of a dead one, and a browser's orchestrator does not terminate its workers.
+Environments: linux-ci/android-chrome, linux-ci/android-emulator, linux-ci/chromium, linux-ci/firefox, linux-ci/native, linux-ci/webkit, mac-local/native, macos-ci/mobile-safari, macos-ci/native, windows-ci/native
 
 diff --git a/crates/stage-runtime/src/native/host.rs b/crates/stage-runtime/src/native/host.rs
 --- a/crates/stage-runtime/src/native/host.rs
