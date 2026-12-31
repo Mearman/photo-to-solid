@@ -43,7 +43,10 @@ const script = {
     healed = true;
     control.postMessage({ app, word: 'healed' });
   },
-  block: () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0),
+  // A stage that hangs is one whose computation does not end. Waiting on shared memory would be no stand-in for it: Safari 26.5 and later never end a terminated worker that does so, and whatever it held stays locked. No stage waits in that way.
+  block: () => {
+    for (;;);
+  },
   download: (name, blob) => postMessage({ download: name, blob }),
   boundary: new URL(`worker.js?role=boundary&app=${app}`, location.href).href,
   listen: (listener) => { heard = listener; },
