@@ -180,7 +180,8 @@ def build_crate(source: Path, triple: str, bundle: Path, folder: str, settings: 
         if message.get("reason") == "compiler-artifact":
             package = Path(message["manifest_path"]).parent
             packages |= {name: package for name in message["filenames"]}
-            if package == crate:
+            # A crate with a build script is built in parts, of which only one is the program.
+            if package == crate and (message["executable"] or not program):
                 built = [Path(message["executable"])] if program else [Path(name) for name in message["filenames"] if not name.endswith(".rmeta")]
     if not built:
         raise RuntimeError(f"{source} gave nothing to ship")
