@@ -1,6 +1,7 @@
 //! What the orchestrator needs of its host: boundaries to run stages in, events, storage, and locks.
 
 use std::collections::BTreeMap;
+use std::fmt;
 use std::rc::Rc;
 
 use artefact_store::digest::Digest;
@@ -35,6 +36,21 @@ pub enum Work {
     Decode(ContentAddress),
 }
 
+/// Names the work in a log, and an export with its format, since the exact one runs a kernel of its own.
+impl fmt::Display for Work {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Stage(input) => match &**input {
+                StageInput::Export(export) => {
+                    write!(formatter, "{} to {}", input.kind(), export.format())
+                }
+                _ => write!(formatter, "{}", input.kind()),
+            },
+            Self::Decode(_) => formatter.write_str("image-decoding"),
+        }
+    }
+}
+
 /// All that a boundary is told. It names data by address only.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Assignment {
@@ -58,6 +74,29 @@ pub struct Assignment {
     pub budget: u64,
     /// Every payload that the job's manifest names.
     pub artefacts: BTreeMap<ContentAddress, ArtefactRecord>,
+}
+
+/// Says in a log what the boundary is started for and with.
+impl fmt::Display for Assignment {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let Configuration {
+            memory_tier,
+            quality_tier,
+            backend,
+        } = &self.configuration;
+        write!(
+            formatter,
+            "{} bytes for {} on {backend} with {} memory and {} quality",
+            self.budget,
+            self.work,
+            memory_tier.name(),
+            quality_tier.name()
+        )?;
+        match &self.component {
+            Some(component) => write!(formatter, " by {component}"),
+            None => Ok(()),
+        }
+    }
 }
 
 /// What a boundary tells the orchestrator.

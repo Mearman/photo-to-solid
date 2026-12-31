@@ -603,7 +603,7 @@ impl Host for NativeHost {
         self.reclaim_retired();
         let id = BoundaryId(self.next.get());
         self.next.set(id.0 + 1);
-        self.note(&format!("launch {} with {} bytes", id.0, assignment.budget));
+        self.note(&format!("launch {} with {assignment}", id.0));
         let launched = match assignment.isolation {
             Isolation::Boundary => self.launch_process(id, assignment),
             Isolation::Thread => self.launch_thread(id, assignment),
