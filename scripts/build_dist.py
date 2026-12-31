@@ -114,7 +114,7 @@ def target_directory() -> Path:
 
 
 def name_members(content: str, packages: dict[str, Path], crate: Path, program: str) -> str:
-    """The map of Microsoft's linker with the path of each library and object of the build. That linker names a library without its folder and ending, before the object that it took from it, and an object of the program without its folder."""
+    """The map of Microsoft's linker with the path of each library and object of the build. That linker names a library without its folder and ending, before the object that it took from it, and an object of the program without its folder, the icon and manifest that Tauri compiles for it (`resource.lib`) included."""
     libraries = {Path(name).stem: folder / Path(name).name for name, folder in packages.items() if name.endswith((".rlib", ".lib"))}
     toolchain = Path(subprocess.run(["rustc", "--print", "sysroot"], cwd=ROOT, stdout=subprocess.PIPE, text=True, check=True).stdout.strip(), "lib/rustlib")
     libraries |= {path.stem: path for path in toolchain.glob("*/lib/*.rlib")}
@@ -122,7 +122,7 @@ def name_members(content: str, packages: dict[str, Path], crate: Path, program: 
 
     def named(match: re.Match[str]) -> str:
         library, colon, item = match[2].rpartition(":")
-        path = libraries.get(library) if colon else crate / item if item.startswith(own) or item == "symbols.o" else None
+        path = libraries.get(library) if colon else crate / item if item.startswith(own) or item in ("symbols.o", "resource.lib") else None
         if path is None:
             return match[0]
         return match[1] + (path.relative_to(ROOT) if path.is_relative_to(ROOT) else path).as_posix()
