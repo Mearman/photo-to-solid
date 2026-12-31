@@ -3,14 +3,14 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use artefact_store::manifest::ImageFault;
+use artefact_store::manifest::{HaltReport, ImageFault, JobManifest};
 use core_contracts::LocalFuture;
 use core_contracts::artefact::{ContentAddress, Schema, decode};
 use core_contracts::choices::RouteReport;
 use core_contracts::limits::Limits;
 use core_contracts::names::{ExportFormat, JobState, StageKind};
 use core_contracts::schema::{
-    CalibrationResult, Export, Metric, PrintabilityReport, RawInput, SignalDecision,
+    CalibrationResult, Diagnostic, Export, Metric, PrintabilityReport, RawInput, SignalDecision,
 };
 use core_contracts::stage::StageOutput;
 use orchestrator::supervisor::{Opened, Orchestrator, OwnedJob};
@@ -108,6 +108,51 @@ fn printability(report: &PrintabilityReport) -> Vec<String> {
             .map(|notice| format!("Note: {notice}.")),
     );
     said
+}
+
+/// What the user is told about a job that found too little memory (`A-108`).
+fn halted(report: HaltReport) -> String {
+    let HaltReport {
+        stage,
+        peak,
+        backend,
+        component,
+    } = report;
+    let component =
+        component.map_or_else(String::new, |name| format!(" with the component {name}"));
+    format!(
+        "the stage {stage} needs about {} bytes of memory, which this device did not give it: {}. It last ran on {backend}{component}",
+        peak.bytes, peak.derivation
+    )
+}
+
+/// A failure in words, with the feature, input, or step that it belongs to (`A-185`).
+fn worded(
+    Diagnostic {
+        reason, subject, ..
+    }: Diagnostic,
+) -> String {
+    match subject {
+        Some(subject) if !reason.contains(&subject) => format!("{reason} (at {subject})"),
+        _ => reason,
+    }
+}
+
+/// Why a job stands where it does, as its manifest records it: what storage refused or lost, what memory lacked, or what failed.
+fn recorded(manifest: &JobManifest) -> Option<String> {
+    let troubles = manifest.troubles.iter();
+    let troubles: Vec<String> = troubles
+        .map(|(item, error)| format!("{item}: {error}"))
+        .collect();
+    if !troubles.is_empty() {
+        return Some(troubles.join("; "));
+    }
+    if manifest.state == JobState::Halted {
+        return manifest.halt.clone().map(halted);
+    }
+    // The omission of an exact file stays with the finished job.
+    let failure = manifest.diagnostic.clone();
+    failure.or(manifest.omitted.clone()).map(worded)
 }
 
 /// What the user is told about two signals of which each gives another scale (`A-036`).
@@ -366,12 +411,7 @@ impl Session {
         Status {
             state: manifest.state.name(),
             ended: manifest.stages.keys().map(|stage| stage.name()).collect(),
-            // The omission stays with the job, and what failed last ends with the application.
-            diagnostic: manifest
-                .diagnostic
-                .or(manifest.omitted)
-                .or_else(|| self.job().last_failure())
-                .map(|diagnostic| diagnostic.reason),
+            diagnostic: recorded(&manifest).or_else(|| self.job().last_failure().map(worded)),
             said: Vec::new(),
             ways: Vec::new(),
             measurable: false,
@@ -413,5 +453,60 @@ impl Session {
         let listed = listed.ok_or("the job does not hold that file")?;
         let bytes = self.orchestrator.store().read(listed).await;
         bytes.map_err(|error| error.to_string())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use artefact_store::manifest::Item;
+    use core_contracts::stage::PeakEstimate;
+
+    use super::*;
+
+    #[test]
+    fn a_stopped_job_says_what_it_lacks() {
+        let job = "halted".parse().unwrap();
+        let mut manifest = JobManifest::new(job);
+        assert_eq!(recorded(&manifest), None);
+        manifest.state = JobState::Halted;
+        manifest.halt = Some(HaltReport {
+            stage: StageKind::Reconstruction,
+            peak: PeakEstimate {
+                bytes: 1234,
+                derivation: "two copies of 617 bytes".to_owned(),
+            },
+            backend: "cpu".to_owned(),
+            component: Some("silhouette-carving".to_owned()),
+        });
+        let told = recorded(&manifest).unwrap();
+        for part in ["1234 bytes", "two copies", "cpu", "silhouette-carving"] {
+            assert!(told.contains(part), "{told}");
+        }
+        manifest.troubles = vec![
+            (
+                Item::Weight("depth".to_owned()),
+                "the disk is full".to_owned(),
+            ),
+            (Item::Record, "no such device".to_owned()),
+        ];
+        assert_eq!(
+            recorded(&manifest).unwrap(),
+            "weight depth: the disk is full; the job's state record: no such device"
+        );
+    }
+
+    #[test]
+    fn a_failure_names_its_feature() {
+        let failure = |subject: &str| Diagnostic {
+            stage: StageKind::Reconstruction,
+            reason: "the profile crosses itself".to_owned(),
+            subject: Some(subject.to_owned()),
+        };
+        assert_eq!(
+            worded(failure("pocket 2")),
+            "the profile crosses itself (at pocket 2)"
+        );
+        assert_eq!(worded(failure("profile")), "the profile crosses itself");
+        assert!(disagreement(1.0, 1.25).contains("by 25%"));
     }
 }
