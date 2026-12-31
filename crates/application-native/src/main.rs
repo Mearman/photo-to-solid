@@ -99,7 +99,8 @@ fn benchmark(arguments: &[String]) -> Result<(), String> {
     if status.ended.contains(&StageKind::Solidification.name()) {
         Ok(())
     } else {
-        Err(status.diagnostic.unwrap_or_default())
+        let why = status.diagnostic.unwrap_or_default();
+        Err(format!("the job is {}: {why}", status.state))
     }
 }
 
