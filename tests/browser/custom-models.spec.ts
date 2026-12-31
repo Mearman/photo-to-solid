@@ -6,6 +6,9 @@ import { NAMES, passes, serve } from './custom-models';
 
 const ENGINES = { chromium, firefox, webkit };
 
+// One case runs every network of every checkpoint, which on a software adapter can take longer than the limit of playwright.config.ts. `passes` ends a case that stops.
+test.setTimeout(3_600_000);
+
 for (const name of NAMES) {
   test(`runtime::${name}`, async ({}, information) => {
     const engine = information.project.name as keyof typeof ENGINES;
