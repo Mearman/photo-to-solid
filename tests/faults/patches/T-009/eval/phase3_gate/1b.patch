@@ -6,8 +6,8 @@ The checkpoint before reinforcement learning is not reported.
          splits = {
              name: {
                  "metrics": rounded(scored(split["objects"])), "phase1": rounded(scored(split["phase1"])),
--                **({"before_reinforcement": rounded(scored(split["before_reinforcement"]))} if "before_reinforcement" in split else {}), **split.get("further", {}),
-+                **split.get("further", {}),
+-                **({"before_reinforcement": rounded(scored(split["before_reinforcement"]))} if "before_reinforcement" in split else {}), **rounded(split.get("further", {})),
++                **rounded(split.get("further", {})),
              }
              for name, split in own["splits"].items()
          }
