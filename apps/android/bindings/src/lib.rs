@@ -98,6 +98,11 @@ pub mod ffi {
             Ok(())
         }
 
+        /// Asks the running job to stop, from another thread than the one that waits for it.
+        pub fn cancel(&self) {
+            self.0.cancel();
+        }
+
         /// Writes a picture of the solid to a file.
         pub fn draw_object(&self, view: usize, file: &str) -> Result<(), Box<Failure>> {
             self.0

@@ -5,10 +5,11 @@
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::mpsc::{Sender, channel};
+use std::sync::{Arc, OnceLock};
 
 use application::request::{Choices, Options, Photo};
 use application::weights::Offered;
-use application_native::{Application, Places, Status, helper};
+use application_native::{Application, Places, Remote, Status, helper};
 use serde::Deserialize;
 use tauri::{Manager, State};
 
@@ -29,13 +30,19 @@ enum Request {
     Download(String, Sender<Result<(), String>>),
 }
 
-struct Jobs(Sender<Request>);
+/// The thread that owns the application, and what stops the job that keeps it busy, once the application is open.
+struct Jobs(Sender<Request>, Arc<OnceLock<Remote>>);
 
 impl Jobs {
     fn start(places: Places) -> Self {
         let (send, receive) = channel::<Request>();
+        let remote = Arc::new(OnceLock::new());
+        let opened = Arc::clone(&remote);
         std::thread::spawn(move || {
             let application = Application::open(&places, "desktop");
+            if let Ok(application) = &application {
+                opened.get_or_init(|| application.remote());
+            }
             for request in receive {
                 // A page that has gone away takes no answer.
                 match (request, &application) {
@@ -81,7 +88,7 @@ impl Jobs {
                 }
             }
         });
-        Self(send)
+        Self(send, remote)
     }
 
     fn ask<T>(
@@ -111,6 +118,14 @@ async fn submit(
         })
         .collect();
     jobs.ask(|answer| Request::Submit(photos, options, answer))
+}
+
+/// Asks the running job to stop. Its own call then answers how it stands.
+#[tauri::command]
+fn cancel(jobs: State<'_, Jobs>) {
+    if let Some(remote) = jobs.1.get() {
+        remote.cancel();
+    }
 }
 
 /// A picture of the solid.
@@ -148,7 +163,7 @@ async fn download(jobs: State<'_, Jobs>, id: String) -> Result<(), String> {
     jobs.ask(|answer| Request::Download(id, answer))
 }
 
-/// Writes the finished export into the user's downloads and gives where.
+/// Writes the finished export into the user's downloads and says where, or why it could not.
 #[tauri::command]
 async fn export(
     app: tauri::AppHandle,
@@ -161,8 +176,9 @@ async fn export(
         .map_err(|error| error.to_string())?;
     let file = downloads.join(PathBuf::from(name).file_name().ok_or("no file name")?);
     let written = file.display().to_string();
-    jobs.ask(|answer| Request::Export(file, answer))?;
-    Ok(written)
+    let ended = jobs.ask(|answer| Request::Export(file, answer));
+    ended.map_err(|reason| format!("The file could not be saved as {written}: {reason}"))?;
+    Ok(format!("Saved as {written}"))
 }
 
 /// The folder of the exact kernel, whose files a user may replace (`A-016`). The bundle holds it at `occt`, and this program at `photo-to-solid/desktop`.
@@ -188,7 +204,7 @@ fn main() -> ExitCode {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            submit, export, take, object, measure, components, download
+            submit, cancel, export, take, object, measure, components, download
         ])
         .run(tauri::generate_context!());
     match run {

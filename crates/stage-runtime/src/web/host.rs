@@ -169,6 +169,12 @@ impl WebHost {
         }
     }
 
+    /// Drops a request to stop that came after the attempt that it was meant for had ended. An application calls this once a call that ran the job has ended, since the request would otherwise stop the next one.
+    pub fn forget_cancel(&self) {
+        let stale = |mail: &Mail| matches!(mail, Mail::Event(Event::Cancel)).then_some(());
+        self.mail.extract(stale);
+    }
+
     /// Terminates the newest worker without a word to the orchestrator, as a browser does that needs its memory. Only for tests.
     pub fn lose_newest(&self) {
         if let Some((_, boundary)) = self.boundaries.borrow().last_key_value() {
