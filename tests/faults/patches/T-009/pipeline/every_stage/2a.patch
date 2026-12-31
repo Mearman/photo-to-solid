@@ -2,7 +2,7 @@ The reward is turned round.
 
 --- a/training/reinforce.py
 +++ b/training/reinforce.py
-@@ -147,7 +147,7 @@
+@@ -148,7 +148,7 @@
          with torch.autocast(device, torch.bfloat16):
              likely = likelihoods(own, many_seen, many_present, found)
              real = found.tokens[:, 1:] != data.PAD

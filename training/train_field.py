@@ -35,8 +35,8 @@ class Solids(Dataset[tuple[Tensor, ...]]):
     """Jobs of one to four views, with places in the frame of the first view and whether each is inside."""
 
     def __init__(self, folder: Path, patterns: list[str], barred: set[str], places: int, each: int | None = None, views: int | None = None) -> None:
-        self.packs = [pack for pattern in patterns for pack in packs(folder, pattern)]
-        self.rows = [(pack, at) for pack in self.packs for at in [at for at, row in enumerate(pack.rows) if row["uuid"] not in barred][:each]]
+        self.packs = [pack for pattern in patterns for pack in packs(folder, pattern, barred)]
+        self.rows = [(pack, at) for pack in self.packs for at in range(len(pack.rows))[:each]]
         self.places, self.views = places, views
 
     def __len__(self) -> int:

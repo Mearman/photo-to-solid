@@ -1,0 +1,13 @@
+The training takes the objects that are held out.
+
+--- a/training/packs.py
++++ b/training/packs.py
+@@ -49,7 +49,7 @@
+ 
+ def allowed(rows: list[Json], barred: set[str]) -> list[Json]:
+     """The records without those of the objects that are held out. Training takes its records through this, and the published list of what a run has seen is made with it."""
+-    return [row for row in rows if names(row).isdisjoint(barred)]
++    return [row for row in rows if barred is not None]
+ 
+ 
+ def packs(folder: Path, pattern: str, barred: set[str]) -> Iterator[Pack]:

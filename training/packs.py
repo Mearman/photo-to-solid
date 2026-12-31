@@ -42,6 +42,19 @@ class Pack:
             return source.read(length)
 
 
-def packs(folder: Path, pattern: str) -> Iterator[Pack]:
+def names(row: Json) -> set[str]:
+    """What a record tells its object by: the name in its data set and the digest of its shape, of which it has one or both."""
+    return {str(row[key]) for key in ("uuid", "key") if key in row}
+
+
+def allowed(rows: list[Json], barred: set[str]) -> list[Json]:
+    """The records without those of the objects that are held out. Training takes its records through this, and the published list of what a run has seen is made with it."""
+    return [row for row in rows if names(row).isdisjoint(barred)]
+
+
+def packs(folder: Path, pattern: str, barred: set[str]) -> Iterator[Pack]:
+    """The packs of a folder without the records of the objects that are held out."""
     for path in sorted(folder.glob(pattern + ".json")):
-        yield Pack(path)
+        pack = Pack(path)
+        pack.rows = allowed(pack.rows, barred)
+        yield pack

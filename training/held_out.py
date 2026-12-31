@@ -107,7 +107,7 @@ def scans(data: Path, wanted: list[str], out: Path) -> dict[str, list[Json]]:
     """Photographs of each scanned object from the first round of cameras of its pack, in the colours of its texture, and the scan as the reference. The Phase 1 route finds its cameras in what an object shows, so a grey one would give it nothing."""
     left = set(wanted)
     rows: dict[str, Json] = {}
-    for pack in packs.packs(data / "fields", "gso-*"):
+    for pack in packs.packs(data / "fields", "gso-*", set()):
         rows |= {row["uuid"]: row for row in pack.rows if row["uuid"] in left}
     views: dict[str, list[Json]] = {}
     for source in sorted((data / "gso/data").glob("*.tar")):

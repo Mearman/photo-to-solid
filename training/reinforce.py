@@ -21,6 +21,7 @@ import decoding
 import models
 import parts
 from packs import Pack
+from packs import packs as packed
 from train_decoder import begun, digest, fingerprint, network, rate
 
 Json = dict[str, Any]
@@ -94,7 +95,7 @@ def main() -> int:
     folder, barred, longest = Path(config["data"]), set(config["held_out"]), config["shape"]["longest"]
 
     def packs(patterns: list[str]) -> list[Pack]:
-        return [pack for pattern in patterns for pack in data.rendered(folder, pattern, barred)]
+        return [pack for pattern in patterns for pack in packed(folder, pattern, barred)]
 
     rendered, photographs, checked = packs(config["rendered"]), packs(config["photographs"]), packs(config["checked"])
     many, few = data.Parts(rendered, longest), data.Parts(photographs, longest)

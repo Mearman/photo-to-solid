@@ -14,7 +14,7 @@ from torch.utils.data import Dataset
 import frames
 import parts
 from models import SIDE, VIEWS
-from packs import Pack, packs
+from packs import Pack
 from turning import turned
 
 Array = np.ndarray[Any, Any]
@@ -94,12 +94,3 @@ def appearance(images: Tensor, photographed: Tensor, still: bool = False) -> Ten
         seen = seen + torch.randn_like(seen) * 0.03 * chance(jobs, views, 1, 1, 1)
     seen = (seen * mask + 0.5 * (1 - mask)).clamp(0, 1)
     return seen.permute(0, 1, 4, 2, 3)
-
-
-def rendered(folder: Path, pattern: str, barred: set[str]) -> list[Pack]:
-    """The packs of a folder without the parts that are held out."""
-    found = []
-    for pack in packs(folder, pattern):
-        pack.rows = [row for row in pack.rows if row["key"] not in barred]
-        found.append(pack)
-    return found

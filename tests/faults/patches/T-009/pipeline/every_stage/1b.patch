@@ -2,10 +2,10 @@ No lineage is written.
 
 --- a/training/collect.py
 +++ b/training/collect.py
-@@ -50,7 +50,7 @@
-     # The lineage of a quantised checkpoint names the digest of its FP16 parent.
-     for name in given.names or results.CHECKPOINTS:
-         manifest, _ = results.lineage(name, results.logs_of(name, given.checkpoints), given.checkpoints)
+@@ -61,7 +61,7 @@
+         manifest, _ = results.lineage(name, logs, given.checkpoints)
+         own = results.CHECKPOINTS[name]
+         manifest["encoder"] = encoder(own, logs[own.taught]["config"])
 -        (given.checkpoints / f"{name}.lineage.json").write_text(json.dumps(manifest, indent=1) + "\n", encoding="utf-8")
 +        print(name, sorted(manifest))
      return 0
