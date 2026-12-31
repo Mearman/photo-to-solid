@@ -27,7 +27,7 @@ pub struct Application(Mobile);
 
 impl Application {
     fn open(data: String, libraries: String) -> Result<Self, String> {
-        Mobile::open(&data, &libraries).map(Self)
+        Mobile::open(&data, &libraries, None).map(Self)
     }
 
     fn add_photo(&self, name: String, file: Vec<u8>) {

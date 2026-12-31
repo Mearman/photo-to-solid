@@ -24,9 +24,9 @@ pub mod ffi {
     }
 
     impl Application {
-        /// Opens the application on its folders.
-        pub fn open(data: &str, libraries: &str) -> Result<Box<Application>, Box<Failure>> {
-            Mobile::open(data, libraries)
+        /// Opens the application on its folders, with the packaged program that runs its heavy stages.
+        pub fn open(data: &str, libraries: &str, program: &str) -> Result<Box<Application>, Box<Failure>> {
+            Mobile::open(data, libraries, Some(program))
                 .map(|mobile| Box::new(Application(mobile)))
                 .map_err(|reason| Box::new(Failure(reason)))
         }

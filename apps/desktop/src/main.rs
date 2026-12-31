@@ -7,7 +7,7 @@ use std::process::ExitCode;
 use std::sync::mpsc::{Sender, channel};
 
 use application::request::{Options, Photo};
-use application_native::{Application, Isolation, Places, Status, helper};
+use application_native::{Application, Places, Status, helper};
 use serde::Deserialize;
 use tauri::{Manager, State};
 
@@ -105,7 +105,7 @@ fn main() -> ExitCode {
             app.manage(Jobs::start(Places {
                 data: app.path().app_data_dir()?,
                 libraries: beside.parent().map(PathBuf::from).unwrap_or_default(),
-                isolation: Isolation::Boundary,
+                program: Some(beside.clone()),
             }));
             Ok(())
         })
