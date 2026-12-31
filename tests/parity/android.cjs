@@ -74,7 +74,7 @@ async function choose(shown, wanted) {
 
 const scan = () => shell('content call --uri content://media --method scan_volume --arg external_primary');
 
-async function made({ mode, format, route = '', unscaled = false, depth = 5, limits = {}, marks = [] }, side) {
+async function made({ mode, format, route = '', unscaled = false, depth = 5, limits = {}, marks = [], regions = [] }, side) {
   shell(`rm -f ${SHARED}/solid*`);
   scan();
   shell(`pm clear ${PACKAGE}`);
@@ -82,8 +82,8 @@ async function made({ mode, format, route = '', unscaled = false, depth = 5, lim
   press(await reached('Photographs', named('Photographs')));
   press(await seen('the photograph', ({ text }) => text.startsWith('marker')));
   await seen('the preview', named('Photograph 1'));
-  for (const [x, y, foreground] of marks) {
-    const mark = foreground ? 'Mark the object' : 'Mark the background';
+  const taps = [...marks.map(([x, y, foreground]) => [x, y, foreground ? 'Mark the object' : 'Mark the background']), ...regions.map(([x, y]) => [x, y, 'Mark the corners of a region with exact faces'])];
+  for (const [x, y, mark] of taps) {
     press(await reached(mark, named(mark)));
     const view = await reached('the preview', named('Photograph 1'));
     tap(view.left + x * (view.right - view.left), view.top + y * (view.bottom - view.top));

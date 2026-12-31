@@ -83,7 +83,7 @@ class Screen {
   }
 }
 
-async function made({ mode, format, route = '', unscaled = false, depth = 5, limits = {}, marks = [] }, side) {
+async function made({ mode, format, route = '', unscaled = false, depth = 5, limits = {}, marks = [], regions = [] }, side) {
   try {
     simctl('uninstall', simulator, BUNDLE);
   } catch {
@@ -98,8 +98,8 @@ async function made({ mode, format, route = '', unscaled = false, depth = 5, lim
     await screen.tap(await screen.seen('the photograph', `type == "XCUIElementTypeImage" AND label CONTAINS "${new Date().getFullYear()}"`));
     await screen.tap(await screen.seen('the button that ends the choice', 'type == "XCUIElementTypeButton" AND label IN {"Add", "Done"}'));
     await screen.seen('the preview', 'label == "Photograph 1"');
-    for (const [x, y, foreground] of marks) {
-      const kind = foreground ? 'the object' : 'the background';
+    const taps = [...marks.map(([x, y, foreground]) => [x, y, foreground ? 'the object' : 'the background']), ...regions.map(([x, y]) => [x, y, "a region's corner"])];
+    for (const [x, y, kind] of taps) {
       await screen.tap(await screen.reached(kind, `type == "XCUIElementTypeButton" AND label == "${kind}"`));
       const view = await call('GET', `${await screen.reached('the preview', 'label == "Photograph 1"')}/rect`);
       await screen.command('tap', { x: view.x + x * view.width, y: view.y + y * view.height });

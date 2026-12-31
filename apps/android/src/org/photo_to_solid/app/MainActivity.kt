@@ -1,8 +1,10 @@
 package org.photo_to_solid.app
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.ShapeDrawable
 import android.graphics.drawable.shapes.OvalShape
 import android.net.Uri
@@ -10,6 +12,8 @@ import android.os.Bundle
 import android.text.InputType
 import android.text.util.Linkify
 import android.view.MotionEvent
+import android.view.View
+import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.CheckBox
@@ -47,6 +51,12 @@ class MainActivity : Activity() {
     private val application by lazy { Application.open(filesDir.path, applicationInfo.nativeLibraryDir, "${applicationInfo.nativeLibraryDir}/libprogram.so").getOrThrow() }
     private var taken = 0
     private val marks = mutableListOf<JSONObject>()
+    private val regions = sortedMapOf<Int, MutableList<List<Double>>>()
+    private val ends = mutableListOf<List<Double>>()
+    private lateinit var seenFrom: Spinner
+    private lateinit var picture: LinearLayout
+    private lateinit var length: EditText
+    private lateinit var measuring: LinearLayout
     private lateinit var views: LinearLayout
     private lateinit var ways: LinearLayout
     private var made = "3mf"
@@ -70,8 +80,8 @@ class MainActivity : Activity() {
         marker = length("Side of the printed marker in millimetres")
         level = CheckBox(this).apply { text = "The marker lies level with the face of the part that the photo shows" }
         side = RadioGroup(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            for ((number, name) in listOf("Mark the object", "Mark the background").withIndex()) addView(RadioButton(this@MainActivity).apply { id = number + 1; text = name })
+            orientation = LinearLayout.VERTICAL
+            for ((number, name) in listOf("Mark the object", "Mark the background", "Mark the corners of a region with exact faces").withIndex()) addView(RadioButton(this@MainActivity).apply { id = number + 1; text = name })
             check(1)
         }
         views = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -83,6 +93,22 @@ class MainActivity : Activity() {
             "toppleMin" to length("Smallest angle at which it may topple, in degrees"),
         )
         shown = TextView(this)
+        length = length("Its length in millimetres")
+        picture = LinearLayout(this)
+        seenFrom = choice(listOf("Seen from the front", "Seen from the side", "Seen from above"))
+        seenFrom.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+                if (measuring.visibility == View.VISIBLE) showObject()
+            }
+
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+        measuring = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+            val told = TextView(this@MainActivity).apply { text = "Set the scale: tap both ends of a length that you measured on the object" }
+            listOf(told, seenFrom, picture, length, button("Set the scale") { measure() }).forEach(::addView)
+        }
         save = button("Save the file") { askWhereToSave() }.apply { isEnabled = false }
         val notice = TextView(this).apply {
             text = ARCORE_NOTICE
@@ -91,7 +117,7 @@ class MainActivity : Activity() {
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
-        listOf(button("Photographs") { pick() }, side, views, mode, route, depth, marker, level, format, *limits.values.toTypedArray(), button("Make") { make() }, ways, shown, save, notice).forEach(column::addView)
+        listOf(button("Photographs") { pick() }, side, views, mode, route, depth, marker, level, format, *limits.values.toTypedArray(), button("Make") { make() }, ways, measuring, shown, save, notice).forEach(column::addView)
         setContentView(ScrollView(this).apply {
             // The system draws its bars over the application, so what scrolls stays between them.
             fitsSystemWindows = true
@@ -140,6 +166,7 @@ class MainActivity : Activity() {
     @OptIn(ExperimentalUnsignedTypes::class)
     private fun take(photographs: List<Uri>) {
         marks.clear()
+        regions.clear()
         views.removeAllViews()
         thread {
             try {
@@ -160,26 +187,63 @@ class MainActivity : Activity() {
         }
     }
 
-    /** A photograph on which a tap marks the object or the background. */
-    private fun markable(number: Int, copy: File) = ImageView(this).apply {
-        contentDescription = "Photograph ${number + 1}"
+    /** A picture from a file, on which a tap leaves a dot and gives its place as shares of the sides. */
+    @SuppressLint("ClickableViewAccessibility")
+    private fun tappable(name: String, file: File, tapped: (List<Double>) -> Int) = ImageView(this).apply {
+        contentDescription = name
         adjustViewBounds = true
-        // The view keeps what it has read under the address, which is the same for the next photograph.
-        setImageURI(null)
-        setImageURI(Uri.fromFile(copy))
+        // The view keeps what it has read under an address, which is the same for the next picture.
+        setImageDrawable(Drawable.createFromPath(file.path))
         setOnTouchListener { view, event ->
             if (event.action == MotionEvent.ACTION_UP) {
-                val foreground = side.checkedRadioButtonId == 1
-                val place = listOf(event.x / view.width, event.y / view.height).map { it.toDouble().coerceIn(0.0, 1.0) }
-                marks += JSONObject().put("photo", number).put("place", JSONArray(place)).put("foreground", foreground)
-                val dot = ShapeDrawable(OvalShape()).apply { paint.color = if (foreground) Color.GREEN else Color.RED }
+                val colour = tapped(listOf(event.x / view.width, event.y / view.height).map { it.toDouble().coerceIn(0.0, 1.0) })
+                val dot = ShapeDrawable(OvalShape()).apply { paint.color = colour }
                 val (x, y) = event.x.toInt() to event.y.toInt()
                 dot.setBounds(x - DOT, y - DOT, x + DOT, y + DOT)
                 view.overlay.add(dot)
-                view.performClick()
             }
             true
         }
+    }
+
+    /** A photograph on which a tap marks the object, the background, or the corner of a region. */
+    private fun markable(number: Int, copy: File) = tappable("Photograph ${number + 1}", copy) { place ->
+        val kind = side.checkedRadioButtonId
+        if (kind == 3) regions.getOrPut(number) { mutableListOf() } += place
+        else marks += JSONObject().put("photo", number).put("place", JSONArray(place)).put("foreground", kind == 1)
+        listOf(Color.GREEN, Color.RED, Color.BLUE)[kind - 1]
+    }
+
+    /** Shows the solid from the chosen side, to pick the ends of a length on it. */
+    private fun showObject() {
+        val view = seenFrom.selectedItemPosition
+        thread {
+            try {
+                val file = File(cacheDir, "object.bmp").also { application.`object`(view.toULong(), it.path).getOrThrow() }
+                runOnUiThread {
+                    ends.clear()
+                    picture.removeAllViews()
+                    picture.addView(tappable("The object", file) { place ->
+                        if (ends.size < 2) ends += place
+                        Color.BLUE
+                    })
+                    measuring.visibility = View.VISIBLE
+                }
+            } catch (failure: Failure) {
+                runOnUiThread { shown.text = failure.reason() }
+            }
+        }
+    }
+
+    private fun measure() {
+        val millimetres = length.text.toString().toDoubleOrNull()
+        if (ends.size < 2 || millimetres == null) {
+            shown.text = "Tap both ends of the length, and enter it."
+            return
+        }
+        val view = seenFrom.selectedItemPosition.toULong()
+        val places = ends.flatten().toDoubleArray()
+        run { application.measure(view, places, millimetres).getOrThrow() }
     }
 
     private fun number(field: EditText): Any = field.text.toString().toDoubleOrNull() ?: JSONObject.NULL
@@ -194,6 +258,7 @@ class MainActivity : Activity() {
             .put("markerSide", number(marker))
             .put("markerLevel", level.isChecked)
             .put("marks", JSONArray(marks))
+            .put("regions", JSONArray(regions.map { (photo, corners) -> JSONObject().put("photo", photo).put("corners", JSONArray(corners.map(::JSONArray))) }))
             .put("printer", JSONObject(limits.mapValues { (name, field) -> if (name == "bodiesMax") field.text.toString().toIntOrNull() ?: JSONObject.NULL else number(field) }))
             .toString()
         made = format.selectedItem as String
@@ -204,6 +269,7 @@ class MainActivity : Activity() {
     private fun run(work: () -> String) {
         save.isEnabled = false
         ways.removeAllViews()
+        measuring.visibility = View.GONE
         shown.text = "Working."
         thread {
             try {
@@ -216,6 +282,7 @@ class MainActivity : Activity() {
                 runOnUiThread {
                     shown.text = lines.filterNotNull().joinToString("\n")
                     save.isEnabled = completed
+                    if (status.getBoolean("measurable")) showObject()
                     (0 until offered.length()).map(offered::getJSONObject).forEach { way ->
                         val action = way.getString("action")
                         ways.addView(button(way.getString("words")) {

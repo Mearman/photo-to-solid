@@ -98,6 +98,27 @@ pub mod ffi {
             Ok(())
         }
 
+        /// Writes a picture of the solid to a file.
+        pub fn object(&self, view: usize, file: &str) -> Result<(), Box<Failure>> {
+            self.0
+                .object(view, file)
+                .map_err(|reason| Box::new(Failure(reason)))
+        }
+
+        /// Sets the scale by a length between two places of a picture, and writes the job's status in JSON.
+        pub fn measure(
+            &self,
+            view: usize,
+            places: &[f64],
+            millimetres: f64,
+            write: &mut DiplomatWrite,
+        ) -> Result<(), Box<Failure>> {
+            let status = self.0.measure(view, places, millimetres);
+            let status = status.map_err(|reason| Box::new(Failure(reason)))?;
+            let _ = write.write_str(&status);
+            Ok(())
+        }
+
         /// Does what the user chose about a job that has stopped, and writes its status in JSON.
         pub fn take(&self, action: &str, write: &mut DiplomatWrite) -> Result<(), Box<Failure>> {
             let status = self.0.take(action);
