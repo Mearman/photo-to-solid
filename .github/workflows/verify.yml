@@ -63,7 +63,8 @@ jobs:
   environment:
     name: ${{ matrix.task }} ${{ matrix.suite }} in ${{ matrix.environment }}${{ matrix.shard && format(', faults {0}', matrix.shard) || '' }}
     needs: jobs
-    runs-on: ${{ fromJSON('{"linux-ci":"ubuntu-26.04","linux-arm-ci":"ubuntu-26.04-arm","windows-ci":"windows-2025","macos-ci":"xcode-27"}')[matrix.environment] }}
+    # Mobile Safari runs on the image of iOS 26. The simulator of iOS 27, Safari, and WebDriver together need more memory than a hosted macOS runner has, and the runner is lost.
+    runs-on: ${{ matrix.environment == 'macos-ci' && matrix.suite == 'webmobile' && 'macos-26' || fromJSON('{"linux-ci":"ubuntu-26.04","linux-arm-ci":"ubuntu-26.04-arm","windows-ci":"windows-2025","macos-ci":"xcode-27"}')[matrix.environment] }}
     # The most that a hosted runner allows. A suite runs once clean and once for each fault, in every browser of the environment, so each suite has a job of its own, and a suite with many faults has several, each running a share of them.
     timeout-minutes: 360
     strategy:
