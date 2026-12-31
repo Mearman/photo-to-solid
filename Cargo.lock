@@ -24,14 +24,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "app-shell"
-version = "0.1.0"
-dependencies = [
- "exact-slot",
- "pollster",
-]
-
-[[package]]
 name = "application"
 version = "0.1.0"
 dependencies = [
