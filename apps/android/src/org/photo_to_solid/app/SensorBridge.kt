@@ -52,7 +52,7 @@ fun copySensorFrame(depthImage: Image, camera: Camera, sensorModel: String): Raw
 
 /** Hands a frame to the application, with the photograph that it was given last. */
 @OptIn(ExperimentalUnsignedTypes::class)
-fun Application.take(frame: RawSensorFrame) {
+fun Application.takeFrame(frame: RawSensorFrame) {
     addSensorFrame(
         frame.sensorModel,
         frame.depthWidth.toULong(),

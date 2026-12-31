@@ -339,6 +339,15 @@ impl Mobile {
         serde_json::to_string(&status).map_err(|error| error.to_string())
     }
 
+    /// Does what the user chose about a job that has stopped, and gives its [`Status`] in JSON.
+    ///
+    /// # Errors
+    /// Returns that the job does not offer it, or why it failed.
+    pub fn take(&self, action: &str) -> Result<String, String> {
+        let status = self.application.take(action)?;
+        serde_json::to_string(&status).map_err(|error| error.to_string())
+    }
+
     /// Writes the finished export and its sidecar.
     ///
     /// # Errors
