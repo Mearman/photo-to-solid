@@ -1,7 +1,7 @@
 //! What a user hands in, turned into the request that the orchestrator takes. Every shell builds its jobs through this, so that none of them does (`A-025`).
 
 use core_contracts::artefact::{ArtefactRef, ContentAddress, Schema, encode};
-use core_contracts::choices::UserChoices;
+use core_contracts::choices::{MarkedRegion, UserChoices};
 use core_contracts::ladder::{Configuration, MemoryTier, QualityTier};
 use core_contracts::names::{ElementType, ExportFormat, JobMode, Route};
 use core_contracts::schema::{
@@ -43,6 +43,8 @@ pub struct Options {
     pub marker_level: bool,
     /// Where the user clicked on the photographs.
     pub marks: Vec<Mark>,
+    /// The regions that are to have exact faces in a hybrid (`A-033`).
+    pub regions: Vec<Region>,
     /// The limits of the user's printer.
     pub printer: Printer,
     /// The component that makes a shape of one photograph, or `None` for the best that needs no download.
@@ -59,6 +61,44 @@ pub struct Mark {
     pub place: [f64; 2],
     /// Whether the object is there.
     pub foreground: bool,
+}
+
+/// A region of a photograph, by the corners that the user clicked round it.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Region {
+    /// The number of the photograph, from 0.
+    pub photo: usize,
+    /// The corners in order, as shares of the width and height.
+    pub corners: Vec<[f64; 2]>,
+}
+
+impl Region {
+    /// One byte for each pixel, 255 where its middle lies inside the corners.
+    fn coverage(&self, [width, height]: [u32; 2]) -> Vec<u8> {
+        let mut covered = Vec::with_capacity(width as usize * height as usize);
+        let corners = self.corners.iter();
+        let corners = corners.map(|[x, y]| [x * f64::from(width), y * f64::from(height)]);
+        let corners: Vec<[f64; 2]> = corners.collect();
+        let ends = corners.iter().skip(1).chain(corners.first());
+        let edges: Vec<_> = corners.iter().zip(ends).collect();
+        for row in 0..height {
+            let y = f64::from(row) + 0.5;
+            // Where the outline crosses the row.
+            let mut crossings: Vec<f64> = edges
+                .iter()
+                .filter(|(from, to)| (from[1] <= y) != (to[1] <= y))
+                .map(|(from, to)| from[0] + (y - from[1]) / (to[1] - from[1]) * (to[0] - from[0]))
+                .collect();
+            crossings.sort_unstable_by(f64::total_cmp);
+            covered.extend((0..width).map(|column| {
+                let x = f64::from(column) + 0.5;
+                let left = crossings.partition_point(|crossing| *crossing <= x);
+                if left % 2 == 1 { 255 } else { 0 }
+            }));
+        }
+        covered
+    }
 }
 
 /// The limits of the user's printer, each of which is the default where the user gave none (`A-013`).
@@ -107,6 +147,8 @@ pub struct Choices {
     #[serde(default)]
     marks: Vec<Mark>,
     #[serde(default)]
+    regions: Vec<Region>,
+    #[serde(default)]
     printer: Printer,
     #[serde(default)]
     component: Option<String>,
@@ -123,6 +165,7 @@ impl From<Choices> for Options {
             marker_side: given(choices.marker_side),
             marker_level: choices.marker_level,
             marks: choices.marks,
+            regions: choices.regions,
             printer: choices.printer,
             component: choices.component,
         }
@@ -287,7 +330,29 @@ pub async fn request(
     if options.marker_side.is_some() && signals.is_empty() {
         return Err("no photograph shows a printed marker".to_owned());
     }
+    let mut regions = Vec::with_capacity(options.regions.len());
+    for region in &options.regions {
+        let photo = photos.get(region.photo).zip(files.get(region.photo));
+        let (photo, image) = photo.ok_or("a region names a photograph that is not there")?;
+        if region.corners.len() < 3 {
+            return Err("a region needs at least three corners".to_owned());
+        }
+        // The first stage says why a photograph cannot be read.
+        let Ok(Probe::Header(header)) = probe(&photo.file, true) else {
+            continue;
+        };
+        let covered = region.coverage([header.width, header.height]);
+        regions.push(MarkedRegion {
+            image: *image,
+            coverage: ArrayRef {
+                address: store.put(&covered).await?,
+                element: ElementType::U8,
+                shape: vec![u64::from(header.height), u64::from(header.width)],
+            },
+        });
+    }
     let choices = UserChoices {
+        regions,
         extrusion_depth: options.extrusion_depth,
         target_is_level: options.marker_level,
         ..UserChoices::default()
@@ -340,6 +405,7 @@ mod tests {
                 marker_side: Some(60.0),
                 marker_level: true,
                 marks: Vec::new(),
+                regions: Vec::new(),
                 printer: Printer::default(),
                 component: None,
             };
@@ -411,6 +477,16 @@ mod tests {
             })
             .is_err()
         );
+    }
+
+    #[test]
+    fn a_region_covers_what_lies_inside_its_corners() {
+        let region = Region {
+            photo: 0,
+            corners: vec![[0.25, 0.0], [0.75, 0.0], [0.75, 0.5], [0.25, 0.5]],
+        };
+        let covered = region.coverage([4, 2]);
+        assert_eq!(covered, [0, 255, 255, 0, 0, 0, 0, 0]);
     }
 
     /// Keeps what is put in, under addresses that count up.

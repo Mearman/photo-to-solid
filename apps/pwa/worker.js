@@ -31,6 +31,15 @@ if (role === 'boundary') {
         self.postMessage({ id: data.id, result: [] });
         return;
       }
+      if (data.command === 'object') {
+        self.postMessage({ id: data.id, result: await held.object(data.given.view) });
+        return;
+      }
+      if (data.command === 'measure') {
+        const { view, places, millimetres } = data.given;
+        self.postMessage({ id: data.id, result: JSON.parse(await held.measure(view, Float64Array.from(places.flat()), millimetres)) });
+        return;
+      }
       if (data.command === 'take') {
         self.postMessage({ id: data.id, result: JSON.parse(await held.take(data.given.action)) });
         return;

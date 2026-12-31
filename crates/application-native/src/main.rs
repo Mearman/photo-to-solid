@@ -32,6 +32,7 @@ fn run(arguments: &[String]) -> Result<(), String> {
         ),
         marker_level: true,
         marks: Vec::new(),
+        regions: Vec::new(),
         printer: Printer::default(),
         component: None,
     };

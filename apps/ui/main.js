@@ -6,10 +6,24 @@ const show = (text) => { element('status').textContent = text; };
 
 const numberOf = (id) => (element(id).value === '' ? null : Number(element(id).value));
 let marks = [];
+let regions = new Map();
+let ends = [];
+
+/** The place of a click on an image as shares of its sides, and a dot there. */
+function clicked(view, image, { offsetX, offsetY }, kind) {
+  const place = [offsetX / image.clientWidth, offsetY / image.clientHeight].map((share) => Math.min(Math.max(share, 0), 1));
+  const dot = document.createElement('i');
+  dot.className = kind;
+  dot.style.left = `${place[0] * 100}%`;
+  dot.style.top = `${place[1] * 100}%`;
+  view.append(dot);
+  return place;
+}
 
 /** Shows each photograph, on which a click marks the object or the background. */
 element('photos').addEventListener('change', () => {
   marks = [];
+  regions = new Map();
   const views = [...element('photos').files].map((file, photo) => {
     const view = document.createElement('div');
     const image = document.createElement('img');
@@ -17,15 +31,11 @@ element('photos').addEventListener('change', () => {
     image.alt = file.name;
     image.src = URL.createObjectURL(file);
     image.addEventListener('load', () => URL.revokeObjectURL(image.src), { once: true });
-    image.addEventListener('click', ({ offsetX, offsetY }) => {
-      const foreground = document.querySelector('input[name=mark]:checked').value === 'object';
-      const place = [offsetX / image.clientWidth, offsetY / image.clientHeight].map((share) => Math.min(Math.max(share, 0), 1));
-      marks.push({ photo, place, foreground });
-      const dot = document.createElement('i');
-      dot.classList.toggle('background', !foreground);
-      dot.style.left = `${place[0] * 100}%`;
-      dot.style.top = `${place[1] * 100}%`;
-      view.append(dot);
+    image.addEventListener('click', (event) => {
+      const kind = document.querySelector('input[name=mark]:checked').value;
+      const place = clicked(view, image, event, kind);
+      if (kind === 'region') regions.set(photo, [...(regions.get(photo) ?? []), place]);
+      else marks.push({ photo, place, foreground: kind === 'object' });
     });
     view.append(image);
     return view;
@@ -36,6 +46,7 @@ element('photos').addEventListener('change', () => {
 
 element('unmark').addEventListener('click', () => {
   marks = [];
+  regions = new Map();
   for (const dot of element('views').querySelectorAll('i')) dot.remove();
 });
 
@@ -45,6 +56,7 @@ function clear() {
   element('export').hidden = true;
   element('said').replaceChildren();
   element('ways').replaceChildren();
+  element('measuring').hidden = true;
 }
 
 /** Shows how a job stands, and a button for each thing that the user can do about it. */
@@ -67,7 +79,41 @@ function report(job) {
     return button;
   }));
   element('export').hidden = job.state !== 'completed';
+  if (job.measurable) showObject().catch((reason) => show(String(reason)));
 }
+
+/** Shows the solid from the chosen side, to pick the ends of a length on it. */
+async function showObject() {
+  ends = [];
+  const picture = await application.invoke('object', { view: Number(element('side').value) });
+  const image = document.createElement('img');
+  image.alt = 'The object';
+  image.src = URL.createObjectURL(new Blob([Uint8Array.from(picture)], { type: 'image/bmp' }));
+  image.addEventListener('load', () => URL.revokeObjectURL(image.src), { once: true });
+  image.addEventListener('click', (event) => {
+    if (ends.length === 2) return;
+    ends.push(clicked(element('object'), image, event, 'region'));
+  });
+  element('object').replaceChildren(image);
+  element('measuring').hidden = false;
+}
+
+element('side').addEventListener('change', () => showObject().catch((reason) => show(String(reason))));
+
+element('measure').addEventListener('click', async () => {
+  if (ends.length < 2 || numberOf('length') === null) {
+    show('Click on both ends of the length, and enter it.');
+    return;
+  }
+  const given = { view: Number(element('side').value), places: ends, millimetres: numberOf('length') };
+  clear();
+  show('Working.');
+  try {
+    report(await application.invoke('measure', given));
+  } catch (reason) {
+    show(String(reason));
+  }
+});
 
 element('job').addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -77,7 +123,7 @@ element('job').addEventListener('submit', async (event) => {
   const photos = await Promise.all([...element('photos').files].map(async (file) => ({ name: file.name, file: [...new Uint8Array(await file.arrayBuffer())] })));
   const printer = Object.fromEntries(['wallMin', 'overhangMax', 'bodiesMax', 'toppleMin'].map((id) => [id, numberOf(id)]));
   try {
-    const job = await application.invoke('submit', { photos, choices: { mode: element('mode').value, route: element('route').value || null, format: element('format').value, depth: numberOf('depth'), markerSide: numberOf('marker'), markerLevel: element('level').checked, marks, printer, component: element('component').value || null } });
+    const job = await application.invoke('submit', { photos, choices: { mode: element('mode').value, route: element('route').value || null, format: element('format').value, depth: numberOf('depth'), markerSide: numberOf('marker'), markerLevel: element('level').checked, marks, regions: [...regions].map(([photo, corners]) => ({ photo, corners })), printer, component: element('component').value || null } });
     report(job);
   } catch (reason) {
     show(String(reason));

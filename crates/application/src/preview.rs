@@ -23,6 +23,21 @@ pub fn preview(file: &[u8], pixels_max: u64) -> Result<Vec<u8>, String> {
     let mut pixels = vec![0; length];
     decode_into(file, &header, &mut pixels).map_err(|_| unreadable())?;
     let (width, height) = working_size(header.width, header.height);
+    let source = |place: u32, copy: u32, whole: u32| {
+        (u64::from(place) * u64::from(whole) / u64::from(copy)) as usize
+    };
+    Ok(bitmap([width, height], |x, y| {
+        let row = source(y, height, header.height) * header.width as usize;
+        let at = (row + source(x, width, header.width)) * CHANNELS;
+        [pixels[at], pixels[at + 1], pixels[at + 2]]
+    }))
+}
+
+/// A BMP file of an image with these colours.
+pub(crate) fn bitmap(
+    [width, height]: [u32; 2],
+    colour: impl Fn(u32, u32) -> [u8; CHANNELS],
+) -> Vec<u8> {
     // Each row fills whole words.
     let row = (width as usize * CHANNELS).next_multiple_of(4);
     let size = row as u32 * height;
@@ -36,20 +51,16 @@ pub fn preview(file: &[u8], pixels_max: u64) -> Result<Vec<u8>, String> {
     for number in [0, size, 0, 0, 0, 0] {
         out.extend(u32::to_le_bytes(number));
     }
-    let source = |place: u32, copy: u32, whole: u32| {
-        (u64::from(place) * u64::from(whole) / u64::from(copy)) as usize
-    };
     // The format starts with the lowest row, and with blue.
     for y in (0..height).rev() {
         let start = out.len();
-        let from = source(y, height, header.height) * header.width as usize;
         for x in 0..width {
-            let at = (from + source(x, width, header.width)) * CHANNELS;
-            out.extend([pixels[at + 2], pixels[at + 1], pixels[at]]);
+            let [red, green, blue] = colour(x, y);
+            out.extend([blue, green, red]);
         }
         out.resize(start + row, 0);
     }
-    Ok(out)
+    out
 }
 
 #[cfg(test)]

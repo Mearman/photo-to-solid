@@ -30,6 +30,8 @@ pub struct Status {
     pub said: Vec<String>,
     /// What the user can do about a job that has stopped.
     pub ways: Vec<Way>,
+    /// Whether the job waits for a length that the user measures on the object.
+    pub measurable: bool,
 }
 
 /// An application that owns one job.
@@ -152,6 +154,7 @@ impl Session {
         }
         status.said = self.said().await?;
         status.ways = self.ways().await?;
+        status.measurable = self.is_measurable().await?;
         Ok(status)
     }
 
@@ -178,7 +181,26 @@ impl Session {
         Ok(said)
     }
 
-    async fn artefact<T: Schema>(&self, address: ContentAddress) -> Result<T, String> {
+    /// Whether the job has a solid whose scale nothing has settled yet.
+    async fn is_measurable(&self) -> Result<bool, String> {
+        let manifest = self.job.manifest();
+        let output = |stage| manifest.stages.get(&stage).map(|record| &record.output);
+        let Some(StageOutput::Solidification(solid)) = output(StageKind::Solidification) else {
+            return Ok(false);
+        };
+        let settled = match (solid.calibration, output(StageKind::Calibration)) {
+            (Some(own), _) => Some(own),
+            (None, Some(StageOutput::Calibration(output))) => Some(output.calibration),
+            (None, _) => None,
+        };
+        let Some(settled) = settled else {
+            return Ok(false);
+        };
+        let result: CalibrationResult = self.artefact(settled.address()).await?;
+        Ok(result.scale().is_none())
+    }
+
+    pub(crate) async fn artefact<T: Schema>(&self, address: ContentAddress) -> Result<T, String> {
         let bytes = self.read(address).await?;
         decode(&bytes).map_err(|error| error.to_string())
     }
@@ -225,6 +247,7 @@ impl Session {
                 .map(|diagnostic| diagnostic.reason),
             said: Vec::new(),
             ways: Vec::new(),
+            measurable: false,
         }
     }
 
