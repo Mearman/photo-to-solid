@@ -4,9 +4,9 @@ diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 index 5c403160..193a22af 100755
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
-@@ -644,7 +644,6 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool, baselin
-     if any(entry["name"] == "photo-to-solid" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
-         write_slots(entries, report, output)
+@@ -655,7 +655,6 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool, baselin
+     if target in DESKTOPS and any(entry["name"] == "photo-to-solid" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
+         objects |= build_crate(ROOT / DESKTOP, TRIPLES[target], output, "photo-to-solid/desktop", [], program=DESKTOP_PROGRAM)[0]
      keep_linked_notices(entries, objects, output)
 -    keep_pinned_notices(entries, target, output)
      if target == "pwa":
