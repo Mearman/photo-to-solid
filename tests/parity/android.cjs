@@ -1,0 +1,132 @@
+// Works the screen of the installed Android application as a user does, by what the system's accessibility service shows of it: `node tests/parity/android.cjs FIXTURE...`. tests/parity/android.sh installs the application first.
+const { execFileSync } = require('node:child_process');
+const { mkdtempSync, readFileSync, rmSync } = require('node:fs');
+const { tmpdir } = require('node:os');
+const { join } = require('node:path');
+const { PHOTOGRAPH, report } = require('./jobs.cjs');
+
+const PACKAGE = 'org.photo_to_solid.app';
+const SHARED = '/sdcard/Download';
+const DUMP = '/data/local/tmp/screen.xml';
+const SCREEN_LIMIT = 90_000;
+const JOB_LIMIT = 1_800_000;
+const PRINTER = { wallMin: 'Thinnest wall in millimetres' };
+
+const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+const adb = (...words) => execFileSync('adb', words, { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 2] });
+const shell = (command) => adb('shell', command).trim();
+const plain = (text) => text.replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code))).replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+
+/** Everything on the screen that has a text, a description, or a hint, from top to bottom. */
+function screen() {
+  try {
+    shell(`uiautomator dump ${DUMP}`);
+  } catch {
+    // The service gives nothing while the screen moves.
+    return [];
+  }
+  return [...shell(`cat ${DUMP}`).matchAll(/<node ([^>]*?)\/?>/g)].map(([, attributes]) => {
+    const own = Object.fromEntries([...attributes.matchAll(/([\w-]+)="([^"]*)"/g)].map(([, name, value]) => [name, plain(value)]));
+    const [left, top, right, bottom] = own.bounds.match(/-?\d+/g).map(Number);
+    return { kind: own.class, text: own.text || own['content-desc'] || own.hint || '', left, top, right, bottom };
+  });
+}
+
+const tap = (x, y) => shell(`input tap ${Math.round(x)} ${Math.round(y)}`);
+const press = ({ left, top, right, bottom }) => tap((left + right) / 2, (top + bottom) / 2);
+const named = (name) => ({ text }) => text.toLowerCase() === name.toLowerCase();
+const [width, height] = shell('wm size').match(/(\d+)x(\d+)/).slice(1).map(Number);
+const drag = (from, to) => shell(`input swipe ${width / 2} ${height * from} ${width / 2} ${height * to} 400`);
+
+/** Waits until something on the screen fits. */
+async function seen(what, fits, limit = SCREEN_LIMIT) {
+  let last = [];
+  for (const end = Date.now() + limit; Date.now() < end; await pause(500)) {
+    last = screen();
+    const found = last.find(fits);
+    if (found) return found;
+  }
+  throw new Error(`${what} did not appear. The screen shows: ${last.map(({ text }) => text).filter(Boolean).join(' | ')}`);
+}
+
+/** Scrolls the application from its top until something fits that lies wholly on the screen. */
+async function reached(what, fits) {
+  for (let turn = 0; turn < 4; turn += 1) drag(0.3, 0.9);
+  for (let turn = 0; turn < 14; turn += 1) {
+    const found = screen().find((item) => fits(item) && item.top > height * 0.05 && item.bottom < height * 0.93);
+    if (found) return found;
+    drag(0.7, 0.45);
+  }
+  throw new Error(`${what} is not in the application`);
+}
+
+async function fill(label, value) {
+  press(await reached(label, named(label)));
+  shell(`input text ${value}`);
+}
+
+async function choose(shown, wanted) {
+  if (shown === wanted) return;
+  press(await reached(shown, named(shown)));
+  press(await seen(wanted, named(wanted)));
+}
+
+const scan = () => shell('content call --uri content://media --method scan_volume --arg external_primary');
+
+async function made({ mode, format, route = '', unscaled = false, limits = {}, marks = [] }, side) {
+  shell(`rm -f ${SHARED}/solid*`);
+  scan();
+  shell(`pm clear ${PACKAGE}`);
+  shell(`am start -W -n ${PACKAGE}/.MainActivity`);
+  press(await reached('Photographs', named('Photographs')));
+  press(await seen('the photograph', ({ text }) => text.startsWith('marker')));
+  await seen('the preview', named('Photograph 1'));
+  for (const [x, y, foreground] of marks) {
+    const mark = foreground ? 'Mark the object' : 'Mark the background';
+    press(await reached(mark, named(mark)));
+    const view = await reached('the preview', named('Photograph 1'));
+    tap(view.left + x * (view.right - view.left), view.top + y * (view.bottom - view.top));
+  }
+  await choose('parametric', mode);
+  await choose('chosen from the photographs', route || 'chosen from the photographs');
+  await fill('Depth in millimetres', 5);
+  if (!unscaled) await fill('Side of the printed marker in millimetres', side);
+  press(await reached('the box of the level marker', ({ text }) => text.startsWith('The marker lies level')));
+  await choose('3mf', format);
+  for (const [name, limit] of Object.entries(limits)) await fill(PRINTER[name], limit);
+  press(await reached('Make', named('Make')));
+  // The line about the job stands just before the button that saves its file.
+  const told = async () => {
+    for (let turn = 0; turn < 6; turn += 1) {
+      const items = screen().filter(({ text }) => text);
+      const save = items.findIndex(named('Save the file'));
+      if (save > 0) return items[save - 1].text;
+      drag(0.7, 0.45);
+    }
+    throw new Error('the application does not say how the job stands');
+  };
+  let text = await told();
+  for (const end = Date.now() + JOB_LIMIT; text === 'Working.' && Date.now() < end; await pause(2000)) text = await told();
+  const [state, ...said] = text.split('\n');
+  if (state !== 'completed') return { state: text };
+  press(await seen('Save the file', named('Save the file')));
+  press(await seen('the button of the system that saves', ({ kind, text: label }) => kind === 'android.widget.Button' && label.toLowerCase() === 'save'));
+  await seen('the application again', named('Save the file'));
+  const folder = mkdtempSync(join(tmpdir(), 'saved-'));
+  try {
+    let name = '';
+    for (const end = Date.now() + SCREEN_LIMIT; !name && Date.now() < end; await pause(500)) name = shell(`ls -t ${SHARED} | grep '^solid' | head -n 1`);
+    if (!name) throw new Error('no file was saved');
+    adb('pull', `${SHARED}/${name}`, join(folder, 'file'));
+    return { name, said, file: readFileSync(join(folder, 'file')) };
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
+}
+
+adb('push', PHOTOGRAPH, `${SHARED}/marker.png`);
+scan();
+// Text is typed as if from a keyboard, so none has to cover the screen.
+for (const keyboard of shell('ime list -s').split('\n').filter(Boolean)) shell(`ime disable ${keyboard}`);
+for (const kind of ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale']) shell(`settings put global ${kind} 0`);
+report(process.argv.slice(2), made, () => ({ os: [shell('getprop ro.build.version.release')] }));

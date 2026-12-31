@@ -11,7 +11,6 @@ const PROGRAM = join(ROOT, 'dist/linux/photo-to-solid/desktop/photo-to-solid');
 const ELEMENT = 'element-6066-11e4-a52e-4f735466cecf';
 const JOB_LIMIT = 600_000;
 const START_LIMIT = 60_000;
-const ran = new Set();
 
 const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
@@ -50,7 +49,6 @@ async function made({ mode, format, route = '', unscaled = false, limits = {}, m
   try {
     await until(START_LIMIT, 'the start of the driver', () => call('GET', '/status').catch(() => undefined));
     const session = await call('POST', '/session', { capabilities: { alwaysMatch: { 'webkitgtk:browserOptions': { binary: PROGRAM, args: [] } } } });
-    ran.add(session.capabilities.browserVersion);
     const at = `/session/${session.sessionId}`;
     const find = async (selector) => `${at}/element/${(await call('POST', `${at}/element`, { using: 'css selector', value: selector }))[ELEMENT]}`;
     const click = async (selector) => call('POST', `${await find(selector)}/click`, {});
@@ -92,4 +90,6 @@ async function made({ mode, format, route = '', unscaled = false, limits = {}, m
 // The report is the only thing on standard output.
 execFileSync('python3', [join(ROOT, 'scripts/build_dist.py'), 'linux'], { cwd: ROOT, stdio: ['ignore', 2, 2] });
 const system = /^VERSION_ID="?([^"\n]+)/m.exec(readFileSync('/etc/os-release', 'utf8'))[1];
-report(process.argv.slice(2), made, () => ({ os: [system], webview: [...ran] }));
+// The version that WebDriver gives is that of the library between the shell and the web view.
+const webview = execFileSync('dpkg-query', ['--show', '--showformat=${source:Upstream-Version}', 'libwebkit2gtk-4.1-0'], { encoding: 'utf8' });
+report(process.argv.slice(2), made, () => ({ os: [system], webview: [webview] }));
