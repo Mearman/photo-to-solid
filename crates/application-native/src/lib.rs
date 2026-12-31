@@ -17,8 +17,7 @@ use core_contracts::limits::Limits;
 use ingestion_calibration::support::QualifiedSensors;
 use manifold_adapter::Manifold;
 use orchestrator::compute::Clock;
-use orchestrator::host::Host;
-pub use orchestrator::host::Isolation;
+use orchestrator::host::{Host, Isolation};
 use orchestrator::supervisor::Orchestrator;
 use orchestrator::watchdog::TimeLimits;
 use orchestrator::worker::Workshop;
@@ -49,8 +48,8 @@ pub struct Places {
     pub data: PathBuf,
     /// The folder of the libraries that the application packages, the exact kernel among them.
     pub libraries: PathBuf,
-    /// Where heavy stages run: in helper processes, or in threads where the system lets no application start a process.
-    pub isolation: Isolation,
+    /// The program that is started for each heavy stage, which hands its arguments to [`helper`]. Without one the stages run in threads, as they must where the system lets no application start a process (`A-133`).
+    pub program: Option<PathBuf>,
 }
 
 fn composed(places: &Places, boundary: &str) -> Result<Workshop, String> {
@@ -102,7 +101,7 @@ pub fn helper(arguments: &[String]) -> Option<Result<(), String>> {
     let places = Places {
         data: data.into(),
         libraries: libraries.into(),
-        isolation: Isolation::Boundary,
+        program: None,
     };
     let locks = FileLocks::new(places.data.join("locks"));
     Some(chunk().and_then(|chunk| {
@@ -131,9 +130,15 @@ impl Application {
         let limits_of = limits()?;
         let chunk = chunk()?;
         let own = places.clone();
+        let isolation = if places.program.is_some() {
+            Isolation::Boundary
+        } else {
+            Isolation::Thread
+        };
         let host = NativeHost::new(Setup {
             build: Arc::new(move |held| host_parts(&own, "application", held)),
-            helper: std::env::current_exe().map_err(|error| error.to_string())?,
+            // The host starts no process where the stages run in threads.
+            helper: places.program.clone().unwrap_or_default(),
             helper_arguments: vec![
                 HELPER.to_owned(),
                 places.data.display().to_string(),
@@ -141,8 +146,8 @@ impl Application {
             ],
             locks: places.data.join("locks"),
             locks_work: true,
-            isolation: places.isolation,
-            decoder_isolation: places.isolation,
+            isolation,
+            decoder_isolation: isolation,
             chunk_max: chunk,
             tick: Duration::from_millis(100),
             cancel_interval: Duration::from_secs(5),
@@ -198,22 +203,22 @@ impl Application {
     }
 }
 
-/// What a mobile shell calls through its bindings: the photographs one by one, then the job. Its stages run in threads, since a mobile application starts no process (`A-006`).
+/// What a mobile shell calls through its bindings: the photographs one by one, then the job. Android lets an application start the programs that it packages, and iOS none (`A-133`).
 pub struct Mobile {
     application: Application,
     photos: std::cell::RefCell<Vec<Photo>>,
 }
 
 impl Mobile {
-    /// Opens the application on the folders that the system gives it.
+    /// Opens the application on the folders that the system gives it, with the `program` for its heavy stages where the system lets it start one.
     ///
     /// # Errors
     /// Returns why it could not be opened.
-    pub fn open(data: &str, libraries: &str) -> Result<Self, String> {
+    pub fn open(data: &str, libraries: &str, program: Option<&str>) -> Result<Self, String> {
         let places = Places {
             data: data.into(),
             libraries: libraries.into(),
-            isolation: Isolation::Thread,
+            program: program.map(PathBuf::from),
         };
         Ok(Self {
             application: Application::open(&places, "mobile")?,

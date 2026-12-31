@@ -28,7 +28,7 @@ This application runs on Google Play Services for AR (ARCore), which is provided
 
 /** The Android shell of `A-032`: it picks photographs, hands them to the application through the bindings, and shows what comes back. */
 class MainActivity : Activity() {
-    private val application by lazy { Application.open(filesDir.path, applicationInfo.nativeLibraryDir).getOrThrow() }
+    private val application by lazy { Application.open(filesDir.path, applicationInfo.nativeLibraryDir, "${applicationInfo.nativeLibraryDir}/libprogram.so").getOrThrow() }
     private var picked = listOf<Uri>()
     private lateinit var mode: Spinner
     private lateinit var format: Spinner

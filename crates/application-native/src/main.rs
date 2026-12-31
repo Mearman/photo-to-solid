@@ -3,7 +3,7 @@
 use std::process::ExitCode;
 
 use application::request::{Options, Photo};
-use application_native::{Application, Isolation, Places, helper};
+use application_native::{Application, Places, helper};
 use core_contracts::names::{ExportFormat, JobMode};
 
 fn run(arguments: &[String]) -> Result<(), String> {
@@ -15,7 +15,7 @@ fn run(arguments: &[String]) -> Result<(), String> {
     let places = Places {
         data: data.into(),
         libraries: libraries.into(),
-        isolation: Isolation::Boundary,
+        program: Some(std::env::current_exe().map_err(|error| error.to_string())?),
     };
     let photos = photos
         .iter()
