@@ -90,10 +90,13 @@ class MainActivity : Activity() {
         }
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            fitsSystemWindows = true
         }
         listOf(button("Photographs") { pick() }, side, views, mode, route, depth, marker, level, format, *limits.values.toTypedArray(), button("Make") { make() }, ways, shown, save, notice).forEach(column::addView)
-        setContentView(ScrollView(this).apply { addView(column) })
+        setContentView(ScrollView(this).apply {
+            // The system draws its bars over the application, so what scrolls stays between them.
+            fitsSystemWindows = true
+            addView(column)
+        })
     }
 
     private fun choice(values: List<String>) = Spinner(this).apply { adapter = ArrayAdapter(this@MainActivity, android.R.layout.simple_spinner_dropdown_item, values) }
