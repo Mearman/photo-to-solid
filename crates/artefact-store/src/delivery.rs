@@ -1,5 +1,7 @@
 //! Hands a committed export to the user's destination (`A-018`, `A-160`, `A-161`).
 
+use std::fmt;
+
 use core_contracts::LocalFuture;
 
 use crate::manifest::ArtefactRecord;
@@ -85,6 +87,15 @@ pub enum DeliveryError {
         /// The host's error.
         error: String,
     },
+}
+
+impl fmt::Display for DeliveryError {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Store(error) => error.fmt(formatter),
+            Self::Destination { name, error } => write!(formatter, "{name}: {error}"),
+        }
+    }
 }
 
 impl From<StoreError> for DeliveryError {

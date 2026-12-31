@@ -245,7 +245,7 @@ impl Printer {
     }
 }
 
-/// The choices as a page or a mobile shell sends them, whose names are those of the contracts. A length that is not above zero is none.
+/// The choices as a page or a mobile shell sends them, whose names are those of the contracts. A depth that is not above zero is none, and any other such length is an invalid signal, which the calibration refuses.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct Choices {
@@ -275,13 +275,12 @@ pub struct Choices {
 
 impl From<Choices> for Options {
     fn from(choices: Choices) -> Self {
-        let given = |length: Option<f64>| length.filter(|length| *length > 0.0);
         Self {
             mode: Some(choices.mode),
             route: choices.route,
             format: choices.format,
-            extrusion_depth: given(choices.depth),
-            marker_side: given(choices.marker_side),
+            extrusion_depth: choices.depth.filter(|depth| *depth > 0.0),
+            marker_side: choices.marker_side,
             marker_level: choices.marker_level,
             marks: choices.marks,
             regions: choices.regions,
