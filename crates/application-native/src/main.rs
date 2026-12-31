@@ -53,6 +53,7 @@ fn read(paths: &[String]) -> Result<Vec<Photo>, String> {
         Ok(Photo {
             name: path.clone(),
             file,
+            frame: None,
         })
     };
     paths.iter().map(read).collect()

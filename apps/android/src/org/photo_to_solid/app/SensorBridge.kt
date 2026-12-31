@@ -2,6 +2,7 @@ package org.photo_to_solid.app
 
 import android.media.Image
 import com.google.ar.core.Camera
+import org.photo_to_solid.photo_to_solid.Application
 
 /** A live frame as the core reads it (`crates/ingestion-calibration/src/sensor_frames.rs`): the bytes and numbers of ARCore, unchanged. */
 class RawSensorFrame(
@@ -47,4 +48,19 @@ fun copySensorFrame(depthImage: Image, camera: Camera, sensorModel: String): Raw
             pose.qx().toDouble(), pose.qy().toDouble(), pose.qz().toDouble(), pose.qw().toDouble(),
         ),
     )
+}
+
+/** Hands a frame to the application, with the photograph that it was given last. */
+@OptIn(ExperimentalUnsignedTypes::class)
+fun Application.take(frame: RawSensorFrame) {
+    addSensorFrame(
+        frame.sensorModel,
+        frame.depthWidth.toULong(),
+        frame.depthHeight.toULong(),
+        frame.imageWidth.toULong(),
+        frame.imageHeight.toULong(),
+        frame.intrinsics,
+        frame.depth.asUByteArray(),
+        frame.pose,
+    ).getOrThrow()
 }

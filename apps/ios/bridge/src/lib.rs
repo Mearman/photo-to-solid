@@ -1,6 +1,6 @@
 //! The bindings of the iOS shell. Every function hands on to the application, and none does more (`A-025`).
 
-use application_native::Mobile;
+use application_native::{Interface, Mobile, RawFrame};
 
 #[swift_bridge::bridge]
 mod ffi {
@@ -10,6 +10,18 @@ mod ffi {
         #[swift_bridge(associated_to = Application)]
         fn open(data: String, libraries: String) -> Result<Application, String>;
         fn add_photo(self: &Application, name: String, file: Vec<u8>);
+        #[allow(clippy::too_many_arguments)]
+        fn add_sensor_frame(
+            self: &Application,
+            sensor_model: String,
+            depth_width: usize,
+            depth_height: usize,
+            image_width: usize,
+            image_height: usize,
+            intrinsics: Vec<f64>,
+            depth: Vec<u8>,
+            pose: Vec<f64>,
+        ) -> Result<String, String>;
         fn preview(self: &Application, number: usize, file: String) -> Result<String, String>;
         fn clear(self: &Application);
         fn submit(self: &Application, choices: String) -> Result<String, String>;
@@ -27,6 +39,32 @@ impl Application {
 
     fn add_photo(&self, name: String, file: Vec<u8>) {
         self.0.add_photo(&name, &file);
+    }
+
+    /// Adds what ARKit gave with the last photograph, unchanged, and gives the model of the sensor (`A-038`).
+    #[allow(clippy::too_many_arguments)]
+    fn add_sensor_frame(
+        &self,
+        sensor_model: String,
+        depth_width: usize,
+        depth_height: usize,
+        image_width: usize,
+        image_height: usize,
+        intrinsics: Vec<f64>,
+        depth: Vec<u8>,
+        pose: Vec<f64>,
+    ) -> Result<String, String> {
+        let wrong = |_| "the frame has other than four intrinsics".to_owned();
+        let frame = RawFrame {
+            interface: Interface::ArKit,
+            sensor_model: sensor_model.clone(),
+            depth_size: [depth_width, depth_height],
+            image_size: [image_width, image_height],
+            intrinsics: intrinsics.try_into().map_err(wrong)?,
+            depth,
+            pose,
+        };
+        self.0.add_sensor_frame(frame).map(|()| sensor_model)
     }
 
     /// Gives the file that was written.
