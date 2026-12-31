@@ -8,8 +8,8 @@ fn a_photograph_becomes_a_printable_file() {
     let folder = std::env::temp_dir().join(format!("application-native-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     // A photograph of a printed marker, which gives the job its scale.
-    let photo = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../tests/fixtures/marker/marker.png");
+    let photo =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/marker/marker.png");
     let output = folder.join("marker.3mf");
     let ran = Command::new(env!("CARGO_BIN_EXE_application-native"))
         .args([
