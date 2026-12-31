@@ -37,7 +37,7 @@ async function listening(context) {
 
 /** Makes the file of a job in a fresh profile, and gives it, or the state that the page shows instead. */
 async function made(browser, address, asked, side) {
-  const before = asked.refuses ? refusing(asked.refuses) : asked.trial && `globalThis.trial = ${JSON.stringify(JSON.stringify(asked.trial))};\n`;
+  const before = ['space', 'write'].includes(asked.refuses) ? refusing(asked.refuses) : asked.trial && `globalThis.trial = ${JSON.stringify(JSON.stringify(asked.trial))};\n`;
   if (before) return apart(browser, undefined, ({ served, page }) => page.goto(served.address).then(() => worked(page, asked, side)), before, asked.trial ? faults('pwa') : FOLDER);
   const { context, close } = await profile(browser);
   try {
@@ -90,7 +90,7 @@ async function reopened(page, address, loses) {
 }
 
 /** Makes the file of a job through the page that is open. */
-async function worked(page, { mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], marked, measured, level = true, cancel = false, ways = [] }, side) {
+async function worked(page, { mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], marked, measured, level = true, cancel = false, ways = [], refuses }, side) {
   await page.getByLabel('Photographs', { exact: true }).setInputFiles(files);
   if (!unscaled) await page.getByLabel('Side of the printed marker in millimetres').fill(String(side));
   const click = async (picture, [x, y]) => {
@@ -147,6 +147,12 @@ async function worked(page, { mode, format, files, sides, corners, route = '', u
   const said = await page.locator('#said li').allTextContents();
   const [state, ...notes] = shown.split('\n');
   if (state !== 'completed') return { state: shown, said, before, offered };
+  if (refuses === 'delivery') {
+    await page.evaluate(() => { HTMLAnchorElement.prototype.click = () => { throw new DOMException('refused by the test', 'NotAllowedError'); }; });
+    await page.getByRole('button', { name: 'Save the file' }).click();
+    await page.waitForFunction((last) => document.getElementById('status').textContent !== last, shown);
+    return { state: await status.textContent(), said };
+  }
   const saved = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Save the file' }).click();
   const file = await saved;

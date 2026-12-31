@@ -9,6 +9,9 @@ const PACKAGE = 'org.photo_to_solid.app';
 const SHARED = '/sdcard/Download';
 const DUMP = '/data/local/tmp/screen.xml';
 const SCREEN_LIMIT = 90_000;
+// What takes the space of the device, and what is left where a finished file has no room: enough for its name, and less than an organic solid.
+const FILLER = '/data/local/tmp/filler';
+const SCRAP = 2 ** 18;
 const JOB_LIMIT = 1_800_000;
 const LIMITS = { wallMin: 'Thinnest wall in millimetres', stage: 'Seconds that a stage may take', exactExport: 'Seconds that a STEP export may take' };
 const SIDES = { front: 'Shows the front', back: 'Shows the back', left: 'Shows the left side', right: 'Shows the right side', above: 'Shows the top', below: 'Shows the underside' };
@@ -140,22 +143,22 @@ function afflict(trial) {
 
 /** Makes the file of a job. Where its fixture wants that, storage takes no write or has little space meanwhile, or the application is then opened again without some of what it stored. */
 async function made(asked, side) {
-  const filler = '/data/local/tmp/filler';
+  const free = () => Number(shell('df -k /data').trim().split('\n').pop().split(/\s+/)[3]) * 1024;
   install(asked.trial ? 1 : 0);
   try {
-    const result = await worked(asked, side, () => {
+    const full = () => shell(`fallocate -l ${free() - SCRAP} ${FILLER}`);
+    const result = await worked({ ...asked, full: asked.refuses === 'delivery' && full }, side, () => {
       if (asked.refuses === 'write') root(`chmod -R a-w /data/data/${PACKAGE}/files`);
       if (asked.refuses !== 'space') return;
-      const free = Number(shell('df -k /data').trim().split('\n').pop().split(/\s+/)[3]) * 1024;
-      shell(`fallocate -l ${free - ROOM} ${filler}`);
+      shell(`fallocate -l ${free() - ROOM} ${FILLER}`);
     });
     return asked.loses ? { ...result, again: await reopened(asked.loses, asked.again) } : result;
   } finally {
-    shell(`rm -f ${filler}`);
+    shell(`rm -f ${FILLER}`);
   }
 }
 
-async function worked({ mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], level = true, cancel = false, ways = [], still = false, marked, measured, trial }, side, begin) {
+async function worked({ mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], level = true, cancel = false, ways = [], still = false, marked, measured, trial, full }, side, begin) {
   shell(`rm -f ${SHARED}/*`);
   // The newest file comes first in the picker.
   for (const [at, file] of files.entries()) {
@@ -232,7 +235,10 @@ async function worked({ mode, format, files, sides, corners, route = '', unscale
   const [state, ...said] = text.split('\n');
   if (state !== 'completed') return { state: text, before, offered };
   press(await seen('Save the file', named('Save the file')));
-  press(await seen('the button of the system that saves', ({ kind, text: label }) => kind === 'android.widget.Button' && label.toLowerCase() === 'save'));
+  const save = await seen('the button of the system that saves', ({ kind, text: label }) => kind === 'android.widget.Button' && label.toLowerCase() === 'save');
+  if (full) full();
+  press(save);
+  if (full) return { state: (await seen('the word about the hand-over', ({ text: label }) => label.startsWith('The file '))).text };
   said.push((await seen('the word about the hand-over', ({ text: label }) => label.startsWith('The file was handed over'))).text);
   const folder = mkdtempSync(join(tmpdir(), 'saved-'));
   try {

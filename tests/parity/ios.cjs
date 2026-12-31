@@ -139,6 +139,10 @@ function made(asked, side) {
         execFileSync('hdiutil', ['create', '-quiet', '-size', `${Math.ceil(ROOM / 2 ** 20) + 4}m`, '-fs', 'HFS+', '-volname', 'room', image], { stdio: ['ignore', 2, 2] });
         again(() => execFileSync('hdiutil', ['attach', '-quiet', '-nobrowse', '-mountpoint', kept, image], { stdio: ['ignore', 2, 2] }));
       }
+      if (asked.refuses === 'delivery') {
+        folders.push(join(simctl('get_app_container', simulator, BUNDLE, 'data'), 'Documents'));
+        for (const own of folders) chmodSync(own, 0o500);
+      }
       if (asked.refuses === 'write') {
         folders.push(...['durable', 'purgeable'].map((name) => join(kept, name)).flatMap((name) => [name, ...below(name)]).filter((name) => statSync(name).isDirectory()));
         for (const own of folders) chmodSync(own, 0o500);

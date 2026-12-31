@@ -96,7 +96,7 @@ async function made(asked, side) {
   return opened(async (page) => {
     const kept = ['durable', 'purgeable'].map((name) => join(page.home, 'data', DATA, name));
     await until(START_LIMIT, 'the store', () => (kept.every((folder) => existsSync(folder)) ? true : undefined));
-    const folders = asked.refuses === 'write' ? [...kept, ...kept.flatMap(below)].filter((name) => statSync(name).isDirectory()) : [];
+    const folders = { write: () => [...kept, ...kept.flatMap(below)].filter((name) => statSync(name).isDirectory()), delivery: () => [join(page.home, 'Downloads')] }[asked.refuses]?.() ?? [];
     folders.forEach((folder) => chmodSync(folder, 0o500));
     try {
       const result = await worked(page, asked, side);
