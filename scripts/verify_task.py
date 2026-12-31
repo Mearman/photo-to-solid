@@ -333,6 +333,8 @@ def suites_in(task: plan.Task, environment: str, only: str | None = None) -> lis
 
 # The most faults that one hosted job runs. A run under a fault can take five minutes on a hosted runner, which allows a job six hours.
 FAULTS_PER_JOB = 30
+# A run under a fault takes Mobile Safari twice as long as any other host, and thirty of them outlast the job.
+SAFARI_FAULTS_PER_JOB = 15
 
 # Which part of a suite's faults a job runs, and of how many parts, counted from one.
 Share = tuple[int, int]
@@ -352,6 +354,8 @@ def faults_for(faults: dict[str, Fault], task: plan.Task, suite: plan.Suite, env
 
 def shares_of(faults: dict[str, Fault], task: plan.Task, suite: plan.Suite, environment: str, per_job: int) -> list[Share | None]:
     """The shares into which the hosted jobs of a suite divide its faults, or only None where one job runs them all."""
+    if "mobile-safari" in hosts_in(suite, environment):
+        per_job = min(per_job, SAFARI_FAULTS_PER_JOB)
     count = -(-len(faults_for(faults, task, suite, environment)) // per_job)
     return [None] if count <= 1 else [(index, count) for index in range(1, count + 1)]
 
