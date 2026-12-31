@@ -3,23 +3,27 @@
 use core_contracts::artefact::{ArtefactRef, ContentAddress, Schema, encode};
 use core_contracts::choices::UserChoices;
 use core_contracts::ladder::{Configuration, MemoryTier, QualityTier};
-use core_contracts::names::{ExportFormat, JobMode, Route};
+use core_contracts::names::{ElementType, ExportFormat, JobMode, Route};
 use core_contracts::schema::{
-    BuildSettings, CalibrationSignal, Click, ClickPrompts, ImagePoint, PrinterThresholds, RawInput,
+    ArrayRef, BuildSettings, CalibrationSignal, CameraPose, Click, ClickPrompts, DepthPrior,
+    ImagePoint, PrinterThresholds, RawInput,
 };
 use core_contracts::stage::JobRequest;
 use ingestion_calibration::decode::{CHANNELS, decode_into};
 use ingestion_calibration::header::{Probe, probe};
+use ingestion_calibration::sensor_frames::{self, RawFrame};
 use ingestion_calibration::targets;
 use serde::Deserialize;
 
 /// One photograph as the user picked it.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Photo {
     /// The name that the platform gave the file.
     pub name: String,
     /// The bytes of the file, as they are.
     pub file: Vec<u8>,
+    /// What a depth sensor gave with it, as the shell's bridge copied it (`A-038`).
+    pub frame: Option<RawFrame>,
 }
 
 /// What the user chose for a job.
@@ -199,6 +203,40 @@ fn prompts(
     Ok((!clicks.is_empty()).then_some(ClickPrompts { clicks }))
 }
 
+/// Stores what a sensor gave with a photograph as the prior that the stages read.
+async fn prior(
+    store: &dyn Store,
+    image: ContentAddress,
+    frame: &RawFrame,
+) -> Result<ArtefactRef<DepthPrior>, String> {
+    let view = sensor_frames::read(frame)?;
+    let bytes: Vec<u8> = view
+        .depth
+        .iter()
+        .flat_map(|reading| reading.to_le_bytes())
+        .collect();
+    let [width, height] = frame.depth_size;
+    let prior = DepthPrior {
+        image,
+        sensor_model: view.sensor_model,
+        depth: ArrayRef {
+            address: store.put(&bytes).await?,
+            element: ElementType::F32,
+            shape: vec![height as u64, width as u64],
+        },
+        focal_length_px: view.depth_focal_px,
+        pose: Some(CameraPose {
+            image,
+            rotation: view.rotation,
+            translation: view.translation,
+            focal_length_px: view.image_focal_px,
+            principal_point: view.principal_point,
+            reprojection_error_px: None,
+        }),
+    };
+    stored(store, &prior).await
+}
+
 async fn stored<T: Schema>(store: &dyn Store, value: &T) -> Result<ArtefactRef<T>, String> {
     let bytes = encode(value).map_err(|error| error.to_string())?;
     Ok(ArtefactRef::new(store.put(&bytes).await?))
@@ -207,7 +245,7 @@ async fn stored<T: Schema>(store: &dyn Store, value: &T) -> Result<ArtefactRef<T
 /// Stores the photographs and the choices, and gives the request that names them. `default` holds the limits of a printer of which the user said nothing. Photographs of more than `pixels_max` pixels are not searched for markers.
 ///
 /// # Errors
-/// Returns why an input could not be stored, or that a marker side was given and no photograph shows a marker, or that a click lies on no photograph.
+/// Returns why an input could not be stored, or that a marker side was given and no photograph shows a marker, that a click lies on no photograph, or what is wrong with a sensor's frame.
 pub async fn request(
     store: &dyn Store,
     photos: &[Photo],
@@ -218,6 +256,7 @@ pub async fn request(
     let mut images = Vec::with_capacity(photos.len());
     let mut files = Vec::with_capacity(photos.len());
     let mut signals = Vec::new();
+    let mut priors = Vec::new();
     for photo in photos {
         let image = store.put(&photo.file).await?;
         files.push(image);
@@ -231,6 +270,9 @@ pub async fn request(
             subject_distance_m: None,
         };
         images.push(stored(store, &input).await?);
+        if let Some(frame) = &photo.frame {
+            priors.push(prior(store, image, frame).await?);
+        }
         if let Some(side) = options.marker_side {
             for signal in marked(image, &photo.file, side, pixels_max) {
                 signals.push(stored(store, &signal).await?);
@@ -257,7 +299,7 @@ pub async fn request(
         images,
         clicks,
         signals,
-        priors: Vec::new(),
+        priors,
         object_signals: Vec::new(),
         route: options.route,
         mode: options.mode,
@@ -336,6 +378,7 @@ mod tests {
         let photo = Photo {
             name: "marker".to_owned(),
             file: std::fs::read(format!("{folder}/marker.png")).unwrap(),
+            frame: None,
         };
         let Ok(Probe::Header(header)) = probe(&photo.file, true) else {
             panic!("the photograph has no header");
@@ -362,5 +405,58 @@ mod tests {
             })
             .is_err()
         );
+    }
+
+    /// Keeps what is put in, under addresses that count up.
+    #[derive(Default)]
+    struct Kept(std::cell::RefCell<Vec<Vec<u8>>>);
+
+    impl Store for Kept {
+        fn put<'a>(
+            &'a self,
+            bytes: &'a [u8],
+        ) -> core_contracts::LocalFuture<'a, Result<ContentAddress, String>> {
+            let mut kept = self.0.borrow_mut();
+            kept.push(bytes.to_vec());
+            let address = ContentAddress::from_digest([kept.len() as u8; 32]);
+            Box::pin(std::future::ready(Ok(address)))
+        }
+    }
+
+    #[test]
+    fn a_sensor_frame_reaches_the_job_with_its_readings_and_pose() {
+        let frame = RawFrame {
+            interface: sensor_frames::Interface::ArCore,
+            sensor_model: "a phone".to_owned(),
+            depth_size: [2, 1],
+            image_size: [640, 480],
+            intrinsics: [520.0, 520.0, 320.0, 240.0],
+            depth: [1500_u16, 0]
+                .iter()
+                .flat_map(|mm| mm.to_le_bytes())
+                .collect(),
+            pose: vec![1.0, 2.0, 3.0, 0.0, 0.0, 0.0, 1.0],
+        };
+        let image = ContentAddress::from_digest([9; 32]);
+        let store = Kept::default();
+        let mut future = Box::pin(prior(&store, image, &frame));
+        let waker = std::task::Waker::noop();
+        let polled = future
+            .as_mut()
+            .poll(&mut std::task::Context::from_waker(waker));
+        assert!(matches!(polled, std::task::Poll::Ready(Ok(_))));
+        drop(future);
+        let kept = store.0.into_inner();
+        let depth: Vec<u8> = [1.5_f32, 0.0]
+            .iter()
+            .flat_map(|m| m.to_le_bytes())
+            .collect();
+        assert_eq!(kept[0], depth);
+        let read: DepthPrior = core_contracts::artefact::decode(&kept[1]).unwrap();
+        assert_eq!((read.sensor_model.as_str(), read.image), ("a phone", image));
+        assert_eq!(read.depth.shape, [1, 2]);
+        let pose = read.pose.unwrap();
+        assert_eq!(pose.translation, [-1.0, 2.0, 3.0]);
+        assert_eq!(pose.focal_length_px, 520.0);
     }
 }

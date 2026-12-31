@@ -139,6 +139,7 @@ impl Application {
             .map(|(name, file)| Photo {
                 name,
                 file: Uint8Array::new(&file).to_vec(),
+                frame: None,
             })
             .collect();
         let options = Options::read(&choices)?;

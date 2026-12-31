@@ -40,3 +40,15 @@ func copySensorFrame(_ frame: ARFrame, sensorModel: String) -> RawSensorFrame? {
         pose: [t.columns.0, t.columns.1, t.columns.2, t.columns.3].flatMap { [$0.x, $0.y, $0.z, $0.w] }.map(Double.init)
     )
 }
+
+extension Application {
+    /// Takes a frame with the photograph that was handed over last.
+    func take(_ frame: RawSensorFrame) throws {
+        func vector<T: Vectorizable>(_ values: [T]) -> RustVec<T> {
+            let made = RustVec<T>()
+            for value in values { made.push(value: value) }
+            return made
+        }
+        _ = try add_sensor_frame(frame.sensorModel, UInt(frame.depthWidth), UInt(frame.depthHeight), UInt(frame.imageWidth), UInt(frame.imageHeight), vector(frame.intrinsics), vector(frame.depth), vector(frame.pose))
+    }
+}
