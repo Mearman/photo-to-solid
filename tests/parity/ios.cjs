@@ -1,13 +1,13 @@
-// Works the screen of the iOS application as a user does, through Appium: `node tests/parity/ios.cjs SIMULATOR APPLICATION AGENT FIXTURE...`. tests/parity/ios.sh builds the application and Appium's agent, and starts the simulator and Appium first.
+// Works the screen of the iOS application as a user does, through Appium: `node tests/parity/ios.cjs SIMULATOR APPLICATION FAULTY AGENT FIXTURE...`. tests/parity/ios.sh builds the application, its test build where a fixture names faults, and Appium's agent, and starts the simulator and Appium first.
 // "Save the file" opens the system's sheet for sharing, which hands on the file that the application has written. The driver sees that it is offered, and reads that file.
 const { execFileSync } = require('node:child_process');
-const { chmodSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } = require('node:fs');
+const { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } = require('node:fs');
 const { request } = require('node:http');
 const { tmpdir } = require('node:os');
 const { basename, join, sep } = require('node:path');
 const { ROOM, ROOT, changes, endsIn, licences, report, stored } = require('./jobs.cjs');
 
-const [simulator, application, agent, ...identifiers] = process.argv.slice(2);
+const [simulator, application, faulty, agent, ...identifiers] = process.argv.slice(2);
 const BUNDLE = 'org.phototosolid.app';
 const APPIUM = 'http://127.0.0.1:4723';
 const ELEMENT = 'element-6066-11e4-a52e-4f735466cecf';
@@ -18,9 +18,10 @@ const MODES = { parametric: 'a parametric part', organic: 'an organic solid', hy
 const ROUTES = { '': 'chosen from the photographs', measured: 'measured from many photographs', 'sparse-view': 'from a few photographs', 'single-image': 'from one photograph', relief: 'a relief, from one viewpoint under several lights' };
 const FORMATS = { '3mf': '3MF', stl: 'STL', step: 'STEP' };
 const PRINTER = { wallMin: 'Thinnest wall in millimetres' };
-const TIMES = { stage: 'Seconds that a stage may take' };
+const TIMES = { stage: 'Seconds that a stage may take', exactExport: 'Seconds that a STEP export may take' };
 const SIDES = { front: 'the front', back: 'the back', left: 'the left side', right: 'the right side', above: 'the top, with the front at the bottom', below: 'the underside, with the front at the top' };
 const REGION = "a region's corner";
+const LENGTH = "a length's end";
 
 const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const simctl = (...words) => execFileSync('xcrun', ['simctl', ...words], { encoding: 'utf8', stdio: ['ignore', 'pipe', 2] }).trim();
@@ -97,13 +98,13 @@ class Screen {
 }
 
 /** Starts the application as if newly installed, and gives `work` its screen. */
-async function opened(work) {
+async function opened(work, own = application) {
   try {
     simctl('uninstall', simulator, BUNDLE);
   } catch {
     // It is not there before the first job.
   }
-  const capabilities = { platformName: 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': udid(), 'appium:app': application, 'appium:usePrebuiltWDA': true, 'appium:derivedDataPath': agent, 'appium:simulatorStartupTimeout': START_LIMIT, 'appium:wdaLaunchTimeout': START_LIMIT, 'appium:newCommandTimeout': 0 };
+  const capabilities = { platformName: 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': udid(), 'appium:app': own, 'appium:usePrebuiltWDA': true, 'appium:derivedDataPath': agent, 'appium:simulatorStartupTimeout': START_LIMIT, 'appium:wdaLaunchTimeout': START_LIMIT, 'appium:newCommandTimeout': 0 };
   const { sessionId } = await call('POST', '/session', { capabilities: { alwaysMatch: capabilities } });
   try {
     return await work(new Screen(`/session/${sessionId}`));
@@ -127,6 +128,12 @@ function made(asked, side) {
     };
     const [folder, folders] = [mkdtempSync(join(tmpdir(), 'room-')), []];
     try {
+      if (asked.trial) {
+        again(() => {
+          mkdirSync(kept, { recursive: true });
+          writeFileSync(join(kept, 'trial.json'), JSON.stringify(asked.trial));
+        });
+      }
       if (asked.refuses === 'space') {
         const image = join(folder, 'room.dmg');
         execFileSync('hdiutil', ['create', '-quiet', '-size', `${Math.ceil(ROOM / 2 ** 20) + 4}m`, '-fs', 'HFS+', '-volname', 'room', image], { stdio: ['ignore', 2, 2] });
@@ -150,7 +157,7 @@ function made(asked, side) {
       if (asked.refuses === 'space') execFileSync('hdiutil', ['detach', '-quiet', '-force', kept], { stdio: ['ignore', 2, 2] });
       rmSync(folder, { recursive: true });
     }
-  });
+  }, asked.trial && faulty);
 }
 
 /** What the application says of the job once it has ended. */
@@ -204,10 +211,10 @@ async function pick(screen, count) {
   await screen.tap(await screen.seen('the button that ends the choice', 'type == "XCUIElementTypeButton" AND label IN {"Add", "Done"}'));
 }
 
-async function worked(screen, { mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], level = true, cancel = false, ways = [], still = false, measured }, side) {
+async function worked(screen, { mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], marked, level = true, cancel = false, ways = [], still = false, measured }, side) {
   await pick(screen, files.length);
   await screen.seen('the preview', 'label == "Photograph 1"', JOB_LIMIT);
-  const taps = [...marks.map(([x, y, foreground]) => [0, [x, y], foreground ? 'the object' : 'the background']), ...corners.map(([photo, place]) => [photo, place, REGION])];
+  const taps = [...marks.map(([x, y, foreground]) => [0, [x, y], foreground ? 'the object' : 'the background']), ...corners.map(([photo, place]) => [photo, place, REGION]), ...(marked?.spots ?? []).map(([photo, place]) => [photo, place, LENGTH])];
   let marking = 'the object';
   for (const [photo, [x, y], kind] of taps) {
     await screen.choose(marking, kind);
@@ -223,6 +230,7 @@ async function worked(screen, { mode, format, files, sides, corners, route = '',
   await screen.choose(ROUTES[''], ROUTES[route]);
   if (depth !== null) await screen.fill('Depth in millimetres', depth);
   if (!unscaled) await screen.fill('Side of the printed marker in millimetres', side);
+  if (marked) await screen.fill('Marked length in millimetres', marked.millimetres);
   if (level) await screen.tap(await screen.reached('the switch of the level marker', 'type == "XCUIElementTypeSwitch"'));
   await screen.choose(FORMATS['3mf'], FORMATS[format]);
   if (Object.keys(limits).length > 0) await screen.tap(await screen.reached('the limits', 'label == "Limits of your printer"'));
