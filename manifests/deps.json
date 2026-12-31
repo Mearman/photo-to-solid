@@ -14014,6 +14014,7 @@
           "files": [
             {
               "identifier": "triposr/triplane@int8",
+              "sha256": "6c85196d2117f0d94eafc9f0b0a99ef4f3f788c2ab990d41b132a1ce3785ef84",
               "chunks": [
                 "c55ff8aeda119e432ce626a2446349ad445f5c29f7e12fa1296d7c852a650c7a",
                 "c0fd6b70933bc56aa60fab9e478522ae5e17468600f63876043817f7710255b3",
@@ -14147,6 +14148,7 @@
             },
             {
               "identifier": "triposr/decoder@int8",
+              "sha256": "9a1adf5b158b27bfdccae787f54a402162bdef85c43d4a016b262a82ff603746",
               "chunks": [
                 "9a1adf5b158b27bfdccae787f54a402162bdef85c43d4a016b262a82ff603746"
               ]
@@ -14163,6 +14165,7 @@
           "files": [
             {
               "identifier": "triposr/triplane@fp16",
+              "sha256": "5ffb030444d92a1df0ca835e494dcbe40523c75aa465af689f4ea6ff6f88f87f",
               "chunks": [
                 "2d1cfc63ed15a23ac912e4b88b1d9c80b709b76865497849b7448b024743c797",
                 "0796d9c725b3597b26a08dbb2b5899885b67684dda0ea1c9d2be1c202181af97",
@@ -14370,6 +14373,7 @@
             },
             {
               "identifier": "triposr/decoder@fp16",
+              "sha256": "9a1adf5b158b27bfdccae787f54a402162bdef85c43d4a016b262a82ff603746",
               "chunks": [
                 "9a1adf5b158b27bfdccae787f54a402162bdef85c43d4a016b262a82ff603746"
               ]
