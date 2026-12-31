@@ -1,0 +1,12 @@
+diff --git a/crates/stage-runtime/src/native/host.rs b/crates/stage-runtime/src/native/host.rs
+--- a/crates/stage-runtime/src/native/host.rs
++++ b/crates/stage-runtime/src/native/host.rs
+@@ -79,7 +79,7 @@ impl Remote {
+     /// Asks the running attempt to stop.
+     pub fn cancel(&self) {
+         // An orchestrator that is gone has nothing left to cancel.
+-        drop(self.mail.send(Mail::Event(Event::Cancel)));
++        drop(self.mail.send(Mail::Background(false)));
+     }
+ 
+     /// Passes on the mobile host's notice that the application went to the background or came back.

@@ -1,0 +1,12 @@
+diff --git a/apps/pwa/service-worker.js b/apps/pwa/service-worker.js
+--- a/apps/pwa/service-worker.js
++++ b/apps/pwa/service-worker.js
+@@ -33,7 +33,7 @@ self.addEventListener('fetch', (event) => {
+     const cache = await caches.open(CACHE);
+     const kept = await cache.match(event.request, { ignoreSearch: true });
+     // A cached response keeps the address that it was stored under, and a worker would take that for its own and lose its query. A response made anew has none.
+-    if (kept) return new Response(kept.body, kept);
++    if (kept && event.request.mode !== 'navigate') return new Response(kept.body, kept);
+     const response = await fetch(event.request);
+     if (response.ok && ON_DEMAND.some((address) => new URL(address, self.location.href).href === event.request.url)) await cache.put(event.request, response.clone());
+     return response;
