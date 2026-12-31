@@ -30,8 +30,24 @@ const REFUSED = { mode: 'organic', format: 'stl', refuses: 'write', stops: /^sto
 const STAGES = ['ingestion-and-masking', 'camera-and-scale-calibration', 'geometry-reconstruction', 'solidifying-and-printability', 'export'];
 const LAUNCHED = /^launch (\d+) with \d+ bytes for ([\w-]+)(?: to (\w+))? /;
 const LEFT_OUT = { mode: 'organic', format: 'step', gives: '3mf', says: [/the STEP file is left out.*exact/] };
+// The baseline jobs, whose photographs have 12 megapixels. Each runs with the least memory that the project names for the target: the test build gives a stage no more than that at a time, and on Linux the whole application gets no more, either.
+const BENCHMARK = JSON.parse(readFileSync(join(ROOT, 'configs/benchmark.json'), 'utf8'));
+const LIMITS = JSON.parse(readFileSync(join(ROOT, 'configs/limits.json'), 'utf8'));
+/** One of them. `within` is how many milliseconds a driver waits for it. */
+const baseline = (photos, more) => ({ photos: `baseline/${photos}`, format: 'stl', unscaled: true, within: 5_400_000, trial: {}, bounded: true, ...more });
+// One extrusion with a blend on every edge but one that its outline sweeps.
+const BLENDS = Array.from({ length: BENCHMARK.baseline['exact-export'].declared_features - 1 }, (_, at) => (at % 2 === 0 ? { fillet: 0.2 } : { chamfer: 0.2 }));
 // The job that each fixture asks of the page.
 const JOBS = {
+  'baseline-organic-single': baseline('single', { mode: 'organic', measured: 80, says: [/^The shape was made by the route single-image\.$/] }),
+  'baseline-organic-small-set': baseline('small-set', { mode: 'organic', measured: 80, says: [/^The shape was made by the route sparse-view\.$/] }),
+  'baseline-organic-dense': baseline('dense', { mode: 'organic', measured: 80, says: [/^The shape was made by the route measured\.$/] }),
+  'baseline-organic-relief': baseline('relief', { mode: 'organic', route: 'relief', ways: ['Take relief shape 1'], measured: 80 }),
+  'baseline-parametric-single-view': baseline('toothed', { mode: 'parametric', unscaled: false }),
+  'baseline-parametric-multi-view': baseline('sides', { mode: 'parametric', depth: null, measured: 60 }),
+  'baseline-hybrid-single-view': baseline('face', { mode: 'hybrid', outlined: 1, measured: 60 }),
+  'baseline-hybrid-multi-view': baseline('topped', { mode: 'hybrid', outlined: 4, depth: null, measured: 60 }),
+  'baseline-exact-export': baseline('toothed', { mode: 'parametric', format: 'step', unscaled: false, trial: { further: BLENDS }, rounded: BLENDS.filter((blend) => 'fillet' in blend).length }),
   'capability-image-ingestion': { mode: 'parametric', format: '3mf' },
   'capability-parametric-reconstruction': { mode: 'parametric', format: '3mf' },
   'capability-printable-solid-export': { mode: 'parametric', format: '3mf' },
@@ -228,16 +244,36 @@ function grey(width, height) {
 }
 
 let rendered;
+let large;
+
+/** Renders sets of photographs into a folder that lasts as long as this process. */
+function sets(...which) {
+  const folder = mkdtempSync(join(tmpdir(), 'photographs-'));
+  process.once('exit', () => rmSync(folder, { recursive: true, force: true }));
+  execFileSync('cargo', ['run', '--quiet', '--release', '--locked', '-p', 'recon-testkit', '--bin', 'parity_photographs', '--', folder, ...which], { cwd: ROOT, stdio: ['ignore', 2, 2] });
+  const listed = JSON.parse(readFileSync(join(folder, 'sets.json'), 'utf8'));
+  return { folder, rendered: Object.fromEntries(Object.entries(listed).map(([key, { files, sides, regions }]) => [key, { files: files.map((file) => join(folder, file)), sides, outlines: regions }])) };
+}
+
+/** What makes a file as `made` does, with the least memory of this kind of device for a job that is to be bounded. */
+const bounded = (device, made) => (asked, side) => {
+  if (!asked.bounded) return made(asked, side);
+  const { limit, times } = BENCHMARK.minimum_memory[device];
+  const memory = LIMITS[limit].value * times;
+  return made({ ...asked, trial: { ...asked.trial, memory }, memory }, side);
+};
 
 /** The photographs of a set by its name: their files, the sides that they show, and the outlines of the regions that are to have exact faces. */
 function photographs(name) {
   if (name === undefined) return MARKER;
+  if (name.startsWith('baseline/')) {
+    large ??= sets('baseline').rendered;
+    return large[name.slice('baseline/'.length)];
+  }
   if (rendered === undefined) {
-    const folder = mkdtempSync(join(tmpdir(), 'photographs-'));
-    process.once('exit', () => rmSync(folder, { recursive: true, force: true }));
-    execFileSync('cargo', ['run', '--quiet', '--release', '--locked', '-p', 'recon-testkit', '--bin', 'parity_photographs', '--', folder], { cwd: ROOT, stdio: ['ignore', 2, 2] });
-    const sets = JSON.parse(readFileSync(join(folder, 'sets.json'), 'utf8'));
-    rendered = Object.fromEntries(Object.entries(sets).map(([key, { files, sides, regions }]) => [key, { files: files.map((file) => join(folder, file)), sides, outlines: regions }]));
+    const made = sets();
+    const { folder } = made;
+    ({ rendered } = made);
     // One file ends early, and the other is no image.
     const broken = ['broken-00.png', 'broken-01.png'].map((file) => join(folder, file));
     writeFileSync(broken[0], readFileSync(PHOTOGRAPH).subarray(0, 2000));
@@ -255,7 +291,7 @@ function photographs(name) {
 function given(asked) {
   const { files, sides, outlines } = photographs(asked.photos);
   const drawn = [...(asked.regions ? [asked.regions] : []), ...outlines.slice(0, asked.outlined ?? 0)];
-  return { ...asked, unscaled: asked.unscaled ?? false, files, sides, corners: drawn.flatMap((region, photo) => region.map((place) => [photo, place])) };
+  return { ...asked, unscaled: asked.unscaled ?? false, within: asked.within ?? 1_800_000, files, sides, corners: drawn.flatMap((region, photo) => region.map((place) => [photo, place])) };
 }
 
 /** Runs what a fixture asks, and then each further job that differs from it as `also` says. */
@@ -295,6 +331,11 @@ async function single(made, asked, kind) {
   const silent = (said, wanted = []) => wanted.find((sentence) => !said.some((line) => sentence.test(line)));
   const missing = silent([...(small.state ?? '').split('\n'), ...(small.said ?? [])], asked.says) ?? silent(small.offered ?? [], asked.offers);
   if (missing) return { passed: false, why: `nothing like ${missing} is among: ${[small.state, ...(small.said ?? []), ...(small.offered ?? [])].join(' ')}` };
+  if (asked.rounded) {
+    // Each rounded edge has a face of its own on the surface of a cylinder.
+    const faces = small.file.toString('latin1').match(/CYLINDRICAL_SURFACE\s*\(/g)?.length ?? 0;
+    if (faces !== asked.rounded) return { passed: false, why: `the file has ${faces} rounded edges, and the part ${asked.rounded}` };
+  }
   if (asked.logged) {
     const wrong = astray(small.log, kind, asked.format);
     if (wrong) return { passed: false, why: wrong };
@@ -356,6 +397,22 @@ function licences(folder, names, texts) {
   return untold.length === 0 ? { passed: true } : { passed: false, why: `${listed[0].name} is listed without its ${untold.map(([file]) => file).join(', ')}` };
 }
 
+/** A program that runs `command` with whatever it is given, where the system gives all its processes together no more than `memory` bytes, and what takes the limit away again once they have ended. Only Linux limits a tree of processes that way. */
+let groups = 0;
+function confined(memory, command) {
+  if (memory === undefined || process.platform !== 'linux') return { program: command, release: () => {} };
+  const group = `/sys/fs/cgroup/parity-${process.pid}-${groups += 1}`;
+  execFileSync('sudo', ['-n', 'sh', '-c', `mkdir ${group} && echo ${memory} > ${group}/memory.max && echo 0 > ${group}/memory.swap.max`]);
+  const program = join(mkdtempSync(join(tmpdir(), 'confined-')), 'program');
+  writeFileSync(program, `#!/bin/sh\necho $$ | sudo -n tee ${group}/cgroup.procs > /dev/null\nexec '${command}' "$@"\n`, { mode: 0o755 });
+  const release = () => {
+    // A program that has ended leaves the group a moment later.
+    execFileSync('sudo', ['-n', 'sh', '-c', `for turn in $(seq 100); do rmdir ${group} 2> /dev/null && exit; sleep 0.1; done; rmdir ${group}`], { stdio: ['ignore', 2, 2] });
+    rmSync(join(program, '..'), { recursive: true, force: true });
+  };
+  return { program, release };
+}
+
 /** Whether one of these fixtures needs the test build, by the faults that its job names. */
 const faulted = (identifiers) => identifiers.some((identifier) => JOBS[identifier]?.trial !== undefined);
 
@@ -385,4 +442,4 @@ async function changes(look) {
   return first !== await look();
 }
 
-module.exports = { ENDS, ROOM, ROOT, changes, endsIn, everyRoute, faulted, faults, given, job, licences, report, stored };
+module.exports = { bounded, ENDS, ROOM, ROOT, changes, confined, endsIn, everyRoute, faulted, faults, given, job, licences, report, stored };

@@ -1,4 +1,4 @@
-//! Renders the sets of photographs that the parity suite gives to the applications: `parity_photographs FOLDER` writes a folder for each set, and `sets.json`, which holds for each set its files, the sides of the object that they show, and the outline in each of the region that is to have exact faces, as shares of the width and height.
+//! Renders the sets of photographs that the parity suite gives to the applications: `parity_photographs FOLDER` writes a folder for each set, or with `baseline` as a second argument one for each baseline job of `configs/benchmark.json`, and `sets.json`, which holds for each set its files, the sides of the object that they show, and the outline in each of the region that is to have exact faces, as shares of the width and height.
 
 use std::path::Path;
 use std::process::ExitCode;
@@ -6,13 +6,17 @@ use std::process::ExitCode;
 use fiducial::Family;
 use measured_recon::camera::Camera;
 use measured_recon::linear::{Vector, add, cross, scale};
-use recon_testkit::files::{focal, png};
+use recon_testkit::files::{abreast, focal, png};
 use recon_testkit::scene::{Solid, around, block, looking, paint, ray};
 use recon_testkit::weight_free::{Form, apart, stack};
 use serde_json::json;
 
 /// The size of each photograph.
 const SIZE: [usize; 2] = [320, 240];
+/// That of a photograph of a baseline job, which has 12 megapixels.
+const LARGE: [usize; 2] = [4000, 3000];
+/// The side of a square photograph with as many.
+const LARGE_SIDE: usize = 3464;
 /// The focal length in 35 mm film of a camera beside the object.
 const FILM: u16 = 60;
 /// That of a camera so far away that it sees an object as a drawing shows it.
@@ -69,39 +73,47 @@ fn photograph(
     paint: fn(&Vector) -> f64,
     camera: &Camera,
     film: u16,
+    size: [usize; 2],
 ) -> Result<Vec<u8>, String> {
     let from = camera.position();
     let pixel = |at: usize| {
-        let place = [(at % SIZE[0]) as f64 + 0.5, (at / SIZE[0]) as f64 + 0.5];
+        let place = [(at % size[0]) as f64 + 0.5, (at / size[0]) as f64 + 0.5];
         let along = ray(camera, place);
         // The background is black, and no paint is.
         hit(solid, &from, &along).map_or(0, |far| {
             64 + (paint(&add(&from, &scale(&along, far))) * 190.0) as u8
         })
     };
-    let pixels: Vec<u8> = (0..SIZE[0] * SIZE[1])
+    let pixels: Vec<u8> = (0..size[0] * size[1])
         .flat_map(|at| [pixel(at); 3])
         .collect();
-    png(&pixels, SIZE, Some(film)).map_err(|error| error.to_string())
+    png(&pixels, size, Some(film)).map_err(|error| error.to_string())
 }
 
 /// Photographs of the block, each `step` degrees after the last.
-fn walk(paint: fn(&Vector) -> f64, count: usize, step: f64) -> Result<Vec<Vec<u8>>, String> {
-    let cameras = around(count, step, 28.0, 210.0, focal(FILM, SIZE), SIZE);
-    let photographs = cameras
-        .iter()
-        .map(|camera| photograph(block, paint, camera, FILM));
-    photographs.collect()
+fn walk(
+    paint: fn(&Vector) -> f64,
+    count: usize,
+    step: f64,
+    size: [usize; 2],
+) -> Result<Vec<Vec<u8>>, String> {
+    let cameras = around(count, step, 28.0, 210.0, focal(FILM, size), size);
+    abreast(&cameras, |camera| {
+        photograph(block, paint, camera, FILM, size)
+    })
 }
 
 /// A light by its turn around the camera's axis and its height over the relief in degrees, with its strength.
 type Light = (f64, f64, f64);
 
 /// The photographs of a relief, one under each light. Black is kept for what lies outside a relief.
-fn lit(form: Form, lights: &[Light]) -> Result<Vec<Vec<u8>>, String> {
+fn lit(form: Form, lights: &[Light], side: Option<usize>) -> Result<Vec<Vec<u8>>, String> {
     let stack = stack(form, lights);
-    let files = stack.photos.iter().map(|photo| {
-        let grey = photo.iter().map(|value| {
+    let own = [stack.width, stack.height];
+    let size = side.map_or(own, |side| [side; 2]);
+    abreast(&stack.photos, |photo| {
+        let shown = side.map_or_else(|| photo.clone(), |side| enlarged(photo, own, side));
+        let grey = shown.iter().map(|value| {
             // The brightness is linear, and a file holds it as a screen shows it.
             let shown = if *value <= 0.003_130_8 {
                 12.92 * value
@@ -111,9 +123,33 @@ fn lit(form: Form, lights: &[Light]) -> Result<Vec<Vec<u8>>, String> {
             (shown * 255.0).round().clamp(1.0, 255.0) as u8
         });
         let pixels: Vec<u8> = grey.flat_map(|grey| [grey; 3]).collect();
-        png(&pixels, [stack.width, stack.height], None).map_err(|error| error.to_string())
-    });
-    files.collect()
+        png(&pixels, size, None).map_err(|error| error.to_string())
+    })
+}
+
+/// A photograph with this many pixels along each side, which lie between those of the one given.
+fn enlarged(photo: &[f32], [width, height]: [usize; 2], side: usize) -> Vec<f32> {
+    // The two pixels beside a place, and how far it lies from the first towards the second.
+    let beside = |at: usize, count: usize| {
+        let last = count - 1;
+        let place = (at as f64 + 0.5) * count as f64 / side as f64 - 0.5;
+        let place = place.clamp(0.0, last as f64);
+        let first = place.floor() as usize;
+        (first, (first + 1).min(last), (place - place.floor()) as f32)
+    };
+    let columns: Vec<_> = (0..side).map(|x| beside(x, width)).collect();
+    let mut pixels = Vec::with_capacity(side * side);
+    for y in 0..side {
+        let (upper, lower, down) = beside(y, height);
+        for &(left, right, along) in &columns {
+            let row = |row: usize| {
+                let [from, to] = [left, right].map(|column| photo[row * width + column]);
+                from + (to - from) * along
+            };
+            pixels.push(row(upper) + (row(lower) - row(upper)) * down);
+        }
+    }
+    pixels
 }
 
 /// Lights far apart, with these strengths.
@@ -125,8 +161,8 @@ fn lights(strengths: &[f64]) -> Vec<Light> {
     lights
 }
 
-/// The width and height of a photograph of printed markers.
-const SHEET: usize = 1000;
+/// The size of a photograph of printed markers.
+const SHEET: [usize; 2] = [1000; 2];
 /// How many places of each pixel are looked at along each axis.
 const SAMPLES: usize = 3;
 
@@ -135,6 +171,8 @@ struct Printed {
     family: Family,
     middle: [f64; 2],
     side: f64,
+    /// How many teeth its paper has along its upper edge.
+    teeth: usize,
 }
 
 /// A photograph of white sheets with a marker each on a grey wall. `black` is the brightness of the ink. Without a camera it sees them squarely.
@@ -143,6 +181,7 @@ fn sheets(
     black: f64,
     film: Option<u16>,
     camera: Option<&Camera>,
+    size: [usize; 2],
 ) -> Result<Vec<u8>, String> {
     /// That of the paper.
     const WHITE: f64 = 230.0;
@@ -157,7 +196,7 @@ fn sheets(
     }
     let wall = (black + WHITE) / 2.0;
     // The wall is the plane of the first two axes, with the middle of the sheets at the origin.
-    let half = SHEET as f64 / 2.0;
+    let half = size.map(|side| side as f64 / 2.0);
     let seen = |place: [f64; 2]| {
         let Some(camera) = camera else {
             return place;
@@ -165,17 +204,20 @@ fn sheets(
         let (from, along) = (camera.position(), ray(camera, place));
         let far = -from[2] / along[2];
         let [x, y, _] = add(&from, &scale(&along, far));
-        [x + half, half - y]
+        [x + half[0], half[1] - y]
     };
     let brightness = |place: [f64; 2]| {
         for (marker, cells) in &drawn {
             let count = cells.len() as f64;
             let [u, v] = [0, 1]
                 .map(|axis| ((place[axis] - marker.middle[axis]) / marker.side + 0.5) * count);
-            if [u, v]
-                .iter()
-                .all(|at| (-MARGIN..=count + MARGIN).contains(at))
-            {
+            // Each tooth is as wide as each of the gaps between and beside them.
+            let width = (count + 2.0 * MARGIN) / (2 * marker.teeth + 1) as f64;
+            let place = ((u + MARGIN) / width).floor().max(0.0) as usize;
+            // The far edge belongs to the last gap.
+            let tooth = place.min(2 * marker.teeth) % 2 == 1;
+            let top = if tooth { 2.0 * MARGIN } else { MARGIN };
+            if (-MARGIN..=count + MARGIN).contains(&u) && (-top..=count + MARGIN).contains(&v) {
                 let row = cells.get(v.floor() as usize).filter(|_| v >= 0.0);
                 let cell = row.and_then(|row| row.get(u.floor() as usize).filter(|_| u >= 0.0));
                 return if cell == Some(&false) { black } else { WHITE };
@@ -183,42 +225,43 @@ fn sheets(
         }
         wall
     };
-    let mut pixels = Vec::with_capacity(SHEET * SHEET * 3);
-    for at in 0..SHEET * SHEET {
+    let mut pixels = Vec::with_capacity(size[0] * size[1] * 3);
+    for at in 0..size[0] * size[1] {
         let sum: f64 = (0..SAMPLES * SAMPLES)
             .map(|sample| {
                 let part = |index: usize| (index as f64 + 0.5) / SAMPLES as f64;
                 brightness(seen([
-                    (at % SHEET) as f64 + part(sample % SAMPLES),
-                    (at / SHEET) as f64 + part(sample / SAMPLES),
+                    (at % size[0]) as f64 + part(sample % SAMPLES),
+                    (at / size[0]) as f64 + part(sample / SAMPLES),
                 ]))
             })
             .sum();
         pixels.extend([(sum / (SAMPLES * SAMPLES) as f64).round() as u8; 3]);
     }
-    png(&pixels, [SHEET; 2], film).map_err(|error| error.to_string())
+    png(&pixels, size, film).map_err(|error| error.to_string())
 }
 
 /// The names of the sides as the applications read them, with the axis towards the camera and the one that points up.
-const SIDES: [(&str, Vector, Vector); 4] = [
+const SIDES: [(&str, Vector, Vector); 5] = [
     ("front", [0.0, -1.0, 0.0], [0.0, 0.0, 1.0]),
     ("above", [0.0, 0.0, 1.0], [0.0, 1.0, 0.0]),
     ("right", [1.0, 0.0, 0.0], [0.0, 0.0, 1.0]),
     ("back", [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]),
+    ("left", [-1.0, 0.0, 0.0], [0.0, 0.0, 1.0]),
 ];
 
-fn along(towards: Vector, up: Vector) -> Camera {
+fn along(towards: Vector, up: Vector, size: [usize; 2]) -> Camera {
     let (down, ahead) = (up.map(|part| -part), towards.map(|part| -part));
     Camera {
         rotation: [cross(&down, &ahead), down, ahead],
         translation: [0.0, 0.0, FAR],
-        focal: focal(FAR_FILM, SIZE),
-        centre: SIZE.map(|side| side as f64 / 2.0),
+        focal: focal(FAR_FILM, size),
+        centre: size.map(|side| side as f64 / 2.0),
     }
 }
 
 /// The outline of the plate in a photograph from one of its sides.
-fn outline(camera: &Camera) -> Vec<[f64; 2]> {
+fn outline(camera: &Camera, size: [usize; 2]) -> Vec<[f64; 2]> {
     let mut low = [f64::INFINITY; 2];
     let mut high = [f64::NEG_INFINITY; 2];
     for corner in 0..8 {
@@ -234,7 +277,7 @@ fn outline(camera: &Camera) -> Vec<[f64; 2]> {
             continue;
         };
         for axis in 0..2 {
-            let share = shown[axis] / SIZE[axis] as f64;
+            let share = shown[axis] / size[axis] as f64;
             low[axis] = low[axis].min(share);
             high[axis] = high[axis].max(share);
         }
@@ -245,22 +288,129 @@ fn outline(camera: &Camera) -> Vec<[f64; 2]> {
 /// Photographs of a solid, the sides that they show, and the outline of the plate in each.
 type Sided = (Vec<Vec<u8>>, Vec<&'static str>, Vec<Vec<[f64; 2]>>);
 
-fn sided(solid: Solid, sides: &[(&'static str, Vector, Vector)]) -> Result<Sided, String> {
+fn sided(solid: Solid, wanted: &[&str], size: [usize; 2]) -> Result<Sided, String> {
+    let sides: Vec<_> = SIDES
+        .into_iter()
+        .filter(|(name, ..)| wanted.contains(name))
+        .collect();
     let cameras: Vec<Camera> = sides
         .iter()
-        .map(|(_, towards, up)| along(*towards, *up))
+        .map(|(_, towards, up)| along(*towards, *up, size))
         .collect();
-    let files = cameras
-        .iter()
-        .map(|camera| photograph(solid, paint, camera, FAR_FILM))
-        .collect::<Result<_, _>>()?;
+    let files = abreast(&cameras, |camera| {
+        photograph(solid, paint, camera, FAR_FILM, size)
+    })?;
     let names = sides.iter().map(|(name, ..)| *name).collect();
-    Ok((files, names, cameras.iter().map(outline).collect()))
+    let outlines = cameras.iter().map(|camera| outline(camera, size));
+    Ok((files, names, outlines.collect()))
 }
 
-fn run(folder: &Path) -> Result<(), String> {
-    let mut sets = serde_json::Map::new();
-    let mut write = |name: &str, files: Vec<Vec<u8>>, sides: Vec<&str>, regions| {
+/// The photographs of a set, the sides that they show, and the outlines of its regions.
+type Write<'a> = dyn FnMut(&str, Sided) -> Result<(), String> + 'a;
+
+/// Photographs of which nothing is told.
+fn bare(files: Vec<Vec<u8>>) -> Sided {
+    (files, Vec::new(), Vec::new())
+}
+
+/// The sets of small photographs.
+fn small(write: &mut Write<'_>) -> Result<(), String> {
+    // Too close together to be carved, wide enough for that, and as many as the measured route takes.
+    let few = walk(paint, 3, 13.0, SIZE)?;
+    write("few", bare(few.clone()))?;
+    write("wide", bare(walk(paint, 9, 15.0, SIZE)?))?;
+    write("dense", bare(walk(paint, 30, 6.0, SIZE)?))?;
+    // As many, which all look from almost the same place, and as many on which nothing can be recognised.
+    write("narrow", bare(walk(paint, 30, 1.0, SIZE)?))?;
+    write("plain", bare(walk(plain, 30, 6.0, SIZE)?))?;
+    // One more photograph, which shows another object.
+    let eye = around(1, 0.0, 28.0, 210.0, focal(FILM, SIZE), SIZE);
+    let mut stray = few;
+    for camera in &eye {
+        stray.push(photograph(stranger, striped, camera, FILM, SIZE)?);
+    }
+    write("stray", bare(stray))?;
+    let ring: Vec<Light> = (0..4)
+        .map(|at| (f64::from(at) * 90.0 + 20.0, 50.0 + f64::from(at % 2), 1.0))
+        .collect();
+    let unequal = lights(&[1.0, 0.55, 0.8, 1.15, 0.65, 1.1, 0.5, 0.9]);
+    let equal = lights(&[1.0; 4]);
+    write("relief", bare(lit(Form::Raised, &equal, None)?))?;
+    // No shape fits the first, and too many fit the second.
+    write("unequal", bare(lit(Form::Raised, &unequal, None)?))?;
+    write("ring", bare(lit(Form::Raised, &ring, None)?))?;
+    write("flat", bare(lit(Form::Flat, &equal, None)?))?;
+    write("one-way", bare(lit(Form::OneWay, &equal, None)?))?;
+    let one = |family: Family, middle: [f64; 2], side: f64| Printed {
+        family,
+        middle,
+        side,
+        teeth: 0,
+    };
+    let lens = Some(31);
+    let ink = 25.0;
+    let square = [one(Family::Aruco6x6, [500.0; 2], 250.0)];
+    write(
+        "square",
+        bare(vec![sheets(&square, ink, lens, None, SHEET)?]),
+    )?;
+    // Its file does not state the lens, which one view from the front cannot show.
+    write(
+        "frontal",
+        bare(vec![sheets(&square, ink, None, None, SHEET)?]),
+    )?;
+    write(
+        "faint",
+        bare(vec![sheets(&square, 150.0, lens, None, SHEET)?]),
+    )?;
+    // Two markers that are said to have the same size, and have not, which only photographs from two sides show.
+    let two = [
+        one(Family::Aruco6x6, [300.0; 2], 250.0),
+        one(Family::Tag36h11, [720.0; 2], 200.0),
+    ];
+    let slanted = [-600.0, 600.0].map(|side| {
+        let film = focal(31, SHEET);
+        looking([side, -500.0, 700.0], [0.0; 3], film, SHEET)
+    });
+    let views = slanted.map(|camera| sheets(&two, ink, lens, Some(&camera), SHEET));
+    write(
+        "conflict",
+        bare(views.into_iter().collect::<Result<_, _>>()?),
+    )?;
+    let (files, names, _) = sided(plate, &["front", "above", "right", "back"], SIZE)?;
+    write("sides", (files, names, Vec::new()))?;
+    // From above the ball hides the middle of the plate, whose outline there would mark the ball, too.
+    write("topped", sided(topped, &["front", "right", "back"], SIZE)?)
+}
+
+/// The photographs of the baseline jobs.
+fn baseline(write: &mut Write<'_>) -> Result<(), String> {
+    write("single", bare(walk(paint, 1, 0.0, LARGE)?))?;
+    write("small-set", bare(walk(paint, 8, 15.0, LARGE)?))?;
+    write("dense", bare(walk(paint, 30, 6.0, LARGE)?))?;
+    let relief = lit(Form::Raised, &lights(&[1.0; 4]), Some(LARGE_SIDE))?;
+    write("relief", bare(relief))?;
+    // The outline of its paper has a corner for each blend of a part with 20 features.
+    let toothed = Printed {
+        family: Family::Aruco6x6,
+        middle: LARGE.map(|side| side as f64 / 2.0),
+        side: 1200.0,
+        teeth: 4,
+    };
+    write(
+        "toothed",
+        bare(vec![sheets(&[toothed], 25.0, Some(31), None, LARGE)?]),
+    )?;
+    let (files, names, _) = sided(plate, &["front", "above", "right", "back"], LARGE)?;
+    write("sides", (files, names, Vec::new()))?;
+    write("face", sided(topped, &["front"], LARGE)?)?;
+    let round = ["front", "right", "back", "left"];
+    write("topped", sided(topped, &round, LARGE)?)
+}
+
+fn run(folder: &Path, sets: impl Fn(&mut Write<'_>) -> Result<(), String>) -> Result<(), String> {
+    let mut listed = serde_json::Map::new();
+    sets(&mut |name, (files, sides, regions)| {
         let own = folder.join(name);
         std::fs::create_dir_all(&own).map_err(|error| error.to_string())?;
         let mut names = Vec::new();
@@ -269,80 +419,22 @@ fn run(folder: &Path) -> Result<(), String> {
             std::fs::write(own.join(&file_name), file).map_err(|error| error.to_string())?;
             names.push(format!("{name}/{file_name}"));
         }
-        let regions: Vec<Vec<[f64; 2]>> = regions;
-        sets.insert(
+        listed.insert(
             name.to_owned(),
             json!({"files": names, "sides": sides, "regions": regions}),
         );
-        Ok::<(), String>(())
-    };
-    let mut bare = |name: &str, files: Vec<Vec<u8>>| write(name, files, Vec::new(), Vec::new());
-    // Too close together to be carved, wide enough for that, and as many as the measured route takes.
-    let few = walk(paint, 3, 13.0)?;
-    bare("few", few.clone())?;
-    bare("wide", walk(paint, 9, 15.0)?)?;
-    bare("dense", walk(paint, 30, 6.0)?)?;
-    // As many, which all look from almost the same place, and as many on which nothing can be recognised.
-    bare("narrow", walk(paint, 30, 1.0)?)?;
-    bare("plain", walk(plain, 30, 6.0)?)?;
-    // One more photograph, which shows another object.
-    let eye = around(1, 0.0, 28.0, 210.0, focal(FILM, SIZE), SIZE);
-    let mut stray = few;
-    for camera in &eye {
-        stray.push(photograph(stranger, striped, camera, FILM)?);
-    }
-    bare("stray", stray)?;
-    let ring: Vec<Light> = (0..4)
-        .map(|at| (f64::from(at) * 90.0 + 20.0, 50.0 + f64::from(at % 2), 1.0))
-        .collect();
-    let unequal = lights(&[1.0, 0.55, 0.8, 1.15, 0.65, 1.1, 0.5, 0.9]);
-    bare("relief", lit(Form::Raised, &lights(&[1.0; 4]))?)?;
-    // No shape fits the first, and too many fit the second.
-    bare("unequal", lit(Form::Raised, &unequal)?)?;
-    bare("ring", lit(Form::Raised, &ring)?)?;
-    bare("flat", lit(Form::Flat, &lights(&[1.0; 4]))?)?;
-    bare("one-way", lit(Form::OneWay, &lights(&[1.0; 4]))?)?;
-    let one = |family: Family, middle: [f64; 2], side: f64| Printed {
-        family,
-        middle,
-        side,
-    };
-    let lens = Some(31);
-    let ink = 25.0;
-    let square = [one(Family::Aruco6x6, [500.0; 2], 250.0)];
-    bare("square", vec![sheets(&square, ink, lens, None)?])?;
-    // Its file does not state the lens, which one view from the front cannot show.
-    bare("frontal", vec![sheets(&square, ink, None, None)?])?;
-    bare("faint", vec![sheets(&square, 150.0, lens, None)?])?;
-    // Two markers that are said to have the same size, and have not, which only photographs from two sides show.
-    let two = [
-        one(Family::Aruco6x6, [300.0; 2], 250.0),
-        one(Family::Tag36h11, [720.0; 2], 200.0),
-    ];
-    let slanted = [-600.0, 600.0].map(|side| {
-        let film = focal(31, [SHEET; 2]);
-        looking([side, -500.0, 700.0], [0.0; 3], film, [SHEET; 2])
-    });
-    let views = slanted.map(|camera| sheets(&two, ink, lens, Some(&camera)));
-    bare("conflict", views.into_iter().collect::<Result<_, _>>()?)?;
-    let (files, names, _) = sided(plate, &SIDES)?;
-    write("sides", files, names, Vec::new())?;
-    // From above the ball hides the middle of the plate, whose outline there would mark the ball, too.
-    let level: Vec<_> = SIDES
-        .into_iter()
-        .filter(|(name, ..)| *name != "above")
-        .collect();
-    let (files, names, outlines) = sided(topped, &level)?;
-    write("topped", files, names, outlines)?;
-    let text = serde_json::to_string_pretty(&sets).map_err(|error| error.to_string())?;
+        Ok(())
+    })?;
+    let text = serde_json::to_string_pretty(&listed).map_err(|error| error.to_string())?;
     std::fs::write(folder.join("sets.json"), text).map_err(|error| error.to_string())
 }
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     let done = match arguments.as_slice() {
-        [folder] => run(Path::new(folder)),
-        _ => Err("usage: parity_photographs FOLDER".to_owned()),
+        [folder] => run(Path::new(folder), small),
+        [folder, which] if which == "baseline" => run(Path::new(folder), baseline),
+        _ => Err("usage: parity_photographs FOLDER [baseline]".to_owned()),
     };
     match done {
         Ok(()) => ExitCode::SUCCESS,

@@ -45,3 +45,33 @@ pub fn png(
     writer.finish()?;
     Ok(file)
 }
+
+/// Makes something of each item, as many at a time as the machine has processors, and gives the results in the order of the items.
+///
+/// # Errors
+/// Returns the reason of the first item, in their order, for which `make` fails.
+pub fn abreast<Item: Sync, Made: Send>(
+    items: &[Item],
+    make: impl Fn(&Item) -> Result<Made, String> + Sync,
+) -> Result<Vec<Made>, String> {
+    let workers = std::thread::available_parallelism().map_or(1, usize::from);
+    let make = &make;
+    let mut made: Vec<(usize, Result<Made, String>)> = std::thread::scope(|scope| {
+        let started: Vec<_> = (0..workers)
+            .map(|worker| {
+                let own = items.iter().enumerate().skip(worker).step_by(workers);
+                scope.spawn(move || own.map(|(at, item)| (at, make(item))).collect::<Vec<_>>())
+            })
+            .collect();
+        started
+            .into_iter()
+            .flat_map(|worker| {
+                worker
+                    .join()
+                    .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+            })
+            .collect()
+    });
+    made.sort_by_key(|(at, _)| *at);
+    made.into_iter().map(|(_, made)| made).collect()
+}

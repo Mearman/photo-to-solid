@@ -25,6 +25,8 @@ cleanup() {
     cp "$work/faulty/PhotoToSolid.app/program" "$work/Faulty.app/program"
     codesign --force --sign - "$work/Faulty.app"
   fi
+  xcrun --sdk iphonesimulator clang -target "$(uname -m)-apple-ios17.0-simulator" -dynamiclib -framework Network -Wall -Wextra -Werror -o "$work/network.dylib" tests/parity/network.c
+  codesign --force --sign - "$work/network.dylib"
   # shellcheck source=scripts/ios_simulator.sh
   source scripts/ios_simulator.sh
   start_simulator || { echo "no iOS simulator is installed, or it did not start"; exit 1; }
@@ -38,4 +40,4 @@ cleanup() {
   appium=$!
 } >&2
 # The simulator's name, which start_simulator sets.
-node tests/parity/ios.cjs "$simulator" "$work/PhotoToSolid.app" "$work/Faulty.app" "$work/agent" "$@"
+node tests/parity/ios.cjs "$simulator" "$work/PhotoToSolid.app" "$work/Faulty.app" "$work/agent" "$work/network.dylib" "$@"
