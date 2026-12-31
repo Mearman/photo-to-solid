@@ -24,7 +24,7 @@ def left_out(path: str) -> bool:
 def every_file(root: Path) -> list[tuple[str, str]]:
     """The files of a folder that is no repository, such as a copy that holds only what the digest covers. What builds there leave behind is not part of it."""
     # A build writes its outputs at the top of the copy. A tracked folder deeper down may bear the same name.
-    outputs = {"target", "dist", "vendored", ".cargo-home"}
+    outputs = {"target", "dist", ".cargo-home"}
     anywhere = {"node_modules", "__pycache__"}
     files = []
     for path in root.rglob("*"):
