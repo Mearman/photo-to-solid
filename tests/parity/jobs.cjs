@@ -23,10 +23,11 @@ const JOBS = {
   'signal-printed-scale-target': { mode: 'parametric', format: 'stl', scaled: true },
   'printed-target-marker': { mode: 'parametric', format: 'stl', scaled: true },
   'route-single-image': { mode: 'organic', format: 'stl', says: [/^The shape was made by the route single-image\.$/] },
-  'uncalibrated-input': { mode: 'organic', format: 'stl', unscaled: true, says: [/^Thinnest wall: blocked \(uncalibrated\)\.$/] },
+  // Without a scale nothing is exported, and the report leaves out what needs millimetres.
+  'uncalibrated-input': { mode: 'organic', format: 'stl', unscaled: true, stops: /no settled scale/, says: [/^Thinnest wall: blocked \(uncalibrated\)\.$/] },
   'capability-printability-reporting': { mode: 'parametric', format: '3mf', says: [/^Thinnest wall: [\d.]+ mm, (pass|fail)\.$/, /^Unsupported overhang: [\d.]+% of the surface, (pass|fail)\.$/, /^Separate bodies: \d+, (pass|fail)\.$/, /^Angle at which it topples: [\d.]+ degrees, (pass|fail)\.$/, /^Share of the build volume: [\d.]+%, (pass|fail)\.$/] },
   // The same part passes one limit and fails the other, and the figure is the same.
-  'custom-printer-thresholds': { mode: 'parametric', format: '3mf', limits: { wallMin: 0.01 }, says: [/^Thinnest wall: [\d.]+ mm, pass\.$/], against: { limits: { wallMin: 1000 }, says: [/^Thinnest wall: [\d.]+ mm, fail\.$/] } },
+  'custom-printer-thresholds': { mode: 'parametric', format: '3mf', limits: { wallMin: 1 }, says: [/^Thinnest wall: [\d.]+ mm, pass\.$/], against: { limits: { wallMin: 20 }, says: [/^Thinnest wall: [\d.]+ mm, fail\.$/] } },
   // A part without a stated depth waits for it, and says so.
   'state-awaiting-choice': { mode: 'parametric', format: '3mf', depth: null, stops: /^awaiting-choice\n.*depth/ },
   'notice-extrusion-depth-missing': { mode: 'parametric', format: '3mf', depth: null, stops: /^awaiting-choice\n.*depth/ },
@@ -58,12 +59,12 @@ function sides(file) {
 /** Runs what a fixture asks. `made(asked, side)` makes the file of one job in a fresh application, whose markers are said to have that side, and gives its name, its content, and what the page said of the shape, or the state that the page shows instead. */
 async function job(made, asked) {
   const small = await made(asked, 60);
-  if (asked.stops) return asked.stops.test(small.state ?? '') ? { passed: true } : { passed: false, why: `the job ends with: ${small.state ?? 'a file'}` };
-  if (small.state !== undefined) return { passed: false, why: small.state };
-  if (small.name !== `solid.${asked.format}` || !HOLDS[asked.format](small.file)) return { passed: false, why: `${small.name} is misnamed or no ${asked.format} file` };
+  if (asked.stops && !asked.stops.test(small.state ?? '')) return { passed: false, why: `the job ends with: ${small.state ?? 'a file'}` };
+  if (!asked.stops && small.state !== undefined) return { passed: false, why: small.state };
+  if (!asked.stops && (small.name !== `solid.${asked.format}` || !HOLDS[asked.format](small.file))) return { passed: false, why: `${small.name} is misnamed or no ${asked.format} file` };
   const silent = (said, wanted = []) => wanted.find((sentence) => !said.some((line) => sentence.test(line)));
-  const missing = silent(small.said, asked.says);
-  if (missing) return { passed: false, why: `nothing like ${missing} is among: ${small.said.join(' ')}` };
+  const missing = silent([...(small.state ?? '').split('\n'), ...(small.said ?? [])], asked.says);
+  if (missing) return { passed: false, why: `nothing like ${missing} is among: ${[small.state, ...(small.said ?? [])].join(' ')}` };
   if (asked.against) {
     const other = await made({ ...asked, ...asked.against }, 60);
     const lacking = silent(other.said ?? [], asked.against.says);

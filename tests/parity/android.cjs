@@ -57,7 +57,8 @@ async function reached(what, fits) {
     if (found) return found;
     drag(0.7, 0.45);
   }
-  throw new Error(`${what} is not in the application`);
+  const crash = shell('logcat -d -b crash').split('\n').slice(-25).join('\n');
+  throw new Error(`${what} is not in the application. The screen shows: ${screen().map(({ text }) => text).filter(Boolean).join(' | ')}. The last crash: ${crash}`);
 }
 
 async function fill(label, value) {

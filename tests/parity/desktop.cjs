@@ -73,8 +73,8 @@ async function made({ mode, format, route = '', unscaled = false, depth = 5, lim
     if (depth !== null) await type('#depth', String(depth));
     await click('#job button[type=submit]');
     const state = await until(JOB_LIMIT, 'the job', async () => { const text = await status(); return ['', 'Working.'].includes(text) ? undefined : text; });
-    if (state !== 'completed') return { state };
     const said = await call('POST', `${at}/execute/sync`, { script: "return [...document.querySelectorAll('#said li')].map((item) => item.textContent)", args: [] });
+    if (state !== 'completed') return { state, said };
     await click('#export');
     const saved = await until(START_LIMIT, 'the export', async () => { const text = await status(); return text === 'completed' ? undefined : text; });
     if (!saved.startsWith('Saved as ')) return { state: saved };
