@@ -17,8 +17,8 @@ path = "src/main.rs"
 application = { path = "../../crates/application" }
 application-native = { path = "../../crates/application-native" }
 serde = { version = "1", features = ["derive"] }
-# Without the default features that the shell does not use: compressed assets and permissions that change at run time. `dbus` gives the page the dark mode of a Linux desktop.
-tauri = { version = "=2.13.1", default-features = false, features = ["common-controls-v6", "dbus", "wry", "x11"] }
+# Without the default features that the shell does not use: compressed assets and permissions that change at run time. `dbus` gives the page the dark mode of a Linux desktop, and `custom-protocol` builds the shell for use rather than for development.
+tauri = { version = "=2.13.1", default-features = false, features = ["common-controls-v6", "custom-protocol", "dbus", "wry", "x11"] }
 
 [build-dependencies]
 tauri-build = "2"
