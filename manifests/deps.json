@@ -16214,7 +16214,57 @@
       "packages": [
         "pkg:maven/com.google.ar/core@1.58.0"
       ],
-      "note": "The Android sensor bridge. The application states what the terms require it to tell its users, and uses neither Cloud Anchors nor the Geospatial API."
+      "note": "The Android sensor bridge. The application states what the terms require it to tell its users, and uses neither Cloud Anchors nor the Geospatial API. The publisher's statement covers its whole SDK. Under Kotlin it also reproduces the notices of the Kotlin compiler, among them one under EPL-1.0, but the library holds no class of Kotlin or of any other listed component.",
+      "files": [
+        {
+          "path": "core-1.58.0.aar",
+          "sha256": "250533f8e8a3190db715bdb704ae6c757d3fe9dac094690c35351d98ddc4a567"
+        },
+        {
+          "path": "classes.jar",
+          "sha256": "88b45da070f9b7ea25e18047ba215d9d4fa549491151a9b62a118cee668e6b64"
+        },
+        {
+          "path": "jni/arm64-v8a/libarcore_sdk_jni.so",
+          "sha256": "2b4e456d36106b4c6985379fbd6ebfa55870d3d5775cacff9de9e744f38e87d5"
+        }
+      ],
+      "statement": {
+        "url": "https://raw.githubusercontent.com/google-ar/arcore-android-sdk/v1.58.0/LICENSE",
+        "retrieved": "2026-12-31",
+        "sha256": "b67f54fb536b298fee009ff59d26e344e4e720640e9e5666c1f9da5ed7c261cd",
+        "source_published": false,
+        "items": [
+          {
+            "name": "AndroidX annotation library",
+            "licence": "Apache-2.0"
+          },
+          {
+            "name": "Error Prone",
+            "licence": "Apache-2.0"
+          },
+          {
+            "name": "Guava",
+            "licence": "Apache-2.0"
+          },
+          {
+            "name": "JSpecify",
+            "licence": "Apache-2.0"
+          },
+          {
+            "name": "Kotlin",
+            "licence": "Apache-2.0"
+          },
+          {
+            "name": "ahrs",
+            "licence": "MIT"
+          },
+          {
+            "name": "java_annotations",
+            "licence": "Apache-2.0"
+          }
+        ]
+      }
     },
     {
       "name": "aho-corasick",
@@ -25429,6 +25479,215 @@
       "owns": [
         "*/rustlib/x86_64-unknown-linux-gnu/lib/libmemchr-*.rlib",
         "*/rustlib/aarch64-apple-darwin/lib/libmemchr-*.rlib"
+      ]
+    },
+    {
+      "name": "jna",
+      "kind": "gradle-package",
+      "version": "5.19.1",
+      "source": "https://repo1.maven.org/maven2/net/java/dev/jna/jna/5.19.1/jna-5.19.1.aar",
+      "targets": [
+        "android"
+      ],
+      "status": "shipped",
+      "note": "What the bindings that diplomat generates call the application through. Its native library is built from the pinned source, not taken from the package.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 OR LGPL-2.1-or-later",
+      "elected": [
+        "Apache-2.0"
+      ],
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://github.com/java-native-access/jna/archive/refs/tags/5.19.1.tar.gz",
+            "retrieved": "2026-12-31",
+            "sha256": "33a9e27b5a6eaa024bb117325392d1ccba7ca63f95d201230ad7c33d60f54c23"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:maven/net.java.dev.jna/jna@5.19.1"
+      ],
+      "owns": [
+        "*/jna-5.19.1/native/*",
+        "*/headers/com_sun_jna_*.h"
+      ],
+      "files": [
+        {
+          "path": "jna-5.19.1.aar",
+          "sha256": "b57125cb7d16253f0d65a80f7d3a4c3664effa711b8bdbb7f87fb572ce1624ed"
+        },
+        {
+          "path": "classes.jar",
+          "sha256": "4be6bd933a47a2cb5283dc78203e674ca3693b38ca65d3d65e6370e06b9b5fe2"
+        },
+        {
+          "path": "https://github.com/java-native-access/jna/archive/refs/tags/5.19.1.tar.gz",
+          "sha256": "33a9e27b5a6eaa024bb117325392d1ccba7ca63f95d201230ad7c33d60f54c23"
+        }
+      ]
+    },
+    {
+      "name": "libffi",
+      "kind": "native-library",
+      "version": "3.4.4",
+      "source": "https://github.com/libffi/libffi/releases/download/v3.4.4/libffi-3.4.4.tar.gz",
+      "targets": [
+        "android"
+      ],
+      "status": "shipped",
+      "note": "JNA's native library holds its own copy of it, and the release supplies the script that writes its headers.",
+      "delivery": "bundled",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://github.com/libffi/libffi/releases/download/v3.4.4/libffi-3.4.4.tar.gz",
+            "retrieved": "2026-12-31",
+            "sha256": "d66c56ad259a82cf2a9dfc408b32bf5da52371500b84745f7fb8b645712df676"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/libffi/libffi@v3.4.4"
+      ],
+      "owns": [
+        "*/jna-5.19.1/native/libffi/*",
+        "*/libffi-3.4.4/*"
+      ],
+      "files": [
+        {
+          "path": "https://github.com/libffi/libffi/releases/download/v3.4.4/libffi-3.4.4.tar.gz",
+          "sha256": "d66c56ad259a82cf2a9dfc408b32bf5da52371500b84745f7fb8b645712df676"
+        }
+      ]
+    },
+    {
+      "name": "kotlin-stdlib",
+      "kind": "gradle-package",
+      "version": "2.5.0",
+      "source": "https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.5.0/kotlin-stdlib-2.5.0.jar",
+      "targets": [
+        "android"
+      ],
+      "status": "shipped",
+      "note": "Its only dependency, org.jetbrains:annotations 13.0, is annotations that no running code reads, so the application leaves it out.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0",
+      "notice_file": true,
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/JetBrains/kotlin/v2.5.0/license/LICENSE.txt",
+            "retrieved": "2026-12-31",
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/JetBrains/kotlin/v2.5.0/license/NOTICE.txt",
+            "retrieved": "2026-12-31",
+            "sha256": "0b09a83d3ef7795c7dec65e815866597c066c53898f2852a76599b8f5552941a"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib@2.5.0"
+      ],
+      "files": [
+        {
+          "path": "kotlin-stdlib-2.5.0.jar",
+          "sha256": "6163cdd7e635d01bf9f0329f9b4e7f67bb46454497c235e82d129fee470183a7"
+        }
+      ]
+    },
+    {
+      "name": "diplomat-tool",
+      "kind": "tool",
+      "version": "0.18.0",
+      "source": "https://crates.io/crates/diplomat-tool/0.18.0",
+      "targets": [
+        "android"
+      ],
+      "status": "shipped",
+      "note": "The generator of the Kotlin bindings, whose templates are part of what it writes.",
+      "delivery": "bundled",
+      "licence": "MIT OR Apache-2.0",
+      "elected": [
+        "MIT"
+      ],
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/diplomat-tool/diplomat-tool-0.18.0.crate",
+            "retrieved": "2026-12-31",
+            "sha256": "ec2647381363be08eb07b070576bca57e7d20e564d018b1752ac33df5eb9aa02"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/diplomat-tool@0.18.0"
+      ],
+      "owns": [
+        "apps/android/bindings/generated/kotlin/*"
       ]
     }
   ]
