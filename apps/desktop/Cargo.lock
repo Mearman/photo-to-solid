@@ -64,11 +64,11 @@ name = "application"
 version = "0.1.0"
 dependencies = [
  "cad-ir",
- "compute-backend",
  "core-contracts",
  "ingestion-calibration",
  "measured-recon",
  "orchestrator",
+ "serde",
  "solid-engine",
 ]
 
@@ -699,7 +699,6 @@ version = "0.0.0"
 dependencies = [
  "application",
  "application-native",
- "core-contracts",
  "serde",
  "tauri",
  "tauri-build",
