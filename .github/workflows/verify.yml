@@ -58,6 +58,8 @@ jobs:
       - name: Install the environment
         run: scripts/setup_env.sh linux-ci
       - run: cargo fmt --check
+      # Each shell is a workspace of its own, which the line above leaves out.
+      - run: for shell in apps/desktop apps/android/bindings apps/ios/bridge; do cargo fmt --manifest-path "$shell/Cargo.toml" --check || exit 1; done
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
   environment:

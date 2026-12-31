@@ -51,7 +51,10 @@ impl Jobs {
         Self(send)
     }
 
-    fn ask<T>(&self, request: impl FnOnce(Sender<Result<T, String>>) -> Request) -> Result<T, String> {
+    fn ask<T>(
+        &self,
+        request: impl FnOnce(Sender<Result<T, String>>) -> Request,
+    ) -> Result<T, String> {
         let (answer, answered) = channel();
         let gone = "the application has stopped";
         self.0.send(request(answer)).map_err(|_| gone.to_owned())?;
@@ -87,7 +90,10 @@ async fn export(
     jobs: State<'_, Jobs>,
     name: String,
 ) -> Result<String, String> {
-    let downloads = app.path().download_dir().map_err(|error| error.to_string())?;
+    let downloads = app
+        .path()
+        .download_dir()
+        .map_err(|error| error.to_string())?;
     let file = downloads.join(PathBuf::from(name).file_name().ok_or("no file name")?);
     let written = file.display().to_string();
     jobs.ask(|answer| Request::Export(file, answer))?;
