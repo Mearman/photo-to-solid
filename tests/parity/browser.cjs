@@ -5,7 +5,7 @@ const { createServer } = require('node:http');
 const { availableParallelism, tmpdir } = require('node:os');
 const { extname, join } = require('node:path');
 const playwright = require('@playwright/test');
-const { ENDS, ROOM, ROOT, faulted, faults, given, job, licences, report } = require('./jobs.cjs');
+const { ENDS, ROOM, ROOT, everyRoute, faulted, faults, given, job, licences, report } = require('./jobs.cjs');
 
 // The bundle that ships, and the place of the web application in it.
 const FOLDER = join(ROOT, 'dist/pwa');
@@ -280,6 +280,22 @@ function own(browser) {
       }
       await startsAlone(page);
       return passed;
+    }),
+    // The exact kernel is stored at its first use, which needs the server once.
+    'offline-use': () => apart(browser, undefined, async ({ served, context, page }) => {
+      await page.goto(served.address);
+      await told(page, STORED);
+      const { state } = await worked(page, STEP, 60);
+      if (state !== undefined) return { passed: false, why: state };
+      const outside = [];
+      context.on('request', (request) => { if (/^(http|ws)/.test(request.url()) && !request.url().startsWith(served.address.replace(PAGE, '/'))) outside.push(request.url()); });
+      await served.stop();
+      const result = await everyRoute(async (asked, side) => {
+        await page.goto(served.address);
+        return worked(page, asked, side);
+      }, 'worker');
+      if (!result.passed) return result;
+      return outside.length === 0 ? passed : { passed: false, why: `the application asked for ${outside.join(', ')}` };
     }),
     'notice-caches-lost': () => apart(browser, undefined, async ({ served, page }) => {
       await page.goto(served.address);
