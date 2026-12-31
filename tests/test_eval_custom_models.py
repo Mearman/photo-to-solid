@@ -375,7 +375,9 @@ class EvalTest(unittest.TestCase):
 
     def test_report_reproduced(self) -> None:
         self.assertTrue(judge.REPORT.is_file(), "reports/custom_models.json is written once the models are evaluated")
-        subprocess.run([sys.executable, str(ROOT / "scripts/fetch_checkpoints.py"), str(judge.CHECKPOINTS)], check=True)
+        # Its count of files would split the line on which the test runner gives the outcome.
+        fetched = subprocess.run([sys.executable, str(ROOT / "scripts/fetch_checkpoints.py"), str(judge.CHECKPOINTS)], capture_output=True, text=True)
+        self.assertEqual(fetched.returncode, 0, fetched.stderr)
         report, results = judge.joined(judge.CHECKPOINTS, judge.EVAL)
         self.assertEqual(judge.REPORT.read_text(encoding="utf-8"), json.dumps(report, indent=2, ensure_ascii=False) + "\n")
         self.assertEqual({entry["name"] for entry in judge.read(judge.STORED)["entries"]}, {own["name"] for own in results})
