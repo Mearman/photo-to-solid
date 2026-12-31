@@ -104,12 +104,31 @@ def target_directory() -> Path:
     return Path(json.loads(result.stdout)["target_directory"])
 
 
+def name_members(content: str, packages: dict[str, Path], crate: Path, program: str) -> str:
+    """The map of Microsoft's linker with the path of each library and object of the build. That linker names a library without its folder and ending, before the object that it took from it, and an object of the program without its folder."""
+    libraries = {Path(name).stem: folder / Path(name).name for name, folder in packages.items() if name.endswith((".rlib", ".lib"))}
+    toolchain = Path(subprocess.run(["rustc", "--print", "sysroot"], cwd=ROOT, stdout=subprocess.PIPE, text=True, check=True).stdout.strip(), "lib/rustlib")
+    libraries |= {path.stem: path for path in toolchain.glob("*/lib/*.rlib")}
+    own = program.replace("-", "_") + "."
+
+    def named(match: re.Match[str]) -> str:
+        library, colon, item = match[2].rpartition(":")
+        path = libraries.get(library) if colon else crate / item if item.startswith(own) or item == "symbols.o" else None
+        if path is None:
+            return match[0]
+        return match[1] + (path.relative_to(ROOT) if path.is_relative_to(ROOT) else path).as_posix()
+
+    return re.sub(r"^(\s*[0-9a-fA-F]{4}:[0-9a-fA-F]{8} .*\s)(\S+)[ \t]*$", named, content, flags=re.M)
+
+
 def keep_map(written: Path, crate: Path, program: str, packages: dict[str, Path], kept: Path) -> dict[str, Path]:
     """Copy a linker's map to `kept`, and return the folder of each package or toolchain that an object in it comes from, by the object's new name.
 
     Cargo puts the libraries of all packages into one folder, under names that do not tell the package. `packages` gives the folder of the package that each library was built from, and the copy names the library as if it lay there, relative to the workspace where that is in it, as `keep_opened` names sources. Apple's linker writes the strings of a program as they are, in any encoding, so bytes that are no UTF-8 go through unchanged. The objects of the linked `crate` itself, which Cargo keeps no library of, are named in the same way. Any other name stays as the linker wrote it, for the gate to judge.
     """
     content = written.read_text(encoding="utf-8", errors="surrogateescape")
+    if "Publics by Value" in content:
+        content = name_members(content, packages, crate, program)
     # A library is named after its crate, and the objects of a program after the program.
     own = tuple(f"{(program or crate.name).replace('-', '_')}{mark}" for mark in ".-")
     folders: dict[str, Path] = {}
@@ -124,7 +143,7 @@ def keep_map(written: Path, crate: Path, program: str, packages: dict[str, Path]
             content = content.replace(name, new)
             folders[new] = folder
         else:
-            folders[name] = path.parent
+            folders[name] = ROOT / path.parent
     kept.parent.mkdir(parents=True, exist_ok=True)
     kept.write_text(content, encoding="utf-8", errors="surrogateescape")
     return folders
@@ -160,7 +179,7 @@ def build_crate(source: Path, triple: str, bundle: Path, folder: str, settings: 
     if program:
         # The linker must run again, so that it says how, and must leave the objects that the relink kit takes.
         os.utime(crate / "src/main.rs")
-        option = "-Wl,-map," if "apple" in triple else "-Wl,-Map="
+        option = "/MAP:" if "msvc" in triple else "-Wl,-map," if "apple" in triple else "-Wl,-Map="
         command += ["--", "-Csave-temps=yes", "--print", "link-args", f"-Clink-arg={option}{map_file}"]
         if "apple" in triple:
             # The oldest system that the kernel is built for.
