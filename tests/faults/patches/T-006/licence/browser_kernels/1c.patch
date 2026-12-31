@@ -9,6 +9,6 @@ index 5c403160..193a22af 100755
          write_slots(entries, report, output)
      keep_linked_notices(entries, objects, output)
 -    keep_pinned_notices(entries, target, output)
+     if any(entry["name"] == "willeme" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
+         list_licences(entries, output)
      if target == "pwa":
-         if any(entry["name"] == "willeme" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
-             build_web(output)
