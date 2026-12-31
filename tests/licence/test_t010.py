@@ -9,6 +9,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+
+import parity  # noqa: E402
 from tests.licence.bundles import MANIFEST, ROOT, SUMMARY, TARGETS, bundle, files, judge
 from tests.licence.test_t007 import KERNELS, copied, entries, lacking, relisted
 
@@ -44,9 +47,15 @@ class ShippedBundleLicences(unittest.TestCase):
         for target in TARGETS:
             with self.subTest(target):
                 folder = bundle(target)
-                # A registry package is compiled into what ships and has no folder of its own. The application's code must be there.
-                self.assertNotIn(OWN, listing(folder)["absent"])
+                self.assertEqual(parity.lacked(folder), [])
                 self.assertEqual(violations(folder), [])
+                # An entry that nothing in the bundle shows is named.
+                with tempfile.TemporaryDirectory() as scratch:
+                    copy = copied(folder, scratch)
+                    held = listing(copy)
+                    held["absent"] = [*held["absent"], "no-such-entry"]
+                    (copy / "bundle.json").write_text(json.dumps(held), encoding="utf-8")
+                    self.assertIn("no-such-entry", parity.lacked(copy))
 
     def test_research_bundle(self) -> None:
         # A research build takes the place of the shipped bundle of its target, which is built again for whoever asks next.
