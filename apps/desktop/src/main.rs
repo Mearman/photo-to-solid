@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 use std::sync::mpsc::{Sender, channel};
 
-use application::request::{Options, Photo};
+use application::request::{Choices, Options, Photo};
 use application_native::{Application, Places, Status, helper};
 use serde::Deserialize;
 use tauri::{Manager, State};
@@ -66,13 +66,9 @@ impl Jobs {
 async fn submit(
     jobs: State<'_, Jobs>,
     photos: Vec<Picked>,
-    mode: String,
-    format: String,
-    depth: Option<f64>,
-    marker_side: Option<f64>,
-    marker_level: bool,
+    choices: Choices,
 ) -> Result<Status, String> {
-    let options = Options::named(&mode, &format, depth, marker_side, marker_level)?;
+    let options = Options::from(choices);
     let photos = photos
         .into_iter()
         .map(|picked| Photo {

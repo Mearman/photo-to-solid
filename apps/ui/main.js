@@ -13,7 +13,7 @@ element('job').addEventListener('submit', async (event) => {
   const marker = element('marker').value;
   const level = element('level').checked;
   try {
-    const job = await application.invoke('submit', { photos, mode: element('mode').value, format: element('format').value, depth: depth === '' ? null : Number(depth), markerSide: marker === '' ? null : Number(marker), markerLevel: level });
+    const job = await application.invoke('submit', { photos, choices: { mode: element('mode').value, route: element('route').value || null, format: element('format').value, depth: depth === '' ? null : Number(depth), markerSide: marker === '' ? null : Number(marker), markerLevel: level } });
     show([job.state, job.diagnostic].filter(Boolean).join('\n'));
     element('export').hidden = job.state !== 'completed';
   } catch (reason) {

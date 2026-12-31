@@ -10,14 +10,7 @@ mod ffi {
         #[swift_bridge(associated_to = Application)]
         fn open(data: String, libraries: String) -> Result<Application, String>;
         fn add_photo(self: &Application, name: String, file: Vec<u8>);
-        fn submit(
-            self: &Application,
-            mode: String,
-            format: String,
-            depth: f64,
-            marker_side: f64,
-            marker_level: bool,
-        ) -> Result<String, String>;
+        fn submit(self: &Application, choices: String) -> Result<String, String>;
         fn export_to(self: &Application, file: String) -> Result<String, String>;
     }
 }
@@ -34,16 +27,8 @@ impl Application {
         self.0.add_photo(&name, &file);
     }
 
-    fn submit(
-        &self,
-        mode: String,
-        format: String,
-        depth: f64,
-        marker_side: f64,
-        marker_level: bool,
-    ) -> Result<String, String> {
-        self.0
-            .submit(&mode, &format, depth, marker_side, marker_level)
+    fn submit(&self, choices: String) -> Result<String, String> {
+        self.0.submit(&choices)
     }
 
     /// Gives the file that was written.
