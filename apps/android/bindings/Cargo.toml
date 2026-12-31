@@ -20,4 +20,4 @@ occt = ["application-native/occt"]
 [dependencies]
 application-native = { path = "../../../crates/application-native", default-features = false }
 diplomat = "=0.18.1"
-diplomat-runtime = "=0.15.1"
+diplomat-runtime = "=0.16.3"
