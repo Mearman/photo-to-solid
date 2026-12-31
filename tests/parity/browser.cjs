@@ -35,8 +35,8 @@ async function made(browser, address, { mode, format, route = '', unscaled = fal
     await page.getByRole('button', { name: 'Make' }).click();
     await page.waitForFunction(() => !['', 'Working.'].includes(document.getElementById('status').textContent), null, { timeout: 600_000 });
     const state = await page.locator('#status').textContent();
-    if (state !== 'completed') return { state };
     const said = await page.locator('#said li').allTextContents();
+    if (state !== 'completed') return { state, said };
     const saved = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Save the file' }).click();
     const file = await saved;
