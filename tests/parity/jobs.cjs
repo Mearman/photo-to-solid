@@ -1,5 +1,5 @@
 // What the fixtures of tests/parity/matrix.json ask of the page that every target shows, and how the files that it gives are judged. Each driver only knows how to work the page on its target.
-const { readdirSync, statSync } = require('node:fs');
+const { readFileSync, readdirSync, statSync } = require('node:fs');
 const { join } = require('node:path');
 
 const ROOT = join(__dirname, '../..');
@@ -25,8 +25,9 @@ const JOBS = {
   'printed-target-marker': { mode: 'parametric', format: 'stl', scaled: true },
   // The object is measured from end to end as it is seen from the front, and gets that width.
   'signal-user-measurement': { mode: 'organic', format: 'stl', unscaled: true, measured: 80 },
-  'mode-hybrid': { mode: 'hybrid', format: 'stl', regions: [[0.3, 0.3], [0.7, 0.3], [0.7, 0.7], [0.3, 0.7]] },
-  'capability-hybrid-reconstruction': { mode: 'hybrid', format: 'stl', regions: [[0.3, 0.3], [0.7, 0.3], [0.7, 0.7], [0.3, 0.7]] },
+  // The left half of the marker gets exact faces, and the rest is shaped from the photograph.
+  'mode-hybrid': { mode: 'hybrid', format: 'stl', regions: [[0.3, 0.3], [0.5, 0.3], [0.5, 0.7], [0.3, 0.7]] },
+  'capability-hybrid-reconstruction': { mode: 'hybrid', format: 'stl', regions: [[0.3, 0.3], [0.5, 0.3], [0.5, 0.7], [0.3, 0.7]] },
   'notice-hybrid-without-marked-region': { mode: 'hybrid', format: 'stl', stops: /Mark the regions of at least one photo/ },
   'route-single-image': { mode: 'organic', format: 'stl', says: [/^The shape was made by the route single-image\.$/] },
   // Without a scale nothing is exported, and the report leaves out what needs millimetres.
@@ -156,6 +157,17 @@ async function report(identifiers, made, versions, own = {}) {
   process.stdout.write(`${JSON.stringify({ versions: versions(), values: {}, results })}\n`);
 }
 
+/** Judges the list of licences that a page shows, as `name: licence` and the texts of the first component, by the one of the bundle in `folder`. */
+function licences(folder, names, texts) {
+  const listed = JSON.parse(readFileSync(join(folder, 'photo-to-solid/licences.json'), 'utf8'));
+  const wanted = listed.map(({ name, licence }) => (licence ? `${name}: ${licence}` : name));
+  const lacking = wanted.filter((name) => !names.includes(name));
+  if (listed.length === 0 || lacking.length > 0) return { passed: false, why: `the list of licences lacks ${lacking.join(', ') || 'every component'}` };
+  const words = (text) => text.replace(/\s+/g, ' ').trim();
+  const untold = Object.entries(listed[0].texts).filter(([, text]) => !words(texts).includes(words(text)));
+  return untold.length === 0 ? { passed: true } : { passed: false, why: `${listed[0].name} is listed without its ${untold.map(([file]) => file).join(', ')}` };
+}
+
 /** Every file below a folder with its size and the time of its last change. */
 function stored(folder) {
   return readdirSync(folder, { recursive: true, withFileTypes: true }).filter((item) => item.isFile()).map((item) => {
@@ -175,4 +187,4 @@ async function changes(look) {
   return first !== await look();
 }
 
-module.exports = { ENDS, PHOTOGRAPH, ROOT, changes, endsIn, job, report, stored };
+module.exports = { ENDS, PHOTOGRAPH, ROOT, changes, endsIn, job, licences, report, stored };

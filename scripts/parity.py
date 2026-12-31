@@ -73,7 +73,9 @@ def run(target: str, root: Path = ROOT) -> int:
         for test in fixture["tests"]:
             lines = failures.setdefault(test, [])
             if result.get("passed") is not True:
-                lines.append(f"{fixture['id']}: {result.get('why', 'failed')}")
+                # A state of a job has its reason on a line of its own.
+                why = " ".join(str(result.get("why", "failed")).split())
+                lines.append(f"{fixture['id']}: {why}")
     return verdicts(failures)
 
 
