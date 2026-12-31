@@ -304,6 +304,22 @@ class CheckLicences(unittest.TestCase):
     def test_mpl_ban(self) -> None:
         self.judge("mpl_ban")
 
+    def test_build_only_dependencies(self) -> None:
+        """A dependency on a crate that Cargo's feature resolution leaves out of the target's binaries reaches the gate as a build dependency, and only that one."""
+        spec = importlib.util.spec_from_file_location("build_dist", ROOT / "scripts" / "build_dist.py")
+        assert spec is not None and spec.loader is not None
+        builder = importlib.util.module_from_spec(spec)
+        sys.path.insert(0, str(ROOT / "scripts"))
+        try:
+            spec.loader.exec_module(builder)
+        finally:
+            sys.path.remove(str(ROOT / "scripts"))
+        packages = [{"id": name, "name": name, "version": "1.0.0"} for name in ("linked", "unlinked")]
+        edges = [{"pkg": name, "dep_kinds": [{"kind": None}, {"kind": "dev"}]} for name in ("linked", "unlinked")]
+        graph = {"packages": packages, "resolve": {"nodes": [{"id": "root", "deps": edges}]}}
+        builder.mark_build_only(graph, {("linked", "1.0.0")})
+        self.assertEqual([[kind["kind"] for kind in edge["dep_kinds"]] for edge in edges], [[None, "dev"], ["build", "dev"]])
+
     def test_research_profile(self) -> None:
         self.judge("research_profile")
 
