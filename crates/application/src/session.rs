@@ -58,7 +58,8 @@ fn printability(report: &PrintabilityReport) -> Vec<String> {
     let line = |what: &str, metric: &Metric, unit: &str, scale: f64| {
         let figure = metric.value.map_or(String::new(), |value| {
             let digits = usize::from(!unit.is_empty());
-            format!("{:.digits$}{unit}, ", value * scale)
+            // Adding zero takes the sign off a zero.
+            format!("{:.digits$}{unit}, ", value * scale + 0.0)
         });
         format!("{what}: {figure}{}.", metric.verdict)
     };

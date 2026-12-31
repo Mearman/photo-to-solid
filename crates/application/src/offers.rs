@@ -74,14 +74,14 @@ impl Session {
     pub(crate) async fn ways(&self) -> Result<Vec<Way>, String> {
         let offers = self.orchestrator.offers(&self.job).await;
         let offers = offers.map_err(|error| error.to_string())?;
-        let mut ways: Vec<Way> = Vec::new();
+        let mut open: Vec<Way> = Vec::new();
         for way in offers.iter().flat_map(ways) {
             // The first words for an action name its reason best.
-            if ways.iter().all(|own| own.action != way.action) {
-                ways.push(way);
+            if open.iter().all(|own| own.action != way.action) {
+                open.push(way);
             }
         }
-        Ok(ways)
+        Ok(open)
     }
 
     /// What the user has said about the shape so far.
