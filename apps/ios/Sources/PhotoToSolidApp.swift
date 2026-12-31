@@ -80,7 +80,7 @@ struct JobView: View {
                 }
             }
             Button("Make") { Task { await make() } }.disabled(copies.isEmpty)
-            Text(shown)
+            Text(shown).accessibilityIdentifier("status")
             if let written { ShareLink("Save the file", item: written) }
         }.onChange(of: picked) { Task { await take() } }
     }

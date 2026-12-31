@@ -96,7 +96,7 @@
    }
   },
   "ios-simulator@macos-ci": {
-   "driver": null,
+   "driver": ["bash", "tests/parity/ios.sh"],
    "minimum": {
     "ios": "17.0"
    }
