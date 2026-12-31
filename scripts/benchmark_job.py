@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Runs the benchmark job and writes `reports/benchmark/<environment>.json` (`A-039`, `A-059`).
 
-`benchmark_job.py CONFIGURATION [--environment NAME] [--photographs FOLDER]` runs the benchmark multi-view job on the photographs in the folder, and records the digest of the workload and the two shares that `bench::serialisation_share` and `bench::digest_share` judge. Without photographs of the stated number and size nothing is measured, and a share that is not measured fails its test.
+`benchmark_job.py CONFIGURATION [--environment NAME] [--photographs FOLDER]` runs the benchmark multi-view job on the photographs in the folder, or on ones that it renders of the stated number and size, and records the digest of the workload and the two shares that `bench::serialisation_share` and `bench::digest_share` judge.
 """
 
 from __future__ import annotations
@@ -52,12 +52,12 @@ def measured(stated: dict[str, object], folder: Path) -> dict[str, float]:
     return {"serialise_share": (told["digests"] + told["storage"]) / told["elapsed"], "hash_share": told["digests"] / told["elapsed"]}
 
 
-def judged(shares: dict[str, float | None], limits: dict[str, object]) -> dict[str, list[str]]:
-    """What fails each test: a share that nothing measured, or one above its threshold."""
+def judged(shares: dict[str, float], limits: dict[str, object]) -> dict[str, list[str]]:
+    """What fails each test: a share above its threshold."""
     failures: dict[str, list[str]] = {}
     for name, (threshold, test) in SHARES.items():
-        value, most = shares.get(name), limits[threshold]["value"]
-        failures[test] = [f"{name} is not measured: the job had no photographs"] if value is None else [] if value <= most else [f"{name} is {value}, above {most}: a reason to reopen"]
+        value, most = shares[name], limits[threshold]["value"]
+        failures[test] = [] if value <= most else [f"{name} is {value}, above {most}: a reason to reopen"]
     return failures
 
 
@@ -67,9 +67,11 @@ def main(arguments: list[str] | None = None) -> int:
     parser.add_argument("--environment", default=os.environ.get("PHOTO_TO_SOLID_ENVIRONMENT", "mac-local"))
     parser.add_argument("--photographs", type=Path)
     chosen = parser.parse_args(arguments)
-    shares: dict[str, float | None] = dict.fromkeys(SHARES)
-    if chosen.photographs is not None:
-        shares |= measured(json.loads(chosen.configuration.read_text(encoding="utf-8"))["benchmark_multi_view"], chosen.photographs)
+    stated = json.loads(chosen.configuration.read_text(encoding="utf-8"))["benchmark_multi_view"]
+    with tempfile.TemporaryDirectory(prefix="photographs-") as folder:
+        if chosen.photographs is None:
+            subprocess.run(["cargo", "run", "--quiet", "--release", "--locked", "-p", "recon-testkit", "--bin", "benchmark_photographs", "--", folder, str(stated["photos"]), str(stated["megapixels"])], cwd=ROOT, check=True)
+        shares = measured(stated, chosen.photographs or Path(folder))
     path = ROOT / "reports/benchmark" / f"{chosen.environment}.json"
     committed = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
     current = workload_digest(chosen.configuration)
