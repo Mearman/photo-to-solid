@@ -555,9 +555,13 @@ def archived_notices(entry: dict[str, object]) -> dict[str, str]:
         return package_notices(next(Path(name).iterdir()))
 
 
-def keep_linked_notices(entries: list[dict[str, object]], objects: dict[str, Path], output: Path) -> None:
-    """Write the texts of each entry that a linker put into a library of the bundle to `licences/`. The gate names every component whose texts are missing."""
+def keep_linked_notices(entries: list[dict[str, object]], target: str, objects: dict[str, Path], output: Path) -> None:
+    """Write the texts of each entry that ships for `target` and that a build compiled a library of to `licences/`. The gate names every component whose texts are missing, and reports a linked crate that does not ship there."""
     for entry in entries:
+        targets = entry["targets"]
+        assert isinstance(targets, list)
+        if entry["status"] != "shipped" or target not in targets:
+            continue
         for name, folder in objects.items():
             if folder.is_relative_to(ROOT / "crates") or not any(fnmatch.fnmatchcase(name, pattern) for pattern in owned_patterns(entry)):
                 continue
@@ -683,7 +687,7 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool, baselin
         write_slots(entries, report, output)
     if target in DESKTOPS and any(entry["name"] == "willeme" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
         objects |= build_crate(ROOT / DESKTOP, TRIPLES[target], output, "willeme/desktop", [], program=DESKTOP_PROGRAM)[0]
-    keep_linked_notices(entries, objects, output)
+    keep_linked_notices(entries, target, objects, output)
     keep_pinned_notices(entries, target, output)
     if target == "pwa":
         if any(entry["name"] == "willeme" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
