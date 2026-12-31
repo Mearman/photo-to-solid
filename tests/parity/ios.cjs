@@ -256,11 +256,12 @@ async function worked(screen, { mode, format, files, sides, corners, route = '',
     const caches = join(simctl('get_app_container', simulator, BUNDLE, 'data'), 'Library/Caches');
     const [newest] = readdirSync(caches).filter((file) => file.endsWith('.bmp')).map((file) => join(caches, file)).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
     const shown = await screen.reached('the object', 'label == "The object"');
-    for (const [x, y] of endsIn(readFileSync(newest))) {
+    const { ends, share } = endsIn(readFileSync(newest));
+    for (const [x, y] of ends) {
       const view = await call('GET', `${shown}/rect`);
       await screen.command('tap', { x: view.x + x * view.width, y: view.y + y * view.height });
     }
-    await screen.fill('Its length in millimetres', measured);
+    await screen.fill('Its length in millimetres', (measured * share).toFixed(4));
     await screen.tap(await screen.reached('Set the scale', 'type == "XCUIElementTypeButton" AND label == "Set the scale"'));
     text = await finished();
   }
