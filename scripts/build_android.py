@@ -114,7 +114,7 @@ def bytecode(libraries: dict[str, tuple[Path, Path]], newest: Callable[[str], st
     classes, own = folder / "java", folder / "photo-to-solid.jar"
     archives = [archive for archive, _ in libraries.values()]
     if java:
-        run([program("javac"), "-nowarn", "-source", "17", "-target", "17", "-Xlint:-options", "-bootclasspath", platform, "-d", classes, *java], JAVA_TOOL_OPTIONS="")
+        run([program("javac"), "-nowarn", "--release", "17", "-classpath", platform, "-d", classes, *java], JAVA_TOOL_OPTIONS="")
     compiler = Path(program("kotlinc")).resolve().parent.parent / "lib/kotlin-compiler.jar"
     path = os.pathsep.join(map(str, [platform, *archives, classes]))
     run([program("java"), "-cp", compiler, "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler", "-no-stdlib", "-no-reflect", "-no-jdk", "-jvm-target", "17", "-module-name", "photo-to-solid", "-classpath", path, "-d", own, *sources])
