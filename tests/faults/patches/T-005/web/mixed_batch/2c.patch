@@ -2,9 +2,9 @@ No restart is offered.
 
 --- a/crates/orchestrator/src/supervisor.rs
 +++ b/crates/orchestrator/src/supervisor.rs
-@@ -743,7 +743,7 @@
-                 let supplied = supplied.filter(|item| !matches!(item, Item::Artefact(_)));
-                 offers.push(Offer::Supply(supplied.cloned().collect()));
+@@ -757,7 +757,7 @@ impl Orchestrator {
+                     return Ok(offers);
+                 }
              }
 -            JobState::AwaitingChoice if keeps_images(&manifest) => offers.push(Offer::Restart),
 +            JobState::AwaitingChoice if keeps_images(&manifest) => offers.push(Offer::Rerun),
