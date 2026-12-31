@@ -99,7 +99,7 @@ pub mod ffi {
         }
 
         /// Writes a picture of the solid to a file.
-        pub fn object(&self, view: usize, file: &str) -> Result<(), Box<Failure>> {
+        pub fn draw_object(&self, view: usize, file: &str) -> Result<(), Box<Failure>> {
             self.0
                 .object(view, file)
                 .map_err(|reason| Box::new(Failure(reason)))
