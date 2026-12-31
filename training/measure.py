@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import subprocess
 import sys
 from pathlib import Path
@@ -18,12 +19,18 @@ import results
 Json = dict[str, Any]
 HERE = Path(__file__).resolve().parent
 EVAL = HERE.parent / "configs/eval.json"
+MIB = 1024 * 1024
 # What the runner calls each model, by its phase and its tier.
 MODELS = {("2", "desktop"): "generator-desktop", ("2", "mobile"): "generator-mobile", ("3", "desktop"): "decoder-desktop", ("3", "mobile"): "decoder-mobile"}
 
 
 def run(script: str, *arguments: str | Path) -> None:
     subprocess.run([sys.executable, str(HERE / script), *map(str, arguments)], check=True)
+
+
+def whole(peak: int) -> int:
+    """A measured peak in bytes rounded up to whole MiB, since the locks and lists of the systems that the suite runs on differ by some bytes and the stored peak bounds that of each."""
+    return math.ceil(peak / MIB) * MIB
 
 
 def main() -> int:
@@ -37,7 +44,7 @@ def main() -> int:
     parser.add_argument("--exact", help="the folder with the libraries of the exact kernel")
     parser.add_argument("--threads", type=int, default=4, help="how many objects are made at once (default: %(default)s)")
     parser.add_argument("--only", nargs="+", choices=sorted(results.CHECKPOINTS), default=list(results.CHECKPOINTS), help="the checkpoints, which are all unless some are named")
-    parser.add_argument("--peaks", type=Path, default=None, help="a JSON object with the largest allocator peak of each mobile checkpoint, as the suite runtime measured it")
+    parser.add_argument("--peaks", type=Path, default=None, help="a JSON object with the largest allocator peak of each mobile checkpoint, as the suite runtime measured it, which is stored rounded up to whole MiB")
     given = parser.parse_args()
     config: Json = json.loads(EVAL.read_text(encoding="utf-8"))
     base = hashlib.sha256(Path(given.runner).read_bytes() + EVAL.read_bytes()).hexdigest()
@@ -71,7 +78,7 @@ def main() -> int:
     peaks: dict[str, int] = json.loads(given.peaks.read_text(encoding="utf-8")) if given.peaks else {}
     given.out.mkdir(parents=True, exist_ok=True)
     for name in given.only:
-        found = results.result(name, given.checkpoints, given.work / "evals", given.data, peaks.get(name), base)
+        found = results.result(name, given.checkpoints, given.work / "evals", given.data, peaks.get(name) and whole(peaks[name]), base)
         (given.out / f"{name}.json").write_text(json.dumps(found, indent=1) + "\n", encoding="utf-8")
         print(name, found["digest"], flush=True)
     return 0
