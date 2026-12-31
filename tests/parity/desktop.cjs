@@ -1,6 +1,6 @@
 // The parity driver of the desktop shell on Linux: `node tests/parity/desktop.cjs FIXTURE...` works the page of the shipped program through the WebDriver of its web view and prints what `scripts/parity.py` reads.
 const { execFileSync, spawn } = require('node:child_process');
-const { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
+const { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } = require('node:fs');
 const { createServer } = require('node:net');
 const { tmpdir } = require('node:os');
 const { basename, join } = require('node:path');
@@ -120,7 +120,8 @@ async function worked({ home, at, call, find, click, type, status }, { mode, for
   const saved = await until(START_LIMIT, 'the export', async () => { const text = await status(); return text === state ? undefined : text; });
   if (!saved.startsWith('Saved as ')) return { state: saved };
   const file = saved.slice('Saved as '.length);
-  return { name: basename(file), said, before, offered, file: readFileSync(file) };
+  const [log] = readdirSync(join(home, 'data'), { recursive: true }).filter((name) => basename(name) === 'log.txt');
+  return { name: basename(file), said, before, offered, file: readFileSync(file), log: readFileSync(join(home, 'data', log), 'utf8').split('\n') };
 }
 
 // The report is the only thing on standard output.
@@ -128,7 +129,7 @@ execFileSync('python3', [join(ROOT, 'scripts/build_dist.py'), 'linux'], { cwd: R
 const system = /^VERSION_ID="?([^"\n]+)/m.exec(readFileSync('/etc/os-release', 'utf8'))[1];
 // The version that WebDriver gives is that of the library between the shell and the web view.
 const webview = execFileSync('dpkg-query', ['--show', '--showformat=${source:Upstream-Version}', 'libwebkit2gtk-4.1-0'], { encoding: 'utf8' });
-report(process.argv.slice(2), made, () => ({ os: [system], webview: [webview] }), {
+report(process.argv.slice(2), made, 'process', () => ({ os: [system], webview: [webview] }), {
   'notice-licence-list-opened': () => opened(async ({ at, call, click }) => {
     await click('#licences');
     const read = (selector) => call('POST', `${at}/execute/sync`, { script: `return [...document.querySelectorAll('${selector}')].map((item) => item.textContent)`, args: [] });

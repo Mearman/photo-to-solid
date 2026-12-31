@@ -12,11 +12,21 @@ const FOLDER = join(ROOT, 'dist/pwa');
 const PAGE = '/photo-to-solid/web/';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 
+/** A new page of the profile, which keeps what the application notes of its workers in `boundaries`. */
+async function listening(context) {
+  const page = await context.newPage();
+  await page.addInitScript(() => {
+    window.boundaries = [];
+    new BroadcastChannel('photo-to-solid log').addEventListener('message', ({ data }) => window.boundaries.push(data));
+  });
+  return page;
+}
+
 /** Makes the file of a job in a fresh profile, and gives it, or the state that the page shows instead. */
 async function made(browser, address, asked, side) {
   const context = await browser.newContext();
   try {
-    const page = await context.newPage();
+    const page = await listening(context);
     await page.goto(address);
     return await worked(page, asked, side);
   } finally {
@@ -79,7 +89,7 @@ async function worked(page, { mode, format, files, sides, corners, route = '', u
   const file = await saved;
   await page.waitForFunction((last) => document.getElementById('status').textContent !== last, shown);
   said.push(...notes, await status.textContent());
-  return { name: file.suggestedFilename(), said, before, offered, file: readFileSync(await file.path()) };
+  return { name: file.suggestedFilename(), said, before, offered, file: readFileSync(await file.path()), log: await page.evaluate(() => window.boundaries) };
 }
 
 /** Serves the shipped bundle without a header for isolation, keeps the path of each request, and refuses the paths that `refused` accepts. */
@@ -117,7 +127,7 @@ async function apart(browser, refused, work) {
   const served = await serve(refused);
   const context = await browser.newContext();
   try {
-    return await work({ served, context, page: await context.newPage() });
+    return await work({ served, context, page: await listening(context) });
   } finally {
     await context.close();
     await served.stop();
@@ -247,7 +257,7 @@ async function main([engine, ...identifiers]) {
   const served = await serve();
   const browser = await playwright[engine].launch();
   try {
-    await report(identifiers, (asked, side) => made(browser, served.address, asked, side), () => ({ [engine]: [browser.version()] }), own(browser), Math.ceil(availableParallelism() / 2));
+    await report(identifiers, (asked, side) => made(browser, served.address, asked, side), 'worker', () => ({ [engine]: [browser.version()] }), own(browser), Math.ceil(availableParallelism() / 2));
   } finally {
     await browser.close();
     await served.stop();
