@@ -66,10 +66,11 @@ struct JobView: View {
     @State private var length = 0.0
     @State private var limits: [String: String] = [:]
     @State private var application: Application?
+    @State private var working = false
 
     var body: some View {
         Form {
-            PhotosPicker("Photographs", selection: $picked, matching: .images)
+            PhotosPicker("Photographs", selection: $picked, matching: .images).disabled(working)
             if !copies.isEmpty {
                 Picker("Mark", selection: $kind) {
                     ForEach(Kind.allCases, id: \.self) { Text($0.rawValue) }
@@ -102,7 +103,12 @@ struct JobView: View {
                     TextField(label, text: Binding(get: { limits[name] ?? "" }, set: { limits[name] = $0 })).keyboardType(.decimalPad)
                 }
             }
-            Button("Make") { made = format; run { try $0.submit(choices()).toString() } }.disabled(copies.isEmpty)
+            Button("Make") {
+                made = format
+                guard let chosen = try? choices() else { return }
+                run { try $0.submit(chosen).toString() }
+            }.disabled(copies.isEmpty || working)
+            if working { Button("Cancel") { application?.cancel() } }
             Text(shown).accessibilityIdentifier("status")
             if let picture {
                 Section("Set the scale: tap both ends of a length that you measured on the object") {
@@ -114,9 +120,12 @@ struct JobView: View {
                     tappable("The object", picture, dots: ends.map { ($0, .blue) }) { if ends.count < 2 { ends.append($0) } }
                     TextField("Its length in millimetres", value: $length, format: .number).keyboardType(.decimalPad)
                     Button("Set the scale") {
-                        let places = RustVec<Double>()
-                        for end in ends { places.push(value: end.x); places.push(value: end.y) }
-                        run { try $0.measure(UInt(side), places, length).toString() }
+                        let (view, picked, millimetres) = (UInt(side), ends, length)
+                        run {
+                            let places = RustVec<Double>()
+                            for end in picked { places.push(value: end.x); places.push(value: end.y) }
+                            return try $0.measure(view, places, millimetres).toString()
+                        }
                     }.disabled(ends.count < 2 || length <= 0)
                 }
             }
@@ -126,7 +135,10 @@ struct JobView: View {
                     run { try $0.take(way.action).toString() }
                 }
             }
-            if let written { ShareLink("Save the file", item: written) }
+            if let written {
+                ShareLink("Save the file", item: written)
+                Text("The file is handed over to the application that you choose, which does not say whether it was saved. Save it again if it did not arrive.")
+            }
         }.onChange(of: picked) { Task { await take() } }
     }
 
@@ -140,28 +152,46 @@ struct JobView: View {
         return String(decoding: try JSONSerialization.data(withJSONObject: chosen), as: UTF8.self)
     }
 
-    /// Lets the application work, and shows how the job then stands and what the user can do about it.
-    private func run(_ work: (Application) throws -> String) {
+    /// Lets the application work away from the screen, which stays free to cancel the job, and shows how the job then stands and what the user can do about it.
+    private func run(_ work: @escaping (Application) throws -> String) {
         written = nil
         ways = []
         picture = nil
         shown = "Working."
         do {
             let application = try opened()
-            let status = try JSONDecoder().decode(Status.self, from: Data(work(application).utf8))
+            let target = URL.documentsDirectory.appending(path: "solid.\(made)")
+            working = true
+            DispatchQueue.global(qos: .userInitiated).async {
+                let ended = Result {
+                    let status = try JSONDecoder().decode(Status.self, from: Data(work(application).utf8))
+                    if status.state == "completed" { _ = try application.export_to(target.path) }
+                    return status
+                }
+                DispatchQueue.main.async { finished(ended, target) }
+            }
+        } catch {
+            shown = words(error)
+        }
+    }
+
+    /// Shows how a job has ended.
+    private func finished(_ ended: Result<Status, Error>, _ target: URL) {
+        working = false
+        switch ended {
+        case .success(let status):
             shown = ([status.state, status.diagnostic].compactMap { $0 } + status.said).joined(separator: "\n")
             ways = status.ways
             if status.measurable { showObject() }
-            if status.state == "completed" {
-                let target = URL.documentsDirectory.appending(path: "solid.\(made)")
-                _ = try application.export_to(target.path)
-                written = target
-            }
-        } catch let error as RustString {
-            shown = error.toString()
-        } catch {
-            shown = error.localizedDescription
+            if status.state == "completed" { written = target }
+        case .failure(let error):
+            shown = words(error)
         }
+    }
+
+    /// What an error says, which the application gives as a text of its own.
+    private func words(_ error: Error) -> String {
+        (error as? RustString)?.toString() ?? error.localizedDescription
     }
 
     /// Hands the photographs to the application, and shows the copies that it makes of them.
@@ -184,10 +214,8 @@ struct JobView: View {
                 made.append(copy)
             }
             copies = made
-        } catch let error as RustString {
-            shown = error.toString()
         } catch {
-            shown = error.localizedDescription
+            shown = words(error)
         }
     }
 
@@ -198,10 +226,8 @@ struct JobView: View {
             let file = URL.cachesDirectory.appending(path: "\(UUID().uuidString).bmp")
             _ = try opened().object(UInt(side), file.path)
             picture = file
-        } catch let error as RustString {
-            shown = error.toString()
         } catch {
-            shown = error.localizedDescription
+            shown = words(error)
         }
     }
 

@@ -25,6 +25,7 @@ mod ffi {
         fn preview(self: &Application, number: usize, file: String) -> Result<String, String>;
         fn clear(self: &Application);
         fn submit(self: &Application, choices: String) -> Result<String, String>;
+        fn cancel(self: &Application);
         fn object(self: &Application, view: usize, file: String) -> Result<String, String>;
         fn measure(
             self: &Application,
@@ -90,6 +91,10 @@ impl Application {
 
     fn submit(&self, choices: String) -> Result<String, String> {
         self.0.submit(&choices)
+    }
+
+    fn cancel(&self) {
+        self.0.cancel();
     }
 
     /// Gives the file that was written.

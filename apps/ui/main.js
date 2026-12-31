@@ -52,6 +52,24 @@ element('unmark').addEventListener('click', () => {
 
 let made = element('format').value;
 
+/** Runs a job through `work` and shows how it then stands. Meanwhile the form takes no input, and the user can cancel. */
+async function run(work) {
+  clear();
+  show('Working.');
+  element('job').inert = true;
+  element('cancel').hidden = false;
+  try {
+    report(await work());
+  } catch (reason) {
+    show(String(reason));
+  } finally {
+    element('job').inert = false;
+    element('cancel').hidden = true;
+  }
+}
+
+element('cancel').addEventListener('click', () => application.invoke('cancel', {}).catch((reason) => show(String(reason))));
+
 function clear() {
   element('export').hidden = true;
   element('said').replaceChildren();
@@ -66,15 +84,9 @@ function report(job) {
   element('said').replaceChildren(...job.said.map((sentence) => Object.assign(document.createElement('li'), { textContent: sentence })));
   element('ways').replaceChildren(...job.ways.map(({ action, words }) => {
     const button = Object.assign(document.createElement('button'), { type: 'button', textContent: words });
-    button.addEventListener('click', async () => {
-      clear();
-      show('Working.');
-      try {
-        if (action === 'export-stl') made = 'stl';
-        report(await application.invoke('take', { action }));
-      } catch (reason) {
-        show(String(reason));
-      }
+    button.addEventListener('click', () => {
+      if (action === 'export-stl') made = 'stl';
+      run(() => application.invoke('take', { action }));
     });
     return button;
   }));
@@ -100,34 +112,24 @@ async function showObject() {
 
 element('side').addEventListener('change', () => showObject().catch((reason) => show(String(reason))));
 
-element('measure').addEventListener('click', async () => {
+element('measure').addEventListener('click', () => {
   if (ends.length < 2 || numberOf('length') === null) {
     show('Click on both ends of the length, and enter it.');
     return;
   }
   const given = { view: Number(element('side').value), places: ends, millimetres: numberOf('length') };
-  clear();
-  show('Working.');
-  try {
-    report(await application.invoke('measure', given));
-  } catch (reason) {
-    show(String(reason));
-  }
+  run(() => application.invoke('measure', given));
 });
 
-element('job').addEventListener('submit', async (event) => {
+element('job').addEventListener('submit', (event) => {
   event.preventDefault();
-  clear();
   made = element('format').value;
-  show('Working.');
-  const photos = await Promise.all([...element('photos').files].map(async (file) => ({ name: file.name, file: [...new Uint8Array(await file.arrayBuffer())] })));
   const printer = Object.fromEntries(['wallMin', 'overhangMax', 'bodiesMax', 'toppleMin'].map((id) => [id, numberOf(id)]));
-  try {
-    const job = await application.invoke('submit', { photos, choices: { mode: element('mode').value, route: element('route').value || null, format: element('format').value, depth: numberOf('depth'), markerSide: numberOf('marker'), markerLevel: element('level').checked, marks, regions: [...regions].map(([photo, corners]) => ({ photo, corners })), printer, component: element('component').value || null } });
-    report(job);
-  } catch (reason) {
-    show(String(reason));
-  }
+  const choices = { mode: element('mode').value, route: element('route').value || null, format: made, depth: numberOf('depth'), markerSide: numberOf('marker'), markerLevel: element('level').checked, marks, regions: [...regions].map(([photo, corners]) => ({ photo, corners })), printer, component: element('component').value || null };
+  run(async () => {
+    const photos = await Promise.all([...element('photos').files].map(async (file) => ({ name: file.name, file: [...new Uint8Array(await file.arrayBuffer())] })));
+    return application.invoke('submit', { photos, choices });
+  });
 });
 
 let offered = [];
@@ -161,7 +163,7 @@ listComponents().catch((reason) => show(String(reason)));
 
 element('export').addEventListener('click', async () => {
   try {
-    show(`Saved as ${await application.invoke('export', { name: `solid.${made}` })}`);
+    show(await application.invoke('export', { name: `solid.${made}` }));
   } catch (reason) {
     show(String(reason));
   }

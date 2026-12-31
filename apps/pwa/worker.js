@@ -22,6 +22,11 @@ if (role === 'boundary') {
     if (data.id === undefined) return;
     try {
       const held = await application;
+      if (data.command === 'cancel') {
+        held.cancel();
+        self.postMessage({ id: data.id, result: null });
+        return;
+      }
       if (data.command === 'export') {
         self.postMessage({ id: data.id, result: await held.export_file() });
         return;

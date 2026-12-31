@@ -28,6 +28,7 @@ use orchestrator::registry::DownloadLimits;
 use orchestrator::supervisor::Orchestrator;
 use orchestrator::watchdog::TimeLimits;
 use orchestrator::worker::Workshop;
+pub use stage_runtime::native::host::Remote;
 use stage_runtime::native::host::{NativeHost, Setup};
 use stage_runtime::native::memory::HostMemory;
 pub use stage_runtime::native::meter::Exchange;
@@ -198,7 +199,20 @@ impl Application {
     /// # Errors
     /// Returns why an input could not be stored or the job not be started or run.
     pub fn submit(&self, photos: &[Photo], options: &Options) -> Result<Status, String> {
-        pollster::block_on(self.session.submit(photos, options))
+        self.ran(self.session.submit(photos, options))
+    }
+
+    /// Waits for a call that runs the job. A request to stop that comes too late for it must not stop the next one.
+    fn ran<T>(&self, call: impl Future<Output = T>) -> T {
+        let ended = pollster::block_on(call);
+        self.host.forget_cancel();
+        ended
+    }
+
+    /// What asks the running job to stop, from another thread than the one that runs it.
+    #[must_use]
+    pub fn remote(&self) -> Remote {
+        self.host.remote()
     }
 
     /// The time that the exchange of artefacts between stages has taken since the application was opened (`A-039`, `A-059`).
@@ -212,7 +226,7 @@ impl Application {
     /// # Errors
     /// Returns that the job does not offer it, or why it failed.
     pub fn take(&self, action: &str) -> Result<Status, String> {
-        pollster::block_on(self.session.take(action))
+        self.ran(self.session.take(action))
     }
 
     /// A picture of the solid as a BMP file, from the front, the side, or above, by its number from 0.
@@ -233,7 +247,7 @@ impl Application {
         places: [[f64; 2]; 2],
         millimetres: f64,
     ) -> Result<Status, String> {
-        pollster::block_on(self.session.measure(view, places, millimetres))
+        self.ran(self.session.measure(view, places, millimetres))
     }
 
     /// The neural components for one photograph that this device can hold.
@@ -290,6 +304,7 @@ impl Application {
 /// What a mobile shell calls through its bindings: the photographs one by one, then the job. Android lets an application start the programs that it packages, and iOS none (`A-133`).
 pub struct Mobile {
     application: Application,
+    remote: Remote,
     photos: std::cell::RefCell<Vec<Photo>>,
 }
 
@@ -305,8 +320,10 @@ impl Mobile {
             weights: None,
             program: program.map(PathBuf::from),
         };
+        let application = Application::open(&places, "mobile")?;
         Ok(Self {
-            application: Application::open(&places, "mobile")?,
+            remote: application.remote(),
+            application,
             photos: std::cell::RefCell::default(),
         })
     }
@@ -378,6 +395,11 @@ impl Mobile {
         let options = Options::read(choices)?;
         let status = self.application.submit(&self.photos.borrow(), &options)?;
         serde_json::to_string(&status).map_err(|error| error.to_string())
+    }
+
+    /// Asks the running job to stop, and does not wait for it. The shell calls this from its own thread while another one waits for the job, and it touches nothing else that the job uses.
+    pub fn cancel(&self) {
+        self.remote.cancel();
     }
 
     /// Writes a picture of the solid to `file`, from the front, the side, or above, by its number from 0.
