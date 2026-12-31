@@ -6,7 +6,7 @@ use core_contracts::choices::RouteReport;
 use core_contracts::limits::Limits;
 use core_contracts::names::{JobState, StageKind};
 use core_contracts::schema::{
-    CalibrationResult, Export, Metric, PrintabilityReport, SignalDecision,
+    CalibrationResult, Export, Metric, PrintabilityReport, RawInput, SignalDecision,
 };
 use core_contracts::stage::StageOutput;
 use orchestrator::supervisor::{Opened, Orchestrator, OwnedJob};
@@ -152,7 +152,10 @@ impl Session {
                 .collect::<Vec<_>>();
             status.diagnostic = (!why.is_empty()).then(|| why.join("; "));
         }
-        status.said = self.said().await?;
+        // What is lost cannot be read, and the diagnostic names it.
+        if self.job.manifest().state != JobState::ArtefactEvicted {
+            status.said = self.said().await?;
+        }
         status.ways = self.ways().await?;
         status.measurable = self.is_measurable().await?;
         Ok(status)
@@ -172,7 +175,25 @@ impl Session {
                 format!("The shape was made by the route {route}{by}.")
             }));
             said.extend(report.notices);
-            said.extend(report.views.into_iter().filter_map(|view| view.diagnostic));
+            let images = manifest
+                .request
+                .map_or_else(Vec::new, |request| request.images);
+            let mut photographs = Vec::with_capacity(images.len());
+            for image in images {
+                let raw: RawInput = self.artefact(image.address()).await?;
+                photographs.push(raw.image);
+            }
+            for view in report.views {
+                let number = photographs.iter().position(|image| *image == view.image);
+                let name = number.map_or("A photograph".to_owned(), |number| {
+                    format!("Photograph {}", number + 1)
+                });
+                said.push(format!(
+                    "{name} with the digest {} was {}.",
+                    view.image, view.status
+                ));
+                said.extend(view.diagnostic);
+            }
         }
         if let Some(StageOutput::Solidification(solid)) = output(StageKind::Solidification) {
             let report: PrintabilityReport = self.artefact(solid.report.address()).await?;
