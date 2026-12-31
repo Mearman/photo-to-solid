@@ -21,6 +21,7 @@ import sys
 import tarfile
 import tempfile
 import unittest
+import zipfile
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from typing import TypeAlias
@@ -135,8 +136,37 @@ def portable_executable(needed: list[str], delayed: list[str]) -> bytes:
     return (header + optional + section).ljust(raw, b"\0") + body
 
 
+def bytecode(names: list[str]) -> bytes:
+    """A minimal file of Android bytecode that defines the named classes and nothing else."""
+    count = len(names)
+    strings_at, types_at, classes_at, texts_at = 112, 112 + 4 * count, 112 + 8 * count, 112 + 40 * count
+    texts, offsets = b"", []
+    for name in names:
+        offsets.append(texts_at + len(texts))
+        described = f"L{name};".encode()
+        texts += bytes([len(described)]) + described + b"\0"
+    header = bytearray(112)
+    header[:8] = b"dex\n039\0"
+    struct.pack_into("<IIII", header, 0x38, count, strings_at, count, types_at)
+    struct.pack_into("<II", header, 0x60, count, classes_at)
+    return bytes(header) + struct.pack(f"<{count}I", *offsets) + struct.pack(f"<{count}I", *range(count)) + b"".join(struct.pack("<I", index) + bytes(28) for index in range(count)) + texts
+
+
+def zipped(members: dict[str, bytes]) -> bytes:
+    """An archive as Java and Android use it."""
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as made:
+        for name, content in members.items():
+            made.writestr(zipfile.ZipInfo(name), content)
+    return out.getvalue()
+
+
 def binary(description: Object) -> bytes:
     kind = description["format"]
+    if kind == "dex":
+        return bytecode(strings(description["classes"]))
+    if kind == "package":
+        return zipped({name: binary(content) if isinstance(content, dict) else str(content).encode() for name, content in obj(description["members"]).items()})
     if kind == "wasm":
         return b"\0asm\x01\0\0\0"
     assert kind == "elf" and isinstance(description["type"], int), description
@@ -190,7 +220,11 @@ class Case:
             else:
                 put(bundle / path, file["text"])
         for path, content in obj(case["evidence"]).items():
-            put(bundle / "evidence" / path, content)
+            if path.endswith(".jar"):
+                (bundle / "evidence" / path).parent.mkdir(parents=True, exist_ok=True)
+                (bundle / "evidence" / path).write_bytes(zipped({name: str(text).encode() for name, text in obj(content).items()}))
+            else:
+                put(bundle / "evidence" / path, content)
 
         def resolve(value: str) -> str:
             value = re.sub(r"\$sri:([\w./-]+)", lambda match: "sha384-" + base64.b64encode(hashlib.sha384((bundle / match[1]).read_bytes()).digest()).decode(), value)
@@ -303,6 +337,9 @@ class CheckLicences(unittest.TestCase):
 
     def test_mpl_ban(self) -> None:
         self.judge("mpl_ban")
+
+    def test_bytecode(self) -> None:
+        self.judge("bytecode")
 
     def test_build_only_dependencies(self) -> None:
         """A dependency on a crate that Cargo's feature resolution leaves out of the target's binaries reaches the gate as a build dependency, and only that one."""

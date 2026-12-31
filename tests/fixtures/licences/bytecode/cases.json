@@ -1,0 +1,272 @@
+{
+  "base": "android",
+  "patch": {
+    "manifest": {
+      "lib": {
+        "use": "shipped",
+        "kind": "gradle-package",
+        "licence": "MIT",
+        "packages": [
+          "pkg:maven/com.example/lib@1.0.0"
+        ],
+        "files": [
+          {
+            "path": "lib-1.0.0.jar",
+            "sha256": "$sha:evidence/dexed/bin/classes.dex/lib.jar"
+          }
+        ]
+      }
+    },
+    "files": {
+      "bin/classes.dex": {
+        "entry": "app",
+        "binary": {
+          "format": "dex",
+          "classes": [
+            "app/Main",
+            "app/Main$$ExternalSyntheticLambda0",
+            "lib/Tool",
+            "lib/Tool-IA"
+          ]
+        }
+      },
+      "app.apk": {
+        "entry": "app",
+        "binary": {
+          "format": "package",
+          "members": {
+            "AndroidManifest.xml": "m",
+            "resources.arsc": "r",
+            "res/layout/a.xml": "l",
+            "classes.dex": {
+              "format": "dex",
+              "classes": [
+                "app/Main",
+                "app/Main$$ExternalSyntheticLambda0",
+                "lib/Tool",
+                "lib/Tool-IA"
+              ]
+            }
+          }
+        }
+      },
+      "licences/lib/LICENSE": {
+        "entry": "lib",
+        "text": "MIT License\nCopyright the lib authors\n"
+      }
+    },
+    "evidence": {
+      "dexed/bin/classes.dex/app.jar": {
+        "app/Main.class": "class of Main.kt"
+      },
+      "dexed/bin/classes.dex/lib.jar": {
+        "lib/Tool.class": "any",
+        "META-INF/x": "y"
+      },
+      "compiled/bin/classes.dex/classes.d": "classes.dex: crates/android/Main.kt\n",
+      "compiled/bin/classes.dex/sources/crates/android/Main.kt": "class Main"
+    }
+  },
+  "accepted": {
+    "classes of the project and of a pinned archive": {}
+  },
+  "rejected": {
+    "a class that is in none of the archives": {
+      "patch": {
+        "files": {
+          "bin/classes.dex": {
+            "binary": {
+              "classes": [
+                "app/Main",
+                "lib/Tool",
+                "other/Thing"
+              ]
+            }
+          },
+          "app.apk": {
+            "binary": {
+              "members": {
+                "classes.dex": {
+                  "classes": [
+                    "app/Main",
+                    "lib/Tool",
+                    "other/Thing"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "rules": [
+        "undeclared"
+      ]
+    },
+    "a class whose name only looks as if D8 had made it": {
+      "patch": {
+        "files": {
+          "bin/classes.dex": {
+            "binary": {
+              "classes": [
+                "app/Main",
+                "other/Thing$$ExternalSyntheticLambda0"
+              ]
+            }
+          },
+          "app.apk": {
+            "binary": {
+              "members": {
+                "classes.dex": {
+                  "classes": [
+                    "app/Main",
+                    "other/Thing$$ExternalSyntheticLambda0"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "rules": [
+        "undeclared"
+      ]
+    },
+    "an archive that differs from its pin": {
+      "patch": {
+        "manifest": {
+          "lib": {
+            "files": [
+              {
+                "path": "lib-1.0.0.jar",
+                "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+              }
+            ]
+          }
+        }
+      },
+      "rules": [
+        "integrity"
+      ]
+    },
+    "an archive that no entry has": {
+      "patch": {
+        "evidence": {
+          "dexed/bin/classes.dex/stray.jar": {
+            "stray/A.class": "a"
+          }
+        }
+      },
+      "rules": [
+        "undeclared",
+        "integrity"
+      ]
+    },
+    "an archive of an entry that does not ship": {
+      "patch": {
+        "manifest": {
+          "lib": {
+            "use": "item",
+            "status": "build-only"
+          }
+        },
+        "files": {
+          "licences/lib/LICENSE": null
+        }
+      },
+      "rules": [
+        "status"
+      ]
+    },
+    "a class of the project's own that names no source which the compiler read": {
+      "patch": {
+        "evidence": {
+          "dexed/bin/classes.dex/app.jar": {
+            "app/Main.class": "class of Copied.kt"
+          }
+        }
+      },
+      "rules": [
+        "undeclared"
+      ]
+    },
+    "bytecode without its sources": {
+      "patch": {
+        "evidence": {
+          "compiled/bin/classes.dex/classes.d": null,
+          "compiled/bin/classes.dex/sources/crates/android/Main.kt": null
+        }
+      },
+      "rules": [
+        "evidence",
+        "undeclared"
+      ]
+    },
+    "a library without its licence text": {
+      "patch": {
+        "files": {
+          "licences/lib/LICENSE": null
+        }
+      },
+      "rules": [
+        "A-044"
+      ]
+    },
+    "a packed library that is no file of the bundle": {
+      "patch": {
+        "files": {
+          "app.apk": {
+            "binary": {
+              "members": {
+                "lib/arm64-v8a/libextra.so": {
+                  "format": "elf",
+                  "type": 3,
+                  "needed": []
+                }
+              }
+            }
+          }
+        }
+      },
+      "rules": [
+        "undeclared"
+      ]
+    },
+    "packed bytecode that is no file of the bundle": {
+      "patch": {
+        "files": {
+          "app.apk": {
+            "binary": {
+              "members": {
+                "classes2.dex": {
+                  "format": "dex",
+                  "classes": [
+                    "extra/A"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "rules": [
+        "undeclared"
+      ]
+    },
+    "a packed file of an unknown kind": {
+      "patch": {
+        "files": {
+          "app.apk": {
+            "binary": {
+              "members": {
+                "assets/extra.bin": "x"
+              }
+            }
+          }
+        }
+      },
+      "rules": [
+        "undeclared"
+      ]
+    }
+  }
+}
