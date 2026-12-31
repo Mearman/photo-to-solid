@@ -39,6 +39,8 @@ const HOSTS = {
       'appium:deviceName': 'iPhone 17',
       'appium:simulatorStartupTimeout': BOOT,
       'appium:wdaLaunchTimeout': BOOT,
+      // On a simulator that has just booted, Safari can take longer to appear than the few seconds that Appium allows.
+      'appium:webviewConnectTimeout': BOOT,
       'appium:safariWebInspectorMaxFrameLength': INSPECTED,
     },
   },
