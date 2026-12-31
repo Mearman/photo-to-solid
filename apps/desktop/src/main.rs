@@ -2,7 +2,7 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::mpsc::{Sender, channel};
 
@@ -96,6 +96,12 @@ async fn export(
     Ok(written)
 }
 
+/// The folder of the exact kernel, whose files a user may replace (`A-016`). The bundle holds it at `occt`, and this program at `photo-to-solid/desktop`.
+fn kernel_folder(program: &Path) -> PathBuf {
+    let bundle = program.ancestors().nth(3).unwrap_or(program);
+    bundle.join("occt")
+}
+
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
     if let Some(ended) = helper(&arguments) {
@@ -106,7 +112,7 @@ fn main() -> ExitCode {
             let beside = std::env::current_exe()?;
             app.manage(Jobs::start(Places {
                 data: app.path().app_data_dir()?,
-                libraries: beside.parent().map(PathBuf::from).unwrap_or_default(),
+                libraries: kernel_folder(&beside),
                 program: Some(beside.clone()),
             }));
             Ok(())
@@ -119,5 +125,16 @@ fn main() -> ExitCode {
             eprintln!("{error}");
             ExitCode::FAILURE
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_kernel_lies_in_a_folder_of_the_bundle() {
+        let program = Path::new("bundle/photo-to-solid/desktop/photo-to-solid");
+        assert_eq!(kernel_folder(program), Path::new("bundle/occt"));
     }
 }
