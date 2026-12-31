@@ -157,7 +157,7 @@ function sides(file) {
   return high.map((value, axis) => value - low[axis]);
 }
 
-/** What is wrong with the log of a job that has its file: the five stages must stand in it in their order, each in a boundary of the target's kind that ended before the next one began. */
+/** What is wrong with the log of a job that has its file: the five stages must stand in it in their order, each in a boundary of its own that ended before the next one began. Every heavy stage and the exact export need one of the target's kind, and a printable export may run in a thread. */
 function astray(log, kind, format) {
   const stages = log.flatMap((line, at) => {
     const [, id, stage, written] = LAUNCHED.exec(line) ?? [];
@@ -165,9 +165,10 @@ function astray(log, kind, format) {
   });
   const first = STAGES.map((stage) => stages.findIndex((launch) => launch.stage === stage));
   if (first.some((at, stage) => at < 0 || at < (first[stage - 1] ?? 0))) return `the stages are not the five in their order: ${stages.map(({ stage }) => stage).join(', ')}`;
-  for (const [number, { at, id, stage }] of stages.entries()) {
-    const started = log.findIndex((line) => line.startsWith(`boundary ${id} started ${kind}`));
-    const ended = log.findIndex((line) => line.startsWith(`boundary ${id} ended ${kind}`));
+  for (const [number, { at, id, stage, written }] of stages.entries()) {
+    const kinds = stage === 'export' && written !== 'step' ? [kind, 'thread'] : [kind];
+    const said = (word) => log.findIndex((line) => kinds.some((own) => line.startsWith(`boundary ${id} ${word} ${own}`)));
+    const [started, ended] = [said('started'), said('ended')];
     const next = stages[number + 1]?.at ?? log.length;
     if (!(at < started && started < ended && ended < next)) return `${stage} has no ${kind} of its own that ended before the next stage began: ${log.join('; ')}`;
   }
