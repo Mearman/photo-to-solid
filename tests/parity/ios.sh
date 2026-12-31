@@ -11,6 +11,9 @@ cleanup() {
 }
 {
   python3 scripts/build_ios.py simulator "$work"
+  # The list of licences is that of the bundle that ships, whose linker's map names what went into it.
+  python3 scripts/build_dist.py ios
+  cp dist/ios/photo-to-solid/licences.json "$work/PhotoToSolid.app/"
   scripts/native_occt.sh --build ios-simulator "$work/kernel"
   mkdir "$work/PhotoToSolid.app/Frameworks"
   cp "$work"/kernel/*.dylib "$work/PhotoToSolid.app/Frameworks/"

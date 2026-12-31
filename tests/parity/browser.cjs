@@ -4,7 +4,7 @@ const { readFileSync } = require('node:fs');
 const { createServer } = require('node:http');
 const { extname, join } = require('node:path');
 const playwright = require('@playwright/test');
-const { ENDS, PHOTOGRAPH, ROOT, job, report } = require('./jobs.cjs');
+const { ENDS, PHOTOGRAPH, ROOT, job, licences, report } = require('./jobs.cjs');
 
 // The bundle that ships, and the place of the web application in it.
 const FOLDER = join(ROOT, 'dist/pwa');
@@ -139,6 +139,13 @@ function own(browser) {
       await page.goto(served.address);
       await told(page, STORED);
       return passed;
+    }),
+    'notice-licence-list-opened': () => apart(browser, undefined, async ({ served, page }) => {
+      await page.goto(served.address);
+      await page.getByRole('button', { name: 'Licences' }).click();
+      const shown = page.locator('#notices details');
+      await shown.first().waitFor();
+      return licences(FOLDER, await shown.locator('summary').allTextContents(), (await shown.first().locator('pre').allTextContents()).join('\n'));
     }),
     'offline-start': () => apart(browser, undefined, async ({ served, context, page }) => {
       await page.goto(served.address);
