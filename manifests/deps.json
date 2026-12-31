@@ -19775,6 +19775,1163 @@
       "packages": [
         "pkg:pypi/yarl@1.25.1"
       ]
+    },
+    {
+      "name": "field-mobile-int4",
+      "kind": "weight",
+      "source": "https://github.com/Mearman/photo-to-solid/releases/download/custom-checkpoints-1",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "Generator of fields from sparse views, field, mobile (T-009).",
+      "licence": "MIT OR Apache-2.0",
+      "elected": [
+        "MIT"
+      ],
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/Mearman/photo-to-solid/c377c56b091bc44f06cecdfb94626ec438174d12/LICENSE-MIT",
+            "retrieved": "2026-12-29",
+            "sha256": "cf7829eff583e4a1d96ea6621f9ae62fdf60d653e0d36e99b18758fcae26ab00"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/Mearman/photo-to-solid/c377c56b091bc44f06cecdfb94626ec438174d12/LICENSE-APACHE",
+            "retrieved": "2026-12-29",
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": [
+          "dino-vits16"
+        ],
+        "teachers": [
+          "triposr-upstream"
+        ],
+        "datasets": [
+          "google-scanned-objects",
+          "zero-to-cad-100k"
+        ]
+      },
+      "files": [
+        {
+          "path": "field-mobile-eye-int4.p2sw",
+          "sha256": "bb109436403a18a8c53e530593b3caf446ff4ba6121467ff3020d14e1eefb1bb",
+          "bytes": 17029632,
+          "precision": "int4"
+        },
+        {
+          "path": "field-mobile-painter-int4.p2sw",
+          "sha256": "c3797393d3e6df28c34009facbcd804290b8b77bcf2f84ff055106d3532bccc7",
+          "bytes": 15711232,
+          "precision": "int4"
+        },
+        {
+          "path": "field-mobile-field-int4.p2sw",
+          "sha256": "622e7ac677c57645ca9f8f2699198781be87756b211e965fa110eb7b898d3a32",
+          "bytes": 18504,
+          "precision": "int4"
+        },
+        {
+          "path": "field-mobile-int4.json",
+          "sha256": "994e08c012199eee238b05bf8d6c92698e7783d3871906e89de293f5e50583bf",
+          "bytes": 1218408
+        },
+        {
+          "path": "field-mobile.log.json",
+          "sha256": "bb1572dbdd3cf591881081134aa93e6654b41c816eb354af29e7303fdceeb94f",
+          "bytes": 85951
+        },
+        {
+          "path": "field-mobile.data.json",
+          "sha256": "8325a0100df2ee2c9d82254d41380f4f30acaf529e31752bb038d38f567adbaa",
+          "bytes": 974931
+        }
+      ]
+    },
+    {
+      "name": "field-mobile-fp16",
+      "kind": "weight",
+      "source": "https://github.com/Mearman/photo-to-solid/releases/download/custom-checkpoints-1",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "Generator of fields from sparse views, field, parent (T-009).",
+      "licence": "MIT OR Apache-2.0",
+      "elected": [
+        "MIT"
+      ],
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/Mearman/photo-to-solid/c377c56b091bc44f06cecdfb94626ec438174d12/LICENSE-MIT",
+            "retrieved": "2026-12-29",
+            "sha256": "cf7829eff583e4a1d96ea6621f9ae62fdf60d653e0d36e99b18758fcae26ab00"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/Mearman/photo-to-solid/c377c56b091bc44f06cecdfb94626ec438174d12/LICENSE-APACHE",
+            "retrieved": "2026-12-29",
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": [
+          "dino-vits16"
+        ],
+        "teachers": [
+          "triposr-upstream"
+        ],
+        "datasets": [
+          "google-scanned-objects",
+          "zero-to-cad-100k"
+        ]
+      },
+      "files": [
+        {
+          "path": "field-mobile-eye-fp16.p2sw",
+          "sha256": "27f9b50698090fd733d3977d813edacd2fc6cc5068a0900736fe97f83db8f311",
+          "bytes": 44665344,
+          "precision": "fp16"
+        },
+        {
+          "path": "field-mobile-painter-fp16.p2sw",
+          "sha256": "bd8e789f529e29514db6c6ac72e3e49671f428fc39e3685e6c8e067345caff93",
+          "bytes": 38059008,
+          "precision": "fp16"
+        },
+        {
+          "path": "field-mobile-field-fp16.p2sw",
+          "sha256": "c452039db5785904cdcf7d02757e1d6cc178ed983b9006652d71b99037d496a9",
+          "bytes": 41664,
+          "precision": "fp16"
+        },
+        {
+          "path": "field-mobile-fp16.json",
+          "sha256": "93d9450fbec991f5b305f18e85b546cf39b175a033206f910d4b3feb7445c405",
+          "bytes": 1210871
+        },
+        {
+          "path": "field-mobile.log.json",
+          "sha256": "bb1572dbdd3cf591881081134aa93e6654b41c816eb354af29e7303fdceeb94f",
+          "bytes": 85951
+        },
+        {
+          "path": "field-mobile.data.json",
+          "sha256": "8325a0100df2ee2c9d82254d41380f4f30acaf529e31752bb038d38f567adbaa",
+          "bytes": 974931
+        }
+      ]
+    },
+    {
+      "name": "field-desktop-fp16",
+      "kind": "weight",
+      "source": "https://github.com/Mearman/photo-to-solid/releases/download/custom-checkpoints-1",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "Generator of fields from sparse views, field, desktop (T-009).",
+      "licence": "MIT OR Apache-2.0",
+      "elected": [
+        "MIT"
+      ],
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/Mearman/photo-to-solid/c377c56b091bc44f06cecdfb94626ec438174d12/LICENSE-MIT",
+            "retrieved": "2026-12-29",
+            "sha256": "cf7829eff583e4a1d96ea6621f9ae62fdf60d653e0d36e99b18758fcae26ab00"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/Mearman/photo-to-solid/c377c56b091bc44f06cecdfb94626ec438174d12/LICENSE-APACHE",
+            "retrieved": "2026-12-29",
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": [
+          "dino-vitb16"
+        ],
+        "teachers": [
+          "triposr-upstream"
+        ],
+        "datasets": [
+          "google-scanned-objects",
+          "zero-to-cad-100k"
+        ]
+      },
+      "files": [
+        {
+          "path": "field-desktop-eye-fp16.p2sw",
+          "sha256": "35fa84ecd687e9810dfb959d27e7a5b40709841d78b19a412d238b868b330e9f",
+          "bytes": 176521984,
+          "precision": "fp16"
+        },
+        {
+          "path": "field-desktop-painter-fp16.p2sw",
+          "sha256": "39d712116a4d5f14eda5a6cf31cf33b1c5a6a34a750065a7cbe54a5c069c0fcd",
+          "bytes": 224232704,
+          "precision": "fp16"
+        },
+        {
+          "path": "field-desktop-field-fp16.p2sw",
+          "sha256": "fddea6cf1a538f13837c5fb87c43f49577f14f12748ea8c1140c1fc3fa358a42",
+          "bytes": 41664,
+          "precision": "fp16"
+        },
+        {
+          "path": "field-desktop-fp16.json",
+          "sha256": "2d660905f3660f67787481fd5bdf31823687fe494dc35f3fbd51a08bbdb50b85",
+          "bytes": 1224510
+        },
+        {
+          "path": "field-desktop.log.json",
+          "sha256": "d7617dc40f78904a26e722e5c6fd350dcfc7c55dd236ad8152d97c5a3f1fab40",
+          "bytes": 85966
+        },
+        {
+          "path": "field-desktop.data.json",
+          "sha256": "9eeadc954aecfcda83eb46af4a9aa9ec287823640755e15ac6317a487a84442b",
+          "bytes": 974931
+        }
+      ]
+    },
+    {
+      "name": "dino-mobile-fp16",
+      "kind": "weight",
+      "source": "https://github.com/Mearman/photo-to-solid/releases/download/custom-checkpoints-1",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "Parametric decoder, baseline, parent (T-009).",
+      "licence": "MIT OR Apache-2.0",
+      "elected": [
+        "MIT"
+      ],
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/Mearman/photo-to-solid/c377c56b091bc44f06cecdfb94626ec438174d12/LICENSE-MIT",
+            "retrieved": "2026-12-29",
+            "sha256": "cf7829eff583e4a1d96ea6621f9ae62fdf60d653e0d36e99b18758fcae26ab00"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/Mearman/photo-to-solid/c377c56b091bc44f06cecdfb94626ec438174d12/LICENSE-APACHE",
+            "retrieved": "2026-12-29",
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": [
+          "dino-vits16"
+        ],
+        "teachers": [
+          "photo-to-solid-cad-teacher"
+        ],
+        "datasets": [
+          "deepcad",
+          "openrealcad",
+          "zero-to-cad-100k"
+        ]
+      },
+      "files": [
+        {
+          "path": "dino-mobile-eye-fp16.p2sw",
+          "sha256": "82f30e8a7c3d384e18408bd0c9445ee7915c106ab276fd749d0d299e754e4003",
+          "bytes": 48224768,
+          "precision": "fp16"
+        },
+        {
+          "path": "dino-mobile-step-fp16.p2sw",
+          "sha256": "5642a191da0e74f216f820448cffcce8fe00b6ad96c2afd541505efe6ebfd89d",
+          "bytes": 25643836,
+          "precision": "fp16"
+        },
+        {
+          "path": "dino-mobile-fp16.json",
+          "sha256": "d0fdddf6d4df7d08b2ccf7e2ab58be1a9a8bc8d8c9a69b9993ced75850fcc538",
+          "bytes": 11717099
+        },
+        {
+          "path": "dino-mobile.log.json",
+          "sha256": "24f4c77c49887fafe05b5442d1fba84ae2e872cbe597418cd2f6ec25b8abcb66",
+          "bytes": 148841
+        },
+        {
+          "path": "dino-mobile.data.json",
+          "sha256": "f09d9c6dc557e44d0045fc0ab60679f600ca67c56e632defe41abd5eb2a42360",
+          "bytes": 10602881
+        }
+      ]
+    },
+    {
+      "name": "dino-mobile-rl-fp16",
+      "kind": "weight",
+      "source": "https://github.com/Mearman/photo-to-solid/releases/download/custom-checkpoints-1",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "Parametric decoder, dino, parent (T-009).",
+      "licence": "MIT OR Apache-2.0",
+      "elected": [
+        "MIT"
+      ],
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/Mearman/photo-to-solid/c377c56b091bc44f06cecdfb94626ec438174d12/LICENSE-MIT",
+            "retrieved": "2026-12-29",
+            "sha256": "cf7829eff583e4a1d96ea6621f9ae62fdf60d653e0d36e99b18758fcae26ab00"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/Mearman/photo-to-solid/c377c56b091bc44f06cecdfb94626ec438174d12/LICENSE-APACHE",
+            "retrieved": "2026-12-29",
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": [
+          "dino-vits16"
+        ],
+        "teachers": [
+          "photo-to-solid-cad-teacher"
+        ],
+        "datasets": [
+          "deepcad",
+          "openrealcad",
+          "zero-to-cad-100k"
+        ]
+      },
+      "files": [
+        {
+          "path": "dino-mobile-rl-eye-fp16.p2sw",
+          "sha256": "118bbd88c6a122be506a878eb1db79ee924d2109bf4d45a2731da32c7603239e",
+          "bytes": 48224768,
+          "precision": "fp16"
+        },
+        {
+          "path": "dino-mobile-rl-step-fp16.p2sw",
+          "sha256": "8fb910012e010d3643c3bb23adcbe3db45dd764dc75ebc7b6583be9c79428cd0",
+          "bytes": 25643836,
+          "precision": "fp16"
+        },
+        {
+          "path": "dino-mobile-rl-fp16.json",
+          "sha256": "5690a9c081aa48da4f8960f59596be5b748d63ba8d7c642d92ec78566334ae12",
+          "bytes": 11809003
+        },
+        {
+          "path": "dino-mobile.log.json",
+          "sha256": "24f4c77c49887fafe05b5442d1fba84ae2e872cbe597418cd2f6ec25b8abcb66",
+          "bytes": 148841
+        },
+        {
+          "path": "dino-mobile.data.json",
+          "sha256": "f09d9c6dc557e44d0045fc0ab60679f600ca67c56e632defe41abd5eb2a42360",
+          "bytes": 10602881
+        },
+        {
+          "path": "dino-mobile-rl.log.json",
+          "sha256": "f3f3c6a59986f5c8b1506be846eacade3108746f13aaa6fd66b3f57c6ac85be0",
+          "bytes": 144837
+        },
+        {
+          "path": "dino-mobile-rl.data.json",
+          "sha256": "54d2682752363d9afafb6658a742f5bd6d116ac6b39ae71a688f9b89a75867b9",
+          "bytes": 10602881
+        }
+      ]
+    },
+    {
+      "name": "dino-mobile-int4",
+      "kind": "weight",
+      "source": "https://github.com/Mearman/photo-to-solid/releases/download/custom-checkpoints-1",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "Parametric decoder, baseline, mobile (T-009).",
+      "licence": "MIT OR Apache-2.0",
+      "elected": [
+        "MIT"
+      ],
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/Mearman/photo-to-solid/c377c56b091bc44f06cecdfb94626ec438174d12/LICENSE-MIT",
+            "retrieved": "2026-12-29",
+            "sha256": "cf7829eff583e4a1d96ea6621f9ae62fdf60d653e0d36e99b18758fcae26ab00"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/Mearman/photo-to-solid/c377c56b091bc44f06cecdfb94626ec438174d12/LICENSE-APACHE",
+            "retrieved": "2026-12-29",
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": [
+          "dino-vits16"
+        ],
+        "teachers": [
+          "photo-to-solid-cad-teacher"
+        ],
+        "datasets": [
+          "deepcad",
+          "openrealcad",
+          "zero-to-cad-100k"
+        ]
+      },
+      "files": [
+        {
+          "path": "dino-mobile-eye-int4.p2sw",
+          "sha256": "4294b669889763f9dbce784679834340e3d1233be7a3bfda5a3101797a859f7e",
+          "bytes": 18377728,
+          "precision": "int4"
+        },
+        {
+          "path": "dino-mobile-step-int4.p2sw",
+          "sha256": "b1c0da877243570df2c24455e11644b43d5232bdfba3ceccb1f80636eaf11df4",
+          "bytes": 9705788,
+          "precision": "int4"
+        },
+        {
+          "path": "dino-mobile-int4.json",
+          "sha256": "7ab5ed6c1969f1c2ac46d07b7e1b8cc5a171165234289264ad60f3344801dcdb",
+          "bytes": 11721947
+        },
+        {
+          "path": "dino-mobile.log.json",
+          "sha256": "24f4c77c49887fafe05b5442d1fba84ae2e872cbe597418cd2f6ec25b8abcb66",
+          "bytes": 148841
+        },
+        {
+          "path": "dino-mobile.data.json",
+          "sha256": "f09d9c6dc557e44d0045fc0ab60679f600ca67c56e632defe41abd5eb2a42360",
+          "bytes": 10602881
+        }
+      ]
+    },
+    {
+      "name": "dino-mobile-rl-int4",
+      "kind": "weight",
+      "source": "https://github.com/Mearman/photo-to-solid/releases/download/custom-checkpoints-1",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "Parametric decoder, dino, mobile (T-009).",
+      "licence": "MIT OR Apache-2.0",
+      "elected": [
+        "MIT"
+      ],
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/Mearman/photo-to-solid/c377c56b091bc44f06cecdfb94626ec438174d12/LICENSE-MIT",
+            "retrieved": "2026-12-29",
+            "sha256": "cf7829eff583e4a1d96ea6621f9ae62fdf60d653e0d36e99b18758fcae26ab00"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/Mearman/photo-to-solid/c377c56b091bc44f06cecdfb94626ec438174d12/LICENSE-APACHE",
+            "retrieved": "2026-12-29",
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": [
+          "dino-vits16"
+        ],
+        "teachers": [
+          "photo-to-solid-cad-teacher"
+        ],
+        "datasets": [
+          "deepcad",
+          "openrealcad",
+          "zero-to-cad-100k"
+        ]
+      },
+      "files": [
+        {
+          "path": "dino-mobile-rl-eye-int4.p2sw",
+          "sha256": "0bcbca1d80f854dbdfe383774c6c6447aaaab240cc921582f3d04f236bcb5efb",
+          "bytes": 18377728,
+          "precision": "int4"
+        },
+        {
+          "path": "dino-mobile-rl-step-int4.p2sw",
+          "sha256": "5d22dc182344f4e95ebe209e38e759e2dbb28a0b3f30a05d37461d0335f11f45",
+          "bytes": 9705788,
+          "precision": "int4"
+        },
+        {
+          "path": "dino-mobile-rl-int4.json",
+          "sha256": "52c463ff5848f5e29339ba479d3879a6d4946cd39891a92bb0f97b17b87aca3e",
+          "bytes": 11813480
+        },
+        {
+          "path": "dino-mobile.log.json",
+          "sha256": "24f4c77c49887fafe05b5442d1fba84ae2e872cbe597418cd2f6ec25b8abcb66",
+          "bytes": 148841
+        },
+        {
+          "path": "dino-mobile.data.json",
+          "sha256": "f09d9c6dc557e44d0045fc0ab60679f600ca67c56e632defe41abd5eb2a42360",
+          "bytes": 10602881
+        },
+        {
+          "path": "dino-mobile-rl.log.json",
+          "sha256": "f3f3c6a59986f5c8b1506be846eacade3108746f13aaa6fd66b3f57c6ac85be0",
+          "bytes": 144837
+        },
+        {
+          "path": "dino-mobile-rl.data.json",
+          "sha256": "54d2682752363d9afafb6658a742f5bd6d116ac6b39ae71a688f9b89a75867b9",
+          "bytes": 10602881
+        }
+      ]
+    },
+    {
+      "name": "wireframe-mobile-fp16",
+      "kind": "weight",
+      "source": "https://github.com/Mearman/photo-to-solid/releases/download/custom-checkpoints-1",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "Parametric decoder, baseline, parent (T-009).",
+      "licence": "MIT OR Apache-2.0",
+      "elected": [
+        "MIT"
+      ],
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/Mearman/photo-to-solid/c377c56b091bc44f06cecdfb94626ec438174d12/LICENSE-MIT",
+            "retrieved": "2026-12-29",
+            "sha256": "cf7829eff583e4a1d96ea6621f9ae62fdf60d653e0d36e99b18758fcae26ab00"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/Mearman/photo-to-solid/c377c56b091bc44f06cecdfb94626ec438174d12/LICENSE-APACHE",
+            "retrieved": "2026-12-29",
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": {
+          "none": "It starts from random numbers."
+        },
+        "teachers": [
+          "photo-to-solid-cad-teacher"
+        ],
+        "datasets": [
+          "deepcad",
+          "openrealcad",
+          "zero-to-cad-100k"
+        ]
+      },
+      "files": [
+        {
+          "path": "wireframe-mobile-eye-fp16.p2sw",
+          "sha256": "d92fe8cb09b2a69ec86340947cc2df1d17f5e689f1effb0b19b546e1107f70a1",
+          "bytes": 33470464,
+          "precision": "fp16"
+        },
+        {
+          "path": "wireframe-mobile-step-fp16.p2sw",
+          "sha256": "8845bf963aac5dde4c51bf682d55a69e4c1bbf2578fb57acc35888be15897971",
+          "bytes": 25643836,
+          "precision": "fp16"
+        },
+        {
+          "path": "wireframe-mobile-fp16.json",
+          "sha256": "f5d914c918fd5672b758c812c59150a3e6236e3f328357ceeb25a03c0437cfa3",
+          "bytes": 11709538
+        },
+        {
+          "path": "wireframe-mobile.log.json",
+          "sha256": "de0ed6dc4a6c2296dd55ba8200d23425232e24e62b8da2c843052330a70b7d21",
+          "bytes": 148723
+        },
+        {
+          "path": "wireframe-mobile.data.json",
+          "sha256": "fe95d565cc6bc757678e7bdb92054c3c588a0e91da68ae5a93896817e7c2e3f4",
+          "bytes": 10602881
+        }
+      ]
+    },
+    {
+      "name": "wireframe-mobile-rl-fp16",
+      "kind": "weight",
+      "source": "https://github.com/Mearman/photo-to-solid/releases/download/custom-checkpoints-1",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "Parametric decoder, wireframe, parent (T-009).",
+      "licence": "MIT OR Apache-2.0",
+      "elected": [
+        "MIT"
+      ],
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/Mearman/photo-to-solid/c377c56b091bc44f06cecdfb94626ec438174d12/LICENSE-MIT",
+            "retrieved": "2026-12-29",
+            "sha256": "cf7829eff583e4a1d96ea6621f9ae62fdf60d653e0d36e99b18758fcae26ab00"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/Mearman/photo-to-solid/c377c56b091bc44f06cecdfb94626ec438174d12/LICENSE-APACHE",
+            "retrieved": "2026-12-29",
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": {
+          "none": "It starts from random numbers."
+        },
+        "teachers": [
+          "photo-to-solid-cad-teacher"
+        ],
+        "datasets": [
+          "deepcad",
+          "openrealcad",
+          "zero-to-cad-100k"
+        ]
+      },
+      "files": [
+        {
+          "path": "wireframe-mobile-rl-eye-fp16.p2sw",
+          "sha256": "22263fe75a1f4c9d01ccb7e44061dde1d0c9564b984e840c6e7c5003c36ea294",
+          "bytes": 33470464,
+          "precision": "fp16"
+        },
+        {
+          "path": "wireframe-mobile-rl-step-fp16.p2sw",
+          "sha256": "48d75ad4705255937104d13aa5aadbcd627ae934ae1ca0acd06876a0e2cbbb24",
+          "bytes": 25643836,
+          "precision": "fp16"
+        },
+        {
+          "path": "wireframe-mobile-rl-fp16.json",
+          "sha256": "ec40922aa51224553dc5e127c78e58553a4145c24969fa53e14dd7aa7bedfd6e",
+          "bytes": 11800349
+        },
+        {
+          "path": "wireframe-mobile.log.json",
+          "sha256": "de0ed6dc4a6c2296dd55ba8200d23425232e24e62b8da2c843052330a70b7d21",
+          "bytes": 148723
+        },
+        {
+          "path": "wireframe-mobile.data.json",
+          "sha256": "fe95d565cc6bc757678e7bdb92054c3c588a0e91da68ae5a93896817e7c2e3f4",
+          "bytes": 10602881
+        },
+        {
+          "path": "wireframe-mobile-rl.log.json",
+          "sha256": "3c3c80cc0750186273ab0811c305be8f5097d188005d543b74399eadb739c5fc",
+          "bytes": 144806
+        },
+        {
+          "path": "wireframe-mobile-rl.data.json",
+          "sha256": "0ffedb599192b44651e404a39b927b1e68c017dbe2247533c483bfc1ba0e6d20",
+          "bytes": 10602881
+        }
+      ]
+    },
+    {
+      "name": "wireframe-mobile-int4",
+      "kind": "weight",
+      "source": "https://github.com/Mearman/photo-to-solid/releases/download/custom-checkpoints-1",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "Parametric decoder, baseline, mobile (T-009).",
+      "licence": "MIT OR Apache-2.0",
+      "elected": [
+        "MIT"
+      ],
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/Mearman/photo-to-solid/c377c56b091bc44f06cecdfb94626ec438174d12/LICENSE-MIT",
+            "retrieved": "2026-12-29",
+            "sha256": "cf7829eff583e4a1d96ea6621f9ae62fdf60d653e0d36e99b18758fcae26ab00"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/Mearman/photo-to-solid/c377c56b091bc44f06cecdfb94626ec438174d12/LICENSE-APACHE",
+            "retrieved": "2026-12-29",
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": {
+          "none": "It starts from random numbers."
+        },
+        "teachers": [
+          "photo-to-solid-cad-teacher"
+        ],
+        "datasets": [
+          "deepcad",
+          "openrealcad",
+          "zero-to-cad-100k"
+        ]
+      },
+      "files": [
+        {
+          "path": "wireframe-mobile-eye-int4.p2sw",
+          "sha256": "29efc17b27c399638c01d59f3c7fd8ba793e1b5cba780579c1f164f470e7cbc7",
+          "bytes": 12803840,
+          "precision": "int4"
+        },
+        {
+          "path": "wireframe-mobile-step-int4.p2sw",
+          "sha256": "c1fe282415c4daded97c7000417251c272fb985068009c20ee4f993a84a7734f",
+          "bytes": 9705788,
+          "precision": "int4"
+        },
+        {
+          "path": "wireframe-mobile-int4.json",
+          "sha256": "00e64e2a54cfe1e7deeac96cbd8698514832814f8a4253eb1f37966e4afca939",
+          "bytes": 11713721
+        },
+        {
+          "path": "wireframe-mobile.log.json",
+          "sha256": "de0ed6dc4a6c2296dd55ba8200d23425232e24e62b8da2c843052330a70b7d21",
+          "bytes": 148723
+        },
+        {
+          "path": "wireframe-mobile.data.json",
+          "sha256": "fe95d565cc6bc757678e7bdb92054c3c588a0e91da68ae5a93896817e7c2e3f4",
+          "bytes": 10602881
+        }
+      ]
+    },
+    {
+      "name": "wireframe-mobile-rl-int4",
+      "kind": "weight",
+      "source": "https://github.com/Mearman/photo-to-solid/releases/download/custom-checkpoints-1",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "Parametric decoder, wireframe, mobile (T-009).",
+      "licence": "MIT OR Apache-2.0",
+      "elected": [
+        "MIT"
+      ],
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/Mearman/photo-to-solid/c377c56b091bc44f06cecdfb94626ec438174d12/LICENSE-MIT",
+            "retrieved": "2026-12-29",
+            "sha256": "cf7829eff583e4a1d96ea6621f9ae62fdf60d653e0d36e99b18758fcae26ab00"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/Mearman/photo-to-solid/c377c56b091bc44f06cecdfb94626ec438174d12/LICENSE-APACHE",
+            "retrieved": "2026-12-29",
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": {
+          "none": "It starts from random numbers."
+        },
+        "teachers": [
+          "photo-to-solid-cad-teacher"
+        ],
+        "datasets": [
+          "deepcad",
+          "openrealcad",
+          "zero-to-cad-100k"
+        ]
+      },
+      "files": [
+        {
+          "path": "wireframe-mobile-rl-eye-int4.p2sw",
+          "sha256": "ff21b9a885c4ec55c1e46855f608160317a566639cbb646d868e34985b34dfc8",
+          "bytes": 12803840,
+          "precision": "int4"
+        },
+        {
+          "path": "wireframe-mobile-rl-step-int4.p2sw",
+          "sha256": "f62eec27fb2c6b102e099c5cf02526d20f08e56735cc6bb71663c85680097173",
+          "bytes": 9705788,
+          "precision": "int4"
+        },
+        {
+          "path": "wireframe-mobile-rl-int4.json",
+          "sha256": "4786a16ae8ad3ecec5b4e59e8f3e87b59f8e77dc2dff73dac927c2e11e3101ad",
+          "bytes": 11804453
+        },
+        {
+          "path": "wireframe-mobile.log.json",
+          "sha256": "de0ed6dc4a6c2296dd55ba8200d23425232e24e62b8da2c843052330a70b7d21",
+          "bytes": 148723
+        },
+        {
+          "path": "wireframe-mobile.data.json",
+          "sha256": "fe95d565cc6bc757678e7bdb92054c3c588a0e91da68ae5a93896817e7c2e3f4",
+          "bytes": 10602881
+        },
+        {
+          "path": "wireframe-mobile-rl.log.json",
+          "sha256": "3c3c80cc0750186273ab0811c305be8f5097d188005d543b74399eadb739c5fc",
+          "bytes": 144806
+        },
+        {
+          "path": "wireframe-mobile-rl.data.json",
+          "sha256": "0ffedb599192b44651e404a39b927b1e68c017dbe2247533c483bfc1ba0e6d20",
+          "bytes": 10602881
+        }
+      ]
+    },
+    {
+      "name": "dino-desktop-fp16",
+      "kind": "weight",
+      "source": "https://github.com/Mearman/photo-to-solid/releases/download/custom-checkpoints-1",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "Parametric decoder, baseline, desktop (T-009).",
+      "licence": "MIT OR Apache-2.0",
+      "elected": [
+        "MIT"
+      ],
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/Mearman/photo-to-solid/c377c56b091bc44f06cecdfb94626ec438174d12/LICENSE-MIT",
+            "retrieved": "2026-12-29",
+            "sha256": "cf7829eff583e4a1d96ea6621f9ae62fdf60d653e0d36e99b18758fcae26ab00"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/Mearman/photo-to-solid/c377c56b091bc44f06cecdfb94626ec438174d12/LICENSE-APACHE",
+            "retrieved": "2026-12-29",
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": [
+          "dino-vitb16"
+        ],
+        "teachers": [
+          "photo-to-solid-cad-teacher"
+        ],
+        "datasets": [
+          "deepcad",
+          "openrealcad",
+          "zero-to-cad-100k"
+        ]
+      },
+      "files": [
+        {
+          "path": "dino-desktop-eye-fp16.p2sw",
+          "sha256": "9b683b1313643b90bce24859701ff759ca2473459392ffff9c25736eab1953aa",
+          "bytes": 195435264,
+          "precision": "fp16"
+        },
+        {
+          "path": "dino-desktop-step-fp16.p2sw",
+          "sha256": "01976797048db7965a5f0c5074a2861a6429617fd1f5a09326098d281400727f",
+          "bytes": 133875772,
+          "precision": "fp16"
+        },
+        {
+          "path": "dino-desktop-fp16.json",
+          "sha256": "80ee1ee5d4b212f997ebbf3026286f3b13bfe6a49692a0f896e77b7b0c6cfa67",
+          "bytes": 11723866
+        },
+        {
+          "path": "dino-desktop.log.json",
+          "sha256": "e482d15dd96c382f91f74c3ac4cf8e648e88e63d9bdd413d11ffe3d714eab2dc",
+          "bytes": 148853
+        },
+        {
+          "path": "dino-desktop.data.json",
+          "sha256": "d1692230fe5fbdd3101590c100a6acc550f839c9a4435fa2e9309de35228a677",
+          "bytes": 10602881
+        }
+      ]
+    },
+    {
+      "name": "dino-desktop-rl-fp16",
+      "kind": "weight",
+      "source": "https://github.com/Mearman/photo-to-solid/releases/download/custom-checkpoints-1",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "Parametric decoder, dino, desktop (T-009).",
+      "licence": "MIT OR Apache-2.0",
+      "elected": [
+        "MIT"
+      ],
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/Mearman/photo-to-solid/c377c56b091bc44f06cecdfb94626ec438174d12/LICENSE-MIT",
+            "retrieved": "2026-12-29",
+            "sha256": "cf7829eff583e4a1d96ea6621f9ae62fdf60d653e0d36e99b18758fcae26ab00"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/Mearman/photo-to-solid/c377c56b091bc44f06cecdfb94626ec438174d12/LICENSE-APACHE",
+            "retrieved": "2026-12-29",
+            "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "lineage": {
+        "bases": [
+          "dino-vitb16"
+        ],
+        "teachers": [
+          "photo-to-solid-cad-teacher"
+        ],
+        "datasets": [
+          "deepcad",
+          "openrealcad",
+          "zero-to-cad-100k"
+        ]
+      },
+      "files": [
+        {
+          "path": "dino-desktop-rl-eye-fp16.p2sw",
+          "sha256": "83a49e29afc43d9c6152755e87bfdc400333d144267421b0e6e56dac87f8b689",
+          "bytes": 195435264,
+          "precision": "fp16"
+        },
+        {
+          "path": "dino-desktop-rl-step-fp16.p2sw",
+          "sha256": "4ab936426e26e72a74c045fb71202788f964e7bf7ed2151281ca24ee1f3ce7c9",
+          "bytes": 133875772,
+          "precision": "fp16"
+        },
+        {
+          "path": "dino-desktop-rl-fp16.json",
+          "sha256": "7546609d06e1215370c75faa9ff8f2a7c2bc0a1766a068cf7c50030627e082eb",
+          "bytes": 11815668
+        },
+        {
+          "path": "dino-desktop.log.json",
+          "sha256": "e482d15dd96c382f91f74c3ac4cf8e648e88e63d9bdd413d11ffe3d714eab2dc",
+          "bytes": 148853
+        },
+        {
+          "path": "dino-desktop.data.json",
+          "sha256": "d1692230fe5fbdd3101590c100a6acc550f839c9a4435fa2e9309de35228a677",
+          "bytes": 10602881
+        },
+        {
+          "path": "dino-desktop-rl.log.json",
+          "sha256": "183b8aadaa95521d54f4f56f0b863adefd8d24c2d03d9d7a6bf9da59eabfbb24",
+          "bytes": 144836
+        },
+        {
+          "path": "dino-desktop-rl.data.json",
+          "sha256": "fff6d4941e868db2b28a6d48015ed2cfa9741cce87e01fc9e7d9ef4f9cd2531c",
+          "bytes": 10602881
+        }
+      ]
     }
   ]
 }
