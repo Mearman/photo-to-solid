@@ -12117,7 +12117,12 @@
         "/usr/lib/swift/libswiftXPC.dylib",
         "/usr/lib/swift/libswift_Concurrency.dylib",
         "/usr/lib/swift/libswiftos.dylib",
-        "/usr/lib/swift/libswiftsimd.dylib"
+        "/usr/lib/swift/libswiftsimd.dylib",
+        "/System/Library/Frameworks/ApplicationServices.framework/Versions/A/ApplicationServices",
+        "/System/Library/Frameworks/Carbon.framework/Versions/A/Carbon",
+        "/System/Library/Frameworks/ColorSync.framework/Versions/A/ColorSync",
+        "/System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices",
+        "/System/Library/Frameworks/CoreVideo.framework/Versions/A/CoreVideo"
       ]
     },
     {
@@ -25473,8 +25478,7 @@
       "version": "2.8.0",
       "source": "https://crates.io/crates/memchr/2.8.0",
       "targets": [
-        "linux",
-        "macos"
+        "linux"
       ],
       "status": "shipped",
       "delivery": "bundled",
@@ -25509,10 +25513,9 @@
       "elected": [
         "MIT"
       ],
-      "note": "Part of the precompiled standard library of the pinned toolchain, which the desktop applications link.",
+      "note": "Part of the precompiled standard library of the pinned toolchain, which the Linux desktop application links.",
       "owns": [
-        "*/rustlib/x86_64-unknown-linux-gnu/lib/libmemchr-*.rlib",
-        "*/rustlib/aarch64-apple-darwin/lib/libmemchr-*.rlib"
+        "*/rustlib/x86_64-unknown-linux-gnu/lib/libmemchr-*.rlib"
       ]
     },
     {
