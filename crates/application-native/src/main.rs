@@ -59,7 +59,7 @@ fn read(paths: &[String]) -> Result<Vec<Photo>, String> {
     paths.iter().map(read).collect()
 }
 
-/// Runs the benchmark job and prints what it measured as one JSON object.
+/// Runs the benchmark job, whose photographs give no scale and so no format in millimetres, and prints what it measured as one JSON object.
 fn benchmark(arguments: &[String]) -> Result<(), String> {
     let [mode, data, libraries, photos @ ..] = arguments else {
         return Err(
@@ -72,7 +72,7 @@ fn benchmark(arguments: &[String]) -> Result<(), String> {
         program: Some(std::env::current_exe().map_err(|error| error.to_string())?),
     };
     let options = Options::read(&format!(
-        r#"{{"mode": "{mode}", "route": null, "format": "3mf", "depth": null, "markerSide": null, "markerLevel": false}}"#
+        r#"{{"mode": "{mode}", "route": null, "format": "stl", "depth": null, "markerSide": null, "markerLevel": false}}"#
     ))?;
     let photos = read(photos)?;
     let application = Application::open(&places, "benchmark")?;

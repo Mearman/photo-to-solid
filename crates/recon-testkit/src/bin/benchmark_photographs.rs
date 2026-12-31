@@ -1,4 +1,4 @@
-//! Renders the photographs of the benchmark multi-view job (`configs/benchmark.json`): `benchmark_photographs FOLDER COUNT MEGAPIXELS` walks around a painted block, from low and high places by turns. The same arguments give the same files.
+//! Renders the photographs of the benchmark multi-view job (`configs/benchmark.json`): `benchmark_photographs FOLDER COUNT MEGAPIXELS` walks around a painted block, from low and high places by turns that differ little, so that neighbours share most of what they show. The same arguments give the same files.
 
 use std::path::Path;
 use std::process::ExitCode;
@@ -39,7 +39,7 @@ fn run(folder: &Path, count: usize, megapixels: f64) -> Result<(), String> {
     };
     let cameras: Vec<Camera> = circle(25.0)
         .into_iter()
-        .zip(circle(45.0))
+        .zip(circle(33.0))
         .enumerate()
         .map(|(at, (low, high))| if at % 2 == 0 { low } else { high })
         .collect();
