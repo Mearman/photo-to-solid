@@ -104,14 +104,14 @@ def target_directory() -> Path:
     return Path(json.loads(result.stdout)["target_directory"])
 
 
-def keep_map(written: Path, crate: Path, packages: dict[str, Path], kept: Path) -> dict[str, Path]:
+def keep_map(written: Path, crate: Path, program: str, packages: dict[str, Path], kept: Path) -> dict[str, Path]:
     """Copy a linker's map to `kept`, and return the folder of each package or toolchain that an object in it comes from, by the object's new name.
 
     Cargo puts the libraries of all packages into one folder, under names that do not tell the package. `packages` gives the folder of the package that each library was built from, and the copy names the library as if it lay there, relative to the workspace where that is in it, as `keep_opened` names sources. Apple's linker writes the strings of a program as they are, in any encoding, so bytes that are no UTF-8 go through unchanged. The objects of the linked `crate` itself, which Cargo keeps no library of, are named in the same way. Any other name stays as the linker wrote it, for the gate to judge.
     """
     content = written.read_text(encoding="utf-8", errors="surrogateescape")
     # A library is named after its crate, and the objects of a program after the program.
-    own = tuple(f"{stem}{mark}" for stem in (crate.name.replace("-", "_"), PROGRAM) for mark in ".-")
+    own = tuple(f"{(program or crate.name).replace('-', '_')}{mark}" for mark in ".-")
     folders: dict[str, Path] = {}
     for name in sorted(linked_objects(content), key=len, reverse=True):
         path = Path(name)
@@ -192,7 +192,7 @@ def build_crate(source: Path, triple: str, bundle: Path, folder: str, settings: 
         # Cargo writes a dependency file beside each library, which also names the sources of the workspace crates inside it.
         keep_opened(path.with_suffix(".d"), bundle / EVIDENCE / "compiled" / folder / path.name)
         if linked:
-            objects |= keep_map(map_file, crate, packages, bundle / EVIDENCE / "linked" / folder / f"{path.name}.map")
+            objects |= keep_map(map_file, crate, program, packages, bundle / EVIDENCE / "linked" / folder / f"{path.name}.map")
     return objects, result.stdout
 
 
