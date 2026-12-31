@@ -1,7 +1,7 @@
 {
   "productName": "Photo to solid",
   "identifier": "org.phototosolid.app",
-  "build": { "frontendDist": "../ui" },
+  "build": { "frontendDist": "../ui", "windows": { "staticVCRuntime": false } },
   "app": {
     "withGlobalTauri": true,
     "windows": [{ "title": "Photo to solid", "width": 900, "height": 700 }],
