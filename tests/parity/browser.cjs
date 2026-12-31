@@ -12,13 +12,21 @@ const PAGE = '/photo-to-solid/web/';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 
 /** Makes the file of a job through the page, and gives it, or the state that the page shows instead. */
-async function made(browser, address, { mode, format, route = '' }, side) {
+async function made(browser, address, { mode, format, route = '', unscaled = false, limits = {}, marks = [] }, side) {
   const context = await browser.newContext();
   try {
     const page = await context.newPage();
     await page.goto(address);
-    await page.getByLabel('Photographs').setInputFiles(PHOTOGRAPH);
-    await page.getByLabel('Side of the printed marker in millimetres').fill(String(side));
+    await page.getByLabel('Photographs', { exact: true }).setInputFiles(PHOTOGRAPH);
+    if (!unscaled) await page.getByLabel('Side of the printed marker in millimetres').fill(String(side));
+    for (const [x, y, foreground] of marks) {
+      await page.getByRole('radio', { name: foreground ? 'the object' : 'the background' }).check();
+      const photograph = page.locator('#views img');
+      const { width, height } = await photograph.boundingBox();
+      await photograph.click({ position: { x: x * width, y: y * height } });
+    }
+    await page.getByText('Limits of your printer').click();
+    for (const [id, limit] of Object.entries(limits)) await page.locator(`#${id}`).fill(String(limit));
     await page.getByRole('checkbox').check();
     await page.getByLabel('Make').selectOption(mode);
     await page.getByLabel('Route').selectOption(route);
@@ -28,10 +36,11 @@ async function made(browser, address, { mode, format, route = '' }, side) {
     await page.waitForFunction(() => !['', 'Working.'].includes(document.getElementById('status').textContent), null, { timeout: 600_000 });
     const state = await page.locator('#status').textContent();
     if (state !== 'completed') return { state };
+    const said = await page.locator('#said li').allTextContents();
     const saved = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Save the file' }).click();
     const file = await saved;
-    return { name: file.suggestedFilename(), file: readFileSync(await file.path()) };
+    return { name: file.suggestedFilename(), said, file: readFileSync(await file.path()) };
   } finally {
     await context.close();
   }

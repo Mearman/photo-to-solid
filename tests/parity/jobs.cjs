@@ -22,6 +22,13 @@ const JOBS = {
   'capability-explicit-scale-calibration': { mode: 'parametric', format: 'stl', scaled: true },
   'signal-printed-scale-target': { mode: 'parametric', format: 'stl', scaled: true },
   'printed-target-marker': { mode: 'parametric', format: 'stl', scaled: true },
+  'route-single-image': { mode: 'organic', format: 'stl', says: [/^The shape was made by the route single-image\.$/] },
+  'uncalibrated-input': { mode: 'organic', format: 'stl', unscaled: true, says: [/^Thinnest wall: blocked \(uncalibrated\)\.$/] },
+  'capability-printability-reporting': { mode: 'parametric', format: '3mf', says: [/^Thinnest wall: [\d.]+ mm, (pass|fail)\.$/, /^Unsupported overhang: [\d.]+% of the surface, (pass|fail)\.$/, /^Separate bodies: \d+, (pass|fail)\.$/, /^Angle at which it topples: [\d.]+ degrees, (pass|fail)\.$/, /^Share of the build volume: [\d.]+%, (pass|fail)\.$/] },
+  // The same part passes one limit and fails the other, and the figure is the same.
+  'custom-printer-thresholds': { mode: 'parametric', format: '3mf', limits: { wallMin: 0.01 }, says: [/^Thinnest wall: [\d.]+ mm, pass\.$/], against: { limits: { wallMin: 1000 }, says: [/^Thinnest wall: [\d.]+ mm, fail\.$/] } },
+  // A corner of the photograph shows only the background, so an object that reaches there has another shape.
+  'capability-click-guided-masking': { mode: 'organic', format: 'stl', marks: [[0.03, 0.03, true]], differs: { marks: [] } },
 };
 // How the content of each format begins or is laid out, so that a file of another kind is no pass.
 const HOLDS = {
@@ -45,11 +52,24 @@ function sides(file) {
   return high.map((value, axis) => value - low[axis]);
 }
 
-/** Runs what a fixture asks. `made(asked, side)` makes the file of one job in a fresh application, whose markers are said to have that side, and gives its name and content, or the state that the page shows instead. */
+/** Runs what a fixture asks. `made(asked, side)` makes the file of one job in a fresh application, whose markers are said to have that side, and gives its name, its content, and what the page said of the shape, or the state that the page shows instead. */
 async function job(made, asked) {
   const small = await made(asked, 60);
   if (small.state !== undefined) return { passed: false, why: small.state };
   if (small.name !== `solid.${asked.format}` || !HOLDS[asked.format](small.file)) return { passed: false, why: `${small.name} is misnamed or no ${asked.format} file` };
+  const silent = (said, wanted = []) => wanted.find((sentence) => !said.some((line) => sentence.test(line)));
+  const missing = silent(small.said, asked.says);
+  if (missing) return { passed: false, why: `nothing like ${missing} is among: ${small.said.join(' ')}` };
+  if (asked.against) {
+    const other = await made({ ...asked, ...asked.against }, 60);
+    const lacking = silent(other.said ?? [], asked.against.says);
+    if (lacking) return { passed: false, why: `with ${JSON.stringify(asked.against.limits)} nothing like ${lacking} is among: ${(other.said ?? [other.state]).join(' ')}` };
+  }
+  if (asked.differs) {
+    const other = await made({ ...asked, ...asked.differs }, 60);
+    if (other.state !== undefined) return { passed: false, why: other.state };
+    if (other.file.equals(small.file)) return { passed: false, why: 'the marks change nothing' };
+  }
   if (asked.refused) {
     const [route, words] = asked.refused;
     const other = await made({ ...asked, route }, 60);
