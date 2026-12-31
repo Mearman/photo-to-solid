@@ -17,7 +17,7 @@ import subprocess
 import sys
 import traceback
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any, Callable, Mapping
 
 ROOT = Path(__file__).resolve().parent.parent
 EVAL, LIMITS = ROOT / "configs/eval.json", ROOT / "configs/limits.json"
@@ -382,7 +382,7 @@ def assembled(results: list[Json], config: Json, limits: Json, states: dict[str,
         splits = {
             name: {
                 "metrics": rounded(scored(split["objects"])), "phase1": rounded(scored(split["phase1"])),
-                **({"before_reinforcement": rounded(scored(split["before_reinforcement"]))} if "before_reinforcement" in split else {}), **split.get("further", {}),
+                **({"before_reinforcement": rounded(scored(split["before_reinforcement"]))} if "before_reinforcement" in split else {}), **rounded(split.get("further", {})),
             }
             for name, split in own["splits"].items()
         }
@@ -399,8 +399,9 @@ def assembled(results: list[Json], config: Json, limits: Json, states: dict[str,
     return {"schema": 1, "inputs": digests, "phases": states, "active": serves, "candidates": candidates, "conversion": dropped(results, limits), "checkpoints": checkpoints}
 
 
-def rounded(metrics: dict[str, float]) -> dict[str, float]:
-    return {name: round(value, 6) for name, value in metrics.items()}
+def rounded(metrics: Mapping[str, float | None]) -> dict[str, float | None]:
+    """The numbers as the report gives them, which can then be compared with each other. One that was not found stays so."""
+    return {name: None if value is None else round(value, 6) for name, value in metrics.items()}
 
 
 def report_faults(report: Json, candidates: Json, entries: dict[str, Json], published: dict[str, dict[str, int]], limits: Json) -> list[str]:
@@ -498,6 +499,9 @@ class Suite:
                     error = mean([one["surface_error"] if one["output"] else 1.0 for one in listed])
                     assert not differ(split[part]["surface_error"], error, 1e-4) and split[part]["closed"] == round(mean([float(one["output"] and one["closed_before_repair"]) for one in listed]), 6)
                 assert split["hidden_error"] >= 0 and split["hidden_error_of_one_view"] >= 0 and len(objects) >= limit(self.limits, "split_objects_min")
+                # A generator may close every object, so what an output that is missing or was closed by the repair counts is seen on altered ones.
+                assert scored([one | {"output": False} for one in objects]) == {"surface_error": 1.0, "closed": 0.0}
+                assert scored([one | {"closed_before_repair": False} for one in objects])["closed"] == 0.0
                 # The ablation gates nothing.
                 changed = json.loads(json.dumps(own))
                 changed["splits"][name]["further"]["hidden_error_of_one_view"] = 0.0

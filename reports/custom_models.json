@@ -185,8 +185,8 @@
             "surface_error": 0.02914,
             "closed": 1.0
           },
-          "hidden_error": 0.019839253423731315,
-          "hidden_error_of_one_view": 0.024948540434829036
+          "hidden_error": 0.019839,
+          "hidden_error_of_one_view": 0.024949
         }
       },
       "against_mobile": [
@@ -755,9 +755,9 @@
             "compilation": 0.916667,
             "overlap": 0.017277
           },
-          "without_grammar": 0.7416666666666667,
-          "after_retries": 0.9666666666666667,
-          "exact_kernel": 0.8416666666666667,
+          "without_grammar": 0.741667,
+          "after_retries": 0.966667,
+          "exact_kernel": 0.841667,
           "analytic_blends": null,
           "blended": 0,
           "parsed": 1.0
@@ -771,8 +771,8 @@
             "compilation": 0.941667,
             "overlap": 0.566837
           },
-          "without_grammar": 0.7416666666666667,
-          "after_retries": 0.9333333333333333,
+          "without_grammar": 0.741667,
+          "after_retries": 0.933333,
           "exact_kernel": 0.8,
           "analytic_blends": null,
           "blended": 0,
@@ -2076,10 +2076,10 @@
             "compilation": 0.916667,
             "overlap": 0.017277
           },
-          "without_grammar": 0.9166666666666666,
-          "after_retries": 0.9833333333333333,
-          "exact_kernel": 0.9166666666666666,
-          "analytic_blends": 0.36363636363636365,
+          "without_grammar": 0.916667,
+          "after_retries": 0.983333,
+          "exact_kernel": 0.916667,
+          "analytic_blends": 0.363636,
           "blended": 11,
           "parsed": 1.0
         },
@@ -2093,9 +2093,9 @@
             "overlap": 0.566837
           },
           "without_grammar": 0.925,
-          "after_retries": 0.9666666666666667,
+          "after_retries": 0.966667,
           "exact_kernel": 0.925,
-          "analytic_blends": 0.3333333333333333,
+          "analytic_blends": 0.333333,
           "blended": 3,
           "parsed": 1.0
         }
@@ -3394,9 +3394,9 @@
             "compilation": 0.916667,
             "overlap": 0.017277
           },
-          "without_grammar": 0.7916666666666666,
-          "after_retries": 0.9666666666666667,
-          "exact_kernel": 0.8333333333333334,
+          "without_grammar": 0.791667,
+          "after_retries": 0.966667,
+          "exact_kernel": 0.833333,
           "analytic_blends": 0.5,
           "blended": 2,
           "parsed": 1.0
@@ -3410,9 +3410,9 @@
             "compilation": 0.941667,
             "overlap": 0.566837
           },
-          "without_grammar": 0.7916666666666666,
-          "after_retries": 0.9333333333333333,
-          "exact_kernel": 0.8333333333333334,
+          "without_grammar": 0.791667,
+          "after_retries": 0.933333,
+          "exact_kernel": 0.833333,
           "analytic_blends": null,
           "blended": 0,
           "parsed": 1.0
@@ -4741,8 +4741,8 @@
             "overlap": 0.470697
           },
           "without_grammar": 0.95,
-          "after_retries": 0.9916666666666667,
-          "exact_kernel": 0.9583333333333334,
+          "after_retries": 0.991667,
+          "exact_kernel": 0.958333,
           "analytic_blends": 0.6,
           "blended": 10,
           "parsed": 1.0
@@ -4760,9 +4760,9 @@
             "compilation": 0.966667,
             "overlap": 0.487982
           },
-          "without_grammar": 0.9916666666666667,
+          "without_grammar": 0.991667,
           "after_retries": 1.0,
-          "exact_kernel": 0.9916666666666667,
+          "exact_kernel": 0.991667,
           "analytic_blends": 1.0,
           "blended": 2,
           "parsed": 1.0
@@ -6074,9 +6074,9 @@
             "compilation": 0.833333,
             "overlap": 0.511034
           },
-          "without_grammar": 0.7916666666666666,
-          "after_retries": 0.9416666666666667,
-          "exact_kernel": 0.8166666666666667,
+          "without_grammar": 0.791667,
+          "after_retries": 0.941667,
+          "exact_kernel": 0.816667,
           "analytic_blends": 0.5,
           "blended": 2,
           "parsed": 1.0
@@ -6095,7 +6095,7 @@
             "overlap": 0.533633
           },
           "without_grammar": 0.825,
-          "after_retries": 0.9583333333333334,
+          "after_retries": 0.958333,
           "exact_kernel": 0.85,
           "analytic_blends": null,
           "blended": 0,
@@ -7434,9 +7434,9 @@
             "compilation": 0.841667,
             "overlap": 0.498147
           },
-          "without_grammar": 0.8333333333333334,
-          "after_retries": 0.9583333333333334,
-          "exact_kernel": 0.8666666666666667,
+          "without_grammar": 0.833333,
+          "after_retries": 0.958333,
+          "exact_kernel": 0.866667,
           "analytic_blends": null,
           "blended": 0,
           "parsed": 1.0
@@ -7454,9 +7454,9 @@
             "compilation": 0.841667,
             "overlap": 0.528399
           },
-          "without_grammar": 0.8333333333333334,
-          "after_retries": 0.9416666666666667,
-          "exact_kernel": 0.8666666666666667,
+          "without_grammar": 0.833333,
+          "after_retries": 0.941667,
+          "exact_kernel": 0.866667,
           "analytic_blends": null,
           "blended": 0,
           "parsed": 1.0
@@ -8760,8 +8760,8 @@
             "surface_error": 0.02914,
             "closed": 1.0
           },
-          "hidden_error": 0.02888619040399394,
-          "hidden_error_of_one_view": 0.048034927176301014
+          "hidden_error": 0.028886,
+          "hidden_error_of_one_view": 0.048035
         }
       },
       "losses": {
@@ -9339,9 +9339,9 @@
             "overlap": 0.469643
           },
           "without_grammar": 0.95,
-          "after_retries": 0.9833333333333333,
+          "after_retries": 0.983333,
           "exact_kernel": 0.95,
-          "analytic_blends": 0.7777777777777778,
+          "analytic_blends": 0.777778,
           "blended": 9,
           "parsed": 1.0
         },
@@ -9358,9 +9358,9 @@
             "compilation": 0.925,
             "overlap": 0.481361
           },
-          "without_grammar": 0.9583333333333334,
+          "without_grammar": 0.958333,
           "after_retries": 1.0,
-          "exact_kernel": 0.9583333333333334,
+          "exact_kernel": 0.958333,
           "analytic_blends": 1.0,
           "blended": 1,
           "parsed": 1.0
@@ -10668,9 +10668,9 @@
             "compilation": 0.916667,
             "overlap": 0.017277
           },
-          "without_grammar": 0.8083333333333333,
+          "without_grammar": 0.808333,
           "after_retries": 0.975,
-          "exact_kernel": 0.8416666666666667,
+          "exact_kernel": 0.841667,
           "analytic_blends": null,
           "blended": 0,
           "parsed": 1.0
@@ -10684,9 +10684,9 @@
             "compilation": 0.941667,
             "overlap": 0.566837
           },
-          "without_grammar": 0.8166666666666667,
+          "without_grammar": 0.816667,
           "after_retries": 0.925,
-          "exact_kernel": 0.8416666666666667,
+          "exact_kernel": 0.841667,
           "analytic_blends": null,
           "blended": 0,
           "parsed": 1.0
@@ -11982,8 +11982,8 @@
             "surface_error": 0.02914,
             "closed": 1.0
           },
-          "hidden_error": 0.024142282040062534,
-          "hidden_error_of_one_view": 0.028215159873827243
+          "hidden_error": 0.024142,
+          "hidden_error_of_one_view": 0.028215
         }
       },
       "training": {
@@ -12544,10 +12544,10 @@
             "compilation": 0.916667,
             "overlap": 0.017277
           },
-          "without_grammar": 0.9083333333333333,
-          "after_retries": 0.9833333333333333,
-          "exact_kernel": 0.9166666666666666,
-          "analytic_blends": 0.36363636363636365,
+          "without_grammar": 0.908333,
+          "after_retries": 0.983333,
+          "exact_kernel": 0.916667,
+          "analytic_blends": 0.363636,
           "blended": 11,
           "parsed": 1.0
         },
@@ -12560,9 +12560,9 @@
             "compilation": 0.941667,
             "overlap": 0.566837
           },
-          "without_grammar": 0.9666666666666667,
+          "without_grammar": 0.966667,
           "after_retries": 1.0,
-          "exact_kernel": 0.9666666666666667,
+          "exact_kernel": 0.966667,
           "analytic_blends": 1.0,
           "blended": 1,
           "parsed": 1.0
@@ -13865,9 +13865,9 @@
             "compilation": 0.833333,
             "overlap": 0.500055
           },
-          "without_grammar": 0.8083333333333333,
-          "after_retries": 0.9666666666666667,
-          "exact_kernel": 0.8166666666666667,
+          "without_grammar": 0.808333,
+          "after_retries": 0.966667,
+          "exact_kernel": 0.816667,
           "analytic_blends": null,
           "blended": 0,
           "parsed": 1.0
@@ -13885,9 +13885,9 @@
             "compilation": 0.8,
             "overlap": 0.494253
           },
-          "without_grammar": 0.7916666666666666,
-          "after_retries": 0.9666666666666667,
-          "exact_kernel": 0.8583333333333333,
+          "without_grammar": 0.791667,
+          "after_retries": 0.966667,
+          "exact_kernel": 0.858333,
           "analytic_blends": null,
           "blended": 0,
           "parsed": 1.0
