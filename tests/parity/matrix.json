@@ -1,19 +1,31 @@
 {
  "targets": {
   "chromium@linux-ci": {
-   "driver": ["node", "tests/parity/browser.cjs", "chromium"],
+   "driver": [
+    "node",
+    "tests/parity/browser.cjs",
+    "chromium"
+   ],
    "minimum": {
     "chromium": null
    }
   },
   "firefox@linux-ci": {
-   "driver": ["node", "tests/parity/browser.cjs", "firefox"],
+   "driver": [
+    "node",
+    "tests/parity/browser.cjs",
+    "firefox"
+   ],
    "minimum": {
     "firefox": null
    }
   },
   "webkit@linux-ci": {
-   "driver": ["node", "tests/parity/browser.cjs", "webkit"],
+   "driver": [
+    "node",
+    "tests/parity/browser.cjs",
+    "webkit"
+   ],
    "minimum": {
     "webkit": null
    }
@@ -26,32 +38,50 @@
    }
   },
   "tauri@linux-ci": {
-   "driver": ["node", "tests/parity/desktop.cjs"],
+   "driver": [
+    "node",
+    "tests/parity/desktop.cjs"
+   ],
    "minimum": {
     "os": null,
     "webview": null
    }
   },
   "android-emulator@linux-ci": {
-   "driver": ["bash", "tests/parity/android.sh"],
+   "driver": [
+    "bash",
+    "tests/parity/android.sh"
+   ],
    "minimum": {
     "android": "35"
    }
   },
   "chromium@mac-local": {
-   "driver": ["node", "tests/parity/browser.cjs", "chromium"],
+   "driver": [
+    "node",
+    "tests/parity/browser.cjs",
+    "chromium"
+   ],
    "minimum": {
     "chromium": null
    }
   },
   "firefox@mac-local": {
-   "driver": ["node", "tests/parity/browser.cjs", "firefox"],
+   "driver": [
+    "node",
+    "tests/parity/browser.cjs",
+    "firefox"
+   ],
    "minimum": {
     "firefox": null
    }
   },
   "webkit@mac-local": {
-   "driver": ["node", "tests/parity/browser.cjs", "webkit"],
+   "driver": [
+    "node",
+    "tests/parity/browser.cjs",
+    "webkit"
+   ],
    "minimum": {
     "webkit": null
    }
@@ -64,13 +94,21 @@
    }
   },
   "chromium@windows-ci": {
-   "driver": ["node", "tests/parity/browser.cjs", "chromium"],
+   "driver": [
+    "node",
+    "tests/parity/browser.cjs",
+    "chromium"
+   ],
    "minimum": {
     "chromium": null
    }
   },
   "firefox@windows-ci": {
-   "driver": ["node", "tests/parity/browser.cjs", "firefox"],
+   "driver": [
+    "node",
+    "tests/parity/browser.cjs",
+    "firefox"
+   ],
    "minimum": {
     "firefox": null
    }
@@ -96,7 +134,10 @@
    }
   },
   "ios-simulator@macos-ci": {
-   "driver": ["bash", "tests/parity/ios.sh"],
+   "driver": [
+    "bash",
+    "tests/parity/ios.sh"
+   ],
    "minimum": {
     "ios": "17.0"
    }
@@ -1245,6 +1286,75 @@
    ],
    "tests": [
     "parity::sensor_bridge"
+   ]
+  },
+  {
+   "id": "binding-cancellation",
+   "covers": [
+    "case:binding-cancellation"
+   ],
+   "targets": [
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "tauri@mac-local",
+    "tauri@windows-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ],
+   "tests": [
+    "parity::binding_cancellation"
+   ]
+  },
+  {
+   "id": "offline-start",
+   "covers": [
+    "case:offline-start"
+   ],
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "mobile-safari@macos-ci"
+   ],
+   "tests": [
+    "parity::offline_start"
+   ]
+  },
+  {
+   "id": "kernel-not-loaded",
+   "covers": [
+    "case:kernel-not-loaded"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::kernel_not_loaded"
+   ]
+  },
+  {
+   "id": "step-without-isolation",
+   "covers": [
+    "case:step-without-isolation"
+   ],
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "mobile-safari@macos-ci"
+   ],
+   "tests": [
+    "parity::step_without_isolation"
    ]
   }
  ]
