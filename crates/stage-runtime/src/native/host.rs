@@ -195,6 +195,16 @@ impl NativeHost {
         }
     }
 
+    /// Drops a request to stop that came after the attempt that it was meant for had ended. An application calls this once a call that ran the job has ended, since the request would otherwise stop the next one.
+    pub fn forget_cancel(&self) {
+        while let Ok(mail) = self.mail.try_recv() {
+            self.take(mail);
+        }
+        self.waiting
+            .borrow_mut()
+            .retain(|event| *event != Event::Cancel);
+    }
+
     /// The time that the exchange of artefacts has taken so far, in the orchestrator and in every boundary that has reported.
     #[must_use]
     pub fn exchange(&self) -> Exchange {

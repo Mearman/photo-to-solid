@@ -26,6 +26,7 @@ import android.widget.ScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import java.io.File
+import java.io.IOException
 import kotlin.concurrent.thread
 import org.json.JSONArray
 import org.json.JSONObject
@@ -70,6 +71,10 @@ class MainActivity : Activity() {
     private lateinit var level: CheckBox
     private lateinit var shown: TextView
     private lateinit var save: Button
+    private lateinit var delivered: TextView
+    private lateinit var cancel: Button
+    /** What takes no input while a job runs. */
+    private lateinit var form: List<View>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -110,6 +115,7 @@ class MainActivity : Activity() {
             listOf(told, seenFrom, picture, length, button("Set the scale") { measure() }).forEach(::addView)
         }
         save = button("Save the file") { askWhereToSave() }.apply { isEnabled = false }
+        delivered = TextView(this)
         val notice = TextView(this).apply {
             text = ARCORE_NOTICE
             Linkify.addLinks(this, Linkify.WEB_URLS)
@@ -117,7 +123,10 @@ class MainActivity : Activity() {
         val column = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
         }
-        listOf(button("Photographs") { pick() }, side, views, mode, route, depth, marker, level, format, *limits.values.toTypedArray(), button("Make") { make() }, ways, measuring, shown, save, notice).forEach(column::addView)
+        cancel = button("Cancel") { application.cancel() }.apply { visibility = View.GONE }
+        form = listOf(button("Photographs") { pick() }, mode, route, depth, marker, level, format, *limits.values.toTypedArray(), button("Make") { make() })
+        val (photographs, choices) = form.take(1) to form.drop(1)
+        (photographs + listOf(side, views) + choices + listOf(cancel, ways, measuring, shown, save, delivered, notice)).forEach(column::addView)
         setContentView(ScrollView(this).apply {
             // The system draws its bars over the application, so what scrolls stays between them.
             fitsSystemWindows = true
@@ -157,7 +166,14 @@ class MainActivity : Activity() {
                 take(if (several == null) listOfNotNull(data.data) else (0 until several.itemCount).map { several.getItemAt(it).uri })
             }
             SAVE_FILE -> data.data?.let { target ->
-                contentResolver.openOutputStream(target)?.use { output -> written().inputStream().use { it.copyTo(output) } }
+                val ended = try {
+                    val output = contentResolver.openOutputStream(target) ?: throw IOException("the place takes no file")
+                    output.use { written().inputStream().use { file -> file.copyTo(it) } }
+                    "The file was handed over to $target. Save it again if it is not there."
+                } catch (error: IOException) {
+                    "The file could not be handed over to $target: ${error.message}"
+                }
+                delivered.text = ended
             }
         }
     }
@@ -265,12 +281,20 @@ class MainActivity : Activity() {
         run { application.submit(choices).getOrThrow() }
     }
 
+    /** Takes no input while a job runs, but lets the user stop it. */
+    private fun busy(running: Boolean) {
+        form.forEach { it.isEnabled = !running }
+        cancel.visibility = if (running) View.VISIBLE else View.GONE
+    }
+
     /** Lets the application work, and shows how the job then stands, with a button for each thing that the user can do about it. */
     private fun run(work: () -> String) {
         save.isEnabled = false
         ways.removeAllViews()
         measuring.visibility = View.GONE
         shown.text = "Working."
+        delivered.text = ""
+        busy(true)
         thread {
             try {
                 val status = JSONObject(work())
@@ -280,6 +304,7 @@ class MainActivity : Activity() {
                 val lines = listOf(status.getString("state"), if (status.isNull("diagnostic")) null else status.getString("diagnostic")) + (0 until said.length()).map(said::getString)
                 if (completed) application.exportTo(written().path).getOrThrow()
                 runOnUiThread {
+                    busy(false)
                     shown.text = lines.filterNotNull().joinToString("\n")
                     save.isEnabled = completed
                     if (status.getBoolean("measurable")) showObject()
@@ -292,7 +317,10 @@ class MainActivity : Activity() {
                     }
                 }
             } catch (failure: Failure) {
-                runOnUiThread { shown.text = failure.reason() }
+                runOnUiThread {
+                    busy(false)
+                    shown.text = failure.reason()
+                }
             }
         }
     }

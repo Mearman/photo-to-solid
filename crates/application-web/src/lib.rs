@@ -18,6 +18,7 @@ use ingestion_calibration::support::QualifiedSensors;
 use js_sys::{Array, Function, Uint8Array};
 use manifold_adapter::Manifold;
 use orchestrator::compute::Clock;
+use orchestrator::host::Host;
 use orchestrator::supervisor::Orchestrator;
 use orchestrator::watchdog::TimeLimits;
 use orchestrator::worker::Workshop;
@@ -87,6 +88,7 @@ pub async fn boundary_main(manifold: JsValue, exact: Function) -> Result<(), JsV
 #[wasm_bindgen]
 pub struct Application {
     session: Session,
+    host: Rc<WebHost>,
 }
 
 /// Opens the application. `script` is the address of the module that starts a stage's worker.
@@ -113,14 +115,27 @@ pub async fn open(
     });
     let host = Rc::new(host.await?);
     let stages = composed(manifold, exact)?.stages;
-    let opened = Orchestrator::open(host, stages, Vec::new(), time, BUDGET, chunk(&limits)?);
+    let shared = Rc::clone(&host) as Rc<dyn Host>;
+    let opened = Orchestrator::open(shared, stages, Vec::new(), time, BUDGET, chunk(&limits)?);
     let orchestrator = opened.await.map_err(text)?;
     let session = Session::open(orchestrator, "web", Catalogue::default(), BUDGET).await?;
-    Ok(Application { session })
+    Ok(Application { session, host })
 }
 
 fn shown(status: &Status) -> Result<String, JsValue> {
     serde_json::to_string(status).map_err(text)
+}
+
+impl Application {
+    /// Waits for a call that runs the job, and gives the status as JSON. A request to stop that comes too late for it must not stop the next one.
+    async fn ran(
+        &self,
+        call: impl Future<Output = Result<Status, String>>,
+    ) -> Result<String, JsValue> {
+        let ended = call.await;
+        self.host.forget_cancel();
+        shown(&ended?)
+    }
 }
 
 #[wasm_bindgen]
@@ -146,7 +161,12 @@ impl Application {
             })
             .collect();
         let options = Options::read(&choices)?;
-        shown(&self.session.submit(&photos, &options).await?)
+        self.ran(self.session.submit(&photos, &options)).await
+    }
+
+    /// Asks the running job to stop, whose own call then gives how it stands.
+    pub fn cancel(&self) {
+        self.host.remote().cancel();
     }
 
     /// A picture of the solid as a BMP file, from the front, the side, or above, by its number from 0.
@@ -171,7 +191,8 @@ impl Application {
             return Err(JsValue::from("a length has two ends"));
         };
         let places = [[*a, *b], [*c, *d]];
-        shown(&self.session.measure(view, places, millimetres).await?)
+        self.ran(self.session.measure(view, places, millimetres))
+            .await
     }
 
     /// Does what the user chose about a job that has stopped, and gives its status as JSON.
@@ -179,7 +200,7 @@ impl Application {
     /// # Errors
     /// Returns that the job does not offer it, or why it failed.
     pub async fn take(&self, action: String) -> Result<String, JsValue> {
-        shown(&self.session.take(&action).await?)
+        self.ran(self.session.take(&action)).await
     }
 
     /// The bytes of the finished export.
