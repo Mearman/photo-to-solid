@@ -4,7 +4,7 @@ const { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require(
 const { createServer } = require('node:net');
 const { tmpdir } = require('node:os');
 const { basename, join } = require('node:path');
-const { ENDS, PHOTOGRAPH, ROOT, changes, licences, report, stored } = require('./jobs.cjs');
+const { ENDS, ROOT, changes, licences, report, stored } = require('./jobs.cjs');
 
 const PROGRAM = join(ROOT, 'dist/linux/photo-to-solid/desktop/photo-to-solid');
 // The name under which WebDriver gives an element.
@@ -67,8 +67,9 @@ async function opened(work) {
 const made = (asked, side) => opened((page) => worked(page, asked, side));
 
 /** Makes the file of a job through the page, and gives it, or the state that the page shows instead. */
-async function worked({ home, at, call, find, click, type, status }, { mode, format, route = '', unscaled = false, depth = 5, limits = {}, marks = [], regions = [], measured, level = true, cancel = false, way, still = false }, side) {
-  await type('#photos', PHOTOGRAPH);
+async function worked({ home, at, call, find, click, type, status }, { mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], measured, level = true, cancel = false, ways = [], still = false }, side) {
+  // WebDriver takes several files as lines.
+  await type('#photos', files.join('\n'));
   if (!unscaled) await type('#marker', String(side));
   // WebDriver counts from the centre of the element.
   const point = async (selector, x, y) => {
@@ -77,14 +78,16 @@ async function worked({ home, at, call, find, click, type, status }, { mode, for
     const move = { type: 'pointerMove', duration: 0, origin: { [ELEMENT]: image }, x: Math.round((x - 0.5) * width), y: Math.round((y - 0.5) * height) };
     await call('POST', `${at}/actions`, { actions: [{ type: 'pointer', id: 'mouse', actions: [move, { type: 'pointerDown', button: 0 }, { type: 'pointerUp', button: 0 }] }] });
   };
+  const view = (photo) => `#views > :nth-child(${photo + 1}) img`;
   for (const [x, y, foreground] of marks) {
     await click(`input[name=mark][value=${foreground ? 'object' : 'background'}]`);
-    await point('#views img', x, y);
+    await point(view(0), x, y);
   }
-  if (regions.length > 0) await click('input[name=mark][value=region]');
-  for (const [x, y] of regions) await point('#views img', x, y);
-  await click('summary');
-  for (const [id, limit] of Object.entries(limits)) await type(`#${id}`, String(limit));
+  if (corners.length > 0) await click('input[name=mark][value=region]');
+  for (const [photo, [x, y]] of corners) await point(view(photo), x, y);
+  for (const [photo, name] of sides.entries()) await click(`#views > :nth-child(${photo + 1}) option[value="${name}"]`);
+  for (const [own, wanted] of [['wallMin', limits], ['heartbeat', times]]) if (Object.keys(wanted).length > 0) await click(`details:has(#${own}) summary`);
+  for (const [id, limit] of Object.entries({ ...limits, ...times })) await type(`#${id}`, String(limit));
   if (level) await click('#level');
   for (const [list, chosen] of [['mode', mode], ['route', route], ['format', format]]) await click(`#${list} option[value="${chosen}"]`);
   if (depth !== null) await type('#depth', String(depth));
@@ -94,9 +97,11 @@ async function worked({ home, at, call, find, click, type, status }, { mode, for
   let state = await finished();
   if (still) return { state, changed: await changes(() => stored(join(home, 'data'))) };
   let before;
-  if (way) {
-    before = state;
-    const button = await call('POST', `${at}/element`, { using: 'xpath', value: `//div[@id="ways"]/button[.="${way}"]` });
+  const offered = [];
+  for (const way of ways) {
+    before ??= state;
+    const button = await call('POST', `${at}/element`, { using: 'xpath', value: `//button[starts-with(., "${way}")]` });
+    offered.push(await call('GET', `${at}/element/${button[ELEMENT]}/text`));
     await call('POST', `${at}/element/${button[ELEMENT]}/click`, {});
     state = await finished();
   }
@@ -108,12 +113,14 @@ async function worked({ home, at, call, find, click, type, status }, { mode, for
     state = await finished();
   }
   const said = await call('POST', `${at}/execute/sync`, { script: "return [...document.querySelectorAll('#said li')].map((item) => item.textContent)", args: [] });
-  if (state !== 'completed') return { state, said, before };
+  const [ended, ...notes] = state.split('\n');
+  if (ended !== 'completed') return { state, said, before, offered };
+  said.push(...notes);
   await click('#export');
-  const saved = await until(START_LIMIT, 'the export', async () => { const text = await status(); return text === 'completed' ? undefined : text; });
+  const saved = await until(START_LIMIT, 'the export', async () => { const text = await status(); return text === state ? undefined : text; });
   if (!saved.startsWith('Saved as ')) return { state: saved };
   const file = saved.slice('Saved as '.length);
-  return { name: basename(file), said, before, file: readFileSync(file) };
+  return { name: basename(file), said, before, offered, file: readFileSync(file) };
 }
 
 // The report is the only thing on standard output.
