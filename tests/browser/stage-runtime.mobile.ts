@@ -18,7 +18,14 @@ async function press(using: string, value: string): Promise<void> {
   const page = await browser.getContext();
   await browser.switchContext('NATIVE_APP');
   try {
-    for (const button of await browser.findElements(using, value)) await browser.elementClick(button[ELEMENT]);
+    for (const button of await browser.findElements(using, value)) {
+      try {
+        await browser.elementClick(button[ELEMENT]);
+      } catch (error) {
+        // The browser may take its question away between the two commands. Its caller looks again.
+        if (!(error instanceof Error) || error.name !== 'stale element reference') throw error;
+      }
+    }
   } finally {
     await browser.switchContext(String(page));
   }
