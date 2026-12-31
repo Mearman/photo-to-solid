@@ -21,6 +21,7 @@ mod ffi {
             depth: Vec<u8>,
             pose: Vec<f64>,
         ) -> Result<String, String>;
+        fn sensor_view(self: &Application) -> Result<String, String>;
         fn preview(self: &Application, number: usize, file: String) -> Result<String, String>;
         fn clear(self: &Application);
         fn submit(self: &Application, choices: String) -> Result<String, String>;
@@ -65,6 +66,10 @@ impl Application {
             pose,
         };
         self.0.add_sensor_frame(frame).map(|()| sensor_model)
+    }
+
+    fn sensor_view(&self) -> Result<String, String> {
+        self.0.sensor_view()
     }
 
     /// Gives the file that was written.

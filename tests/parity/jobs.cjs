@@ -89,11 +89,12 @@ async function job(made, asked) {
   return right ? { passed: true } : { passed: false, why: `the sides are ${before} mm, and ${after} mm with a marker of twice the size` };
 }
 
-/** Runs each fixture and prints what `scripts/parity.py` reads. A fixture that has no script here has failed, with that as its reason. */
-async function report(identifiers, made, versions) {
+/** Runs each fixture and prints what `scripts/parity.py` reads. `own` holds the fixtures that a target runs in its own way. A fixture that has no script has failed, with that as its reason. */
+async function report(identifiers, made, versions, own = {}) {
   const results = {};
   for (const identifier of identifiers) {
-    if (!(identifier in JOBS)) results[identifier] = { passed: false, why: 'the driver has no script for this fixture' };
+    if (identifier in own) results[identifier] = await own[identifier]().catch((error) => ({ passed: false, why: String(error) }));
+    else if (!(identifier in JOBS)) results[identifier] = { passed: false, why: 'the driver has no script for this fixture' };
     else results[identifier] = await job(made, JOBS[identifier]).catch((error) => ({ passed: false, why: String(error) }));
   }
   process.stdout.write(`${JSON.stringify({ versions: versions(), values: {}, results })}\n`);
