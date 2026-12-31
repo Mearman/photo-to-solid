@@ -1,0 +1,36 @@
+name: Diagnose
+on:
+  push:
+    branches: [diag/macos]
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: macos, environment: macos-ci, runner: xcode-27 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: scripts/setup_env.sh ${{ matrix.environment }}
+      - run: |
+          cat > "$RUNNER_TEMP/trial.py" <<'P'
+          import os, subprocess, sys
+          from pathlib import Path
+          sys.path.insert(0, "scripts")
+          import setup_env, parity
+          environment, target = sys.argv[1:]
+          e = setup_env.activated(environment, dict(os.environ))
+          a = subprocess.run([sys.executable, "scripts/build_dist.py", target], env=e).returncode
+          if a: sys.exit(a)
+          b = subprocess.run([sys.executable, "scripts/check_licences.py", "--manifest", "manifests/deps.json", "--bundle", f"dist/{target}"], env=e).returncode
+          print("LACKED", parity.lacked(Path("dist", target)))
+          sys.exit(b)
+          P
+          PYTHONPATH=scripts $(command -v python3 || command -v python) "$RUNNER_TEMP/trial.py" ${{ matrix.environment }} ${{ matrix.target }}
