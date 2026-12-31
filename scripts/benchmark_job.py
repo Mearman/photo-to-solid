@@ -46,9 +46,9 @@ def measured(stated: dict[str, object], folder: Path) -> dict[str, float]:
     program = Path(metadata["target_directory"], "release/application-native")
     with tempfile.TemporaryDirectory(prefix="benchmark-") as scratch:
         done = subprocess.run([program, "--benchmark", str(stated["mode"]), Path(scratch, "data"), Path(scratch, "libraries"), *photographs], stdout=subprocess.PIPE, text=True, encoding="utf-8", check=False)
-    told = json.loads(done.stdout) if done.stdout else {"state": "not run"}
-    if told["state"] != "completed":
-        raise SystemExit(f"the benchmark job is {told['state']}")
+    if done.returncode != 0:
+        raise SystemExit(f"the benchmark job did not reach its solid: {done.stdout}")
+    told = json.loads(done.stdout)
     return {"serialise_share": (told["digests"] + told["storage"]) / told["elapsed"], "hash_share": told["digests"] / told["elapsed"]}
 
 
