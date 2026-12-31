@@ -1,10 +1,10 @@
 // The parity driver of the desktop shell on Linux: `node tests/parity/desktop.cjs FIXTURE...` works the page of the shipped program through the WebDriver of its web view and prints what `scripts/parity.py` reads.
 const { execFileSync, spawn } = require('node:child_process');
-const { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } = require('node:fs');
+const { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } = require('node:fs');
 const { createServer } = require('node:net');
 const { tmpdir } = require('node:os');
-const { basename, join } = require('node:path');
-const { ENDS, ROOT, changes, licences, report, stored } = require('./jobs.cjs');
+const { basename, join, sep } = require('node:path');
+const { ENDS, ROOM, ROOT, changes, licences, report, stored } = require('./jobs.cjs');
 
 const PROGRAM = join(ROOT, 'dist/linux/photo-to-solid/desktop/photo-to-solid');
 // The name under which WebDriver gives an element.
@@ -30,14 +30,22 @@ const freePort = () => new Promise((resolve) => {
   });
 });
 
-/** Starts the program in a home of its own, and gives `work` what works its page. */
-async function opened(work) {
+// The folder in which the program keeps its data, below that of all programs.
+const DATA = 'org.phototosolid.app';
+
+/** Every file and folder below a folder. */
+const below = (folder) => readdirSync(folder, { recursive: true }).map((name) => join(folder, name));
+
+/** Starts the program in a home of its own, whose data get a file system of `room` bytes where that is given, and hands `work` what works its page. */
+async function opened(work, room) {
   // A home of its own, so that no job finds what another one stored.
   const home = mkdtempSync(join(tmpdir(), 'parity-'));
   mkdirSync(join(home, '.config'));
   mkdirSync(join(home, 'Downloads'));
   writeFileSync(join(home, '.config/user-dirs.dirs'), 'XDG_DOWNLOAD_DIR="$HOME/Downloads"\n');
   const environment = { ...process.env, HOME: home, XDG_CONFIG_HOME: join(home, '.config'), XDG_DATA_HOME: join(home, 'data'), XDG_CACHE_HOME: join(home, 'cache'), TAURI_WEBVIEW_AUTOMATION: 'true' };
+  mkdirSync(join(home, 'data'));
+  if (room) execFileSync('sudo', ['-n', 'mount', '-t', 'tmpfs', '-o', `size=${room},uid=${process.getuid()},mode=700`, 'tmpfs', join(home, 'data')]);
   const port = await freePort();
   // In a group of its own, so that the display and the program end with the driver.
   const driver = spawn('xvfb-run', ['--auto-servernum', 'WebKitWebDriver', `--port=${port}`], { env: environment, stdio: ['ignore', 2, 2], detached: true });
@@ -49,22 +57,50 @@ async function opened(work) {
   };
   try {
     await until(START_LIMIT, 'the start of the driver', () => call('GET', '/status').catch(() => undefined));
-    const session = await call('POST', '/session', { capabilities: { alwaysMatch: { 'webkitgtk:browserOptions': { binary: PROGRAM, args: [] } } } });
-    const at = `/session/${session.sessionId}`;
-    const find = async (selector) => `${at}/element/${(await call('POST', `${at}/element`, { using: 'css selector', value: selector }))[ELEMENT]}`;
-    const click = async (selector) => call('POST', `${await find(selector)}/click`, {});
-    const type = async (selector, text) => call('POST', `${await find(selector)}/value`, { text });
-    const status = async () => call('GET', `${await find('#status')}/text`);
-    await until(START_LIMIT, 'the page', () => find('#photos').catch(() => undefined));
-    return await work({ home, at, call, find, click, type, status });
+    const start = async () => {
+      const session = await call('POST', '/session', { capabilities: { alwaysMatch: { 'webkitgtk:browserOptions': { binary: PROGRAM, args: [] } } } });
+      const at = `/session/${session.sessionId}`;
+      const find = async (selector) => `${at}/element/${(await call('POST', `${at}/element`, { using: 'css selector', value: selector }))[ELEMENT]}`;
+      const click = async (selector) => call('POST', `${await find(selector)}/click`, {});
+      const type = async (selector, text) => call('POST', `${await find(selector)}/value`, { text });
+      const status = async () => call('GET', `${await find('#status')}/text`);
+      await until(START_LIMIT, 'the page', () => find('#photos').catch(() => undefined));
+      return { home, at, call, find, click, type, status, start };
+    };
+    return await work(await start());
   } finally {
     process.kill(-driver.pid, 'SIGTERM');
     if (driver.exitCode === null) await new Promise((resolve) => driver.once('exit', resolve));
+    if (room) execFileSync('sudo', ['-n', 'umount', join(home, 'data')]);
     rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 }
 
-const made = (asked, side) => opened((page) => worked(page, asked, side));
+/** Takes the files or the records of the finished job away, and gives what the program shows once it is started again. */
+async function reopened({ home, at, call, start }, loses) {
+  await call('DELETE', at);
+  const [folder, spoil] = loses === 'files' ? ['blobs', rmSync] : ['manifest', (file) => writeFileSync(file, 'damaged')];
+  const lost = below(join(home, 'data')).filter((file) => file.split(sep).includes(folder) && statSync(file).isFile());
+  if (lost.length === 0) throw new Error(`the program keeps no ${folder}`);
+  lost.forEach((file) => spoil(file));
+  const { status } = await start();
+  return until(JOB_LIMIT, 'the last job', async () => { const text = await status(); return ['', 'Working.'].includes(text) ? undefined : text; });
+}
+
+async function made(asked, side) {
+  return opened(async (page) => {
+    const kept = ['durable', 'purgeable'].map((name) => join(page.home, 'data', DATA, name));
+    await until(START_LIMIT, 'the store', () => (kept.every((folder) => existsSync(folder)) ? true : undefined));
+    const folders = asked.refuses === 'write' ? [...kept, ...kept.flatMap(below)].filter((name) => statSync(name).isDirectory()) : [];
+    folders.forEach((folder) => chmodSync(folder, 0o500));
+    try {
+      const result = await worked(page, asked, side);
+      return asked.loses ? { ...result, again: await reopened(page, asked.loses) } : result;
+    } finally {
+      folders.forEach((folder) => chmodSync(folder, 0o700));
+    }
+  }, asked.refuses === 'space' && ROOM);
+}
 
 /** Makes the file of a job through the page, and gives it, or the state that the page shows instead. */
 async function worked({ home, at, call, find, click, type, status }, { mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], measured, level = true, cancel = false, ways = [], still = false }, side) {

@@ -3,6 +3,7 @@ const { execFileSync } = require('node:child_process');
 const { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
+const { crc32, deflateSync } = require('node:zlib');
 
 const ROOT = join(__dirname, '../..');
 // A photograph of a printed marker, which gives the job its scale.
@@ -14,6 +15,11 @@ const GENERATED = 'Make it from a few photographs, and let the application inven
 const TWICE = 'Try again, and allow twice as much time';
 /** A shape of one of the sets that `parity_photographs` renders, measured at the end. */
 const shaped = (photos, route, more = {}) => ({ photos, mode: 'organic', format: 'stl', unscaled: true, measured: 80, says: [new RegExp(`^The shape was made by the route ${route}\\.$`)], ...more });
+// What a store of this size takes, and what it does not: one file is larger by itself, and the pixels of the other are.
+const ROOM = 12 * 2 ** 20;
+const EVICTED = { mode: 'parametric', format: 'stl', loses: 'files', again: /^artefact-evicted\n.*missing or unreadable/ };
+const EXHAUSTED = { photos: 'heavy', mode: 'organic', format: 'stl', unscaled: true, refuses: 'space', stops: /^storage-exhausted\n/, open: true, also: [{ photos: 'large' }] };
+const REFUSED = { mode: 'organic', format: 'stl', refuses: 'write', stops: /^storage-error\n.*: /, open: true };
 // The five stages in their order, and the note of each boundary in the application's log.
 const STAGES = ['ingestion-and-masking', 'camera-and-scale-calibration', 'geometry-reconstruction', 'solidifying-and-printability', 'export'];
 const LAUNCHED = /^launch (\d+) with \d+ bytes for ([\w-]+)(?: to (\w+))? /;
@@ -64,6 +70,14 @@ const JOBS = {
   'notice-side-wall-shift': { mode: 'parametric', format: 'stl', depth: 150, stops: /The photo shows side walls of the part.*from farther away/ },
   'notice-batch-without-valid-image': { photos: 'broken', mode: 'organic', format: 'stl', unscaled: true, stops: /^failed\n(?=.*broken-00)(?=.*broken-01)/ },
   'state-failed': { mode: 'hybrid', format: 'stl', stops: /^failed\n/ },
+  'state-artefact-evicted': EVICTED,
+  'notice-artefact-evicted': EVICTED,
+  'state-storage-exhausted': EXHAUSTED,
+  'notice-storage-exhausted': { ...EXHAUSTED, ways: ['Free storage'], ends: /^storage-exhausted\n|^no job yet/ },
+  'state-storage-error': REFUSED,
+  'notice-storage-error': REFUSED,
+  // The photographs of the damaged job are asked for again.
+  'notice-manifests-unreadable': { mode: 'parametric', format: 'stl', loses: 'records', again: /^no job yet\nThe record of your last job is damaged.*Choose its photographs again/ },
   // Only a running job can be cancelled.
   'state-running': { mode: 'organic', format: 'stl', cancel: true, stops: /^cancelled/ },
   'state-timed-out': { photos: 'dense', mode: 'organic', format: 'stl', unscaled: true, times: { stage: 1 }, stops: /^timed-out\n/ },
@@ -176,6 +190,24 @@ function astray(log, kind, format) {
   return (exact > 0) === (format === 'step') ? undefined : `${exact} boundaries ran the exact kernel for a file in the format ${format}`;
 }
 
+/** A PNG file of one grey. */
+function grey(width, height) {
+  const chunk = (name, content) => {
+    const named = Buffer.concat([Buffer.from(name), content]);
+    const [length, sum] = [Buffer.alloc(4), Buffer.alloc(4)];
+    length.writeUInt32BE(content.length);
+    sum.writeUInt32BE(crc32(named));
+    return Buffer.concat([length, named, sum]);
+  };
+  const header = Buffer.from([0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 0]);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  // Each row begins with the number of its filter, which is none.
+  const rows = Buffer.alloc((width + 1) * height, 128);
+  for (let row = 0; row < height; row += 1) rows[row * (width + 1)] = 0;
+  return Buffer.concat([Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'), chunk('IHDR', header), chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
+}
+
 let rendered;
 
 /** The photographs of a set by its name: their files, the sides that they show, and the outlines of the regions that are to have exact faces. */
@@ -191,6 +223,10 @@ function photographs(name) {
     const broken = ['broken-00.png', 'broken-01.png'].map((file) => join(folder, file));
     writeFileSync(broken[0], readFileSync(PHOTOGRAPH).subarray(0, 2000));
     writeFileSync(broken[1], 'This is no image.');
+    const [heavy, large] = ['heavy.png', 'large.png'].map((file) => join(folder, file));
+    writeFileSync(heavy, Buffer.concat([readFileSync(PHOTOGRAPH), Buffer.alloc(2 * ROOM)]));
+    writeFileSync(large, grey(4000, 3000));
+    for (const [name, file] of [['heavy', heavy], ['large', large]]) rendered[name] = { files: [file], sides: [], outlines: [] };
     rendered.broken = { files: broken, sides: [], outlines: [] };
   }
   return rendered[name];
@@ -212,12 +248,13 @@ async function job(made, asked, kind) {
   return { passed: true };
 }
 
-/** Runs one job. `made(asked, side)` makes the file of one job in a fresh application, whose markers are said to have that side, and gives its name, its content, and what the page said, or the state that the page shows instead. `before` is the state in which the user chose the first of the ways that the fixture names, `offered` the words of each, and `log` what the application noted of its boundaries, which are of this kind. */
+/** Runs one job. `made(asked, side)` makes the file of one job in a fresh application, whose markers are said to have that side, and gives its name, its content, and what the page said, or the state that the page shows instead. `before` is the state in which the user chose the first of the ways that the fixture names, `offered` the words of each, and `log` what the application noted of its boundaries, which are of this kind. A fixture may say with `refuses` that storage takes no write or has too little space, and with `loses` that the finished job's files or its records are gone, after which `again` is what the application shows when it is opened again. */
 async function single(made, asked, kind) {
   const small = await made(asked, 60);
   const stopped = asked.ways ? small.before : small.state;
   if (asked.stops && !asked.stops.test(stopped ?? '')) return { passed: false, why: `the job ends with: ${stopped ?? 'a file'}` };
   if (asked.ends && !asked.ends.test(small.state ?? '')) return { passed: false, why: `the job ends with: ${small.state ?? 'a file'}` };
+  if (asked.again && !asked.again.test(small.again ?? '')) return { passed: false, why: `the application opened again shows: ${small.again}` };
   const finishes = !asked.open && (asked.ways !== undefined || !asked.stops);
   if (finishes && small.state !== undefined) return { passed: false, why: small.state };
   if (asked.still && small.changed !== false) return { passed: false, why: 'what the job stored changes after it was cancelled' };
@@ -306,4 +343,4 @@ async function changes(look) {
   return first !== await look();
 }
 
-module.exports = { ENDS, ROOT, changes, endsIn, given, job, licences, report, stored };
+module.exports = { ENDS, ROOM, ROOT, changes, endsIn, given, job, licences, report, stored };
