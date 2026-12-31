@@ -18,6 +18,14 @@ self.addEventListener('install', (event) => {
   })());
 });
 
+// A browser may remove the cache and leave the worker, which is then not installed again. So the page asks at each visit that the files be there, and hears once they are.
+self.addEventListener('message', (event) => event.waitUntil((async () => {
+  const cache = await caches.open(CACHE);
+  const held = new Set((await cache.keys()).map(({ url }) => url));
+  await cache.addAll(precached.filter((file) => !held.has(new URL(file, self.location.href).href)));
+  return {};
+})().catch((reason) => ({ reason: String(reason) })).then((ended) => event.ports[0].postMessage(ended))));
+
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
 self.addEventListener('fetch', (event) => {
