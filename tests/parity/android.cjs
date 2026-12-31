@@ -3,7 +3,7 @@ const { execFileSync } = require('node:child_process');
 const { mkdtempSync, readFileSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
-const { PHOTOGRAPH, report } = require('./jobs.cjs');
+const { PHOTOGRAPH, changes, endsIn, report } = require('./jobs.cjs');
 
 const PACKAGE = 'org.photo_to_solid.app';
 const SHARED = '/sdcard/Download';
@@ -15,6 +15,8 @@ const PRINTER = { wallMin: 'Thinnest wall in millimetres' };
 const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const adb = (...words) => execFileSync('adb', words, { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 2] });
 const shell = (command) => adb('shell', command).trim();
+// The image of the emulator lets a shell be root, which the folder of an application needs.
+const root = (command) => shell(`su 0 sh -c "${command}"`);
 const plain = (text) => text.replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code))).replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
 
 /** Everything on the screen that has a text, a description, or a hint, from top to bottom. */
@@ -74,7 +76,7 @@ async function choose(shown, wanted) {
 
 const scan = () => shell('content call --uri content://media --method scan_volume --arg external_primary');
 
-async function made({ mode, format, route = '', unscaled = false, depth = 5, limits = {}, marks = [], regions = [] }, side) {
+async function made({ mode, format, route = '', unscaled = false, depth = 5, limits = {}, marks = [], regions = [], level = true, cancel = false, way, still = false, measured }, side) {
   shell(`rm -f ${SHARED}/solid*`);
   scan();
   shell(`pm clear ${PACKAGE}`);
@@ -92,7 +94,7 @@ async function made({ mode, format, route = '', unscaled = false, depth = 5, lim
   await choose('chosen from the photographs', route || 'chosen from the photographs');
   if (depth !== null) await fill('Depth in millimetres', depth);
   if (!unscaled) await fill('Side of the printed marker in millimetres', side);
-  press(await reached('the box of the level marker', ({ text }) => text.startsWith('The marker lies level')));
+  if (level) press(await reached('the box of the level marker', ({ text }) => text.startsWith('The marker lies level')));
   await choose('3mf', format);
   for (const [name, limit] of Object.entries(limits)) await fill(PRINTER[name], limit);
   press(await reached('Make', named('Make')));
@@ -106,20 +108,41 @@ async function made({ mode, format, route = '', unscaled = false, depth = 5, lim
     }
     throw new Error('the application does not say how the job stands');
   };
-  let text = await told();
-  for (const end = Date.now() + JOB_LIMIT; text === 'Working.' && Date.now() < end; await pause(2000)) text = await told();
+  const finished = async () => {
+    let text = await told();
+    for (const end = Date.now() + JOB_LIMIT; text === 'Working.' && Date.now() < end; await pause(2000)) text = await told();
+    return text;
+  };
+  if (cancel) press(await seen('Cancel', named('Cancel')));
+  let text = await finished();
+  if (still) return { state: text, changed: await changes(async () => root(`find /data/data/${PACKAGE}/files -type f -exec stat -c '%n %s %Y' {} + | sort`)) };
+  let before;
+  if (way) {
+    before = text;
+    press(await reached(way, named(way)));
+    text = await finished();
+  }
+  if (measured) {
+    // The image is base64, since a shell of the emulator may change the ends of lines in other output.
+    const picture = Buffer.from(root(`base64 /data/data/${PACKAGE}/cache/object.bmp`), 'base64');
+    const view = await reached('the object', named('The object'));
+    for (const [x, y] of endsIn(picture)) tap(view.left + x * (view.right - view.left), view.top + y * (view.bottom - view.top));
+    await fill('Its length in millimetres', measured);
+    press(await reached('Set the scale', ({ kind, text: label }) => kind === 'android.widget.Button' && label.toLowerCase() === 'set the scale'));
+    text = await finished();
+  }
   const [state, ...said] = text.split('\n');
-  if (state !== 'completed') return { state: text };
+  if (state !== 'completed') return { state: text, before };
   press(await seen('Save the file', named('Save the file')));
   press(await seen('the button of the system that saves', ({ kind, text: label }) => kind === 'android.widget.Button' && label.toLowerCase() === 'save'));
-  await seen('the application again', named('Save the file'));
+  said.push((await seen('the word about the hand-over', ({ text: label }) => label.startsWith('The file was handed over'))).text);
   const folder = mkdtempSync(join(tmpdir(), 'saved-'));
   try {
     let name = '';
     for (const end = Date.now() + SCREEN_LIMIT; !name && Date.now() < end; await pause(500)) name = shell(`ls -t ${SHARED} | grep '^solid' | head -n 1`);
     if (!name) throw new Error('no file was saved');
     adb('pull', `${SHARED}/${name}`, join(folder, 'file'));
-    return { name, said, file: readFileSync(join(folder, 'file')) };
+    return { name, said, before, file: readFileSync(join(folder, 'file')) };
   } finally {
     rmSync(folder, { recursive: true });
   }

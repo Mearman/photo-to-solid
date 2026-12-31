@@ -1,9 +1,9 @@
 // Works the screen of the iOS application as a user does, through Appium: `node tests/parity/ios.cjs SIMULATOR APPLICATION FIXTURE...`. tests/parity/ios.sh builds the application and starts both first.
 // "Save the file" opens the system's sheet for sharing, which hands on the file that the application has written. The driver sees that it is offered, and reads that file.
 const { execFileSync } = require('node:child_process');
-const { readFileSync, readdirSync } = require('node:fs');
+const { readFileSync, readdirSync, statSync } = require('node:fs');
 const { join } = require('node:path');
-const { report } = require('./jobs.cjs');
+const { changes, endsIn, report, stored } = require('./jobs.cjs');
 
 const [simulator, application, ...identifiers] = process.argv.slice(2);
 const BUNDLE = 'org.phototosolid.app';
@@ -83,7 +83,7 @@ class Screen {
   }
 }
 
-async function made({ mode, format, route = '', unscaled = false, depth = 5, limits = {}, marks = [], regions = [] }, side) {
+async function made({ mode, format, route = '', unscaled = false, depth = 5, limits = {}, marks = [], regions = [], level = true, cancel = false, way, still = false, measured }, side) {
   try {
     simctl('uninstall', simulator, BUNDLE);
   } catch {
@@ -108,22 +108,49 @@ async function made({ mode, format, route = '', unscaled = false, depth = 5, lim
     await screen.choose(ROUTES[''], ROUTES[route]);
     if (depth !== null) await screen.fill('Depth in millimetres', depth);
     if (!unscaled) await screen.fill('Side of the printed marker in millimetres', side);
-    await screen.tap(await screen.reached('the switch of the level marker', 'type == "XCUIElementTypeSwitch"'));
+    if (level) await screen.tap(await screen.reached('the switch of the level marker', 'type == "XCUIElementTypeSwitch"'));
     await screen.choose(FORMATS['3mf'], FORMATS[format]);
     if (Object.keys(limits).length > 0) await screen.tap(await screen.reached('the limits', 'label == "Limits of your printer"'));
     for (const [name, limit] of Object.entries(limits)) await screen.fill(PRINTER[name], limit);
     await screen.tap(await screen.reached('Make', 'type == "XCUIElementTypeButton" AND label == "Make"'));
-    let text = 'Working.';
-    for (const end = Date.now() + JOB_LIMIT; text === 'Working.' && Date.now() < end; await pause(1000)) {
-      text = await call('GET', `${await screen.reached('the line about the job', 'name == "status"')}/attribute/label`);
+    const finished = async () => {
+      let text = 'Working.';
+      for (const end = Date.now() + JOB_LIMIT; text === 'Working.' && Date.now() < end; await pause(1000)) {
+        text = await call('GET', `${await screen.reached('the line about the job', 'name == "status"')}/attribute/label`);
+      }
+      return text;
+    };
+    if (cancel) await screen.tap(await screen.seen('Cancel', 'type == "XCUIElementTypeButton" AND label == "Cancel"'));
+    let text = await finished();
+    if (still) return { state: text, changed: await changes(() => stored(simctl('get_app_container', simulator, BUNDLE, 'data'))) };
+    let before;
+    if (way) {
+      before = text;
+      await screen.tap(await screen.reached(way, `type == "XCUIElementTypeButton" AND label == "${way}"`));
+      text = await finished();
+    }
+    if (measured) {
+      // The newest picture that the application drew is the one that it shows.
+      const caches = join(simctl('get_app_container', simulator, BUNDLE, 'data'), 'Library/Caches');
+      const [newest] = readdirSync(caches).filter((file) => file.endsWith('.bmp')).map((file) => join(caches, file)).sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
+      const shown = await screen.reached('the object', 'label == "The object"');
+      for (const [x, y] of endsIn(readFileSync(newest))) {
+        const view = await call('GET', `${shown}/rect`);
+        await screen.command('tap', { x: view.x + x * view.width, y: view.y + y * view.height });
+      }
+      await screen.fill('Its length in millimetres', measured);
+      await screen.tap(await screen.reached('Set the scale', 'type == "XCUIElementTypeButton" AND label == "Set the scale"'));
+      text = await finished();
     }
     const [state, ...said] = text.split('\n');
-    if (state !== 'completed') return { state: text };
+    if (state !== 'completed') return { state: text, before };
     await screen.reached('Save the file', 'label == "Save the file"');
+    const handed = await screen.reached('the word about the hand-over', 'label CONTAINS "handed over"');
+    said.push(await call('GET', `${handed}/attribute/label`));
     const folder = join(simctl('get_app_container', simulator, BUNDLE, 'data'), 'Documents');
     const name = readdirSync(folder).find((file) => /^solid\.\w+$/.test(file));
     if (name === undefined) throw new Error('the application wrote no file');
-    return { name, said, file: readFileSync(join(folder, name)) };
+    return { name, said, before, file: readFileSync(join(folder, name)) };
   } finally {
     await call('DELETE', `/session/${sessionId}`);
   }

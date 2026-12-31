@@ -1,4 +1,5 @@
 // What the fixtures of tests/parity/matrix.json ask of the page that every target shows, and how the files that it gives are judged. Each driver only knows how to work the page on its target.
+const { readdirSync, statSync } = require('node:fs');
 const { join } = require('node:path');
 
 const ROOT = join(__dirname, '../..');
@@ -36,6 +37,17 @@ const JOBS = {
   // A part without a stated depth waits for it, and says so.
   'state-awaiting-choice': { mode: 'parametric', format: '3mf', depth: null, stops: /^awaiting-choice\n.*depth/ },
   'notice-extrusion-depth-missing': { mode: 'parametric', format: '3mf', depth: null, stops: /^awaiting-choice\n.*depth/ },
+  // The user stops the job, and then lets it run after all.
+  'state-cancelled': { mode: 'organic', format: 'stl', cancel: true, stops: /^cancelled/, way: 'Try again' },
+  // Nothing that the job has stored changes any more once it says that it is cancelled.
+  'binding-cancellation': { mode: 'organic', format: 'stl', cancel: true, stops: /^cancelled/, still: true },
+  'notice-override-inputs-missing': { mode: 'organic', format: 'stl', route: 'measured', stops: /The measured route needs at least \d+ photos, and 1 were accepted\./ },
+  'notice-relief-set-too-small': { mode: 'organic', format: 'stl', route: 'relief', stops: /The relief route needs at least \d+ photos, and 1 were accepted\./ },
+  'notice-job-finished': { mode: 'organic', format: 'stl', says: [/^Photograph 1 with the digest [0-9a-f]{64} was (conditioned|checked|unused)\.$/] },
+  // The marker lies level with the face or lower, which one photograph cannot show.
+  'notice-target-level-question': { mode: 'parametric', format: 'stl', level: false, open: true, says: [/Confirm that the printed target lies level with the part's face/] },
+  'notice-photo-not-rectified': { mode: 'parametric', format: 'stl', unscaled: true, open: true, says: [/its shape is right only if the photo was taken squarely over the part and shows none of its side walls/] },
+  'notice-hand-over-delivery': { mode: 'parametric', format: 'stl', says: [/handed over/] },
   // A corner of the photograph shows only the background, so an object that reaches there has another shape.
   'capability-click-guided-masking': { mode: 'organic', format: 'stl', marks: [[0.03, 0.03, true]], differs: { marks: [] } },
 };
@@ -46,7 +58,28 @@ const HOLDS = {
   step: (file) => file.subarray(0, 13).toString('latin1') === 'ISO-10303-21;' && file.includes('MANIFOLD_SOLID_BREP'),
 };
 
-/** Runs in the page, and gives the two ends of the widest row of the object in the picture that is shown, as shares of its sides. They lie a little inside, since the page shows the picture smaller than it is. */
+/** The two ends of the widest row of an object in a picture, as shares of its sides. They lie a little inside, since a screen shows the picture smaller than it is. `red` gives the red of a place, and the corner shows the background. */
+function widest(width, height, red) {
+  const background = red(0, 0);
+  let best = [0, 0, 0];
+  for (let y = 0; y < height; y += 1) {
+    let first = 0;
+    let last = width - 1;
+    while (first < last && red(first, y) === background) first += 1;
+    while (last > first && red(last, y) === background) last -= 1;
+    if (last - first > best[1] - best[0]) best = [first, last, y];
+  }
+  return [[(best[0] + 3) / width, (best[2] + 0.5) / height], [(best[1] - 2) / width, (best[2] + 0.5) / height]];
+}
+
+/** The same ends in the picture that the application wrote as a BMP file of 24 bits, whose lowest row comes first. */
+function endsIn(file) {
+  const [width, height] = [file.readUInt32LE(18), file.readUInt32LE(22)];
+  const row = Math.ceil((width * 3) / 4) * 4;
+  return widest(width, height, (x, y) => file[file.readUInt32LE(10) + (height - 1 - y) * row + x * 3 + 2]);
+}
+
+/** Runs in the page, and gives those ends in the picture that it shows. */
 const ENDS = `(() => {
   const image = document.querySelector('#object img');
   const { naturalWidth: width, naturalHeight: height } = image;
@@ -54,17 +87,7 @@ const ENDS = `(() => {
   const context = canvas.getContext('2d');
   context.drawImage(image, 0, 0);
   const { data } = context.getImageData(0, 0, width, height);
-  const background = data[0];
-  let best = [0, 0, 0];
-  for (let y = 0; y < height; y += 1) {
-    const shown = (x) => data[(y * width + x) * 4] !== background;
-    let first = 0;
-    let last = width - 1;
-    while (first < last && !shown(first)) first += 1;
-    while (last > first && !shown(last)) last -= 1;
-    if (last - first > best[1] - best[0]) best = [first, last, y];
-  }
-  return [[(best[0] + 3) / width, (best[2] + 0.5) / height], [(best[1] - 2) / width, (best[2] + 0.5) / height]];
+  return (${widest})(width, height, (x, y) => data[(y * width + x) * 4]);
 })()`;
 
 /** The width and height of a binary STL file's solid in millimetres. */
@@ -82,12 +105,15 @@ function sides(file) {
   return high.map((value, axis) => value - low[axis]);
 }
 
-/** Runs what a fixture asks. `made(asked, side)` makes the file of one job in a fresh application, whose markers are said to have that side, and gives its name, its content, and what the page said of the shape, or the state that the page shows instead. */
+/** Runs what a fixture asks. `made(asked, side)` makes the file of one job in a fresh application, whose markers are said to have that side, and gives its name, its content, and what the page said, or the state that the page shows instead. `before` is the state in which the user chose the way that the fixture names. */
 async function job(made, asked) {
   const small = await made(asked, 60);
-  if (asked.stops && !asked.stops.test(small.state ?? '')) return { passed: false, why: `the job ends with: ${small.state ?? 'a file'}` };
-  if (!asked.stops && small.state !== undefined) return { passed: false, why: small.state };
-  if (!asked.stops && (small.name !== `solid.${asked.format}` || !HOLDS[asked.format](small.file))) return { passed: false, why: `${small.name} is misnamed or no ${asked.format} file` };
+  const stopped = asked.way ? small.before : small.state;
+  if (asked.stops && !asked.stops.test(stopped ?? '')) return { passed: false, why: `the job ends with: ${stopped ?? 'a file'}` };
+  const finishes = asked.way !== undefined || !(asked.stops || asked.open);
+  if (finishes && small.state !== undefined) return { passed: false, why: small.state };
+  if (asked.still && small.changed !== false) return { passed: false, why: 'what the job stored changes after it was cancelled' };
+  if (finishes && (small.name !== `solid.${asked.format}` || !HOLDS[asked.format](small.file))) return { passed: false, why: `${small.name} is misnamed or no ${asked.format} file` };
   const silent = (said, wanted = []) => wanted.find((sentence) => !said.some((line) => sentence.test(line)));
   const missing = silent([...(small.state ?? '').split('\n'), ...(small.said ?? [])], asked.says);
   if (missing) return { passed: false, why: `nothing like ${missing} is among: ${[small.state, ...(small.said ?? [])].join(' ')}` };
@@ -130,4 +156,23 @@ async function report(identifiers, made, versions, own = {}) {
   process.stdout.write(`${JSON.stringify({ versions: versions(), values: {}, results })}\n`);
 }
 
-module.exports = { ENDS, PHOTOGRAPH, ROOT, report };
+/** Every file below a folder with its size and the time of its last change. */
+function stored(folder) {
+  return readdirSync(folder, { recursive: true, withFileTypes: true }).filter((item) => item.isFile()).map((item) => {
+    const { size, mtimeMs } = statSync(join(item.parentPath, item.name));
+    return `${join(item.parentPath, item.name)} ${size} ${mtimeMs}`;
+  }).sort().join('\n');
+}
+
+// Longer than the time in which a cancelled stage must have seen the request, so that a late commit would show.
+const QUIET = 10_000;
+
+/** Whether what `look` gives changes within that time. */
+async function changes(look) {
+  const first = await look();
+  if (!first) throw new Error('the job stored nothing');
+  await new Promise((resolve) => setTimeout(resolve, QUIET));
+  return first !== await look();
+}
+
+module.exports = { ENDS, PHOTOGRAPH, ROOT, changes, endsIn, job, report, stored };
