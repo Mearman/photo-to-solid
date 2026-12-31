@@ -11,6 +11,13 @@
     <h1>Photo to solid</h1>
     <form id="job">
       <label>Photographs <input id="photos" type="file" accept="image/png,image/jpeg,image/webp" multiple required></label>
+      <fieldset id="marking" hidden>
+        <legend>Click on the photographs to mark</legend>
+        <label><input type="radio" name="mark" value="object" checked> the object</label>
+        <label><input type="radio" name="mark" value="background"> the background</label>
+        <div id="views"></div>
+        <button type="button" id="unmark">Remove the marks</button>
+      </fieldset>
       <label>Make
         <select id="mode">
           <option value="parametric">a parametric part</option>
@@ -28,7 +35,7 @@
         </select>
       </label>
       <label>Depth in millimetres <input id="depth" type="number" min="0" step="any"></label>
-      <label>Side of the printed marker in millimetres <input id="marker" type="number" min="0" step="any" required></label>
+      <label>Side of the printed marker in millimetres <input id="marker" type="number" min="0" step="any"></label>
       <label><input id="level" type="checkbox"> The marker lies level with the face of the part that the photograph shows</label>
       <label>Format
         <select id="format">
@@ -37,9 +44,17 @@
           <option value="step">STEP</option>
         </select>
       </label>
+      <details>
+        <summary>Limits of your printer</summary>
+        <label>Thinnest wall in millimetres <input id="wallMin" type="number" min="0" step="any"></label>
+        <label>Steepest overhang in degrees from vertical <input id="overhangMax" type="number" min="0" max="90" step="any"></label>
+        <label>Most separate bodies <input id="bodiesMax" type="number" min="1" step="1"></label>
+        <label>Smallest angle at which it may topple, in degrees <input id="toppleMin" type="number" min="0" max="90" step="any"></label>
+      </details>
       <button type="submit">Make</button>
     </form>
     <output id="status" aria-live="polite"></output>
+    <ul id="said"></ul>
     <button id="export" hidden>Save the file</button>
   </main>
   <script type="module" src="main.js"></script>
