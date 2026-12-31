@@ -5,7 +5,7 @@
 
 An entry that owns files below `vendor/` is compiled into the crate that binds it, so only its licence text and copyright notices are written, to `licences/`. An npm module of such a library gets them too. An entry whose code a crate of the workspace ports is compiled into that crate, so its licence text is written there as well.
 
-For iOS and Android the bundle also holds the application, `apps/shell`, beneath the project's entry, and the kit with which a user relinks it with a kernel of their own, in `relink/` of the kernel's folder (A-016). `build_dist.py relink-kit` makes such a kit for another program, which the tests of the kernel do.
+For iOS and Android the bundle also holds the application beneath the project's entry, and the kit with which a user relinks it with a kernel of their own, in `relink/` of the kernel's folder (A-016). `build_dist.py relink-kit` makes such a kit for another program, which the tests of the kernel do.
 
 `dist/<target>/bundle.json` lists each shipped file with its digest and entry. Beside the fields that the gate reads, it holds the `commit`, the build `digest` of `scripts/build_digest.py`, the entries that are `absent` because the workspace has no source for them, and the digest of each file under `evidence/`. That folder is not shipped. It holds what Cargo resolved for the target and, for each library, the source files that the compiler opened and, where a linker made the library, the linker's map. Each component that a map shows inside a library gets its licence texts and notices in `licences/` too.
 """
@@ -32,6 +32,7 @@ import urllib.request
 import zipfile
 from pathlib import Path
 
+import build_android
 import build_pwa
 import slot_status
 from build_digest import digest as build_digest
@@ -58,8 +59,15 @@ WORKER_OUTPUT = "willeme/brep-worker"
 KERNEL_ADAPTER, KERNEL_SLOT = "occt-adapter", "exact-slot"
 KERNEL_PLACES = {"linux": "host", "windows": "host", "macos": "host", "android": "android-arm64-v8a", "ios": "ios"}
 EVIDENCE = "evidence"
-# The application that the iOS and Android shells package, its program, and the manifest of each.
-APPLICATION, PROGRAM = "apps/shell", "program"
+# The crate and the name of the program that a mobile application packages, and the manifest of each. On Android it runs the heavy stages.
+APPLICATIONS = {"ios": ("apps/shell", "program"), "android": ("crates/application-native", "application-native")}
+# The name of that program in the packaged application.
+PROGRAM = "program"
+SHELL = "willeme/shell"
+# The bindings through which the Android application calls the core, which are a workspace of their own like the desktop shell.
+BINDINGS = "apps/android/bindings"
+# The workspace of each shell whose crates go into the bundle of its target.
+SHELL_WORKSPACES = {**dict.fromkeys(DESKTOPS, DESKTOP), "android": BINDINGS}
 APPLICATION_MANIFESTS = {"ios": "apps/ios/Info.plist", "android": "apps/android/AndroidManifest.xml"}
 # The script of the relink kit for each platform, and what else of the repository the kit needs to build the kernel.
 RELINK_SCRIPTS = {"ios": "crates/occt-adapter/kit/relink-ios.sh", "android": "crates/occt-adapter/kit/relink-android.sh"}
@@ -130,7 +138,8 @@ def keep_map(written: Path, crate: Path, program: str, packages: dict[str, Path]
     if "Publics by Value" in content:
         content = name_members(content, packages, crate, program)
     # A library is named after its crate, and the objects of a program after the program.
-    own = tuple(f"{(program or crate.name).replace('-', '_')}{mark}" for mark in ".-")
+    library = tomllib.loads((crate / "Cargo.toml").read_text(encoding="utf-8")).get("lib", {}).get("name", crate.name)
+    own = tuple(f"{(program or library).replace('-', '_')}{mark}" for mark in ".-")
     folders: dict[str, Path] = {}
     for name in sorted(linked_objects(content), key=len, reverse=True):
         path = Path(name)
@@ -188,7 +197,7 @@ def build_crate(source: Path, triple: str, bundle: Path, folder: str, settings: 
             command += ["-Clink-arg=-Wl,-dead_strip_dylibs"]
     elif linked:
         # An argument for this crate alone, so that its dependencies are the ones of every other build.
-        command += ["--", f"-Clink-arg=-Map={map_file}"]
+        command += ["--", f"-Clink-arg={'-Map=' if 'wasm32' in triple else '-Wl,-Map='}{map_file}"]
     result = subprocess.run(command, cwd=ROOT, env=environment, stdout=subprocess.PIPE, text=True, encoding="utf-8", check=True)
     built: list[Path] = []
     packages: dict[str, Path] = {}
@@ -230,10 +239,10 @@ def nobodys(item: tarfile.TarInfo) -> tarfile.TarInfo:
     return item
 
 
-def relink_kit(place: str, words: list[str], program: Path, kernel: Path, archive: Path, manifest: Path, out: Path) -> None:
+def relink_kit(place: str, words: list[str], program: Path, kernel: Path, archive: Path, manifest: Path, out: Path, package: Path | None = None, further: dict[str, Path] | None = None) -> None:
     """Write to `out` the kit with which a user relinks an application with a kernel of their own (A-016): the application without a signature, the script that rebuilds, relinks, and signs it, and in `objects.tar.gz` the objects with the linker's arguments and the source of the kernel.
 
-    `place` is what scripts/native_occt.sh calls the host, `words` are the arguments of the linker, `kernel` holds the built libraries, and `archive` is OCCT's own source. No source of the application is taken.
+    `place` is what scripts/native_occt.sh calls the host, `words` are the arguments of the linker, `kernel` holds the built libraries, and `archive` is OCCT's own source. No source of the application is taken. An Android application is packed into `package`, which holds its manifest and resources, with the `further` files by their names in it.
     """
     platform = "android" if place.startswith("android-") else "ios"
     release = re.search(r"^release=(\w+)$", (ROOT / "scripts/native_occt.sh").read_text(encoding="utf-8"), re.M)
@@ -279,11 +288,16 @@ def relink_kit(place: str, words: list[str], program: Path, kernel: Path, archiv
             (kit / "abi").write_text(f"{abi}\n", encoding="utf-8")
             (kit / "machine").write_text({"arm64-v8a": "aarch64", "x86_64": "x86_64"}[abi] + "\n", encoding="utf-8")
             unsigned = out / "unsigned.apk"
-            subprocess.run([newest_in_sdk("build-tools/*/aapt2*"), "link", "--manifest", str(manifest), "-I", newest_in_sdk("platforms/*/android.jar"), "-o", str(unsigned)], check=True)
+            if package is None:
+                subprocess.run([newest_in_sdk("build-tools/*/aapt2*"), "link", "--manifest", str(manifest), "-I", newest_in_sdk("platforms/*/android.jar"), "-o", str(unsigned)], check=True)
+            else:
+                shutil.copy(package, unsigned)
             with zipfile.ZipFile(unsigned, "a", zipfile.ZIP_DEFLATED) as packed:
                 packed.write(program, f"lib/{abi}/libprogram.so")
                 for library in libraries:
                     packed.write(library, f"lib/{abi}/{library.name}")
+                for name, file in (further or {}).items():
+                    packed.write(file, name)
         else:
             (kit / "place").write_text(f"{place}\n", encoding="utf-8")
             (kit / "sdk").write_text({"ios": "iphoneos", "ios-simulator": "iphonesimulator"}[place] + "\n", encoding="utf-8")
@@ -302,15 +316,49 @@ def relink_kit(place: str, words: list[str], program: Path, kernel: Path, archiv
                 packed.add(path, path.name, filter=nobodys)
 
 
-def build_application(target: str, kernel: dict[str, object], output: Path) -> dict[str, Path]:
+def build_android_parts(entries: list[dict[str, object]], output: Path, scratch: Path) -> tuple[dict[str, Path], Path, dict[str, Path]]:
+    """Build what the Android application packs beside its program: the bindings, the bytecode, and the libraries of others. Return what `keep_map` does, the package of its resources, and the other files by their names in the application."""
+    by_name = {str(entry["name"]): entry for entry in entries}
+    objects = build_crate(ROOT / BINDINGS, TRIPLES["android"], output, f"{SHELL}/bindings", [])[0]
+    libraries = {name: (build_android.unpack_library(by_name[name], pinned, scratch / name), scratch / name) for name in build_android.LIBRARIES}
+    dex, package = build_android.bytecode(libraries, newest_in_sdk, scratch, scratch / "evidence")
+    shutil.copy(dex, output / SHELL / "classes.dex")
+    keep_opened(scratch / "classes.d", output / EVIDENCE / "compiled" / SHELL / "classes.dex")
+    (output / EVIDENCE / "dexed" / SHELL).mkdir(parents=True)
+    shutil.move(scratch / "evidence/dexed", output / EVIDENCE / "dexed" / SHELL / "classes.dex")
+    compiler = Path(compilers(TRIPLES["android"])[f"CXX_{TRIPLES['android'].replace('-', '_')}"].removesuffix("++"))
+    made, told, opened = build_android.bridge(by_name["jna"], by_name["libffi"], compiler, pinned, scratch)
+    (output / "jna").mkdir()
+    shutil.copy(made, output / "jna")
+    for depfile in opened:
+        keep_opened(depfile, output / EVIDENCE / "compiled/jna" / made.name)
+    (output / EVIDENCE / "linked/jna").mkdir(parents=True)
+    shutil.copy(told, output / EVIDENCE / "linked/jna" / f"{made.name}.map")
+    (output / "arcore").mkdir()
+    shutil.copy(scratch / "arcore" / build_android.JNI_FOLDER / "libarcore_sdk_jni.so", output / "arcore")
+    statement = by_name["arcore"]["statement"]
+    assert isinstance(statement, dict)
+    (output / EVIDENCE / "statements").mkdir()
+    (output / EVIDENCE / "statements/arcore.txt").write_bytes(pinned(statement["url"], statement["sha256"]))
+    native = [output / SHELL / "bindings/libwilleme.so", output / "jna" / made.name, output / "arcore/libarcore_sdk_jni.so"]
+    return objects, package, {"classes.dex": output / SHELL / "classes.dex", **{f"lib/{build_android.ABI}/{library.name}": library for library in native}}
+
+
+def build_application(target: str, kernel: dict[str, object], entries: list[dict[str, object]], output: Path) -> dict[str, Path]:
     """Build the mobile application for `target` into the project's folder of the bundle, and beside the exact kernel the kit that relinks it. Return what `keep_map` does for the application."""
-    folder = "willeme/shell"
-    objects, told = build_crate(ROOT / APPLICATION, TRIPLES[target], output, folder, [], program=PROGRAM)
+    source, name = APPLICATIONS[target]
+    objects, told = build_crate(ROOT / source, TRIPLES[target], output, SHELL, [], program=name)
     module = kernel["module"]
     assert isinstance(module, dict)
     own = output / str(kernel["name"])
-    relink_kit(KERNEL_PLACES[target], link_words(told), output / folder / PROGRAM, own, output / module["source"]["archive"], ROOT / APPLICATION_MANIFESTS[target], own / "relink")
-    return objects
+    settled = (KERNEL_PLACES[target], link_words(told), output / SHELL / name, own, output / module["source"]["archive"], ROOT / APPLICATION_MANIFESTS[target], own / "relink")
+    if target != "android":
+        relink_kit(*settled)
+        return objects
+    with build_android.workspace() as scratch:
+        further, package, files = build_android_parts(entries, output, Path(scratch))
+        relink_kit(*settled, package, files)
+    return objects | further
 
 
 def ships(package: dict[str, object], target: str) -> bool:
@@ -402,9 +450,10 @@ def keep_graph(target: str, evidence: Path) -> None:
     result = subprocess.run(command, cwd=ROOT, stdout=subprocess.PIPE, check=True)
     graph = json.loads(result.stdout)
     workspaces = {ROOT / "Cargo.toml": set(graph["workspace_members"])}
-    if target in DESKTOPS:
-        other = json.loads(subprocess.run([*command, "--manifest-path", str(ROOT / DESKTOP / "Cargo.toml")], cwd=ROOT, stdout=subprocess.PIPE, check=True).stdout)
-        workspaces[ROOT / DESKTOP / "Cargo.toml"] = set(other["workspace_members"])
+    if target in SHELL_WORKSPACES:
+        shell = ROOT / SHELL_WORKSPACES[target] / "Cargo.toml"
+        other = json.loads(subprocess.run([*command, "--manifest-path", str(shell)], cwd=ROOT, stdout=subprocess.PIPE, check=True).stdout)
+        workspaces[shell] = set(other["workspace_members"])
         merge_graphs(graph, other)
     members = set(graph["workspace_members"])
     left_out = {package["id"] for package in graph["packages"] if package["id"] in members and not ships(package, target)}
@@ -666,6 +715,23 @@ def digests(folder: Path) -> dict[str, str]:
     return {path.relative_to(folder).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(folder.rglob("*")) if path.is_file()}
 
 
+def found_in(entries: list[dict[str, object]], output: Path) -> set[str]:
+    """The names of the entries that the bundle holds something of: a file, an archive of classes that its bytecode was made from, or what a compiler opened or a linker took for one of its binaries. A path belongs to the entry with the longest pattern that matches it, as for the gate."""
+    patterns = [(len(pattern), re.compile(fnmatch.translate(pattern)), str(entry["name"])) for entry in entries for pattern in owned_patterns(entry)]
+    evidence = output / EVIDENCE
+    named: set[str] = set()
+    for file in evidence.glob("compiled/**/*.d"):
+        if "sources" not in file.relative_to(evidence).parts:
+            named.update(depfile_paths(file.read_text(encoding="utf-8")))
+    for file in evidence.glob("linked/**/*.map"):
+        named.update(linked_objects(file.read_text(encoding="utf-8", errors="surrogateescape")))
+    found = {path.name for path in output.iterdir()} | {path.stem for path in evidence.glob("dexed/**/*.jar")}
+    for path in named:
+        slashed = path.replace("\\", "/")
+        found.add(max(((length, name) for length, pattern, name in patterns if pattern.match(slashed)), default=(0, ""))[1])
+    return found
+
+
 def write_slots(entries: list[dict[str, object]], report: dict[str, object], output: Path) -> None:
     """Write which weights fill which slot, and the chunk digests of each of their files. Both are there without a weight too, so that the application never guesses."""
     table = slot_status.table(entries, report)
@@ -736,7 +802,7 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool, baselin
     # The application and its relink kit go with the exact kernel, which a distribution that a store signs does not have.
     for entry in entries:
         if target in APPLICATION_MANIFESTS and "module" in entry and entry["status"] == "shipped" and target in entry["targets"] and not store_signed:
-            objects |= build_application(target, entry, output)
+            objects |= build_application(target, entry, entries, output)
     if any(entry["name"] == "willeme" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
         write_slots(entries, report, output)
     if target in DESKTOPS and any(entry["name"] == "willeme" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
@@ -752,6 +818,8 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool, baselin
     # A copy that holds only what the digest covers is no repository, and its files have no commit.
     commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip() if (ROOT / ".git").exists() else None
     # Libraries and copied files fetch nothing and fill no slot. A built application does both.
+    held = found_in(entries, output)
+    absent = [name for name in absent if name not in held]
     listing = {"target": target, "profile": profile, "commit": commit, "digest": build_digest(), "slots": {}, "files": files, "fetches": [], "absent": absent, "evidence": digests(output / EVIDENCE)}
     (output / LISTING).write_text(json.dumps(listing, indent=1) + "\n", encoding="utf-8")
     return absent

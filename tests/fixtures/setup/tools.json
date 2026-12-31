@@ -26,6 +26,8 @@
   "appium": "4.1.0",
   "appium-uiautomator2-driver": "10.8.7",
   "java": "21",
+  "kotlin": "2.5.0",
+  "diplomat-tool": "0.18.0",
   "adb": "37.0.4",
   "android-emulator": "37.3.10",
   "android-system-image": "7",

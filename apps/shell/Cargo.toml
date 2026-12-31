@@ -8,7 +8,7 @@ publish.workspace = true
 license.workspace = true
 
 [package.metadata.dist]
-targets = ["ios", "android"]
+targets = ["ios"]
 
 [lints]
 workspace = true
