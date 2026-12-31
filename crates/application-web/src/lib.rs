@@ -26,7 +26,7 @@ use orchestrator::watchdog::TimeLimits;
 use orchestrator::worker::Workshop;
 use stage_runtime::web::host::{Setup, WebHost};
 use stage_runtime::web::memory::WebMemory;
-use stage_runtime::web::{Parts as HostParts, Unrecorded, boundary};
+use stage_runtime::web::{Parts as HostParts, Recorder, boundary};
 use store_web::digest::WebDigest;
 use store_web::storage::WebStorage;
 use wasm_bindgen::prelude::*;
@@ -35,6 +35,17 @@ use wasm_bindgen::prelude::*;
 const THROUGHPUT: f64 = 2e7;
 /// What one heavy stage may hold, which the governor of each stage lowers to what its browser gives.
 const BUDGET: u64 = 1 << 30;
+
+/// Hands each line about a boundary to a function of the script.
+struct Log(Function);
+
+impl Recorder for Log {
+    fn note<'a>(&'a self, line: &'a str) -> LocalFuture<'a, ()> {
+        // The job must go on where nobody can take a line about it.
+        drop(self.0.call1(&JsValue::NULL, &JsValue::from(line)));
+        Box::pin(std::future::ready(()))
+    }
+}
 
 struct Now;
 
@@ -93,7 +104,7 @@ pub struct Application {
     host: Rc<WebHost>,
 }
 
-/// Opens the application. `script` is the address of the module that starts a stage's worker.
+/// Opens the application. `script` is the address of the module that starts a stage's worker, and `log` takes each line about the workers that it starts.
 ///
 /// # Errors
 /// Returns why the browser gives no storage or workers.
@@ -103,6 +114,7 @@ pub async fn open(
     script: String,
     manifold: JsValue,
     exact: Function,
+    log: Function,
 ) -> Result<Application, JsValue> {
     let limits = Limits::parse(LIMITS).map_err(text)?;
     let storage = WebStorage::open(None).await.map_err(text)?;
@@ -113,7 +125,7 @@ pub async fn open(
         digest: Rc::new(WebDigest::watched(Rc::new(Unwatched))),
         locks_work: true,
         tick: u32::try_from(time.tick).unwrap_or(u32::MAX),
-        recorder: Rc::new(Unrecorded),
+        recorder: Rc::new(Log(log)),
     });
     let host = Rc::new(host.await?);
     let stages = composed(manifold, exact)?.stages;
