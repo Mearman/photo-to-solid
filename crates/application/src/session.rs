@@ -1,9 +1,10 @@
 //! One job as a user runs it, on whatever host a shell has opened. Every shell calls this and only shows what it gives (`A-025`).
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use artefact_store::manifest::{HaltReport, ImageFault, JobManifest};
+use artefact_store::store::StoreError;
 use core_contracts::LocalFuture;
 use core_contracts::artefact::{ContentAddress, Schema, decode};
 use core_contracts::choices::RouteReport;
@@ -13,6 +14,7 @@ use core_contracts::schema::{
     CalibrationResult, Diagnostic, Export, Metric, PrintabilityReport, RawInput, SignalDecision,
 };
 use core_contracts::stage::StageOutput;
+use orchestrator::job::JobError;
 use orchestrator::supervisor::{Opened, Orchestrator, OwnedJob};
 use solid_engine::settings::SolidLimits;
 
@@ -22,6 +24,10 @@ use crate::request::{Options, Photo, Store, request};
 use crate::weights::Catalogue;
 
 /// What the user does about memory that only the end of the application frees (`A-114`).
+/// The state of an application that holds no job.
+pub(crate) const NO_JOB: &str = "no job yet";
+/// What the user is told where no kept record of the last job can be read (`A-103`).
+const DAMAGED: &str = "The record of your last job is damaged, so the job cannot be read. Choose its photographs again.";
 const RESTART: &str = "Close the application and open it again, which frees the memory that a photograph still holds. The job then goes on.";
 
 /// How a job stands.
@@ -55,13 +61,17 @@ pub struct Session {
     pub(crate) catalogue: Catalogue,
     /// The memory in bytes that a heavy stage may hold.
     pub(crate) budget: u64,
+    /// Whether no kept record of the last job could be read when the application was opened.
+    damaged: bool,
+    /// Whether storage refused a write of the job that is being submitted.
+    write_refused: Cell<bool>,
 }
 
 impl Store for Session {
     fn put<'a>(&'a self, bytes: &'a [u8]) -> LocalFuture<'a, Result<ContentAddress, String>> {
         Box::pin(async move {
             let added = self.orchestrator.add_input(&self.job(), bytes).await;
-            added.map_err(|error| error.to_string())
+            added.map_err(|error| self.refused(&error))
         })
     }
 }
@@ -188,13 +198,20 @@ async fn numbers(orchestrator: &Orchestrator, name: &str) -> Result<Vec<u64>, St
 }
 
 /// Opens a job, or creates it.
-async fn owned(orchestrator: &Orchestrator, name: &str) -> Result<OwnedJob, String> {
+/// Opens a job of this name, and gives `None` where no kept record of it can be read.
+async fn readable(orchestrator: &Orchestrator, name: &str) -> Result<Option<OwnedJob>, String> {
     let id = name.parse().map_err(|_| format!("{name} names no job"))?;
-    let opened = orchestrator.open_job(id, false).await;
-    match opened.map_err(|error| error.to_string())? {
-        Opened::Owned(job) => Ok(*job),
-        Opened::ReadOnly(_) => Err("another instance owns the job".to_owned()),
+    match orchestrator.open_job(id, false).await {
+        Ok(Opened::Owned(job)) => Ok(Some(*job)),
+        Ok(Opened::ReadOnly(_)) => Err("another instance owns the job".to_owned()),
+        Err(JobError::Store(StoreError::Unreadable(_))) => Ok(None),
+        Err(error) => Err(error.to_string()),
     }
+}
+
+async fn owned(orchestrator: &Orchestrator, name: &str) -> Result<OwnedJob, String> {
+    let job = readable(orchestrator, name).await?;
+    job.ok_or_else(|| format!("no record of the job {name} can be read"))
 }
 
 impl Session {
@@ -230,14 +247,30 @@ impl Session {
         budget: u64,
     ) -> Result<Self, String> {
         let number = numbers(&orchestrator, name).await?.into_iter().max();
-        let job = owned(&orchestrator, &numbered(name, number.unwrap_or(0))).await?;
+        let number = number.unwrap_or(0);
+        let last = readable(&orchestrator, &numbered(name, number)).await?;
+        let damaged = last.is_none();
+        let job = match last {
+            Some(job) => job,
+            // The damaged job stays in the store until the user deletes it.
+            None => owned(&orchestrator, &numbered(name, number + 1)).await?,
+        };
         Ok(Self {
             orchestrator,
             job: RefCell::new(Rc::new(job)),
             name: name.to_owned(),
             catalogue,
             budget,
+            damaged,
+            write_refused: Cell::new(false),
         })
+    }
+
+    /// Keeps whether storage refused a write, which the state of the job then names, and gives the error in words.
+    fn refused(&self, error: &JobError) -> String {
+        let storage = matches!(error, JobError::Store(StoreError::Storage { .. }));
+        self.write_refused.set(self.write_refused.get() || storage);
+        error.to_string()
     }
 
     /// Stores the photographs, starts the job, and runs it as far as it goes.
@@ -245,6 +278,17 @@ impl Session {
     /// # Errors
     /// Returns why an input could not be stored or the job not be started or run.
     pub async fn submit(&self, photos: &[Photo], options: &Options) -> Result<Status, String> {
+        self.write_refused.set(false);
+        match self.ran(photos, options).await {
+            Err(_) if self.write_refused.get() => self.told().await,
+            ran => {
+                ran?;
+                self.told().await
+            }
+        }
+    }
+
+    async fn ran(&self, photos: &[Photo], options: &Options) -> Result<(), String> {
         let limits = Limits::parse(LIMITS).map_err(|error| error.to_string())?;
         let pixels_max = limits.scalar("image_pixels_max", "pixels");
         let pixels_max = pixels_max.map_err(|error| error.to_string())?;
@@ -255,10 +299,10 @@ impl Session {
         let mut request = request(self, photos, options, pixels_max as u64, solid.printer).await?;
         request.components = self.fill(options.component.as_deref()).await?;
         let started = self.orchestrator.start(&self.job(), request).await;
-        started.map_err(|error| error.to_string())?;
+        started.map_err(|error| self.refused(&error))?;
         let ran = self.orchestrator.run(&self.job()).await;
-        ran.map_err(|error| error.to_string())?;
-        self.told().await
+        ran.map_err(|error| self.refused(&error))?;
+        Ok(())
     }
 
     /// How the job stands that an earlier run of the application left, or `None` where there is none.
@@ -266,8 +310,21 @@ impl Session {
     /// # Errors
     /// Returns why what it holds cannot be read.
     pub async fn standing(&self) -> Result<Option<Status>, String> {
-        if self.job().manifest().request.is_none() {
-            return Ok(None);
+        let manifest = self.job().manifest();
+        if manifest.request.is_none() {
+            return Ok(self.damaged.then(|| Status {
+                state: NO_JOB,
+                diagnostic: Some(DAMAGED.to_owned()),
+                ..self.status()
+            }));
+        }
+        if let Ok(status) = self.told().await {
+            return Ok(Some(status));
+        }
+        // Something that the job holds cannot be read. Asking for it makes it again, or gives the job the state that names what is lost.
+        for stage in manifest.stages.keys() {
+            let viewed = self.orchestrator.view(&self.job(), *stage).await;
+            viewed.map_err(|error| error.to_string())?;
         }
         self.told().await.map(Some)
     }
@@ -284,7 +341,8 @@ impl Session {
             status.diagnostic = (!why.is_empty()).then(|| why.join("; "));
         }
         // What is lost cannot be read, and the diagnostic names it.
-        if self.job().manifest().state != JobState::ArtefactEvicted {
+        let whole = self.job().manifest().state != JobState::ArtefactEvicted;
+        if whole {
             status.said = self.said().await?;
         }
         if self
@@ -297,7 +355,7 @@ impl Session {
             status.said.push(RESTART.to_owned());
         }
         status.ways = self.ways().await?;
-        status.measurable = self.is_measurable().await?;
+        status.measurable = whole && self.is_measurable().await?;
         Ok(status)
     }
 

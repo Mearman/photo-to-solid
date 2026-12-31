@@ -10,7 +10,7 @@ use orchestrator::recovery::Goal;
 use orchestrator::supervisor::{Deletion, Offer};
 use serde::Serialize;
 
-use crate::session::{Session, Status};
+use crate::session::{NO_JOB, Session, Status};
 
 /// One thing that the user can do. A shell shows the words, and hands the action back once they are chosen.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -186,6 +186,10 @@ impl Session {
             && manifest.state == JobState::Running
             && job.last_failure().is_none()
             && !self.is_measurable().await?;
+        // Storage refused the photographs themselves, so the user hands them in again.
+        if manifest.request.is_none() {
+            open.retain(|way| way.action != "rerun");
+        }
         if open.is_empty() && waits {
             open.push(Way {
                 action: "rerun".to_owned(),
@@ -249,7 +253,7 @@ impl Session {
         }
         let mut status = self.told().await?;
         if self.job().manifest().request.is_none() {
-            status.state = "no job yet";
+            status.state = NO_JOB;
         }
         let own = self.job().manifest().job.to_string();
         let mut shown = match question {
