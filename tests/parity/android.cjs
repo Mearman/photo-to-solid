@@ -1,6 +1,6 @@
 // Works the screen of the installed Android application as a user does, by what the system's accessibility service shows of it: `node tests/parity/android.cjs FIXTURE...`. tests/parity/android.sh installs the application first.
 const { execFileSync } = require('node:child_process');
-const { mkdtempSync, readFileSync, rmSync } = require('node:fs');
+const { mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { basename, join } = require('node:path');
 const { ROOM, ROOT, changes, endsIn, licences, report } = require('./jobs.cjs');
@@ -10,9 +10,10 @@ const SHARED = '/sdcard/Download';
 const DUMP = '/data/local/tmp/screen.xml';
 const SCREEN_LIMIT = 90_000;
 const JOB_LIMIT = 1_800_000;
-const LIMITS = { wallMin: 'Thinnest wall in millimetres', stage: 'Seconds that a stage may take' };
+const LIMITS = { wallMin: 'Thinnest wall in millimetres', stage: 'Seconds that a stage may take', exactExport: 'Seconds that a STEP export may take' };
 const SIDES = { front: 'Shows the front', back: 'Shows the back', left: 'Shows the left side', right: 'Shows the right side', above: 'Shows the top', below: 'Shows the underside' };
 const MARK = 'Mark the corners of a region with exact faces';
+const LENGTH = 'Mark both ends of a length, in the same order on two photographs';
 
 const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const adb = (...words) => execFileSync('adb', words, { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 2] });
@@ -118,9 +119,29 @@ async function reopened(loses, words) {
   return (await reached('the last job', ({ text }) => words.test(text))).text;
 }
 
+let installed = 0;
+
+/** Puts the application that ships on the device, or the test build in its place, which is the second one that tests/parity/android.sh signed. */
+function install(number) {
+  if (number !== installed) adb('install', '-r', '--abi', 'arm64-v8a', `${process.env.PARITY_APPLICATION}-${number}.apk`);
+  installed = number;
+}
+
+/** Names the faults of the test build in the folder of its data, before it is opened for the first time. */
+function afflict(trial) {
+  const folder = mkdtempSync(join(tmpdir(), 'trial-'));
+  writeFileSync(join(folder, 'trial.json'), JSON.stringify(trial));
+  adb('push', join(folder, 'trial.json'), '/data/local/tmp/trial.json');
+  rmSync(folder, { recursive: true });
+  const own = `/data/data/${PACKAGE}`;
+  const user = root(`stat -c %u ${own}`);
+  root(`mkdir -p ${own}/files && cp /data/local/tmp/trial.json ${own}/files && chown -R ${user}:${user} ${own}/files && restorecon -R ${own}/files`);
+}
+
 /** Makes the file of a job. Where its fixture wants that, storage takes no write or has little space meanwhile, or the application is then opened again without some of what it stored. */
 async function made(asked, side) {
   const filler = '/data/local/tmp/filler';
+  install(asked.trial ? 1 : 0);
   try {
     const result = await worked(asked, side, () => {
       if (asked.refuses === 'write') root(`chmod -R a-w /data/data/${PACKAGE}/files`);
@@ -134,7 +155,7 @@ async function made(asked, side) {
   }
 }
 
-async function worked({ mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], level = true, cancel = false, ways = [], still = false, measured }, side, begin) {
+async function worked({ mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], level = true, cancel = false, ways = [], still = false, marked, measured, trial }, side, begin) {
   shell(`rm -f ${SHARED}/*`);
   // The newest file comes first in the picker.
   for (const [at, file] of files.entries()) {
@@ -143,10 +164,11 @@ async function worked({ mode, format, files, sides, corners, route = '', unscale
   }
   scan();
   shell(`pm clear ${PACKAGE}`);
+  if (trial) afflict(trial);
   shell(`am start -W -n ${PACKAGE}/.MainActivity`);
   await pick(files);
   await seen('the preview', named('Photograph 1'));
-  const taps = [...marks.map(([x, y, foreground]) => [0, [x, y], foreground ? 'Mark the object' : 'Mark the background']), ...corners.map(([photo, place]) => [photo, place, MARK])];
+  const taps = [...marks.map(([x, y, foreground]) => [0, [x, y], foreground ? 'Mark the object' : 'Mark the background']), ...corners.map(([photo, place]) => [photo, place, MARK]), ...(marked?.spots ?? []).map(([photo, place]) => [photo, place, LENGTH])];
   let marking;
   for (const [photo, [x, y], mark] of taps) {
     if (mark !== marking) press(await reached(mark, named(mark)));
@@ -163,6 +185,7 @@ async function worked({ mode, format, files, sides, corners, route = '', unscale
   await choose('chosen from the photographs', route || 'chosen from the photographs');
   if (depth !== null) await fill('Depth in millimetres', depth);
   if (!unscaled) await fill('Side of the printed marker in millimetres', side);
+  if (marked) await fill('Marked length in millimetres', marked.millimetres);
   if (level) press(await reached('the box of the level marker', ({ text }) => text.startsWith('The marker lies level')));
   await choose('3mf', format);
   for (const [name, limit] of Object.entries({ ...limits, ...times })) await fill(LIMITS[name], limit);

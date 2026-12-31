@@ -18,6 +18,13 @@ cleanup() {
   mkdir "$work/PhotoToSolid.app/Frameworks"
   cp "$work"/kernel/*.dylib "$work/PhotoToSolid.app/Frameworks/"
   codesign --force --sign - "$work"/PhotoToSolid.app/Frameworks/*.dylib "$work/PhotoToSolid.app"
+  if node -e 'process.exit(require("./tests/parity/jobs.cjs").faulted(process.argv.slice(1)) ? 0 : 1)' "$@"; then
+    # The test build differs only in its program.
+    python3 scripts/build_ios.py simulator "$work/faulty" --features fault-injection
+    cp -R "$work/PhotoToSolid.app/" "$work/Faulty.app"
+    cp "$work/faulty/PhotoToSolid.app/program" "$work/Faulty.app/program"
+    codesign --force --sign - "$work/Faulty.app"
+  fi
   # shellcheck source=scripts/ios_simulator.sh
   source scripts/ios_simulator.sh
   start_simulator || { echo "no iOS simulator is installed, or it did not start"; exit 1; }
@@ -31,4 +38,4 @@ cleanup() {
   appium=$!
 } >&2
 # The simulator's name, which start_simulator sets.
-node tests/parity/ios.cjs "$simulator" "$work/PhotoToSolid.app" "$work/agent" "$@"
+node tests/parity/ios.cjs "$simulator" "$work/PhotoToSolid.app" "$work/Faulty.app" "$work/agent" "$@"
