@@ -4,7 +4,7 @@ const { readFileSync } = require('node:fs');
 const { createServer } = require('node:http');
 const { extname, join } = require('node:path');
 const playwright = require('@playwright/test');
-const { PHOTOGRAPH, ROOT, report } = require('./jobs.cjs');
+const { ENDS, PHOTOGRAPH, ROOT, report } = require('./jobs.cjs');
 
 // The bundle that ships, and the place of the web application in it.
 const FOLDER = join(ROOT, 'dist/pwa');
@@ -12,7 +12,7 @@ const PAGE = '/photo-to-solid/web/';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 
 /** Makes the file of a job through the page, and gives it, or the state that the page shows instead. */
-async function made(browser, address, { mode, format, route = '', unscaled = false, depth = 5, limits = {}, marks = [] }, side) {
+async function made(browser, address, { mode, format, route = '', unscaled = false, depth = 5, limits = {}, marks = [], regions = [], measured }, side) {
   const context = await browser.newContext();
   try {
     const page = await context.newPage();
@@ -25,6 +25,12 @@ async function made(browser, address, { mode, format, route = '', unscaled = fal
       const { width, height } = await photograph.boundingBox();
       await photograph.click({ position: { x: x * width, y: y * height } });
     }
+    if (regions.length > 0) await page.getByRole('radio', { name: 'the corners of a region' }).check();
+    for (const [x, y] of regions) {
+      const photograph = page.locator('#views img');
+      const { width, height } = await photograph.boundingBox();
+      await photograph.click({ position: { x: x * width, y: y * height } });
+    }
     await page.getByText('Limits of your printer').click();
     for (const [id, limit] of Object.entries(limits)) await page.locator(`#${id}`).fill(String(limit));
     await page.getByRole('checkbox').check();
@@ -33,7 +39,19 @@ async function made(browser, address, { mode, format, route = '', unscaled = fal
     await page.getByLabel('Format').selectOption(format);
     if (depth !== null) await page.getByLabel('Depth in millimetres').fill(String(depth));
     await page.getByRole('button', { name: 'Make' }).click();
-    await page.waitForFunction(() => !['', 'Working.'].includes(document.getElementById('status').textContent), null, { timeout: 600_000 });
+    const finished = () => page.waitForFunction(() => !['', 'Working.'].includes(document.getElementById('status').textContent), null, { timeout: 600_000 });
+    await finished();
+    if (measured) {
+      const picture = page.locator('#object img');
+      await picture.waitFor();
+      for (const [x, y] of await page.evaluate(ENDS)) {
+        const { width, height } = await picture.boundingBox();
+        await picture.click({ position: { x: x * width, y: y * height } });
+      }
+      await page.getByLabel('Its length in millimetres').fill(String(measured));
+      await page.getByRole('button', { name: 'Set the scale' }).click();
+      await finished();
+    }
     const state = await page.locator('#status').textContent();
     const said = await page.locator('#said li').allTextContents();
     if (state !== 'completed') return { state, said };

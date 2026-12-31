@@ -4,7 +4,7 @@ const { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } = require(
 const { createServer } = require('node:net');
 const { tmpdir } = require('node:os');
 const { basename, join } = require('node:path');
-const { PHOTOGRAPH, ROOT, report } = require('./jobs.cjs');
+const { ENDS, PHOTOGRAPH, ROOT, report } = require('./jobs.cjs');
 
 const PROGRAM = join(ROOT, 'dist/linux/photo-to-solid/desktop/photo-to-solid');
 // The name under which WebDriver gives an element.
@@ -30,7 +30,7 @@ const freePort = () => new Promise((resolve) => {
   });
 });
 
-async function made({ mode, format, route = '', unscaled = false, depth = 5, limits = {}, marks = [] }, side) {
+async function made({ mode, format, route = '', unscaled = false, depth = 5, limits = {}, marks = [], regions = [], measured }, side) {
   // A home of its own, so that no job finds what another one stored.
   const home = mkdtempSync(join(tmpdir(), 'parity-'));
   mkdirSync(join(home, '.config'));
@@ -57,22 +57,34 @@ async function made({ mode, format, route = '', unscaled = false, depth = 5, lim
     await until(START_LIMIT, 'the page', () => find('#photos').catch(() => undefined));
     await type('#photos', PHOTOGRAPH);
     if (!unscaled) await type('#marker', String(side));
+    // WebDriver counts from the centre of the element.
+    const point = async (selector, x, y) => {
+      const image = (await find(selector)).split('/').pop();
+      const { width, height } = await call('GET', `${at}/element/${image}/rect`);
+      const move = { type: 'pointerMove', duration: 0, origin: { [ELEMENT]: image }, x: Math.round((x - 0.5) * width), y: Math.round((y - 0.5) * height) };
+      await call('POST', `${at}/actions`, { actions: [{ type: 'pointer', id: 'mouse', actions: [move, { type: 'pointerDown', button: 0 }, { type: 'pointerUp', button: 0 }] }] });
+    };
     for (const [x, y, foreground] of marks) {
       await click(`input[name=mark][value=${foreground ? 'object' : 'background'}]`);
-      const photograph = (await find('#views img')).split('/').pop();
-      const { width, height } = await call('GET', `${at}/element/${photograph}/rect`);
-      // WebDriver counts from the centre of the element.
-      const origin = { [ELEMENT]: photograph };
-      const move = { type: 'pointerMove', duration: 0, origin, x: Math.round((x - 0.5) * width), y: Math.round((y - 0.5) * height) };
-      await call('POST', `${at}/actions`, { actions: [{ type: 'pointer', id: 'mouse', actions: [move, { type: 'pointerDown', button: 0 }, { type: 'pointerUp', button: 0 }] }] });
+      await point('#views img', x, y);
     }
+    if (regions.length > 0) await click('input[name=mark][value=region]');
+    for (const [x, y] of regions) await point('#views img', x, y);
     await click('summary');
     for (const [id, limit] of Object.entries(limits)) await type(`#${id}`, String(limit));
     await click('#level');
     for (const [list, chosen] of [['mode', mode], ['route', route], ['format', format]]) await click(`#${list} option[value="${chosen}"]`);
     if (depth !== null) await type('#depth', String(depth));
     await click('#job button[type=submit]');
-    const state = await until(JOB_LIMIT, 'the job', async () => { const text = await status(); return ['', 'Working.'].includes(text) ? undefined : text; });
+    const finished = () => until(JOB_LIMIT, 'the job', async () => { const text = await status(); return ['', 'Working.'].includes(text) ? undefined : text; });
+    let state = await finished();
+    if (measured) {
+      await until(START_LIMIT, 'the picture', () => find('#object img').catch(() => undefined));
+      for (const [x, y] of await call('POST', `${at}/execute/sync`, { script: `return ${ENDS}`, args: [] })) await point('#object img', x, y);
+      await type('#length', String(measured));
+      await click('#measure');
+      state = await finished();
+    }
     const said = await call('POST', `${at}/execute/sync`, { script: "return [...document.querySelectorAll('#said li')].map((item) => item.textContent)", args: [] });
     if (state !== 'completed') return { state, said };
     await click('#export');
