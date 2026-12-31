@@ -13,6 +13,7 @@ For iOS and Android the bundle also holds the application beneath the project's 
 from __future__ import annotations
 
 import argparse
+import copy
 import fnmatch
 import hashlib
 import html
@@ -771,7 +772,8 @@ def found_in(entries: list[dict[str, object]], output: Path) -> set[str]:
 
 def write_slots(entries: list[dict[str, object]], report: dict[str, object], output: Path) -> None:
     """Write which weights fill which slot, and the chunk digests of each of their files. Both are there without a weight too, so that the application never guesses."""
-    table = slot_status.table(entries, report)
+    # A copy, since the entries keep the lists of files that the table leaves out.
+    table = copy.deepcopy(slot_status.table(entries, report))
     shipped = table["shipped"]
     anchor = {}
     forms = [form for weight in shipped for form in weight["forms"]] if isinstance(shipped, list) else []
