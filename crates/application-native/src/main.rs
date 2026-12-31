@@ -68,7 +68,9 @@ fn benchmark(arguments: &[String]) -> Result<(), String> {
         libraries: libraries.into(),
         program: Some(std::env::current_exe().map_err(|error| error.to_string())?),
     };
-    let options = Options::named(mode, "3mf", None, None, false)?;
+    let options = Options::read(&format!(
+        r#"{{"mode": "{mode}", "route": null, "format": "3mf", "depth": null, "markerSide": null, "markerLevel": false}}"#
+    ))?;
     let photos = read(photos)?;
     let application = Application::open(&places, "benchmark")?;
     let before = application.exchange();

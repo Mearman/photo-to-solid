@@ -33,6 +33,7 @@ dependencies = [
  "measured-recon",
  "orchestrator",
  "serde",
+ "serde_json",
  "solid-engine",
 ]
 

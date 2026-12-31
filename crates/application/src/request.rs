@@ -9,6 +9,7 @@ use core_contracts::stage::JobRequest;
 use ingestion_calibration::decode::{CHANNELS, decode_into};
 use ingestion_calibration::header::{Probe, probe};
 use ingestion_calibration::targets;
+use serde::Deserialize;
 
 /// One photograph as the user picked it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -36,31 +37,40 @@ pub struct Options {
     pub marker_level: bool,
 }
 
+/// The choices as a page or a mobile shell sends them, whose names are those of the contracts. A length that is not above zero is none.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct Choices {
+    mode: JobMode,
+    route: Option<Route>,
+    format: ExportFormat,
+    depth: Option<f64>,
+    marker_side: Option<f64>,
+    marker_level: bool,
+}
+
+impl From<Choices> for Options {
+    fn from(choices: Choices) -> Self {
+        let given = |length: Option<f64>| length.filter(|length| *length > 0.0);
+        Self {
+            mode: Some(choices.mode),
+            route: choices.route,
+            format: choices.format,
+            extrusion_depth: given(choices.depth),
+            marker_side: given(choices.marker_side),
+            marker_level: choices.marker_level,
+        }
+    }
+}
+
 impl Options {
-    /// Reads the choices from the names that a page or a mobile shell gives them. `depth` and `marker_side` count only where the user gave one.
+    /// Reads [`Choices`] from JSON.
     ///
     /// # Errors
-    /// Returns the name that is no mode or format.
-    pub fn named(
-        mode: &str,
-        format: &str,
-        depth: Option<f64>,
-        marker_side: Option<f64>,
-        marker_level: bool,
-    ) -> Result<Self, String> {
-        let unknown = |name: &str| format!("{name} is not known");
-        let mode_of = JobMode::ALL.iter().find(|value| value.name() == mode);
-        let format_of = ExportFormat::ALL
-            .iter()
-            .find(|value| value.name() == format);
-        Ok(Self {
-            mode: Some(*mode_of.ok_or_else(|| unknown(mode))?),
-            route: None,
-            format: *format_of.ok_or_else(|| unknown(format))?,
-            extrusion_depth: depth,
-            marker_side,
-            marker_level,
-        })
+    /// Returns what in the text is no choice.
+    pub fn read(choices: &str) -> Result<Self, String> {
+        let choices: Choices = serde_json::from_str(choices).map_err(|error| error.to_string())?;
+        Ok(choices.into())
     }
 }
 
@@ -165,4 +175,32 @@ pub async fn request(
         settings: None,
         thicken: false,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn choices_are_read_by_the_names_of_the_contracts() {
+        for route in Route::ALL {
+            let text = format!(
+                r#"{{"mode": "organic", "route": "{route}", "format": "stl", "depth": 0, "markerSide": 60, "markerLevel": true}}"#
+            );
+            let expected = Options {
+                mode: Some(JobMode::Organic),
+                route: Some(*route),
+                format: ExportFormat::Stl,
+                extrusion_depth: None,
+                marker_side: Some(60.0),
+                marker_level: true,
+            };
+            assert_eq!(Options::read(&text), Ok(expected));
+        }
+        let text = r#"{"mode": "parametric", "route": null, "format": "3mf", "depth": 5, "markerSide": null, "markerLevel": false}"#;
+        let options = Options::read(text).unwrap();
+        assert_eq!((options.route, options.extrusion_depth), (None, Some(5.0)));
+        assert!(Options::read(&text.replace("null, \"format", "\"shortest\", \"format")).is_err());
+        assert!(Options::read(&text.replace("depth", "deep")).is_err());
+    }
 }

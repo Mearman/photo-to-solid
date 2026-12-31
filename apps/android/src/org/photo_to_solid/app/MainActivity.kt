@@ -15,11 +15,15 @@ import android.widget.Spinner
 import android.widget.TextView
 import org.photo_to_solid.photo_to_solid.Application
 import org.photo_to_solid.photo_to_solid.Failure
+import org.json.JSONObject
 import java.io.File
 import kotlin.concurrent.thread
 
 private const val PICK_PHOTOS = 1
 private const val SAVE_FILE = 2
+
+/** The routes of A-008, the first of which leaves the choice to the application. */
+private val ROUTES = listOf("chosen from the photographs", "measured", "sparse-view", "single-image", "relief")
 
 /** What the terms of ARCore require the application to tell its users, where they see it on the main screen (user decision D5). */
 private val ARCORE_NOTICE = """This app includes ARCore functionality provided by Google. Use of ARCore functionality is subject to the current Google Terms of Service (https://policies.google.com/terms) and Google Privacy Policy (https://policies.google.com/privacy).
@@ -31,6 +35,7 @@ class MainActivity : Activity() {
     private val application by lazy { Application.open(filesDir.path, applicationInfo.nativeLibraryDir, "${applicationInfo.nativeLibraryDir}/libprogram.so").getOrThrow() }
     private var picked = listOf<Uri>()
     private lateinit var mode: Spinner
+    private lateinit var route: Spinner
     private lateinit var format: Spinner
     private lateinit var depth: EditText
     private lateinit var marker: EditText
@@ -41,6 +46,7 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         mode = choice(listOf("parametric", "organic", "hybrid"))
+        route = choice(ROUTES)
         format = choice(listOf("3mf", "stl", "step"))
         depth = length("Depth in millimetres")
         marker = length("Side of the printed marker in millimetres")
@@ -55,7 +61,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             fitsSystemWindows = true
         }
-        listOf(button("Photographs") { pick() }, mode, depth, marker, level, format, button("Make") { make() }, shown, save, notice).forEach(column::addView)
+        listOf(button("Photographs") { pick() }, mode, route, depth, marker, level, format, button("Make") { make() }, shown, save, notice).forEach(column::addView)
         setContentView(column)
     }
 
@@ -101,11 +107,15 @@ class MainActivity : Activity() {
     private fun make() {
         save.isEnabled = false
         shown.text = "Working."
-        val chosenMode = mode.selectedItem as String
-        val chosenFormat = format.selectedItem as String
-        val millimetres = depth.text.toString().toDoubleOrNull() ?: 0.0
-        val side = marker.text.toString().toDoubleOrNull() ?: 0.0
-        val isLevel = level.isChecked
+        val chosenRoute = if (route.selectedItemPosition == 0) JSONObject.NULL else route.selectedItem
+        val choices = JSONObject()
+            .put("mode", mode.selectedItem)
+            .put("route", chosenRoute)
+            .put("format", format.selectedItem)
+            .put("depth", depth.text.toString().toDoubleOrNull() ?: JSONObject.NULL)
+            .put("markerSide", marker.text.toString().toDoubleOrNull() ?: JSONObject.NULL)
+            .put("markerLevel", level.isChecked)
+            .toString()
         val photographs = picked
         thread {
             try {
@@ -113,7 +123,7 @@ class MainActivity : Activity() {
                     val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@forEachIndexed
                     application.addPhoto("photograph-$number", bytes.asUByteArray())
                 }
-                val status = application.submit(chosenMode, chosenFormat, millimetres, side, isLevel).getOrThrow()
+                val status = application.submit(choices).getOrThrow()
                 val completed = status == "completed"
                 if (completed) application.exportTo(written().path).getOrThrow()
                 runOnUiThread {

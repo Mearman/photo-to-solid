@@ -26,8 +26,8 @@ if (role === 'boundary') {
         self.postMessage({ id: data.id, result: await held.export_file() });
         return;
       }
-      const { photos, mode, format, depth, markerSide, markerLevel } = data.given;
-      const status = await held.submit(photos.map((photo) => photo.name), photos.map((photo) => Uint8Array.from(photo.file)), mode, format, depth ?? undefined, markerSide ?? undefined, markerLevel);
+      const { photos, choices } = data.given;
+      const status = await held.submit(photos.map((photo) => photo.name), photos.map((photo) => Uint8Array.from(photo.file)), JSON.stringify(choices));
       self.postMessage({ id: data.id, result: JSON.parse(status) });
     } catch (reason) {
       self.postMessage({ id: data.id, error: String(reason) });
