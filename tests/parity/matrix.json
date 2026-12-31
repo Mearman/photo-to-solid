@@ -33,7 +33,7 @@
    }
   },
   "android-emulator@linux-ci": {
-   "driver": null,
+   "driver": ["bash", "tests/parity/android.sh"],
    "minimum": {
     "android": "35"
    }
