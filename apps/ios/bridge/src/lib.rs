@@ -24,6 +24,7 @@ mod ffi {
         fn preview(self: &Application, number: usize, file: String) -> Result<String, String>;
         fn clear(self: &Application);
         fn submit(self: &Application, choices: String) -> Result<String, String>;
+        fn take(self: &Application, action: String) -> Result<String, String>;
         fn export_to(self: &Application, file: String) -> Result<String, String>;
     }
 }
@@ -77,6 +78,10 @@ impl Application {
 
     fn submit(&self, choices: String) -> Result<String, String> {
         self.0.submit(&choices)
+    }
+
+    fn take(&self, action: String) -> Result<String, String> {
+        self.0.take(&action)
     }
 
     /// Gives the file that was written.

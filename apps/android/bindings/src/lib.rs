@@ -90,6 +90,14 @@ pub mod ffi {
             Ok(())
         }
 
+        /// Does what the user chose about a job that has stopped, and writes its status in JSON.
+        pub fn take(&self, action: &str, write: &mut DiplomatWrite) -> Result<(), Box<Failure>> {
+            let status = self.0.take(action);
+            let status = status.map_err(|reason| Box::new(Failure(reason)))?;
+            let _ = write.write_str(&status);
+            Ok(())
+        }
+
         /// Writes the finished export.
         pub fn export_to(&self, file: &str) -> Result<(), Box<Failure>> {
             self.0

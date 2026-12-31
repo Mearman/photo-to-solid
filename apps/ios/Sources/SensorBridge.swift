@@ -43,7 +43,7 @@ func copySensorFrame(_ frame: ARFrame, sensorModel: String) -> RawSensorFrame? {
 
 extension Application {
     /// Takes a frame with the photograph that was handed over last.
-    func take(_ frame: RawSensorFrame) throws {
+    func takeFrame(_ frame: RawSensorFrame) throws {
         func vector<T: Vectorizable>(_ values: [T]) -> RustVec<T> {
             let made = RustVec<T>()
             for value in values { made.push(value: value) }
