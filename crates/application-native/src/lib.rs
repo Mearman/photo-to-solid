@@ -380,6 +380,28 @@ impl Mobile {
         serde_json::to_string(&status).map_err(|error| error.to_string())
     }
 
+    /// Writes a picture of the solid to `file`, from the front, the side, or above, by its number from 0.
+    ///
+    /// # Errors
+    /// Returns that the job has no solid yet, or why the file could not be written.
+    pub fn object(&self, view: usize, file: &str) -> Result<(), String> {
+        let picture = self.application.object(view)?;
+        std::fs::write(file, picture).map_err(|error| error.to_string())
+    }
+
+    /// Sets the scale by a length in millimetres between two places of a picture, given as `x, y, x, y` in shares of its sides, and gives the job's [`Status`] in JSON.
+    ///
+    /// # Errors
+    /// Returns that a place is not on the object, or why the job could not go on.
+    pub fn measure(&self, view: usize, places: &[f64], millimetres: f64) -> Result<String, String> {
+        let [a, b, c, d] = places else {
+            return Err("a length has two ends".to_owned());
+        };
+        let places = [[*a, *b], [*c, *d]];
+        let status = self.application.measure(view, places, millimetres)?;
+        serde_json::to_string(&status).map_err(|error| error.to_string())
+    }
+
     /// Does what the user chose about a job that has stopped, and gives its [`Status`] in JSON.
     ///
     /// # Errors
