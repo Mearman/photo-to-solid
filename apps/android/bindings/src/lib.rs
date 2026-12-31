@@ -40,7 +40,19 @@ pub mod ffi {
             self.0.add_photo(name, file);
         }
 
-        /// Runs a job with the choices in JSON, and writes its state and, on a second line, why it went no further.
+        /// Writes a small copy of a photograph for the user to mark.
+        pub fn preview(&self, number: usize, file: &str) -> Result<(), Box<Failure>> {
+            self.0
+                .preview(number, file)
+                .map_err(|reason| Box::new(Failure(reason)))
+        }
+
+        /// Forgets the photographs.
+        pub fn clear(&self) {
+            self.0.clear();
+        }
+
+        /// Runs a job with the choices in JSON, and writes its status in JSON.
         pub fn submit(&self, choices: &str, write: &mut DiplomatWrite) -> Result<(), Box<Failure>> {
             let status = self.0.submit(choices);
             let status = status.map_err(|reason| Box::new(Failure(reason)))?;

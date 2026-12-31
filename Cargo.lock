@@ -52,6 +52,7 @@ dependencies = [
  "manifold-adapter",
  "orchestrator",
  "pollster",
+ "serde_json",
  "stage-runtime",
  "store-native",
 ]

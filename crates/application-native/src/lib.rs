@@ -8,6 +8,7 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicU64;
 use std::time::{Duration, Instant};
 
+use application::preview::preview;
 use application::request::{Options, Photo};
 use application::session::Session;
 use application::{LIMITS, ModelHost, Parts, workshop};
@@ -243,16 +244,32 @@ impl Mobile {
         });
     }
 
-    /// Runs a job over the photographs taken since the last one, with the choices in JSON, and gives its state and, on a second line, why it went no further.
+    /// Writes a small copy of one of the photographs taken since the last job to `file`, for the user to mark.
+    ///
+    /// # Errors
+    /// Returns that there is none of that number, or why it could not be read or written.
+    pub fn preview(&self, number: usize, file: &str) -> Result<(), String> {
+        let pixels_max = limits()?.scalar("image_pixels_max", "pixels");
+        let pixels_max = pixels_max.map_err(|error| error.to_string())? as u64;
+        let photos = self.photos.borrow();
+        let photo = photos.get(number).ok_or("there is no such photograph")?;
+        let copy = preview(&photo.file, pixels_max)?;
+        std::fs::write(file, copy).map_err(|error| error.to_string())
+    }
+
+    /// Forgets the photographs taken since the last job.
+    pub fn clear(&self) {
+        self.photos.borrow_mut().clear();
+    }
+
+    /// Runs a job over the photographs taken so far, with the choices in JSON, and gives its [`Status`] in JSON. The photographs stay for the next job.
     ///
     /// # Errors
     /// Returns why the job could not be run.
     pub fn submit(&self, choices: &str) -> Result<String, String> {
         let options = Options::read(choices)?;
-        let photos = self.photos.take();
-        let status = self.application.submit(&photos, &options)?;
-        let lines = [Some(status.state.to_owned()), status.diagnostic];
-        Ok(lines.into_iter().flatten().collect::<Vec<_>>().join("\n"))
+        let status = self.application.submit(&self.photos.borrow(), &options)?;
+        serde_json::to_string(&status).map_err(|error| error.to_string())
     }
 
     /// Writes the finished export and its sidecar.
