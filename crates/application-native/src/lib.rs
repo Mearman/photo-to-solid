@@ -15,6 +15,8 @@ use application::{LIMITS, ModelHost, Parts, workshop};
 use artefact_store::delivery::Destination;
 use compute_backend::cpu::CpuBackend;
 use core_contracts::limits::Limits;
+use ingestion_calibration::sensor_frames::read;
+pub use ingestion_calibration::sensor_frames::{Interface, RawFrame};
 use ingestion_calibration::support::QualifiedSensors;
 use manifold_adapter::Manifold;
 use orchestrator::compute::Clock;
@@ -241,7 +243,20 @@ impl Mobile {
         self.photos.borrow_mut().push(Photo {
             name: name.to_owned(),
             file: file.to_vec(),
+            frame: None,
         });
+    }
+
+    /// Adds what the depth sensor gave with the photograph that was taken last (`A-038`).
+    ///
+    /// # Errors
+    /// Returns that there is no photograph, or what is wrong with the frame.
+    pub fn add_sensor_frame(&self, frame: RawFrame) -> Result<(), String> {
+        read(&frame)?;
+        let mut photos = self.photos.borrow_mut();
+        let photo = photos.last_mut().ok_or("no photograph was taken")?;
+        photo.frame = Some(frame);
+        Ok(())
     }
 
     /// Writes a small copy of one of the photographs taken since the last job to `file`, for the user to mark.

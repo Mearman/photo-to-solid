@@ -74,6 +74,7 @@ async fn submit(
         .map(|picked| Photo {
             name: picked.name,
             file: picked.file,
+            frame: None,
         })
         .collect();
     jobs.ask(|answer| Request::Submit(photos, options, answer))

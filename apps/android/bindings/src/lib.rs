@@ -2,7 +2,7 @@
 
 #[diplomat::bridge]
 pub mod ffi {
-    use application_native::Mobile;
+    use application_native::{Interface, Mobile, RawFrame};
     use diplomat_runtime::DiplomatWrite;
     use std::fmt::Write as _;
 
@@ -38,6 +38,36 @@ pub mod ffi {
         /// Takes a photograph for the next job.
         pub fn add_photo(&self, name: &str, file: &[u8]) {
             self.0.add_photo(name, file);
+        }
+
+        /// Adds what ARCore gave with the last photograph: the sizes of the depth and camera images, and the rest unchanged (`A-038`).
+        #[allow(clippy::too_many_arguments)]
+        pub fn add_sensor_frame(
+            &self,
+            sensor_model: &str,
+            depth_width: usize,
+            depth_height: usize,
+            image_width: usize,
+            image_height: usize,
+            intrinsics: &[f64],
+            depth: &[u8],
+            pose: &[f64],
+        ) -> Result<(), Box<Failure>> {
+            let failed = |reason: String| Box::new(Failure(reason));
+            let intrinsics = intrinsics.try_into();
+            self.0
+                .add_sensor_frame(RawFrame {
+                    interface: Interface::ArCore,
+                    sensor_model: sensor_model.to_owned(),
+                    depth_size: [depth_width, depth_height],
+                    image_size: [image_width, image_height],
+                    intrinsics: intrinsics.map_err(|_| {
+                        failed("the frame has other than four intrinsics".to_owned())
+                    })?,
+                    depth: depth.to_vec(),
+                    pose: pose.to_vec(),
+                })
+                .map_err(failed)
         }
 
         /// Writes a small copy of a photograph for the user to mark.
