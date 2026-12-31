@@ -3,7 +3,7 @@ const { execFileSync } = require('node:child_process');
 const { mkdtempSync, readFileSync, rmSync, writeFileSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { basename, join } = require('node:path');
-const { ROOM, ROOT, changes, endsIn, everyRoute, licences, report } = require('./jobs.cjs');
+const { ROOM, ROOT, bounded, changes, endsIn, everyRoute, licences, report } = require('./jobs.cjs');
 
 const PACKAGE = 'org.photo_to_solid.app';
 const SHARED = '/sdcard/Download';
@@ -12,7 +12,6 @@ const SCREEN_LIMIT = 90_000;
 // What takes the space of the device, and what is left where a finished file has no room: enough for its name, and less than an organic solid.
 const FILLER = '/data/local/tmp/filler';
 const SCRAP = 2 ** 18;
-const JOB_LIMIT = 1_800_000;
 const LIMITS = { wallMin: 'Thinnest wall in millimetres', stage: 'Seconds that a stage may take', exactExport: 'Seconds that a STEP export may take' };
 const SIDES = { front: 'Shows the front', back: 'Shows the back', left: 'Shows the left side', right: 'Shows the right side', above: 'Shows the top', below: 'Shows the underside' };
 const MARK = 'Mark the corners of a region with exact faces';
@@ -158,7 +157,7 @@ async function made(asked, side) {
   }
 }
 
-async function worked({ mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], level = true, cancel = false, ways = [], still = false, marked, measured, trial, full }, side, begin) {
+async function worked({ mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], level = true, cancel = false, ways = [], still = false, marked, measured, trial, full, within }, side, begin) {
   shell(`rm -f ${SHARED}/*`);
   // The newest file comes first in the picker.
   for (const [at, file] of files.entries()) {
@@ -207,7 +206,7 @@ async function worked({ mode, format, files, sides, corners, route = '', unscale
   };
   const finished = async () => {
     let text = await told();
-    for (const end = Date.now() + JOB_LIMIT; text === 'Working.' && Date.now() < end; await pause(2000)) text = await told();
+    for (const end = Date.now() + within; text === 'Working.' && Date.now() < end; await pause(2000)) text = await told();
     return text;
   };
   if (cancel) press(await seen('Cancel', named('Cancel')));
@@ -255,7 +254,7 @@ async function worked({ mode, format, files, sides, corners, route = '', unscale
 // Text is typed as if from a keyboard, so none has to cover the screen.
 for (const keyboard of shell('ime list -s').split('\n').filter(Boolean)) shell(`ime disable ${keyboard}`);
 for (const kind of ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale']) shell(`settings put global ${kind} 0`);
-report(process.argv.slice(2), made, 'process', () => ({ android: [shell('getprop ro.build.version.sdk')] }), {
+report(process.argv.slice(2), bounded('mobile', made), 'process', () => ({ android: [shell('getprop ro.build.version.sdk')] }), {
   'notice-licence-list-opened': async () => {
     shell(`am force-stop ${PACKAGE}`);
     shell(`am start -W -n ${PACKAGE}/.MainActivity`);

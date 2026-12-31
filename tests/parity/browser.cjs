@@ -5,21 +5,23 @@ const { createServer } = require('node:http');
 const { availableParallelism, tmpdir } = require('node:os');
 const { extname, join } = require('node:path');
 const playwright = require('@playwright/test');
-const { ENDS, ROOM, ROOT, everyRoute, faulted, faults, given, job, licences, report } = require('./jobs.cjs');
+const { ENDS, ROOM, ROOT, bounded, confined, everyRoute, faulted, faults, given, job, licences, report } = require('./jobs.cjs');
 
 // The bundle that ships, and the place of the web application in it.
 const FOLDER = join(ROOT, 'dist/pwa');
 const PAGE = '/photo-to-solid/web/';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 
-/** A fresh profile on the disk, as a user has one. What a browser keeps for a private window lies in memory, which has little room for photographs. */
-async function profile(browser) {
+/** A fresh profile on the disk, as a user has one. What a browser keeps for a private window lies in memory, which has little room for photographs. All its processes together get no more than `memory` bytes where that is given. */
+async function profile(browser, memory) {
   const folder = mkdtempSync(join(tmpdir(), 'profile-'));
-  const context = await browser.browserType().launchPersistentContext(folder);
+  const { program, release } = confined(memory, browser.browserType().executablePath());
+  const context = await browser.browserType().launchPersistentContext(folder, memory === undefined ? {} : { executablePath: program });
   // Several browsers compute at a time, so a page may answer late.
   context.setDefaultTimeout(120_000);
   const close = async () => {
     await context.close();
+    release();
     rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   };
   return { context, close };
@@ -38,13 +40,13 @@ async function listening(context) {
 /** Makes the file of a job in a fresh profile, and gives it, or the state that the page shows instead. */
 async function made(browser, address, asked, side) {
   const before = ['space', 'write'].includes(asked.refuses) ? refusing(asked.refuses) : asked.trial && `globalThis.trial = ${JSON.stringify(JSON.stringify(asked.trial))};\n`;
-  if (before) return apart(browser, undefined, ({ served, page }) => page.goto(served.address).then(() => worked(page, asked, side)), before, asked.trial ? faults('pwa') : FOLDER);
+  if (before) return apart(browser, undefined, ({ served, page }) => page.goto(served.address).then(() => worked(page, asked, side)), before, asked.trial ? faults('pwa') : FOLDER, asked.memory);
   const { context, close } = await profile(browser);
   try {
     const page = await listening(context);
     await page.goto(address);
     const result = await worked(page, asked, side);
-    return asked.loses ? { ...result, again: await reopened(page, address, asked.loses) } : result;
+    return asked.loses ? { ...result, again: await reopened(page, address, asked) } : result;
   } finally {
     await close();
   }
@@ -68,7 +70,7 @@ const refusing = (what) => `{
 `;
 
 /** Takes the files or the records of the finished job out of the browser's storage, and gives what the application shows once it is opened again. */
-async function reopened(page, address, loses) {
+async function reopened(page, address, { loses, within }) {
   // Another document of the origin, since the application holds its storage while it runs.
   await page.goto(`${address}manifest.webmanifest`);
   await page.evaluate(async (records) => {
@@ -85,12 +87,12 @@ async function reopened(page, address, loses) {
     database.close();
   }, loses === 'records');
   await page.goto(address);
-  await page.waitForFunction(() => !['', 'Working.'].includes(document.getElementById('status').textContent), null, { timeout: 600_000 });
+  await page.waitForFunction(() => !['', 'Working.'].includes(document.getElementById('status').textContent), null, { timeout: within });
   return page.locator('#status').textContent();
 }
 
 /** Makes the file of a job through the page that is open. */
-async function worked(page, { mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], marked, measured, level = true, cancel = false, ways = [], refuses }, side) {
+async function worked(page, { mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], marked, measured, level = true, cancel = false, ways = [], refuses, within }, side) {
   await page.getByLabel('Photographs', { exact: true }).setInputFiles(files);
   if (!unscaled) await page.getByLabel('Side of the printed marker in millimetres').fill(String(side));
   const click = async (picture, [x, y]) => {
@@ -120,7 +122,7 @@ async function worked(page, { mode, format, files, sides, corners, route = '', u
   if (depth !== null) await page.getByLabel('Depth in millimetres').fill(String(depth));
   await page.getByRole('button', { name: 'Make' }).click();
   const status = page.locator('#status');
-  const finished = () => page.waitForFunction(() => !['', 'Working.'].includes(document.getElementById('status').textContent), null, { timeout: 600_000 });
+  const finished = () => page.waitForFunction(() => !['', 'Working.'].includes(document.getElementById('status').textContent), null, { timeout: within });
   const lacking = async (what) => { throw new Error(`the page has no ${what}, and shows: ${await status.textContent()}`); };
   if (cancel) await page.getByRole('button', { name: 'Cancel' }).click();
   await finished();
@@ -192,9 +194,9 @@ const EXACT = { mode: 'parametric', format: 'step' };
 const STEP = given(EXACT);
 
 /** Runs `work` on a page of a fresh profile and a server of its own. */
-async function apart(browser, refused, work, before, folder) {
+async function apart(browser, refused, work, before, folder, memory) {
   const served = await serve(refused, 0, before, folder);
-  const { context, close } = await profile(browser);
+  const { context, close } = await profile(browser, memory);
   try {
     return await work({ served, context, page: await listening(context) });
   } finally {
@@ -368,7 +370,7 @@ async function main([engine, ...identifiers]) {
   const served = await serve();
   const browser = await playwright[engine].launch();
   try {
-    await report(identifiers, (asked, side) => made(browser, served.address, asked, side), 'worker', () => ({ [engine]: [browser.version()] }), own(browser), Math.ceil(availableParallelism() / 2));
+    await report(identifiers, bounded('desktop_browser', (asked, side) => made(browser, served.address, asked, side)), 'worker', () => ({ [engine]: [browser.version()] }), own(browser), Math.ceil(availableParallelism() / 2));
   } finally {
     await browser.close();
     await served.stop();

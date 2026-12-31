@@ -4,12 +4,11 @@ const { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync
 const { createServer } = require('node:net');
 const { tmpdir } = require('node:os');
 const { basename, join, sep } = require('node:path');
-const { ENDS, ROOM, ROOT, changes, everyRoute, faults, licences, report, stored } = require('./jobs.cjs');
+const { ENDS, ROOM, ROOT, bounded, changes, confined, everyRoute, faults, licences, report, stored } = require('./jobs.cjs');
 
 const program = (bundle) => join(bundle, 'photo-to-solid/desktop/photo-to-solid');
 // The name under which WebDriver gives an element.
 const ELEMENT = 'element-6066-11e4-a52e-4f735466cecf';
-const JOB_LIMIT = 600_000;
 const START_LIMIT = 60_000;
 
 const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -36,8 +35,8 @@ const DATA = 'org.phototosolid.app';
 /** Every file and folder below a folder. */
 const below = (folder) => readdirSync(folder, { recursive: true }).map((name) => join(folder, name));
 
-/** Starts the program in a home of its own, whose data get a file system of `room` bytes where that is given, and hands `work` what works its page. A `trial` names the faults of the test build. */
-async function opened(work, { room, trial } = {}) {
+/** Starts the program in a home of its own, whose data get a file system of `room` bytes where that is given, and hands `work` what works its page. All its processes together get no more than `memory` bytes where that is given. A `trial` names the faults of the test build. */
+async function opened(work, { room, trial, memory } = {}) {
   // A home of its own, so that no job finds what another one stored.
   const home = mkdtempSync(join(tmpdir(), 'parity-'));
   mkdirSync(join(home, '.config'));
@@ -53,7 +52,8 @@ async function opened(work, { room, trial } = {}) {
   }
   const port = await freePort();
   // In a group of its own, so that the display and the program end with the driver.
-  const driver = spawn('xvfb-run', ['--auto-servernum', 'WebKitWebDriver', `--port=${port}`], { env: environment, stdio: ['ignore', 2, 2], detached: true });
+  const { program: display, release } = confined(memory, 'xvfb-run');
+  const driver = spawn(display, ['--auto-servernum', 'WebKitWebDriver', `--port=${port}`], { env: environment, stdio: ['ignore', 2, 2], detached: true });
   const call = async (method, path, body) => {
     const answer = await fetch(`http://127.0.0.1:${port}${path}`, { method, ...(body && { body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }) });
     const { value } = await answer.json();
@@ -76,20 +76,21 @@ async function opened(work, { room, trial } = {}) {
   } finally {
     process.kill(-driver.pid, 'SIGTERM');
     if (driver.exitCode === null) await new Promise((resolve) => driver.once('exit', resolve));
+    release();
     if (room) execFileSync('sudo', ['-n', 'umount', join(home, 'data')]);
     rmSync(home, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 }
 
 /** Takes the files or the records of the finished job away, and gives what the program shows once it is started again. */
-async function reopened({ home, at, call, start }, loses) {
+async function reopened({ home, at, call, start }, { loses, within }) {
   await call('DELETE', at);
   const [folder, spoil] = loses === 'files' ? ['blobs', rmSync] : ['manifest', (file) => writeFileSync(file, 'damaged')];
   const lost = below(join(home, 'data')).filter((file) => file.split(sep).includes(folder) && statSync(file).isFile());
   if (lost.length === 0) throw new Error(`the program keeps no ${folder}`);
   lost.forEach((file) => spoil(file));
   const { status } = await start();
-  return until(JOB_LIMIT, 'the last job', async () => { const text = await status(); return ['', 'Working.'].includes(text) ? undefined : text; });
+  return until(within, 'the last job', async () => { const text = await status(); return ['', 'Working.'].includes(text) ? undefined : text; });
 }
 
 async function made(asked, side) {
@@ -100,15 +101,15 @@ async function made(asked, side) {
     folders.forEach((folder) => chmodSync(folder, 0o500));
     try {
       const result = await worked(page, asked, side);
-      return asked.loses ? { ...result, again: await reopened(page, asked.loses) } : result;
+      return asked.loses ? { ...result, again: await reopened(page, asked) } : result;
     } finally {
       folders.forEach((folder) => chmodSync(folder, 0o700));
     }
-  }, { room: asked.refuses === 'space' && ROOM, trial: asked.trial });
+  }, { room: asked.refuses === 'space' && ROOM, trial: asked.trial, memory: asked.memory });
 }
 
 /** Makes the file of a job through the page, and gives it, or the state that the page shows instead. */
-async function worked({ home, at, call, find, click, type, status }, { mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], marked, measured, level = true, cancel = false, ways = [], still = false }, side) {
+async function worked({ home, at, call, find, click, type, status }, { mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], marked, measured, level = true, cancel = false, ways = [], still = false, within }, side) {
   // WebDriver takes several files as lines.
   await type('#photos', files.join('\n'));
   if (!unscaled) await type('#marker', String(side));
@@ -138,7 +139,7 @@ async function worked({ home, at, call, find, click, type, status }, { mode, for
   for (const [list, chosen] of [['mode', mode], ['route', route], ['format', format]]) await click(`#${list} option[value="${chosen}"]`);
   if (depth !== null) await type('#depth', String(depth));
   await click('#job button[type=submit]');
-  const finished = () => until(JOB_LIMIT, 'the job', async () => { const text = await status(); return ['', 'Working.'].includes(text) ? undefined : text; });
+  const finished = () => until(within, 'the job', async () => { const text = await status(); return ['', 'Working.'].includes(text) ? undefined : text; });
   if (cancel) await click('#cancel');
   let state = await finished();
   if (still) return { state, changed: await changes(() => stored(join(home, 'data'))) };
@@ -192,7 +193,7 @@ execFileSync('python3', [join(ROOT, 'scripts/build_dist.py'), 'linux'], { cwd: R
 const system = /^VERSION_ID="?([^"\n]+)/m.exec(readFileSync('/etc/os-release', 'utf8'))[1];
 // The version that WebDriver gives is that of the library between the shell and the web view.
 const webview = execFileSync('dpkg-query', ['--show', '--showformat=${source:Upstream-Version}', 'libwebkit2gtk-4.1-0'], { encoding: 'utf8' });
-report(process.argv.slice(2), made, 'process', () => ({ os: [system], webview: [webview] }), {
+report(process.argv.slice(2), bounded('desktop', made), 'process', () => ({ os: [system], webview: [webview] }), {
   'offline-use': async () => offline(),
   'notice-licence-list-opened': () => opened(async ({ at, call, click }) => {
     await click('#licences');

@@ -5,7 +5,7 @@ use std::process::ExitCode;
 
 use measured_recon::camera::Camera;
 use measured_recon::linear::{add, scale};
-use recon_testkit::files::{focal, png};
+use recon_testkit::files::{abreast, focal, png};
 use recon_testkit::scene::{around, block, hit, paint, ray};
 
 /// The focal length in 35 mm film that every file states.
@@ -44,24 +44,12 @@ fn run(folder: &Path, count: usize, megapixels: f64) -> Result<(), String> {
         .map(|(at, (low, high))| if at % 2 == 0 { low } else { high })
         .collect();
     std::fs::create_dir_all(folder).map_err(|error| error.to_string())?;
-    let workers = std::thread::available_parallelism().map_or(1, usize::from);
-    let share = &|worker: usize| {
-        for (at, camera) in cameras.iter().enumerate().skip(worker).step_by(workers) {
-            let file = folder.join(format!("view-{at:02}.png"));
-            std::fs::write(file, photograph(camera, size)?).map_err(|error| error.to_string())?;
-        }
-        Ok(())
-    };
-    std::thread::scope(|scope| {
-        let started: Vec<_> = (0..workers)
-            .map(|worker| scope.spawn(move || share(worker)))
-            .collect();
-        started.into_iter().try_for_each(|worker| {
-            worker
-                .join()
-                .unwrap_or_else(|_| Err("a photograph was not rendered".to_owned()))
-        })
-    })
+    let numbered: Vec<(usize, Camera)> = cameras.into_iter().enumerate().collect();
+    abreast(&numbered, |(at, camera)| {
+        let file = folder.join(format!("view-{at:02}.png"));
+        std::fs::write(file, photograph(camera, size)?).map_err(|error| error.to_string())
+    })?;
+    Ok(())
 }
 
 fn main() -> ExitCode {
