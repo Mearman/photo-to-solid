@@ -33,6 +33,7 @@ import fnmatch
 import functools
 import hashlib
 import html.parser
+import io
 import json
 import os
 import pathlib
@@ -45,6 +46,7 @@ import tempfile
 import tomllib
 import urllib.parse
 import urllib.request
+import zipfile
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 
@@ -467,6 +469,29 @@ def is_loadable(data: bytes) -> bool:
     if kind == "pe":
         return bool(_number("<H", data, _number("<I", data, 60) + 22) & 0x2000)  # IMAGE_FILE_DLL
     return False
+
+
+DEX = b"dex\n"
+# What D8 adds to the name of the class for which it makes another.
+MADE_BY_D8 = re.compile(r"(?:-IA|\$-CC|-\$\$\w+|\$\$(?:External|Internal)Synthetic\w+)$")
+# What a packaged application holds beside its code: its manifest and the resources of its libraries.
+PACKED_DATA = re.compile(r"AndroidManifest\.xml|resources\.arsc|res/.+|[\w.-]+\.app/Info\.plist")
+
+
+def dex_classes(data: bytes) -> set[str]:
+    """The names of the classes that a file of Android bytecode defines, with slashes."""
+    if data[4:8] not in (b"035\0", b"037\0", b"038\0", b"039\0", b"040\0"):
+        raise CannotCheck(f"bytecode of the unknown version {data[4:7]!r}")
+    strings, types, (count, classes) = _number("<I", data, 0x3C), _number("<I", data, 0x44), struct.unpack_from("<II", data, 0x60)
+    found = set()
+    for index in range(count):
+        described = _number("<I", data, types + 4 * _number("<I", data, classes + 32 * index))
+        start = _number("<I", data, strings + 4 * described)
+        # The text follows its length, which is a number of seven bits a byte.
+        while data[start] & 0x80:
+            start += 1
+        found.add(_c_string(data, start + 1).removeprefix("L").removesuffix(";"))
+    return found
 
 
 def is_library_name(name: str) -> bool:
@@ -1001,8 +1026,12 @@ class Bundle:
         for path in self.files:
             if binary_format(self.data(path)) is not None:
                 self.check_binary(path)
+            elif self.data(path)[:4] == DEX:
+                self.check_dex(path)
             elif path.endswith(SCRIPTS):
                 self.check_script(path)
+            elif path.endswith((".apk", ".ipa", ".zip")):
+                self.check_package_archive(path)
         self.check_linkage()
         self.check_loading()
         self.check_modules()
@@ -1198,6 +1227,46 @@ class Bundle:
             self.check_statement(path, entry)
         else:
             self.report.add("undeclared", path, "has neither a compiler's file list nor a publisher's statement")
+
+    def check_dex(self, path: str) -> None:
+        """Judge bytecode by the archives of classes that it was made from. Each class of it comes from one of them, and each archive is the project's own, whose classes name the sources that the compiler read, or what the manifest pins for the entry that it is named after."""
+        evidence = text(self.files[path].get("evidence", path))
+        compiled = self.evidence / "compiled" / evidence
+        self.check_opened(path, compiled)
+        sources = {base_name(name).encode() for file in compiled.glob("*.d") for name in depfile_paths(self.read_evidence(file))}
+        held: set[str] = set()
+        for file in sorted((self.evidence / "dexed" / evidence).glob("*.jar")):
+            self.used.add(file)
+            name, content = file.stem, file.read_bytes()
+            self.require_shipped(name, path, file.name)
+            self.composition.setdefault(path, set()).add(name)
+            own = name in self.entries and self.entries[name]["kind"] == "project"
+            if not own and hashlib.sha256(content).hexdigest() not in {pin["sha256"] for pin in self.pins(name)}:
+                self.report.add("integrity", path, f"was made from classes that differ from those that the manifest pins for {name}")
+            with zipfile.ZipFile(io.BytesIO(content)) as archive:
+                for member in archive.namelist():
+                    if member.endswith(".class") and not member.startswith("META-INF/"):
+                        held.add(member.removesuffix(".class"))
+                        if own and not any(source in archive.read(member) for source in sources):
+                            self.report.add("undeclared", path, f"{member} names no source that the compiler read")
+        for name in sorted(dex_classes(self.data(path)) - held):
+            made_for = name
+            while made_for not in held and MADE_BY_D8.search(made_for):
+                made_for = MADE_BY_D8.sub("", made_for)
+            if made_for not in held:
+                self.report.add("undeclared", path, f"holds the class {name}, which is in none of the archives that it was made from")
+
+    def check_package_archive(self, path: str) -> None:
+        """Hold the code in a packaged application against the files of the bundle, where the other rules judge it."""
+        known = {file.get("sha256") for file in self.files.values()}
+        with zipfile.ZipFile(io.BytesIO(self.data(path))) as archive:
+            for member in archive.infolist():
+                content = b"" if member.is_dir() else archive.read(member)
+                code = binary_format(content) is not None or content[:4] == DEX
+                if member.is_dir() or (not code and PACKED_DATA.fullmatch(member.filename)):
+                    continue
+                if hashlib.sha256(content).hexdigest() not in known:
+                    self.report.add("undeclared", path, f"packs {member.filename}, which is no file of the bundle")
 
     def check_opened(self, path: str, compiled: pathlib.Path) -> None:
         sources = compiled / "sources"
