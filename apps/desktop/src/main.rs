@@ -22,6 +22,8 @@ struct Picked {
 enum Request {
     Submit(Vec<Photo>, Options, Sender<Result<Status, String>>),
     Export(PathBuf, Sender<Result<(), String>>),
+    Object(usize, Sender<Result<Vec<u8>, String>>),
+    Measure(usize, [[f64; 2]; 2], f64, Sender<Result<Status, String>>),
     Take(String, Sender<Result<Status, String>>),
     Components(Sender<Result<Vec<Offered>, String>>),
     Download(String, Sender<Result<(), String>>),
@@ -42,6 +44,18 @@ impl Jobs {
                     }
                     (Request::Export(file, answer), Ok(application)) => {
                         let _ = answer.send(application.export_to(&file));
+                    }
+                    (Request::Object(view, answer), Ok(application)) => {
+                        let _ = answer.send(application.object(view));
+                    }
+                    (Request::Measure(view, places, length, answer), Ok(application)) => {
+                        let _ = answer.send(application.measure(view, places, length));
+                    }
+                    (Request::Object(_, answer), Err(reason)) => {
+                        let _ = answer.send(Err(reason.clone()));
+                    }
+                    (Request::Measure(_, _, _, answer), Err(reason)) => {
+                        let _ = answer.send(Err(reason.clone()));
                     }
                     (Request::Take(action, answer), Ok(application)) => {
                         let _ = answer.send(application.take(&action));
@@ -97,6 +111,23 @@ async fn submit(
         })
         .collect();
     jobs.ask(|answer| Request::Submit(photos, options, answer))
+}
+
+/// A picture of the solid.
+#[tauri::command]
+async fn object(jobs: State<'_, Jobs>, view: usize) -> Result<Vec<u8>, String> {
+    jobs.ask(|answer| Request::Object(view, answer))
+}
+
+/// Sets the scale by a length between two places of a picture.
+#[tauri::command]
+async fn measure(
+    jobs: State<'_, Jobs>,
+    view: usize,
+    places: [[f64; 2]; 2],
+    millimetres: f64,
+) -> Result<Status, String> {
+    jobs.ask(|answer| Request::Measure(view, places, millimetres, answer))
 }
 
 /// Does what the user chose about a job that has stopped.
@@ -157,7 +188,7 @@ fn main() -> ExitCode {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            submit, export, take, components, download
+            submit, export, take, object, measure, components, download
         ])
         .run(tauri::generate_context!());
     match run {
