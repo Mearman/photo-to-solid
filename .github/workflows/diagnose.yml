@@ -1,0 +1,36 @@
+name: Diagnose quickly
+on:
+  push:
+    branches: [diag/rust]
+permissions:
+  contents: read
+jobs:
+  code:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev
+      - run: scripts/setup_env.sh linux-ci --only rustc clippy python node cmake wasm-bindgen
+      - run: |
+          cat > "$RUNNER_TEMP/trial.py" <<'P'
+          import os, subprocess, sys
+          sys.path.insert(0, "scripts")
+          import setup_env
+          e = setup_env.activated("linux-ci", dict(os.environ))
+          bad = 0
+          for c in sys.stdin.read().splitlines():
+              r = subprocess.run(c, shell=True, env=e).returncode
+              print(f"RESULT {r} {c}", flush=True); bad |= r != 0
+          sys.exit(bad)
+          P
+          PYTHONPATH=scripts python3 "$RUNNER_TEMP/trial.py" <<'C'
+          cargo test -p application -p application-native -p artefact-store
+          cargo clippy -p recon-testkit -p application -p application-native -p stage-runtime -p orchestrator --all-targets -- -D warnings
+          cargo clippy -p application-web --target wasm32-unknown-unknown -- -D warnings
+          cargo test -p application -p application-native --features application-native/fault-injection --lib --test trial
+          cargo clippy -p application -p application-native --features application-native/fault-injection --all-targets -- -D warnings
+          cargo clippy -p application-web --features fault-injection --target wasm32-unknown-unknown -- -D warnings
+          cargo clippy --manifest-path apps/desktop/Cargo.toml -- -D warnings
+          cargo clippy --manifest-path apps/android/bindings/Cargo.toml --no-default-features -- -D warnings
+          C
