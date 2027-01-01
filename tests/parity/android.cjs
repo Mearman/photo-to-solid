@@ -175,10 +175,11 @@ async function made(asked, side) {
 
 async function worked({ mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], level = true, cancel = false, ways = [], still = false, marked, measured, trial, full, component, download, within }, side, begin) {
   shell(`rm -f ${SHARED}/*`);
-  // The newest file comes first in the picker.
+  // The newest file comes first in the picker, whose list of recent files leaves out those of more than a few weeks ago.
+  const now = Number(shell('date +%s').trim());
   for (const [at, file] of files.entries()) {
     adb('push', file, `${SHARED}/${basename(file)}`);
-    shell(`touch -d @${1_700_000_000 - at * 60} ${SHARED}/${basename(file)}`);
+    shell(`touch -d @${now - at * 60} ${SHARED}/${basename(file)}`);
   }
   scan();
   // What an earlier fixture left open would cover the application.
