@@ -45,8 +45,6 @@ async function listening(context) {
 async function made(browser, address, asked, side) {
   const before = ['space', 'write'].includes(asked.refuses) ? refusing(asked.refuses) : asked.trial && `globalThis.trial = ${JSON.stringify(JSON.stringify(asked.trial))};\n`;
   if (before) return apart(browser, undefined, async ({ served, page }) => {
-    // The page stores the photographs, and its workers what they make of them, so both are refused alike.
-    if (asked.refuses) await page.addInitScript({ content: before });
     await page.goto(served.address);
     return worked(page, asked, side);
   }, before, asked.trial ? faults('pwa') : FOLDER, asked.memory);
@@ -61,12 +59,12 @@ async function made(browser, address, asked, side) {
   }
 }
 
-/** What runs before the script of the page and of every worker, and lets the browser refuse what is stored. For `space`, large writes are refused once they have filled a small room, and small ones, as the job's records are, still succeed, so the job can say what became of it. For `write`, every write of any bytes is refused from the moment the job is submitted, as the desktop driver does. */
+/** What runs before the script of every worker, and lets the browser refuse what is stored. For `space`, large writes are refused once they have filled a small room, and small ones, as the job's records are, still succeed, so the job can say what became of it. For `write`, every write of any bytes is refused from the moment the job is submitted, as the desktop driver does. */
 const refusing = (what) => `{
   let left = ${what === 'space' ? ROOM : 0};
-  // A worker starts only for a submitted job, and the page arms itself at the submission.
-  let armed = ${what === 'space'} || typeof document === 'undefined';
-  globalThis.armRefusal = () => { armed = true; };
+  // The application runs in a worker of its own, which stores the job once it is open and is told of the submission. The other workers start only for a submitted job.
+  let armed = ${what === 'space'} || !location.search.includes('role=app');
+  addEventListener('message', ({ data }) => { if (data?.command === 'submit') armed = true; });
   const guard = (holder, name, size) => {
     const own = holder.prototype[name];
     holder.prototype[name] = function (...given) {
@@ -79,7 +77,6 @@ const refusing = (what) => `{
     };
   };
   const size = (value) => value?.byteLength ?? 0;
-  // Only a worker has handles that write, and a page has none to guard.
   if (globalThis.FileSystemSyncAccessHandle) guard(FileSystemSyncAccessHandle, 'write', size);
   guard(IDBObjectStore, 'put', size);
 }
@@ -151,7 +148,6 @@ async function worked(page, { mode, format, files, sides, corners, route = '', u
   await page.getByLabel('Format').selectOption(format);
   if (depth !== null) await page.getByLabel('Depth in millimetres').fill(String(depth));
   if (component) await page.locator('#component').selectOption(component);
-  await page.evaluate(() => globalThis.armRefusal?.());
   await page.getByRole('button', { name: 'Make' }).click();
   const status = page.locator('#status');
   // A job that never ends is told apart from a slow one by what its workers did last.
