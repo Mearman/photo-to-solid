@@ -27,16 +27,8 @@ fn opened(name: &str, trial: &str) -> (PathBuf, Mobile) {
 
 #[test]
 fn a_job_without_memory_goes_on_elsewhere() {
-    // A photograph that does not decode is rejected by its name, so the memory halts a job only where decoding fits and a later stage does not.
-    let mut probed = (1..64).map(|mebibytes: u64| {
-        let trial = format!(r#"{{"memory": {}}}"#, mebibytes << 20);
-        let (folder, mobile) = opened(&format!("halted-{mebibytes}"), &trial);
-        let told = mobile.submit(ORGANIC).unwrap();
-        println!("{mebibytes} MiB: {told}");
-        (folder, mobile, told)
-    });
-    let found = probed.find(|(.., told)| !told.contains(r#""state":"failed""#));
-    let (folder, mobile, told) = found.unwrap();
+    let (folder, mobile) = opened("halted", r#"{"reconstructionExhausts": true}"#);
+    let told = mobile.submit(ORGANIC).unwrap();
     assert!(told.contains(r#""state":"halted""#), "{told}");
     assert!(told.contains("bytes of memory"), "{told}");
     let saved = folder.join("job.p2s-job");
@@ -50,6 +42,16 @@ fn a_job_without_memory_goes_on_elsewhere() {
     for folder in [folder, other] {
         std::fs::remove_dir_all(&folder).unwrap();
     }
+}
+
+#[test]
+fn a_photograph_that_does_not_fit_is_named() {
+    let (folder, mobile) = opened("small", r#"{"memory": 1048576}"#);
+    let told = mobile.submit(ORGANIC).unwrap();
+    let named = "marker: the host refused an allocation";
+    assert!(told.contains(r#""state":"failed""#), "{told}");
+    assert!(told.contains(named), "{told}");
+    std::fs::remove_dir_all(&folder).unwrap();
 }
 
 #[test]
