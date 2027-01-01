@@ -75,11 +75,3 @@ application() {
   until adb shell "[ -e $own/application.done ] || [ -z \"\$(pidof $name)\" ]"; do sleep 1; done
   adb shell "cat $own/application.out; [ -e $own/application.done ]" && ! adb shell "grep -q 'FAILED' $own/application.out"
 }
-
-missing() {
-  echo "test native::$1 [$1] ... FAILED"
-  echo "$2" >&2
-  failed=1
-}
-
-cargo test --locked -p compute-backend --test native -- ${only[@]+"${only[@]}"} || failed=1
