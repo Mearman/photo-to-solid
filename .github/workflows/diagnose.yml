@@ -1,0 +1,36 @@
+name: Diagnose the download suite
+on:
+  push:
+    branches: [diag/weights]
+permissions:
+  contents: read
+jobs:
+  fetch:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { environment: linux-ci, runner: ubuntu-26.04, only: "--only rustc node adb android-emulator android-system-image android-platform android-build-tools android-ndk kvm" }
+          - { environment: macos-ci, runner: xcode-27, only: "" }
+          - { environment: windows-ci, runner: windows-2025, only: "" }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: scripts/setup_env.sh ${{ matrix.environment }} ${{ matrix.only }}
+      - run: |
+          cat > "$RUNNER_TEMP/trial.py" <<'P'
+          import os, subprocess, sys
+          sys.path.insert(0, "scripts")
+          import setup_env
+          e = setup_env.activated(sys.argv[1], dict(os.environ))
+          e["PHOTO_TO_SOLID_ENVIRONMENT"] = sys.argv[1]
+          shell = r"C:\Program Files\Git\bin\bash.exe" if os.name == "nt" else "bash"
+          r = subprocess.run([shell, "scripts/native_fetch.sh"], env=e).returncode
+          print(f"RESULT {r} fetch", flush=True)
+          sys.exit(r)
+          P
+          $(command -v python3 || command -v python) "$RUNNER_TEMP/trial.py" ${{ matrix.environment }}
