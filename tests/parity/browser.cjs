@@ -30,6 +30,10 @@ async function profile(browser, memory) {
 /** A new page of the profile, which keeps what the application notes of its workers in `boundaries`. */
 async function listening(context) {
   const page = await context.newPage();
+  // A panic in a worker ends nothing that the page can see, so what the console says is kept.
+  page.errors = [];
+  page.on('console', (message) => { if (message.type() === 'error') page.errors.push(message.text()); });
+  page.on('pageerror', (error) => page.errors.push(String(error)));
   await page.addInitScript(() => {
     window.boundaries = [];
     new BroadcastChannel('photo-to-solid log').addEventListener('message', ({ data }) => window.boundaries.push(data));
@@ -52,14 +56,17 @@ async function made(browser, address, asked, side) {
   }
 }
 
-/** What runs before the script of every worker, and lets the browser refuse what the application stores: every write, or whatever goes beyond a small room. */
+/** What runs before the script of every worker, and lets the browser refuse any file that grows beyond a size: a small room for `space`, and less for `write`. Smaller files, as the job's records are, can still be written, so the job can say what became of it. */
 const refusing = (what) => `{
-  let left = ${what === 'space' ? ROOM : 0};
+  const written = new WeakMap();
   const guard = (holder, name, size) => {
     const own = holder.prototype[name];
     holder.prototype[name] = function (...given) {
-      left -= size(given[0]);
-      if (left < 0) throw new DOMException('refused by the test', '${what === 'space' ? 'QuotaExceededError' : 'UnknownError'}');
+      const total = (written.get(this) ?? 0) + size(given[0]);
+      written.set(this, total);
+      if (total > ${what === 'space' ? ROOM : 1 << 20}) {
+        throw new DOMException('refused by the test', '${what === 'space' ? 'QuotaExceededError' : 'UnknownError'}');
+      }
       return own.apply(this, given);
     };
   };
@@ -140,7 +147,7 @@ async function worked(page, { mode, format, files, sides, corners, route = '', u
   // A job that never ends is told apart from a slow one by what its workers did last.
   const finished = () => page.waitForFunction(() => !['', 'Working.'].includes(document.getElementById('status').textContent), null, { timeout: within }).catch(async (error) => {
     const noted = await page.evaluate(() => window.boundaries.slice(-6));
-    throw new Error(`${error.message} The workers noted last: ${noted.join(' | ') || 'nothing'}`);
+    throw new Error(`${error.message} The workers noted last: ${noted.join(' | ') || 'nothing'}. The console's errors: ${page.errors.slice(-3).join(' | ') || 'none'}`);
   });
   const lacking = async (what) => { throw new Error(`the page has no ${what}, and shows: ${await status.textContent()}`); };
   if (cancel) await page.getByRole('button', { name: 'Cancel' }).click();
