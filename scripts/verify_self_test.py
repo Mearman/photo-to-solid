@@ -490,7 +490,7 @@ def hosted_report_that_names_no_suite(world: World) -> None:
     world.hosted = {"report": {"suite": None}}
 
 
-@case('[{"task": "T-001", "environment": "linux-ci", "suite": "sum"}, {"task": "T-001", "environment": "linux-ci", "suite": "text"}, {"task": "T-001", "environment": "linux-ci", "suite": "page"}]')
+@case('[{"task": "T-001", "environment": "linux-ci", "image": "ubuntu-26.04", "suite": "sum"}, {"task": "T-001", "environment": "linux-ci", "image": "ubuntu-26.04", "suite": "text"}, {"task": "T-001", "environment": "linux-ci", "image": "ubuntu-26.04", "suite": "page"}]')
 def each_suite_has_a_hosted_job(world: World) -> None:
     world.command = ["sh", "-c", f"'{sys.executable}' scripts/verify_task.py --jobs; exit 1"]
 
@@ -519,6 +519,12 @@ def share_that_ran_no_fault(world: World) -> None:
 def suite_with_many_faults_has_a_job_for_each_share(world: World) -> None:
     listed = "import json, pathlib, verify_task; print(json.dumps(verify_task.hosted_jobs(pathlib.Path('.').resolve(), 2)))"
     world.command = ["sh", "-c", f"""PYTHONPATH=scripts '{sys.executable}' -c "{listed}"; exit 1"""]
+
+
+@case("image xcode-27 macos-26 ubuntu-26.04")
+def mobile_safari_has_an_image_of_its_own(world: World) -> None:
+    hosts = '("macos-ci", ["native", "ios-simulator"]), ("macos-ci", ["ios-simulator", "mobile-safari"]), ("linux-ci", ["android-chrome"])'
+    world.command = ["sh", "-c", f"""PYTHONPATH=scripts '{sys.executable}' -c 'import verify_task; print("image", *(verify_task.image_of(*case) for case in [{hosts}]))'; exit 1"""]
 
 
 @case("T-001 has no suite page in mac-local")

@@ -331,6 +331,17 @@ def suites_in(task: plan.Task, environment: str, only: str | None = None) -> lis
     return [suite for suite in task.suites if environment in suite.environments and only in (None, suite.name)]
 
 
+# The image of the hosted runner for each environment.
+IMAGES = {"linux-ci": "ubuntu-26.04", "linux-arm-ci": "ubuntu-26.04-arm", "windows-ci": "windows-2025", "macos-ci": "xcode-27"}
+# The simulator of iOS 27, Mobile Safari, and WebDriver together need more memory than a hosted macOS runner has, so Safari runs on the image of iOS 26.
+SAFARI_IMAGE = "macos-26"
+
+
+def image_of(environment: str, hosts: list[str]) -> str:
+    """The image on which a suite with these hosts runs in a hosted environment."""
+    return SAFARI_IMAGE if "mobile-safari" in hosts else IMAGES[environment]
+
+
 # The most faults that one hosted job runs. A run under a fault can take five minutes on a hosted runner, which allows a job six hours.
 FAULTS_PER_JOB = 30
 # A run under a fault takes Mobile Safari twice as long as any other host, and thirty of them outlast the job.
@@ -635,7 +646,7 @@ def landed(root: Path) -> list[str]:
 
 
 def hosted_jobs(root: Path, per_job: int = FAULTS_PER_JOB) -> list[dict[str, str]]:
-    """Each suite of each landed task with each hosted environment that it runs in, and with each share of its faults where it has more than one, which is the matrix of the workflow."""
+    """Each suite of each landed task with each hosted environment that it runs in, its image, and each share of its faults where it has more than one, which is the matrix of the workflow."""
     jobs: list[dict[str, str]] = []
     for name in landed(root):
         task, _, entries = load(root, name)
@@ -643,7 +654,7 @@ def hosted_jobs(root: Path, per_job: int = FAULTS_PER_JOB) -> list[dict[str, str
         for environment in plan.HOSTED:
             for suite in suites_in(task, environment):
                 for share in shares_of(faults, task, suite, environment, per_job):
-                    job = {"task": name, "environment": environment, "suite": suite.name}
+                    job = {"task": name, "environment": environment, "image": image_of(environment, hosts_in(suite, environment)), "suite": suite.name}
                     jobs.append(job if share is None else job | {"shard": f"{share[0]}/{share[1]}", "part": part(share)})
     return jobs
 
