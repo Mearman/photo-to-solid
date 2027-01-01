@@ -6,9 +6,10 @@ use std::ptr::{null, null_mut};
 use windows_sys::Win32::Foundation::GetLastError;
 use windows_sys::Win32::Networking::WinHttp::{
     WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_FLAG_REFRESH, WINHTTP_FLAG_SECURE,
-    WINHTTP_QUERY_CONTENT_TYPE, WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_QUERY_STATUS_CODE,
-    WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest, WinHttpQueryDataAvailable,
-    WinHttpQueryHeaders, WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest,
+    WINHTTP_QUERY_CONTENT_LENGTH, WINHTTP_QUERY_CONTENT_TYPE, WINHTTP_QUERY_FLAG_NUMBER,
+    WINHTTP_QUERY_STATUS_CODE, WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest,
+    WinHttpQueryDataAvailable, WinHttpQueryHeaders, WinHttpReadData, WinHttpReceiveResponse,
+    WinHttpSendRequest,
 };
 
 use crate::waiting::{Arrived, Sent};
@@ -137,6 +138,24 @@ pub fn fetch(address: &str, sent: &Sent) -> Result<(), String> {
     if sent.send(Ok(answer)).is_err() {
         return Ok(());
     }
+    // A connection that is cut after what has arrived was read ends the content without an error, so the length that the answer names is compared.
+    let mut told = [0_u16; KIND];
+    let mut told_length = size_of_val(&told) as u32;
+    // SAFETY: the request is open, and the buffer has the size that is given in bytes.
+    let has_length = unsafe {
+        WinHttpQueryHeaders(
+            request.0,
+            WINHTTP_QUERY_CONTENT_LENGTH,
+            null(),
+            told.as_mut_ptr().cast(),
+            &raw mut told_length,
+            null_mut(),
+        ) != 0
+    };
+    let named = told.get(..told_length as usize / size_of::<u16>());
+    let named = named.filter(|_| has_length).map(String::from_utf16_lossy);
+    let named: Option<u64> = named.and_then(|named| named.parse().ok());
+    let mut received = 0_u64;
     loop {
         // `WinHttpReadData` waits until its buffer is full, so it is asked for no more than has arrived: a slow download would otherwise tell of no byte for a whole piece.
         let mut waiting = 0_u32;
@@ -158,6 +177,10 @@ pub fn fetch(address: &str, sent: &Sent) -> Result<(), String> {
         done(got, "WinHttpReadData")?;
         piece.truncate(read as usize);
         let end = piece.is_empty();
+        received += piece.len() as u64;
+        if end && named.is_some_and(|named| received < named) {
+            return Err(format!("the connection ended after {received} bytes"));
+        }
         let arrived = if end {
             Arrived::End
         } else {
