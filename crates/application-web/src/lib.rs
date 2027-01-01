@@ -158,6 +158,8 @@ pub async fn open(
     let limits = Limits::parse(LIMITS).map_err(text)?;
     let storage = WebStorage::open(None).await.map_err(text)?;
     let time = TimeLimits::read(&limits).map_err(text)?;
+    #[cfg(feature = "fault-injection")]
+    let requested = log.clone();
     let host = WebHost::new(Setup {
         script,
         storage,
@@ -172,8 +174,7 @@ pub async fn open(
     #[cfg(feature = "fault-injection")]
     let (catalogue, requests) = {
         let trial = trial()?;
-        let log = log.clone();
-        let note = move |line: &str| drop(log.call1(&JsValue::NULL, &JsValue::from(line)));
+        let note = move |line: &str| drop(requested.call1(&JsValue::NULL, &JsValue::from(line)));
         (trial.catalogue(catalogue)?, trial.registry(Rc::new(note)))
     };
     // A browser tells no free memory, so each kind of host has its bound (`A-003`).
