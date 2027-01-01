@@ -3,10 +3,10 @@ import { execFileSync } from 'node:child_process';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { type BrowserContext, type Download, chromium, firefox, test, webkit } from '@playwright/test';
+import { type BrowserContext, type Download, type Page, chromium, errors, firefox, test, webkit } from '@playwright/test';
 import { BUILT } from './build';
 import { requiresAdapter } from './conventions';
-import { type Browser, Driver, type Tab, within } from './driver';
+import { ARRIVAL, type Browser, Driver, TRIES, type Tab, within } from './driver';
 
 const ENGINES = { chromium, firefox, webkit };
 const NAMES = 'nodejs/web_test_host.js';
@@ -48,13 +48,37 @@ class Desktop implements Browser {
   }
 
   async open(address: string): Promise<Tab> {
-    const page = await this.context.newPage();
-    page.on('download', (download) => this.waiting.push(download));
-    await page.goto(address);
+    const page = await this.arrive(address);
     return {
       evaluate: <T>(code: string) => page.evaluate<T>(code),
       close: () => page.close({ runBeforeUnload: false }),
     };
+  }
+
+  /** Opens a page, and a fresh one in its place where the browser shows nothing of it in time. WebKit sometimes never does, although the server has sent the page (https://github.com/Mearman/photo-to-solid/issues/56). No script of a page runs before the browser shows it, so the page that is given up has done nothing. */
+  private async arrive(address: string): Promise<Page> {
+    for (let tries = 1; ; tries += 1) {
+      const page = await this.context.newPage();
+      page.on('download', (download) => this.waiting.push(download));
+      try {
+        await page.goto(address, { waitUntil: 'commit', timeout: ARRIVAL });
+      } catch (error) {
+        if (!(error instanceof errors.TimeoutError)) throw error;
+        // A machine that stood still can report the time first and the page just after it.
+        await new Promise((done) => setTimeout(done, 100));
+        if (page.url() === address) {
+          await page.waitForLoadState();
+          return page;
+        }
+        if (tries === TRIES) throw error;
+        console.warn(`${this.engine} did not show ${address} within ${ARRIVAL} ms, so a fresh page opens it`);
+        // The browser may not answer for this page any more, so nothing waits for its end.
+        page.close().catch(() => {});
+        continue;
+      }
+      await page.waitForLoadState();
+      return page;
+    }
   }
 
   async downloaded(count: number, over: AbortSignal): Promise<[string, Uint8Array][]> {

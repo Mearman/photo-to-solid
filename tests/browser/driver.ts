@@ -31,6 +31,9 @@ export interface Browser {
 const PATIENCE = 180_000;
 // The time for one step of the harness itself, which waits for no stage.
 export const STEP = 60_000;
+/** How often a page is opened at most, and the time in which the browser has to show it. All tries together wait less than the step that opens the page may take. */
+export const TRIES = 3;
+export const ARRIVAL = STEP / (TRIES + 1);
 // The time that a browser may take to release the locks of a worker that was terminated.
 const TERMINATION = 10_000;
 const sleep = (milliseconds: number) => new Promise((done) => setTimeout(done, milliseconds));
