@@ -16,6 +16,7 @@ const LIMITS = { wallMin: 'Thinnest wall in millimetres', stage: 'Seconds that a
 const SIDES = { front: 'Shows the front', back: 'Shows the back', left: 'Shows the left side', right: 'Shows the right side', above: 'Shows the top', below: 'Shows the underside' };
 const MARK = 'Mark the corners of a region with exact faces';
 const LENGTH = 'Mark both ends of a length, in the same order on two photographs';
+const BEST = 'the best that is on this device';
 
 const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 const adb = (...words) => execFileSync('adb', words, { encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 2] });
@@ -172,7 +173,7 @@ async function made(asked, side) {
   }
 }
 
-async function worked({ mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], level = true, cancel = false, ways = [], still = false, marked, measured, trial, full, within }, side, begin) {
+async function worked({ mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], level = true, cancel = false, ways = [], still = false, marked, measured, trial, full, component, download, within }, side, begin) {
   shell(`rm -f ${SHARED}/*`);
   // The newest file comes first in the picker.
   for (const [at, file] of files.entries()) {
@@ -207,6 +208,7 @@ async function worked({ mode, format, files, sides, corners, route = '', unscale
   if (marked) await fill('Marked length in millimetres', marked.millimetres);
   if (level) press(await reached('the box of the level marker', ({ text }) => text.startsWith('The marker lies level')));
   await choose('3mf', format);
+  if (component) await choose(BEST, `${component} (needs a download)`);
   for (const [name, limit] of Object.entries({ ...limits, ...times })) await fill(LIMITS[name], limit);
   const make = await reached('Make', named('Make'));
   begin();
@@ -248,6 +250,7 @@ async function worked({ mode, format, files, sides, corners, route = '', unscale
     press(await reached('Set the scale', ({ kind, text: label }) => kind === 'android.widget.Button' && label.toLowerCase() === 'set the scale'));
     text = await finished();
   }
+  if (download) return { state: text, ...(await downloaded(within)) };
   const [state, ...said] = text.split('\n');
   if (state !== 'completed') return { state: text, before, offered };
   press(await seen('Save the file', named('Save the file')));
@@ -266,6 +269,19 @@ async function worked({ mode, format, files, sides, corners, route = '', unscale
   } finally {
     rmSync(folder, { recursive: true });
   }
+}
+
+/** Asks for the download of the chosen component, opens the application again, and gives what it said, the retries that it then offers, and how often the registry had been asked before and after. */
+async function downloaded(within) {
+  const requests = () => root(`cat /data/data/${PACKAGE}/files/requests.txt`).split('\n').length;
+  press(await reached('Download it', named('Download it')));
+  const told = (await reached('the failed download', ({ text }) => /trial\/\w+@int8: /.test(text))).text;
+  const first = requests();
+  shell(`am force-stop ${PACKAGE}`);
+  shell(`am start -W -n ${PACKAGE}/.MainActivity`);
+  const retries = [];
+  for (const weight of ['first', 'second']) retries.push((await reached(`the retry of the ${weight} weight`, ({ text }) => text.toLowerCase().includes(`trial/${weight}@int8`))).text);
+  return { downloaded: told, retries, requests: [first, requests()] };
 }
 
 // Text is typed as if from a keyboard, so none has to cover the screen.

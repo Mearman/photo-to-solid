@@ -37,6 +37,9 @@ const LIMITS = JSON.parse(readFileSync(join(ROOT, 'configs/limits.json'), 'utf8'
 const baseline = (photos, more) => ({ photos: `baseline/${photos}`, format: 'stl', unscaled: true, within: 5_400_000, trial: {}, bounded: true, ...more });
 // One extrusion with a blend on every edge but one that its outline sweeps.
 const BLENDS = Array.from({ length: BENCHMARK.baseline['exact-export'].declared_features - 1 }, (_, at) => (at % 2 === 0 ? { fillet: 0.2 } : { chamfer: 0.2 }));
+// The component of the test build, whose first weight the registry of that build refuses and whose second it serves with other bytes.
+const LACKING = { mode: 'organic', format: 'stl', unscaled: true, component: 'triposr', trial: { weights: ['refuse', 'corrupt'] }, stops: /^missing-weights\n.*trial\/first@int8.*trial\/second@int8/ };
+const FAILED_DOWNLOADS = [/trial\/first@int8: .*status 503/, /trial\/second@int8: .*not that of the weight/];
 // The job that each fixture asks of the page.
 const JOBS = {
   'baseline-organic-single': baseline('single', { mode: 'organic', measured: 80, says: [/^The shape was made by the route single-image\.$/] }),
@@ -54,6 +57,9 @@ const JOBS = {
   'mode-parametric': { mode: 'parametric', format: '3mf' },
   'format-3mf': { mode: 'parametric', format: '3mf' },
   'format-stl': { mode: 'parametric', format: 'stl' },
+  'state-missing-weights': LACKING,
+  'notice-weights-missing': { ...LACKING, download: true },
+  'notice-weight-download-failed': { ...LACKING, download: true },
   'state-completed': { mode: 'parametric', format: '3mf' },
   'mode-organic': { mode: 'organic', format: '3mf' },
   'capability-organic-reconstruction': { mode: 'organic', format: '3mf' },
@@ -331,6 +337,14 @@ async function single(made, asked, kind) {
   const silent = (said, wanted = []) => wanted.find((sentence) => !said.some((line) => sentence.test(line)));
   const missing = silent([...(small.state ?? '').split('\n'), ...(small.said ?? [])], asked.says) ?? silent(small.offered ?? [], asked.offers);
   if (missing) return { passed: false, why: `nothing like ${missing} is among: ${[small.state, ...(small.said ?? []), ...(small.offered ?? [])].join(' ')}` };
+  if (asked.download) {
+    const unnamed = silent([small.downloaded ?? ''], FAILED_DOWNLOADS);
+    if (unnamed) return { passed: false, why: `the failed download shows nothing like ${unnamed}: ${small.downloaded}` };
+    const unoffered = ['first', 'second'].filter((weight) => !small.retries.some((words) => words.toLowerCase().includes(`trial/${weight}@int8`)));
+    if (unoffered.length > 0) return { passed: false, why: `opened again, the application offers no retry of ${unoffered}: ${small.retries}` };
+    // One request for each weight that the user asked for, and none of the application's own, also after it was opened again (A-118).
+    if (small.requests.some((count) => count !== 2)) return { passed: false, why: `the registry was asked ${small.requests.join(' and then ')} times for two weights` };
+  }
   if (asked.rounded) {
     // Each rounded edge has a face of its own on the surface of a cylinder.
     const faces = small.file.toString('latin1').match(/CYLINDRICAL_SURFACE\s*\(/g)?.length ?? 0;
