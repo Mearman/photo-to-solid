@@ -170,10 +170,12 @@ async function worked(page, { mode, format, files, sides, corners, route = '', u
     await button.click();
     await finished();
   }
+  let picked;
   if (measured) {
     const picture = page.locator('#object img');
     await picture.waitFor().catch(() => lacking('picture to measure'));
-    const { ends, share } = await page.evaluate(ENDS);
+    picked = await page.evaluate(ENDS);
+    const { ends, share } = picked;
     for (const place of ends) await click(picture, place);
     await page.getByLabel('Its length in millimetres').fill((measured * share).toFixed(4));
     await page.getByRole('button', { name: 'Set the scale' }).click();
@@ -195,7 +197,7 @@ async function worked(page, { mode, format, files, sides, corners, route = '', u
   const file = await saved;
   await page.waitForFunction((last) => document.getElementById('status').textContent !== last, shown);
   said.push(...notes, await status.textContent());
-  return { name: file.suggestedFilename(), said, before, offered, file: readFileSync(await file.path()), log: await page.evaluate(() => window.boundaries) };
+  return { name: file.suggestedFilename(), said, before, offered, picked, file: readFileSync(await file.path()), log: await page.evaluate(() => window.boundaries) };
 }
 
 /** Serves the shipped bundle without a header for isolation, keeps the path of each request, and refuses the paths that `refused` accepts. The script `before` runs in each worker first. */
