@@ -71,6 +71,9 @@ const JOBS = {
   'state-completed': { mode: 'parametric', format: '3mf' },
   'mode-organic': { mode: 'organic', format: '3mf' },
   'capability-organic-reconstruction': { mode: 'organic', format: '3mf' },
+  // The surface of the field comes out damaged, so the gate refuses it: a lost face is repaired, and a loose one far off is beyond what repair may move.
+  'capability-solidifying-repair': { mode: 'organic', format: '3mf', trial: { damaged: 'hole' } },
+  'notice-repair-beyond-deviation': { mode: 'organic', format: '3mf', trial: { damaged: 'fin' }, stops: /Repair would move the surface too far/ },
   // One photograph is enough for the route of single images, and too few for a relief, which says so.
   'capability-manual-route-override': { mode: 'organic', format: '3mf', route: 'single-image', refused: ['relief', 'route needs at least'] },
   'format-step': { mode: 'parametric', format: 'step' },
