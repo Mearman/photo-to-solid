@@ -16,7 +16,9 @@ for tool in node openssl cargo; do
 done
 work=$(mktemp -d)
 registry=
+trusted=
 finish() {
+  if [ -n "$trusted" ]; then certutil -delstore Root "$trusted" >/dev/null 2>&1 || true; fi
   if [ -n "$registry" ]; then kill "$registry" 2>/dev/null || true; fi
   rm -rf "$work"
 }
@@ -38,6 +40,12 @@ for _ in $(seq 1 100); do
 done
 # The registry listens on 127.0.0.1 alone, and a client that tries ::1 first for the name loses seconds on Windows.
 address() { node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))[process.argv[2]].replace("//localhost", "//127.0.0.1"))' "$work/addresses" "$1"; }
+
+# Windows keeps the certificates that it trusts to itself, so the one that was made goes into the store of a hosted runner for as long as the suite runs. A developer's machine is left alone, and the suite fails there.
+if [ "${PHOTO_TO_SOLID_ENVIRONMENT:-}" = windows-ci ]; then
+  certutil -addstore -f Root "$(cygpath -w "$work/own.pem")" >/dev/null
+  trusted=$(openssl x509 -in "$work/own.pem" -noout -fingerprint -sha1 | sed 's/.*=//; s/://g')
+fi
 
 failed=0
 # Prints the path of the test program that Cargo builds, for a target where one is named.
