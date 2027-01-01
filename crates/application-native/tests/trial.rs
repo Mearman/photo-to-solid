@@ -7,7 +7,8 @@ use std::path::{Path, PathBuf};
 
 use application_native::Mobile;
 
-const ORGANIC: &str = r#"{"mode": "organic", "format": "stl", "markerSide": 60}"#;
+const ORGANIC: &str =
+    r#"{"mode": "organic", "format": "stl", "markerSide": 60, "markerLevel": false}"#;
 
 /// An application with the photographs of a printed marker and the faults of `trial`.
 fn opened(name: &str, trial: &str) -> (PathBuf, Mobile) {
@@ -54,7 +55,8 @@ fn a_lost_device_leaves_the_work_to_the_cpu() {
 #[test]
 fn a_blend_that_no_mesh_holds_is_named() {
     let (folder, mobile) = opened("blend", r#"{"further": [{"chamfer": 0.1}]}"#);
-    let choices = ORGANIC.replace('{', r#"{"depth": 5, "markerLevel": true, "#);
+    let level = r#""markerLevel": true, "depth": 5"#;
+    let choices = ORGANIC.replace(r#""markerLevel": false"#, level);
     let told = mobile
         .submit(&choices.replace("organic", "parametric"))
         .unwrap();
