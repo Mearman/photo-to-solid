@@ -93,6 +93,8 @@ pub struct Trial {
     pub reconstruction_exhausts: bool,
     /// Whether reconstruction never ends and completes no work, on every attempt.
     pub reconstruction_stalls: bool,
+    /// Whether reconstruction is refused memory whenever it runs the stand-in neural component.
+    pub weight_exhausts: bool,
     /// The fault of the exact kernel.
     pub exact: Option<ExactFault>,
     /// The features that every parametric part gets.
@@ -171,6 +173,9 @@ impl Trial {
         }
         if self.reconstruction_stalls {
             shop.stages.reconstruction = Rc::new(Stalling(shop.stages.reconstruction));
+        }
+        if self.weight_exhausts {
+            shop.stages.reconstruction = Rc::new(Overweight(shop.stages.reconstruction));
         }
         if !self.further.is_empty() {
             shop.stages.reconstruction = Rc::new(Finished {
@@ -346,6 +351,31 @@ impl ReconstructionStage for Exhausting {
     ) -> LocalFuture<'a, Result<ReconstructionOutput, StageError>> {
         let refused = StageError::AllocationFailed { requested: 1 << 30 };
         Box::pin(std::future::ready(Err(refused)))
+    }
+}
+
+/// Reconstruction in which only the stand-in neural component exhausts memory.
+struct Overweight(Rc<dyn ReconstructionStage>);
+
+impl ReconstructionStage for Overweight {
+    fn contract(&self) -> ContractVersion {
+        self.0.contract()
+    }
+
+    fn declare(&self, input: &ReconstructionInput, own: &Configuration) -> StageDeclaration {
+        self.0.declare(input, own)
+    }
+
+    fn run<'a>(
+        &'a self,
+        context: &'a dyn StageContext,
+        input: &'a ReconstructionInput,
+    ) -> LocalFuture<'a, Result<ReconstructionOutput, StageError>> {
+        if context.component() == Some("triposr") {
+            let refused = StageError::AllocationFailed { requested: 1 << 30 };
+            return Box::pin(std::future::ready(Err(refused)));
+        }
+        self.0.run(context, input)
     }
 }
 
