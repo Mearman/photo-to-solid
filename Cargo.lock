@@ -35,6 +35,7 @@ dependencies = [
  "manifold-adapter",
  "measured-recon",
  "orchestrator",
+ "pollster",
  "serde",
  "serde_json",
  "solid-engine",

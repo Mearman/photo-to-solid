@@ -24,9 +24,11 @@ use core_contracts::stage::{
     StageContext, StageDeclaration, StageError, read_artefact, write_artefact,
 };
 use core_contracts::version::ContractVersion;
+use orchestrator::registry::{Body, DownloadError, Registry};
 use orchestrator::worker::{Memory, Workshop};
 use serde::Deserialize;
 
+use crate::weights::Catalogue;
 use crate::{Parts, workshop};
 
 /// How an exact export goes wrong.
@@ -42,6 +44,32 @@ pub enum ExactFault {
     /// The solid is finished and not valid.
     Invalid,
 }
+
+/// How the registry of the test answers for a weight.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Served {
+    /// With a status that says the service is not there.
+    Refuse,
+    /// With bytes that are not those of the weight.
+    Corrupt,
+    /// With the weight.
+    Serve,
+}
+
+/// The two weights of the component that stands in for the neural one: their identifiers, content, and digest. They hold no model, so no job that runs it gets a shape from it.
+const WEIGHTS: [(&str, &[u8], &str); 2] = [
+    (
+        "trial/first@int8",
+        b"trial weight one",
+        "3d4ebc8a9504d484d5fb381de0593b647dc288ba266fc8246cc86b1694a63a4b",
+    ),
+    (
+        "trial/second@int8",
+        b"trial weight two",
+        "ce12714fa373318949c953b4ca12589979ad3510b292b67a3a600be01b550fe2",
+    ),
+];
 
 /// A feature that a part of the user gets besides its own, on an edge of its first extrusion.
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
@@ -65,6 +93,8 @@ pub struct Trial {
     pub exact: Option<ExactFault>,
     /// The features that every parametric part gets.
     pub further: Vec<Further>,
+    /// How the registry answers for each of the two weights of the stand-in component, which then takes the place of what the build ships.
+    pub weights: Option<[Served; 2]>,
 }
 
 impl Trial {
@@ -78,6 +108,33 @@ impl Trial {
             Script::parse(backend)?;
         }
         Ok(trial)
+    }
+
+    /// What the application offers: the stand-in component where the trial says how its weights are served, and otherwise what the build ships.
+    ///
+    /// # Errors
+    /// As [`Catalogue::read`].
+    pub fn catalogue(&self, own: Catalogue) -> Result<Catalogue, String> {
+        if self.weights.is_none() {
+            return Ok(own);
+        }
+        let identifiers = WEIGHTS.map(|(identifier, ..)| identifier);
+        let slots = serde_json::json!({"shipped": [{
+            "id": "triposr", "slot": "single-image", "role": "alternative", "score": 1.0,
+            "forms": [{"precision": "int8", "weights": identifiers, "peak": 268_435_456_u64}],
+        }]});
+        let chunks: serde_json::Map<String, serde_json::Value> = WEIGHTS
+            .iter()
+            .map(|(identifier, _, digest)| ((*identifier).to_owned(), serde_json::json!([digest])))
+            .collect();
+        let anchor = serde_json::json!({ "weights": chunks });
+        Catalogue::read(&slots.to_string(), &anchor.to_string())
+    }
+
+    /// The registry of the stand-in weights, which `note` tells each request, or `None` where the trial names none.
+    #[must_use]
+    pub fn registry(&self, note: Rc<dyn Fn(&str)>) -> Option<TrialRegistry> {
+        self.weights.map(|served| TrialRegistry { served, note })
     }
 
     /// The backends with a faulty one in front, which poses as a GPU.
@@ -124,6 +181,45 @@ impl Trial {
             }),
             None => inner,
         }
+    }
+}
+
+/// A registry that answers as a trial says, without a network.
+pub struct TrialRegistry {
+    served: [Served; 2],
+    note: Rc<dyn Fn(&str)>,
+}
+
+struct Answer(Option<Vec<u8>>);
+
+impl Body for Answer {
+    fn media_type(&self) -> Option<String> {
+        Some("application/octet-stream".to_owned())
+    }
+
+    fn next(&mut self) -> LocalFuture<'_, Result<Option<Vec<u8>>, DownloadError>> {
+        Box::pin(std::future::ready(Ok(self.0.take())))
+    }
+}
+
+impl Registry for TrialRegistry {
+    fn open<'a>(
+        &'a self,
+        weight: &'a str,
+    ) -> LocalFuture<'a, Result<Box<dyn Body + 'a>, DownloadError>> {
+        (self.note)(&format!("request {weight}"));
+        let found = WEIGHTS
+            .iter()
+            .zip(self.served)
+            .find(|((identifier, ..), _)| *identifier == weight);
+        let answer = match found {
+            Some((_, Served::Refuse)) => Err(DownloadError::Status(503)),
+            Some((_, Served::Corrupt)) => Ok(b"not the weight".to_vec()),
+            Some(((_, content, _), Served::Serve)) => Ok(content.to_vec()),
+            None => Err(DownloadError::Status(404)),
+        };
+        let answer = answer.map(|bytes| Box::new(Answer(Some(bytes))) as Box<dyn Body>);
+        Box::pin(std::future::ready(answer))
     }
 }
 
@@ -341,6 +437,19 @@ mod tests {
         assert!(memory.allocate(MemoryKind::Heap, 60).is_none());
         drop(first);
         assert!(memory.allocate(MemoryKind::Heap, 60).is_some());
+    }
+
+    #[test]
+    fn the_stand_in_component_has_digests_for_its_weights() {
+        let trial = Trial::read(r#"{"weights": ["refuse", "serve"]}"#).unwrap();
+        let catalogue = trial.catalogue(Catalogue::default()).unwrap();
+        assert_eq!(catalogue.anchors().len(), 2);
+        let registry = trial.registry(Rc::new(|_: &str| {})).unwrap();
+        let refused = pollster::block_on(registry.open("trial/first@int8"));
+        assert!(matches!(refused, Err(DownloadError::Status(503))));
+        let mut served = pollster::block_on(registry.open("trial/second@int8")).unwrap();
+        let bytes = pollster::block_on(served.next()).unwrap();
+        assert_eq!(bytes.as_deref(), Some(WEIGHTS[1].1));
     }
 
     #[test]
