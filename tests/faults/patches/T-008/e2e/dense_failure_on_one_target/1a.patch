@@ -1,0 +1,22 @@
+A record that withholds the dense route from the failed target alone is accepted.
+
+diff --git a/crates/orchestrator/src/routing.rs b/crates/orchestrator/src/routing.rs
+--- a/crates/orchestrator/src/routing.rs
++++ b/crates/orchestrator/src/routing.rs
+@@ -183,14 +183,14 @@
+         for record in records {
+             let missing = TARGETS
+                 .iter()
+-                .find(|target| !record.targets.contains(**target));
++                .find(|_| record.targets.is_empty());
+             if let Some(target) = missing {
+                 return Err(format!(
+                     "{} is withheld, but not from {target}",
+                     record.component
+                 ));
+             }
+-            if record.targets.len() != TARGETS.len() || record.reason.trim().is_empty() {
++            if record.reason.trim().is_empty() {
+                 return Err(format!(
+                     "the record that withholds {} is incomplete",
+                     record.component
