@@ -709,16 +709,18 @@ def keep_pinned_notices(entries: list[dict[str, object]], target: str, output: P
 
 
 def list_licences(entries: list[dict[str, object]], output: Path) -> None:
-    """Write every text under `licences/` into the one list that the application shows, with the licence that the manifest states of each component, and put the list into a mobile application, whose user has no other file of the bundle."""
+    """Write every text under `licences/` into the one list that the application shows, with the licence that the manifest states of each component, and put the list and the tables of the weights into a mobile application, whose user has no other file of the bundle."""
     stated = {str(entry["name"]): entry.get("licence") for entry in entries}
     components = sorted(path for path in (output / "licences").iterdir() if path.is_dir())
     listed = [{"name": own.name, "licence": stated[own.name], "texts": {path.relative_to(own).as_posix(): path.read_text(encoding="utf-8", errors="replace") for path in sorted(own.rglob("*")) if path.is_file()}} for own in components]
     place = output / LICENCE_LIST
     place.write_text(json.dumps(listed, ensure_ascii=False) + "\n", encoding="utf-8")
-    for archive, name in (("unsigned.apk", "assets/licences.json"), ("unsigned.zip", "Willeme.app/licences.json")):
+    for archive, folder in (("unsigned.apk", "assets"), ("unsigned.zip", "Willeme.app")):
         for package in output.glob(f"*/relink/{archive}"):
             with zipfile.ZipFile(package, "a", zipfile.ZIP_DEFLATED) as packed:
-                packed.write(place, name)
+                packed.write(place, f"{folder}/{place.name}")
+                for table in (SLOTS, ANCHOR):
+                    packed.write(output / table, f"{folder}/weights/{Path(table).name}")
 
 
 def vendored_library(entry: dict[str, object]) -> str | None:
@@ -893,8 +895,9 @@ def build_web(output: Path) -> None:
     kernel = "../../replicad-opencascadejs/dist"
     manifold, bridge = "../../manifold-3d/manifold.js", "../brep-worker/bridge.js"
     licences = f"../{Path(LICENCE_LIST).name}"
-    build_pwa.shell(folder, manifold, bridge, kernel, licences)
-    build_pwa.keep_offline(folder, [bridge, licences, manifold, manifold.replace(".js", ".wasm")], [part["url"] for part in build_pwa.pins(kernel).values()])
+    tables = [f"../{Path(table).relative_to(Path(WEB).parent).as_posix()}" for table in (SLOTS, ANCHOR)]
+    build_pwa.shell(folder, manifold, bridge, kernel, licences, tables)
+    build_pwa.keep_offline(folder, [bridge, licences, *tables, manifold, manifold.replace(".js", ".wasm")], [part["url"] for part in build_pwa.pins(kernel).values()])
     # Each script is its own source, copied or written by this build from the project's files.
     for script in sorted(folder.glob("*.js")):
         named = f"crates/application-web/dist/{script.name}"

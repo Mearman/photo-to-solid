@@ -33,6 +33,7 @@ artefact-store.workspace = true
 brep-web = { path = "../brep-web" }
 compute-backend.workspace = true
 core-contracts.workspace = true
+fetch-web = { path = "../fetch-web" }
 ingestion-calibration.workspace = true
 js-sys.workspace = true
 manifold-adapter.workspace = true

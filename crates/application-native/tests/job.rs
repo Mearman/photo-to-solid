@@ -67,7 +67,7 @@ fn opened(name: &str) -> (PathBuf, Mobile) {
     let places = [folder.join("data"), folder.join("libraries")];
     let [data, libraries] = places.map(|place| place.to_str().unwrap().to_owned());
     let program = env!("CARGO_BIN_EXE_application-native");
-    let mobile = Mobile::open(&data, &libraries, Some(program)).unwrap();
+    let mobile = Mobile::open(&data, &libraries, None, Some(program)).unwrap();
     let photo =
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/marker/marker.png");
     mobile.add_photo("marker", &std::fs::read(photo).unwrap());
@@ -127,7 +127,7 @@ fn reopened(folder: &Path) -> Mobile {
     let places = [folder.join("data"), folder.join("libraries")];
     let [data, libraries] = places.map(|place| place.to_str().unwrap().to_owned());
     let program = env!("CARGO_BIN_EXE_application-native");
-    Mobile::open(&data, &libraries, Some(program)).unwrap()
+    Mobile::open(&data, &libraries, None, Some(program)).unwrap()
 }
 
 /// Every file of the store whose path holds this folder.

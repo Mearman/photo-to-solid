@@ -180,24 +180,38 @@ const offerDownload = () => { element('download').hidden = chosen()?.stored !== 
 /** Lists the neural components that this device can hold. A shell that ships none lists none. */
 async function listComponents() {
   offered = await application.invoke('components', {});
+  const picked = element('component').value;
   const own = offered.map(({ id, stored }) => new Option(stored ? id : `${id} (needs a download)`, id));
   element('component').replaceChildren(element('component').options[0], ...own);
+  element('component').value = picked;
   element('components').hidden = offered.length === 0;
+  // Each weight whose download failed, by its identifier, which only the user asks for again (A-118).
+  element('retries').replaceChildren(...offered.flatMap(({ failed }) => failed).map((weight) => {
+    const button = Object.assign(document.createElement('button'), { type: 'button', textContent: `Try the download of ${weight} again` });
+    button.addEventListener('click', () => fetched(weight, 'retry', { weight }));
+    return button;
+  }));
   offerDownload();
+}
+
+/** Lets the application fetch what the user asked for, and shows the components as they then stand. */
+async function fetched(name, command, given) {
+  show(`Downloading ${name}.`);
+  try {
+    await application.invoke(command, given);
+    await listComponents();
+    show(`${name} is on this device.`);
+  } catch (reason) {
+    await listComponents();
+    show(String(reason));
+  }
 }
 
 element('component').addEventListener('change', offerDownload);
 
-element('download').addEventListener('click', async () => {
+element('download').addEventListener('click', () => {
   const { id } = chosen();
-  show(`Downloading ${id}.`);
-  try {
-    await application.invoke('download', { id });
-    await listComponents();
-    show(`${id} is on this device.`);
-  } catch (reason) {
-    show(String(reason));
-  }
+  fetched(id, 'download', { id });
 });
 
 listComponents().catch((reason) => show(String(reason)));

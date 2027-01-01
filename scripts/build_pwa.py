@@ -30,8 +30,8 @@ def pins(kernel: str) -> dict[str, object]:
     return found
 
 
-def shell(folder: Path, manifold: str, bridge: str, kernel: str, licences: str) -> None:
-    """The page, its scripts, and what makes it installable, for a layout in which the modules of the stages lie at `manifold`, `bridge`, and beneath `kernel`, and the list of licences at `licences`."""
+def shell(folder: Path, manifold: str, bridge: str, kernel: str, licences: str, tables: list[str]) -> None:
+    """The page, its scripts, and what makes it installable, for a layout in which the modules of the stages lie at `manifold`, `bridge`, and beneath `kernel`, the list of licences at `licences`, and the two tables of the weights at `tables`."""
     folder.mkdir(parents=True, exist_ok=True)
     for name in ("style.css", "main.js"):
         shutil.copyfile(ROOT / "apps/ui" / name, folder / name)
@@ -42,7 +42,7 @@ def shell(folder: Path, manifold: str, bridge: str, kernel: str, licences: str) 
     page = (ROOT / "apps/ui/index.html").read_text(encoding="utf-8")
     added = '<link rel="manifest" href="manifest.webmanifest">\n  <script type="module" src="transport.js"></script>\n</head>'
     (folder / "index.html").write_text(page.replace("</head>", added), encoding="utf-8")
-    (folder / "modules.js").write_text(f"export {{ default as Module }} from '{manifold}';\nexport const bridge = () => import('{bridge}');\nexport const licences = '{licences}';\n", encoding="utf-8")
+    (folder / "modules.js").write_text(f"export {{ default as Module }} from '{manifold}';\nexport const bridge = () => import('{bridge}');\nexport const licences = '{licences}';\nexport const tables = {json.dumps(tables)};\n", encoding="utf-8")
     (folder / "pins.json").write_text(json.dumps(pins(kernel)) + "\n", encoding="utf-8")
 
 

@@ -78,6 +78,8 @@ pub struct Offered {
     pub id: String,
     /// Whether its weights are stored, so that it runs without a download.
     pub stored: bool,
+    /// The identifiers of its weights whose download failed, each of which the user can ask for again (`A-118`).
+    pub failed: Vec<String>,
 }
 
 /// The form of a component that this device can hold, as a job names it.
@@ -113,14 +115,22 @@ impl Session {
     /// # Errors
     /// Returns the store's refusal to look.
     pub async fn components(&self) -> Result<Vec<Offered>, String> {
+        let queue = self.orchestrator.queue().await;
+        let queued = queue.map_err(|error| error.to_string())?.weights();
+        let budget = self.budget();
         let mut offered = Vec::new();
         for entry in &self.catalogue.table.shipped {
             if entry.slot != Slot::SingleImage {
                 continue;
             }
-            if let Ok(choice) = chosen(&self.catalogue, &entry.id, self.budget) {
+            if let Ok(choice) = chosen(&self.catalogue, &entry.id, budget) {
+                let failed = choice
+                    .weights
+                    .iter()
+                    .filter(|weight| queued.contains(*weight));
                 offered.push(Offered {
                     id: entry.id.clone(),
+                    failed: failed.cloned().collect(),
                     stored: self.is_stored(&choice).await?,
                 });
             }
@@ -135,13 +145,13 @@ impl Session {
     ) -> Result<BTreeMap<StageKind, ComponentChoice>, String> {
         let choice = match id {
             Some(id) if id == Slot::SingleImage.weight_free() => None,
-            Some(id) => Some(chosen(&self.catalogue, id, self.budget)?),
+            Some(id) => Some(chosen(&self.catalogue, id, self.budget())?),
             None => {
                 let filled = self.catalogue.table.fill(
                     Slot::SingleImage,
                     None,
                     Precision::Int8,
-                    self.budget,
+                    self.budget(),
                 );
                 let stored = self.is_stored(&filled.choice).await?;
                 (stored && !filled.choice.weights.is_empty()).then_some(filled.choice)
@@ -153,22 +163,48 @@ impl Session {
             .collect())
     }
 
-    /// Fetches the weights of a component, once, because the user asked for it.
+    /// Fetches each weight of a component that is not stored, once, because the user asked for it.
     ///
     /// # Errors
-    /// Returns that this device cannot hold it, or why a weight was not stored.
+    /// Returns that this device cannot hold the component, or, by its identifier, each weight that was not stored and why.
     pub async fn download(&self, registry: &dyn Registry, id: &str) -> Result<(), String> {
-        let choice = chosen(&self.catalogue, id, self.budget)?;
+        let choice = chosen(&self.catalogue, id, self.budget())?;
+        let mut missing = Vec::new();
+        for weight in &choice.weights {
+            let anchors = self.orchestrator.anchors().iter();
+            let anchor = anchors.clone().find(|anchor| anchor.identifier == *weight);
+            let anchor = anchor.ok_or_else(|| format!("the build has no digests for {weight}"))?;
+            let stored = self.orchestrator.store().has_weight(anchor).await;
+            if !stored.map_err(|error| error.to_string())? {
+                missing.push(weight);
+            }
+        }
+        let mut failures = Vec::new();
+        for weight in missing {
+            if let Err(failure) = self.retry(registry, weight).await {
+                failures.push(failure);
+            }
+        }
+        if failures.is_empty() {
+            Ok(())
+        } else {
+            Err(failures.join("; "))
+        }
+    }
+
+    /// Fetches one weight, once, because the user asked for it. A failure keeps its identifier for another try.
+    ///
+    /// # Errors
+    /// Returns, by its identifier, why the weight was not stored.
+    pub async fn retry(&self, registry: &dyn Registry, weight: &str) -> Result<(), String> {
         let queue = self.orchestrator.queue().await;
         let queue = queue.map_err(|error| error.to_string())?;
-        for weight in &choice.weights {
-            let fetched = self
-                .orchestrator
-                .download(registry, &queue, &self.job(), weight)
-                .await;
-            fetched.map_err(|error| format!("{weight}: {error}"))?;
-        }
-        Ok(())
+        let job = self.job();
+        let fetched = self
+            .orchestrator
+            .download(registry, &queue, &job, weight)
+            .await;
+        fetched.map_err(|error| format!("{weight}: {error}"))
     }
 }
 
