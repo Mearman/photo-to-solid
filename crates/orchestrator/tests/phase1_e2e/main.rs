@@ -128,6 +128,7 @@ tests! {
         uncalibrated_report,
     }
     sets {
+        generated_in_camera,
         small_set_rules,
     }
     units {

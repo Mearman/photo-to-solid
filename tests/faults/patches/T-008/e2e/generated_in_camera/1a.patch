@@ -1,0 +1,17 @@
+A generated solid stays in the frame of its photograph's camera.
+
+diff --git a/crates/measured-recon/src/placing.rs b/crates/measured-recon/src/placing.rs
+--- a/crates/measured-recon/src/placing.rs
++++ b/crates/measured-recon/src/placing.rs
+@@ -329,9 +329,9 @@
+     let own_middle = scale(&apply(&best.turn, &centre), best.scale);
+     let there = subtract(&[best.shift[0], best.shift[1], depth], &own_middle);
+     let placement = Placement {
+-        rotation: quaternion(&turn),
++        rotation: quaternion(&best.turn),
+         scale: best.scale,
+-        translation: apply(&back, &subtract(&there, &camera.translation)),
++        translation: there,
+     };
+     Ok((placement, fit))
+ }

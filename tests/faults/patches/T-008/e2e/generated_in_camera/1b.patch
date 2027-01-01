@@ -1,0 +1,14 @@
+A generated solid is turned into the cameras' frame but not moved there.
+
+diff --git a/crates/measured-recon/src/placing.rs b/crates/measured-recon/src/placing.rs
+--- a/crates/measured-recon/src/placing.rs
++++ b/crates/measured-recon/src/placing.rs
+@@ -331,7 +331,7 @@
+     let placement = Placement {
+         rotation: quaternion(&turn),
+         scale: best.scale,
+-        translation: apply(&back, &subtract(&there, &camera.translation)),
++        translation: apply(&back, &there),
+     };
+     Ok((placement, fit))
+ }

@@ -5960,6 +5960,18 @@
     }
    ]
   },
+  "e2e::generated_in_camera": {
+   "claims": [
+    "A-066"
+   ],
+   "faults": [
+    {
+     "clause": "a generated solid, moved by its stored placement and seen from the camera that registration found for the primary view, which is not the camera that fixes the frame, overlaps the object in that photo by at least `secondary_iou_min`, and its middle lies on the object in every other registered view",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-008/e2e/generated_in_camera/1[a-z].patch"
+    }
+   ]
+  },
   "e2e::cpu_operators_deterministic": {
    "claims": [
     "A-071"

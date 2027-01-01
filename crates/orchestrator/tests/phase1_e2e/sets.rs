@@ -3,8 +3,13 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use core_contracts::choices::Placement;
 use core_contracts::names::{StageKind, ViewStatus};
 use core_contracts::stage::ReconstructedShape;
+use measured_recon::camera::Camera;
+use measured_recon::linear::{IDENTITY, Vector, add, dot, norm, scale, subtract};
+use measured_recon::placing::moved;
+use recon_testkit::scene::looking;
 
 use crate::bench::*;
 use crate::jobs::*;
@@ -164,6 +169,144 @@ pub fn small_set_rules() {
             assert_eq!(first(&bench), first(&reconstructed(&turned, &[])));
         });
     });
+}
+
+/// A generated field, which is negative inside the solid, where its placement puts it.
+struct Placed {
+    values: Vec<f32>,
+    /// The samples along each axis, the first axis first.
+    samples: [usize; 3],
+    spacing: f64,
+    origin: Vector,
+    placement: Placement,
+}
+
+impl Placed {
+    fn of(bench: &Bench) -> Self {
+        let output = bench.reconstructed();
+        let ReconstructedShape::SignedDistance(field) = output.shape else {
+            panic!("no field");
+        };
+        let field = bench.read(field);
+        let bytes = bench.bytes(field.distances.address);
+        let words = bytes.as_chunks::<4>().0.iter();
+        Self {
+            values: words.map(|word| f32::from_le_bytes(*word)).collect(),
+            samples: [2, 1, 0].map(|axis| field.distances.shape[axis] as usize),
+            spacing: field.grid.spacing,
+            origin: field.grid.origin,
+            placement: bench.read(output.placement.expect("the solid has no placement")),
+        }
+    }
+
+    /// The middle of the field in the frame of the cameras.
+    fn middle(&self) -> Vector {
+        let half = [0, 1, 2].map(|axis| (self.samples[axis] - 1) as f64 * self.spacing / 2.0);
+        moved(&self.placement, &add(&self.origin, &half))
+    }
+
+    /// Takes a point of the cameras' frame back into the field, and tells whether the solid holds it.
+    fn holds(&self, point: &Vector) -> bool {
+        let still = Placement {
+            scale: 1.0,
+            translation: [0.0; 3],
+            ..self.placement
+        };
+        let from = subtract(point, &self.placement.translation);
+        // The columns of a rotation are the images of the axes, so a product with each of them turns back.
+        let own = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]
+            .map(|axis| dot(&moved(&still, &axis), &from) / self.placement.scale);
+        let place = [0, 1, 2].map(|axis| (own[axis] - self.origin[axis]) / self.spacing);
+        let inside = |axis: usize| place[axis].round() >= 0.0;
+        if !(0..3).all(inside) {
+            return false;
+        }
+        let [x, y, z] = place.map(|part| part.round() as usize);
+        let [width, height, depth] = self.samples;
+        x < width && y < height && z < depth && self.values[(z * height + y) * width + x] < 0.0
+    }
+
+    /// The pixels, of a grid with `STEP` between them, in which a camera sees the solid.
+    fn seen(&self, camera: &Camera, size: [usize; 2]) -> Vec<bool> {
+        let from = camera.position();
+        let middle = camera.place(&self.middle())[2];
+        let radius =
+            norm(&self.samples.map(|count| count as f64)) * self.spacing * self.placement.scale
+                / 2.0;
+        let step = self.spacing * self.placement.scale / 2.0;
+        let steps = (2.0 * radius / step).ceil() as usize;
+        pixels(size)
+            .map(|at| {
+                let ahead = subtract(&camera.unproject(&at, 1.0), &from);
+                (0..=steps)
+                    .map(|count| middle - radius + count as f64 * step)
+                    .any(|far| far > 0.0 && self.holds(&add(&from, &scale(&ahead, far))))
+            })
+            .collect()
+    }
+}
+
+/// The pixels between two rays of a comparison of outlines.
+const STEP: usize = 4;
+
+fn pixels([width, height]: [usize; 2]) -> impl Iterator<Item = [f64; 2]> {
+    let rows = (0..height).step_by(STEP);
+    rows.flat_map(move |y| {
+        (0..width)
+            .step_by(STEP)
+            .map(move |x| [x as f64 + 0.5, y as f64 + 0.5])
+    })
+}
+
+pub fn generated_in_camera() {
+    // The middle photograph is the nearest, so its outline is the largest.
+    let mut cameras = ring(3);
+    let near = scale(&cameras[1].position(), 0.85);
+    cameras[1] = looking(near, [0.0; 3], cameras[1].focal, SMALL);
+    let set = round(&painted(), &cameras);
+    let bench = reconstructed(&set, &[]);
+    let report = bench.route_report();
+    assert_eq!(report.components, ["silhouette-inflation"]);
+    let placed = Placed::of(&bench);
+    let poses = bench.read(bench.reconstructed().poses.unwrap());
+    assert_eq!(poses.views.len(), set.len());
+    let order = bench.images.borrow().clone();
+    let least = limit("secondary_iou_min", "number");
+    for (at, photo) in set.iter().enumerate() {
+        let used = report.views.iter().find(|own| own.image == order[at]);
+        let status = used.unwrap().status;
+        let own = poses.views.iter().find(|own| own.image == order[at]);
+        let own = own.unwrap();
+        // The camera that registration found, in the frame that registration chose.
+        let camera = Camera {
+            rotation: own.rotation,
+            translation: own.translation,
+            focal: own.focal_length_px,
+            centre: own.principal_point,
+        };
+        // What the photograph shows is taken from the equations of the object, and not from the mask that the job made.
+        let object = depths(&painted(), &photo.camera, photo.size);
+        let object = |[x, y]: [f64; 2]| object[y as usize * photo.size[0] + x as usize].is_finite();
+        let middle = camera.project(&placed.middle()).unwrap();
+        assert!(object(middle), "{}: {middle:?}", photo.name);
+        if at != 1 {
+            assert_eq!(status, ViewStatus::Checked, "{}", photo.name);
+            continue;
+        }
+        assert_eq!(status, ViewStatus::Conditioned);
+        // In the frame's own camera a solid that stays in the camera's frame would look right too.
+        assert!(
+            norm(&camera.translation) > 0.0 && camera.rotation != IDENTITY,
+            "the primary camera is the frame's own"
+        );
+        let seen = placed.seen(&camera, photo.size);
+        let pairs = || pixels(photo.size).map(object).zip(&seen);
+        let both = pairs().filter(|(one, two)| *one && **two).count();
+        let any = pairs().filter(|(one, two)| *one || **two).count();
+        let overlap = both as f64 / any as f64;
+        println!("the placed solid overlaps the photograph by {overlap:.3}");
+        assert!(overlap >= least, "{overlap}");
+    }
 }
 
 pub fn all_views_forwarded() {
