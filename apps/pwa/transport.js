@@ -20,7 +20,7 @@ async function holdsJobs() {
 // Before the worker opens the store, which would make an empty one.
 const lost = (async () => !(await caches.has('application')) && holdsJobs())();
 const worker = lost.catch(() => false).then(() => {
-  const started = new Worker(new URL('worker.js?role=app', import.meta.url), { type: 'module' });
+  const started = new Worker(new URL(`worker.js?role=app&touch=${navigator.maxTouchPoints}`, import.meta.url), { type: 'module' });
   started.onmessage = ({ data }) => {
     const call = waiting.get(data.id);
     if (call === undefined) return;
