@@ -21,7 +21,7 @@ const EVICTED = { mode: 'parametric', format: 'stl', loses: 'files', again: /^ar
 const EXHAUSTED = { photos: 'heavy', mode: 'organic', format: 'stl', unscaled: true, refuses: 'space', stops: /^storage-exhausted\n/, open: true, also: [{ photos: 'large' }] };
 // What only the test build does, with the faults of `application::trial::Trial`.
 const UNEXPORTED = { mode: 'parametric', format: 'step', gives: 'stl', trial: { exact: 'refuse' }, stops: /^awaiting-choice\n.*the test wants no solid.*a mesh in its place would have no STEP file/, ways: ['Save a mesh in place of the exact file'] };
-const HALTED = { mode: 'organic', format: 'stl', trial: { memory: 2 ** 20 }, stops: /^halted\n.*needs about \d+ bytes of memory/, open: true };
+const HALTED = { mode: 'organic', format: 'stl', trial: { reconstructionExhausts: true }, stops: /^halted\n.*needs about \d+ bytes of memory/, open: true };
 // Both ends of a length on two photographs of a few that look from almost one place, which stop before any object is built.
 const SPOTS = [[0, [0.4, 0.5]], [0, [0.6, 0.5]], [1, [0.4, 0.5]], [1, [0.6, 0.5]]];
 const MARKED = { photos: 'narrow', mode: 'organic', format: 'stl', unscaled: true, open: true };
