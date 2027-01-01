@@ -394,7 +394,7 @@ impl SolidificationStage for Damaged {
         input: &'a SolidificationInput,
     ) -> LocalFuture<'a, Result<SolidificationOutput, StageError>> {
         Box::pin(async move {
-            let field = read_shape(context, input.shape.clone()).await?;
+            let field = read_shape(context, input.shape).await?;
             let mut mesh = extract(&field, &Attempt(context)).map_err(stage_error)?;
             match self.damage {
                 Damage::Hole => {
