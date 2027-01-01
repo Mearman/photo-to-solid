@@ -27,8 +27,16 @@ fn opened(name: &str, trial: &str) -> (PathBuf, Mobile) {
 
 #[test]
 fn a_job_without_memory_goes_on_elsewhere() {
-    let (folder, mobile) = opened("halted", r#"{"memory": 1000}"#);
-    let told = mobile.submit(ORGANIC).unwrap();
+    // A photograph that does not decode is rejected by its name, so the memory halts a job only where decoding fits and a later stage does not.
+    let mut probed = (1..64).map(|mebibytes: u64| {
+        let trial = format!(r#"{{"memory": {}}}"#, mebibytes << 20);
+        let (folder, mobile) = opened(&format!("halted-{mebibytes}"), &trial);
+        let told = mobile.submit(ORGANIC).unwrap();
+        println!("{mebibytes} MiB: {told}");
+        (folder, mobile, told)
+    });
+    let found = probed.find(|(.., told)| !told.contains(r#""state":"failed""#));
+    let (folder, mobile, told) = found.unwrap();
     assert!(told.contains(r#""state":"halted""#), "{told}");
     assert!(told.contains("bytes of memory"), "{told}");
     let saved = folder.join("job.p2s-job");
