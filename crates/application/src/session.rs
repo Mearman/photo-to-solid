@@ -4,6 +4,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use artefact_store::manifest::{HaltReport, ImageFault, JobManifest};
+use artefact_store::storage::StorageError;
 use artefact_store::store::StoreError;
 use core_contracts::LocalFuture;
 use core_contracts::artefact::{ContentAddress, Schema, decode};
@@ -67,8 +68,8 @@ pub struct Session {
     budget: Budget,
     /// Whether no kept record of the last job could be read when the application was opened.
     damaged: bool,
-    /// Whether storage refused a write of the job that is being submitted.
-    write_refused: Cell<bool>,
+    /// The state that a write which storage refused calls for, of the job that is being submitted.
+    write_refused: Cell<Option<JobState>>,
 }
 
 impl Store for Session {
@@ -266,7 +267,7 @@ impl Session {
             catalogue,
             budget,
             damaged,
-            write_refused: Cell::new(false),
+            write_refused: Cell::new(None),
         })
     }
 
@@ -277,10 +278,15 @@ impl Session {
         budget
     }
 
-    /// Keeps whether storage refused a write, which the state of the job then names, and gives the error in words.
+    /// Keeps what a write that storage refused makes of the job, and gives the error in words.
     fn refused(&self, error: &JobError) -> String {
-        let storage = matches!(error, JobError::Store(StoreError::Storage { .. }));
-        self.write_refused.set(self.write_refused.get() || storage);
+        if let JobError::Store(StoreError::Storage { error, .. }) = error {
+            let state = match error {
+                StorageError::Exhausted => JobState::StorageExhausted,
+                _ => JobState::StorageError,
+            };
+            self.write_refused.set(Some(state));
+        }
         error.to_string()
     }
 
@@ -289,10 +295,19 @@ impl Session {
     /// # Errors
     /// Returns why an input could not be stored or the job not be started or run.
     pub async fn submit(&self, photos: &[Photo], options: &Options) -> Result<Status, String> {
-        self.write_refused.set(false);
-        match self.ran(photos, options).await {
-            Err(_) if self.write_refused.get() => self.told().await,
-            ran => {
+        self.write_refused.set(None);
+        let ran = self.ran(photos, options).await;
+        match (ran, self.write_refused.get()) {
+            // Storage that takes no write may not take the record of the job either, which then cannot say what became of it (`A-101`).
+            (Err(error), Some(state)) => match self.told().await {
+                Ok(status) if status.state == state.name() => Ok(status),
+                _ => Ok(Status {
+                    state: state.name(),
+                    diagnostic: Some(error),
+                    ..self.status()
+                }),
+            },
+            (ran, _) => {
                 ran?;
                 self.told().await
             }
