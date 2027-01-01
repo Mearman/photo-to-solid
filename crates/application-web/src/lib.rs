@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use application::request::{Options, Photo};
 use application::session::{Session, Status};
-use application::weights::Catalogue;
+use application::weights::{Catalogue, registry};
 use application::{LIMITS, ModelHost, Parts};
 use artefact_store::probe::Unwatched;
 use brep_web::Bridge;
@@ -16,6 +16,7 @@ use compute_backend::model::StoredModels;
 use core_contracts::LocalFuture;
 use core_contracts::component::ComputeBackend;
 use core_contracts::limits::Limits;
+use fetch_web::WebRegistry;
 use ingestion_calibration::support::QualifiedSensors;
 use js_sys::{Array, Function, Uint8Array};
 use manifold_adapter::Manifold;
@@ -23,6 +24,7 @@ use orchestrator::bundle::{Sink, Source};
 use orchestrator::compute::Clock;
 use orchestrator::governor::Bounds;
 use orchestrator::host::Host;
+use orchestrator::registry::DownloadLimits;
 use orchestrator::supervisor::Orchestrator;
 use orchestrator::watchdog::TimeLimits;
 use orchestrator::worker::{Memory, Workshop};
@@ -118,6 +120,14 @@ pub async fn boundary_main(manifold: JsValue, exact: Function) -> Result<(), JsV
         .map_err(JsValue::from)
 }
 
+/// The registry of weights that the build names.
+fn published() -> Result<WebRegistry, JsValue> {
+    let base = registry()?.ok_or_else(|| text("no registry of weights is published yet"))?;
+    let limits = Limits::parse(LIMITS).map_err(text)?;
+    let limits = DownloadLimits::read(&limits).map_err(text)?;
+    Ok(WebRegistry { base, limits })
+}
+
 /// The application, which runs in the orchestrator's worker.
 #[wasm_bindgen]
 pub struct Application {
@@ -125,7 +135,7 @@ pub struct Application {
     host: Rc<WebHost>,
 }
 
-/// Opens the application. `script` is the address of the module that starts a stage's worker, `log` takes each line about the workers that it starts, and `touch_points` is what the page reads of `navigator.maxTouchPoints`, which no worker has.
+/// Opens the application. `script` is the address of the module that starts a stage's worker, `log` takes each line about the workers that it starts, and `touch_points` is what the page reads of `navigator.maxTouchPoints`, which no worker has. `slots` and `anchor` are the two files of the bundle that say what weights it ships.
 ///
 /// # Errors
 /// Returns why the browser gives no storage or workers.
@@ -137,6 +147,8 @@ pub async fn open(
     exact: Function,
     log: Function,
     touch_points: u32,
+    slots: String,
+    anchor: String,
 ) -> Result<Application, JsValue> {
     let limits = Limits::parse(LIMITS).map_err(text)?;
     let storage = WebStorage::open(None).await.map_err(text)?;
@@ -151,20 +163,22 @@ pub async fn open(
     });
     let host = Rc::new(host.await?);
     let stages = composed(manifold, exact)?.stages;
+    let catalogue = Catalogue::read(&slots, &anchor)?;
     // A browser tells no free memory, so each kind of host has its bound (`A-003`).
     let bounds = Bounds::read(&limits).map_err(text)?;
     let mobile = HostSigns::read(touch_points).is_mobile();
     let budget = bounds.budgets(None, None, mobile).memory;
     let shared = Rc::clone(&host) as Rc<dyn Host>;
-    let opened = Orchestrator::open(shared, stages, Vec::new(), time, budget, chunk(&limits)?);
+    let opened = Orchestrator::open(
+        shared,
+        stages,
+        catalogue.anchors(),
+        time,
+        budget,
+        chunk(&limits)?,
+    );
     let orchestrator = opened.await.map_err(text)?;
-    let session = Session::open(
-        orchestrator,
-        "web",
-        Catalogue::default(),
-        Box::new(move || budget),
-    )
-    .await?;
+    let session = Session::open(orchestrator, "web", catalogue, Box::new(move || budget)).await?;
     Ok(Application { session, host })
 }
 
@@ -240,6 +254,30 @@ impl Application {
             .collect();
         let options = Options::read(&choices)?;
         self.ran(self.session.submit(&photos, &options)).await
+    }
+
+    /// The neural components for one photograph that this device can hold, in JSON.
+    ///
+    /// # Errors
+    /// Returns the store's refusal to look.
+    pub async fn components(&self) -> Result<String, JsValue> {
+        serde_json::to_string(&self.session.components().await?).map_err(text)
+    }
+
+    /// Fetches the weights of a component from the registry that the build names, because the user asked for it.
+    ///
+    /// # Errors
+    /// Returns that no registry is published, or why a weight was not stored.
+    pub async fn download(&self, id: String) -> Result<(), JsValue> {
+        Ok(self.session.download(&published()?, &id).await?)
+    }
+
+    /// Fetches one weight whose download failed, because the user asked for it.
+    ///
+    /// # Errors
+    /// As [`Application::download`].
+    pub async fn retry(&self, weight: String) -> Result<(), JsValue> {
+        Ok(self.session.retry(&published()?, &weight).await?)
     }
 
     /// Asks the running job to stop, whose own call then gives how it stands.

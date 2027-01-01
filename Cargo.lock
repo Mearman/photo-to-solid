@@ -69,6 +69,7 @@ dependencies = [
  "brep-web",
  "compute-backend",
  "core-contracts",
+ "fetch-web",
  "ingestion-calibration",
  "js-sys",
  "manifold-adapter",

@@ -1,7 +1,7 @@
 // The script of every worker of the web application: `role=app` runs the orchestrator, `role=boundary` one stage.
 import init, { boundary_main, open } from './application_web.js';
 // The build writes where the other modules lie, since each layout of the application puts them elsewhere.
-import { bridge, licences, Module } from './modules.js';
+import { bridge, licences, Module, tables } from './modules.js';
 
 const query = new URL(location.href).searchParams;
 const role = query.get('role');
@@ -13,6 +13,12 @@ const loaded = (async () => {
   manifold.setup();
   return manifold;
 })();
+/** A file of the application that says what weights it ships. */
+const table = async (address) => {
+  const found = await fetch(address);
+  if (!found.ok) throw new Error(`the table of weights ${address} is not there: ${found.status}`);
+  return found.text();
+};
 const exact = async () => (await bridge()).open(await (await fetch('pins.json')).json());
 
 if (role === 'boundary') {
@@ -20,7 +26,7 @@ if (role === 'boundary') {
 } else {
   // Whoever wants to know which workers the application starts can listen to this channel.
   const log = new BroadcastChannel('photo-to-solid log');
-  const application = loaded.then((manifold) => open(new URL('worker.js?role=boundary', import.meta.url).href, manifold, exact, (line) => log.postMessage(line), Number(query.get('touch'))));
+  const application = Promise.all([loaded, ...tables.map(table)]).then(([manifold, slots, anchor]) => open(new URL('worker.js?role=boundary', import.meta.url).href, manifold, exact, (line) => log.postMessage(line), Number(query.get('touch')), slots, anchor));
   // What the page can ask, by the name of the command.
   const answers = {
     licences: async () => {
@@ -37,8 +43,9 @@ if (role === 'boundary') {
     measure: async (held, { view, places, millimetres }) => JSON.parse(await held.measure(view, Float64Array.from(places.flat()), millimetres)),
     export: async (held) => [await held.export_file()],
     save: (held, { action }) => held.save(action),
-    // The web application ships no weight until it has a registry to fetch them from.
-    components: () => [],
+    components: async (held) => JSON.parse(await held.components()),
+    download: (held, { id }) => held.download(id),
+    retry: (held, { weight }) => held.retry(weight),
   };
   self.addEventListener('message', async ({ data }) => {
     if (data.id === undefined) return;

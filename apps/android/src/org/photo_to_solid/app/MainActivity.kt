@@ -42,6 +42,9 @@ private const val BRING_JOB = 3
 /** Half the side of the dot that shows a mark, in pixels. */
 private const val DOT = 12
 
+/** The choice that leaves the component to the application. */
+private const val BEST = "the best that is on this device"
+
 /** The routes of A-008, the first of which leaves the choice to the application. */
 private val ROUTES = listOf("chosen from the photographs", "measured", "sparse-view", "single-image", "relief")
 
@@ -61,7 +64,7 @@ This application runs on Google Play Services for AR (ARCore), which is provided
 
 /** The Android shell of `A-032`: it picks photographs, hands them to the application through the bindings, and shows what comes back. */
 class MainActivity : Activity() {
-    private val application by lazy { Application.open(filesDir.path, applicationInfo.nativeLibraryDir, "${applicationInfo.nativeLibraryDir}/libprogram.so").getOrThrow() }
+    private val application by lazy { Application.open(filesDir.path, applicationInfo.nativeLibraryDir, tables().path, "${applicationInfo.nativeLibraryDir}/libprogram.so").getOrThrow() }
     private var taken = 0
     private val marks = mutableListOf<JSONObject>()
     private val rectangle = mutableListOf<Pair<Int, List<Double>>>()
@@ -85,6 +88,11 @@ class MainActivity : Activity() {
     private lateinit var mode: Spinner
     private lateinit var route: Spinner
     private lateinit var format: Spinner
+    private lateinit var component: Spinner
+    private lateinit var download: Button
+    private lateinit var retries: LinearLayout
+    /** The neural components that the application offers, in the order of their choice. */
+    private var offered = listOf<JSONObject>()
     private lateinit var depth: EditText
     private lateinit var marker: EditText
     private lateinit var level: CheckBox
@@ -100,6 +108,14 @@ class MainActivity : Activity() {
         mode = choice(listOf("parametric", "organic", "hybrid"))
         route = choice(ROUTES)
         format = choice(listOf("3mf", "stl", "step"))
+        component = choice(listOf(BEST))
+        download = button("Download it") { chosen()?.getString("id")?.let { id -> fetch(id) { application.download(id).getOrThrow() } } }.apply { visibility = View.GONE }
+        retries = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        component.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) = offerDownload()
+
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
         depth = length("Depth in millimetres")
         marker = length("Side of the printed marker in millimetres")
         level = CheckBox(this).apply { text = "The marker lies level with the face of the part that the photo shows" }
@@ -146,7 +162,7 @@ class MainActivity : Activity() {
             orientation = LinearLayout.VERTICAL
         }
         cancel = button("Cancel") { application.cancel() }.apply { visibility = View.GONE }
-        form = listOf(button("Photographs") { pick() }, ratio, marked, mode, route, depth, marker, level, format, *limits.values.toTypedArray(), *times.values.toTypedArray(), button("Make") { make() }, button("Go on with a job from another device") { askForJob() }, button("Free storage") { run { application.take("storage").getOrThrow() } })
+        form = listOf(button("Photographs") { pick() }, ratio, marked, mode, route, component, download, retries, depth, marker, level, format, *limits.values.toTypedArray(), *times.values.toTypedArray(), button("Make") { make() }, button("Go on with a job from another device") { askForJob() }, button("Free storage") { run { application.take("storage").getOrThrow() } })
         val (photographs, choices) = form.take(1) to form.drop(1)
         (photographs + listOf(side, views) + choices + listOf(cancel, ways, measuring, shown, save, delivered, notice, button("Licences") { listLicences() })).forEach(column::addView)
         setContentView(ScrollView(this).apply {
@@ -154,6 +170,7 @@ class MainActivity : Activity() {
             fitsSystemWindows = true
             addView(column)
         })
+        thread { listComponents() }
         // A job that an earlier run left is shown as it stands.
         thread {
             val left = try {
@@ -163,6 +180,73 @@ class MainActivity : Activity() {
                 return@thread
             }
             if (left != "null") runOnUiThread { if (shown.text.isEmpty()) run { left } }
+        }
+    }
+
+    /** The folder of the two files that say what weights the application ships, which it reads from files and not from its package. */
+    private fun tables() = File(filesDir, "weights").also { folder ->
+        folder.mkdirs()
+        for (name in listOf("slots.json", "anchor.json")) {
+            assets.open("weights/$name").use { from -> File(folder, name).outputStream().use { from.copyTo(it) } }
+        }
+    }
+
+    private fun chosen() = offered.getOrNull(component.selectedItemPosition - 1)
+
+    private fun offerDownload() {
+        download.visibility = if (chosen()?.getBoolean("stored") == false) View.VISIBLE else View.GONE
+    }
+
+    /** Tells the application how much memory is free, which only an activity manager knows, before it decides what fits. */
+    private fun tellFreeMemory() {
+        val memory = ActivityManager.MemoryInfo()
+        getSystemService(ActivityManager::class.java).getMemoryInfo(memory)
+        application.tellFreeMemory(memory.availMem.toULong())
+    }
+
+    /** Lists the components that this device can hold, and each weight whose download failed, which only the user asks for again (A-118). Runs on a thread of its own. */
+    private fun listComponents() {
+        try {
+            tellFreeMemory()
+            val listed = JSONArray(application.components().getOrThrow())
+            runOnUiThread {
+                val picked = chosen()?.getString("id")
+                offered = (0 until listed.length()).map(listed::getJSONObject)
+                val names = listOf(BEST) + offered.map { if (it.getBoolean("stored")) it.getString("id") else "${it.getString("id")} (needs a download)" }
+                component.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, names)
+                component.setSelection(offered.indexOfFirst { it.getString("id") == picked } + 1)
+                retries.removeAllViews()
+                for (entry in offered) {
+                    val failed = entry.getJSONArray("failed")
+                    for (weight in (0 until failed.length()).map(failed::getString)) {
+                        retries.addView(button("Try the download of $weight again") { fetch(weight) { application.retry(weight).getOrThrow() } })
+                    }
+                }
+                offerDownload()
+            }
+        } catch (failure: Failure) {
+            runOnUiThread { shown.text = failure.reason() }
+        }
+    }
+
+    /** Lets the application fetch what the user asked for. */
+    private fun fetch(name: String, work: () -> Unit) {
+        shown.text = "Downloading $name."
+        busy(true)
+        cancel.visibility = View.GONE
+        thread {
+            val ended = try {
+                tellFreeMemory()
+                work()
+                "$name is on this device."
+            } catch (failure: Failure) {
+                failure.reason()
+            }
+            runOnUiThread {
+                busy(false)
+                shown.text = ended
+            }
+            listComponents()
         }
     }
 
@@ -372,6 +456,7 @@ class MainActivity : Activity() {
             .put("mode", mode.selectedItem)
             .put("route", chosenRoute)
             .put("format", format.selectedItem)
+            .put("component", chosen()?.getString("id") ?: JSONObject.NULL)
             .put("depth", number(depth))
             .put("markerSide", number(marker))
             .put("markerLevel", level.isChecked)
@@ -402,9 +487,7 @@ class MainActivity : Activity() {
         busy(true)
         thread {
             try {
-                val memory = ActivityManager.MemoryInfo()
-                getSystemService(ActivityManager::class.java).getMemoryInfo(memory)
-                application.tellFreeMemory(memory.availMem.toULong())
+                tellFreeMemory()
                 val status = JSONObject(work())
                 val completed = status.getString("state") == "completed"
                 val said = status.getJSONArray("said")

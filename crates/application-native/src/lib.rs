@@ -171,6 +171,17 @@ pub fn helper(arguments: &[String]) -> Option<Result<(), String>> {
 
 pub use application::session::Status;
 
+/// The registry of weights that the build names.
+fn published() -> Result<NativeRegistry, String> {
+    let base = registry()?.ok_or("no registry of weights is published yet")?;
+    let limits = DownloadLimits::read(&limits()?).map_err(|error| error.to_string())?;
+    Ok(NativeRegistry {
+        base,
+        limits,
+        authorities: None,
+    })
+}
+
 /// An application that owns one job.
 pub struct Application {
     session: Session,
@@ -366,14 +377,15 @@ impl Application {
     /// # Errors
     /// Returns that no registry is published, or why a weight was not stored.
     pub fn download(&self, id: &str) -> Result<(), String> {
-        let base = registry()?.ok_or("no registry of weights is published yet")?;
-        let limits = DownloadLimits::read(&limits()?).map_err(|error| error.to_string())?;
-        let registry = NativeRegistry {
-            base,
-            limits,
-            authorities: None,
-        };
-        pollster::block_on(self.session.download(&registry, id))
+        pollster::block_on(self.session.download(&published()?, id))
+    }
+
+    /// Fetches one weight whose download failed, because the user asked for it.
+    ///
+    /// # Errors
+    /// As [`Application::download`].
+    pub fn retry(&self, weight: &str) -> Result<(), String> {
+        pollster::block_on(self.session.retry(&published()?, weight))
     }
 
     /// How the job stands.
@@ -440,15 +452,20 @@ pub struct Mobile {
 }
 
 impl Mobile {
-    /// Opens the application on the folders that the system gives it, with the `program` for its heavy stages where the system lets it start one.
+    /// Opens the application on the folders that the system gives it, with the `program` for its heavy stages where the system lets it start one. `weights` is the folder of `slots.json` and `anchor.json` that the shell installed, without which the build offers no neural component.
     ///
     /// # Errors
     /// Returns why it could not be opened.
-    pub fn open(data: &str, libraries: &str, program: Option<&str>) -> Result<Self, String> {
+    pub fn open(
+        data: &str,
+        libraries: &str,
+        weights: Option<&str>,
+        program: Option<&str>,
+    ) -> Result<Self, String> {
         let places = Places {
             data: data.into(),
             libraries: libraries.into(),
-            weights: None,
+            weights: weights.map(PathBuf::from),
             program: program.map(PathBuf::from),
         };
         let application = Application::open(&places, "mobile")?;
@@ -462,6 +479,31 @@ impl Mobile {
     /// As [`Application::tell_free_memory`].
     pub fn tell_free_memory(&self, bytes: u64) {
         self.application.tell_free_memory(bytes);
+    }
+
+    /// The neural components for one photograph that this device can hold, in JSON.
+    ///
+    /// # Errors
+    /// Returns the store's refusal to look.
+    pub fn components(&self) -> Result<String, String> {
+        let offered = self.application.components()?;
+        serde_json::to_string(&offered).map_err(|error| error.to_string())
+    }
+
+    /// As [`Application::download`].
+    ///
+    /// # Errors
+    /// As [`Application::download`].
+    pub fn download(&self, id: &str) -> Result<(), String> {
+        self.application.download(id)
+    }
+
+    /// As [`Application::retry`].
+    ///
+    /// # Errors
+    /// As [`Application::download`].
+    pub fn retry(&self, weight: &str) -> Result<(), String> {
+        self.application.retry(weight)
     }
 
     /// Takes a photograph for the next job.

@@ -8,7 +8,10 @@ mod ffi {
         type Application;
 
         #[swift_bridge(associated_to = Application)]
-        fn open(data: String, libraries: String) -> Result<Application, String>;
+        fn open(data: String, libraries: String, weights: String) -> Result<Application, String>;
+        fn components(self: &Application) -> Result<String, String>;
+        fn download(self: &Application, id: String) -> Result<String, String>;
+        fn retry(self: &Application, weight: String) -> Result<String, String>;
         fn add_photo(self: &Application, name: String, file: Vec<u8>);
         fn add_sensor_frame(
             self: &Application,
@@ -45,8 +48,22 @@ mod ffi {
 pub struct Application(Mobile);
 
 impl Application {
-    fn open(data: String, libraries: String) -> Result<Self, String> {
-        Mobile::open(&data, &libraries, None).map(Self)
+    fn open(data: String, libraries: String, weights: String) -> Result<Self, String> {
+        Mobile::open(&data, &libraries, Some(&weights), None).map(Self)
+    }
+
+    fn components(&self) -> Result<String, String> {
+        self.0.components()
+    }
+
+    /// Gives the component whose weights are stored.
+    fn download(&self, id: String) -> Result<String, String> {
+        self.0.download(&id).map(|()| id)
+    }
+
+    /// Gives the weight that is stored.
+    fn retry(&self, weight: String) -> Result<String, String> {
+        self.0.retry(&weight).map(|()| weight)
     }
 
     fn add_photo(&self, name: String, file: Vec<u8>) {
