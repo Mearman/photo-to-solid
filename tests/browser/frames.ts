@@ -1,5 +1,5 @@
 // Pages of the harness as frames of one page. A mobile browser suspends every tab but the one in front, and WebDriver runs one command at a time, so neither tabs nor scripts that wait can be used there.
-import { STEP, type Tab } from './driver';
+import { ARRIVAL, type Tab, TRIES } from './driver';
 
 /** Runs the body of a function in the page that a browser shows, and returns its value. It must not wait. */
 export type Run = <T>(body: string) => Promise<T>;
@@ -32,14 +32,18 @@ export class Frames {
     };
   }
 
-  /** Opens the page of the frames. WebDriver's own command can return while Safari still shows the page before, and frames added to that one would go with it. */
+  /** Opens the page of the frames. WebDriver's own command can return while Safari still shows the page before, and frames added to that one would go with it. It can also lose the command, so Safari is sent there again. */
   private async arrive(address: string): Promise<void> {
-    await this.navigate(address);
-    const started = Date.now();
-    while (!(await this.run<boolean>(`return location.href === ${JSON.stringify(address)} && document.readyState === 'complete';`))) {
-      if (Date.now() - started > STEP) throw new Error(`the browser does not arrive at ${address}`);
-      await new Promise((done) => setTimeout(done, LONGEST_PAUSE));
+    for (let tries = 1; tries <= TRIES; tries += 1) {
+      if (tries > 1) console.warn(`the browser did not show ${address} within ${ARRIVAL} ms, so it is sent there again`);
+      await this.navigate(address);
+      const started = Date.now();
+      while (Date.now() - started < ARRIVAL) {
+        if (await this.run<boolean>(`return location.href === ${JSON.stringify(address)} && document.readyState === 'complete';`)) return;
+        await new Promise((done) => setTimeout(done, LONGEST_PAUSE));
+      }
     }
+    throw new Error(`the browser does not arrive at ${address}`);
   }
 
   /** Evaluates `code` in a frame, waits for the promise that it may give, and fails if the frame goes first. */
