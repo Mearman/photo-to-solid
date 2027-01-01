@@ -61,16 +61,20 @@ async function made(browser, address, asked, side) {
   }
 }
 
-/** What runs before the script of the page and of every worker, and lets the browser refuse large writes once they have filled a small room for `space`, and a smaller one for `write`. Small writes, as the job's records are, still succeed, so the job can say what became of it. */
+/** What runs before the script of the page and of every worker, and lets the browser refuse what is stored. For `space`, large writes are refused once they have filled a small room, and small ones, as the job's records are, still succeed, so the job can say what became of it. For `write`, every write of any bytes is refused from the moment the job is submitted, as the desktop driver does. */
 const refusing = (what) => `{
-  let left = ${what === 'space' ? ROOM : 1 << 20};
+  let left = ${what === 'space' ? ROOM : 0};
+  // A worker starts only for a submitted job, and the page arms itself at the submission.
+  let armed = ${what === 'space'} || typeof document === 'undefined';
+  globalThis.armRefusal = () => { armed = true; };
   const guard = (holder, name, size) => {
     const own = holder.prototype[name];
     holder.prototype[name] = function (...given) {
+      const bytes = size(given[0]);
       // A file is written in chunks, each of which is larger than any record.
-      const large = size(given[0]) > 1 << 16 ? size(given[0]) : 0;
-      if (large > left) throw new DOMException('refused by the test', '${what === 'space' ? 'QuotaExceededError' : 'UnknownError'}');
-      left -= large;
+      const counted = ${what === 'space'} && bytes <= 1 << 16 ? 0 : bytes;
+      if (armed && counted > left) throw new DOMException('refused by the test', '${what === 'space' ? 'QuotaExceededError' : 'UnknownError'}');
+      if (armed) left -= counted;
       return own.apply(this, given);
     };
   };
@@ -147,12 +151,15 @@ async function worked(page, { mode, format, files, sides, corners, route = '', u
   await page.getByLabel('Format').selectOption(format);
   if (depth !== null) await page.getByLabel('Depth in millimetres').fill(String(depth));
   if (component) await page.locator('#component').selectOption(component);
+  await page.evaluate(() => globalThis.armRefusal?.());
   await page.getByRole('button', { name: 'Make' }).click();
   const status = page.locator('#status');
   // A job that never ends is told apart from a slow one by what its workers did last.
   const finished = () => page.waitForFunction(() => !['', 'Working.'].includes(document.getElementById('status').textContent), null, { timeout: within }).catch(async (error) => {
-    const noted = await page.evaluate(() => window.boundaries.slice(-6));
-    throw new Error(`${error.message} The workers noted last: ${noted.join(' | ') || 'nothing'}. The console's errors: ${page.errors.slice(-3).join(' | ') || 'none'}`);
+    const noted = await page.evaluate(() => window.boundaries.slice(-30));
+    // A worker that does not answer is held by its own computing, and one that answers waits for something.
+    const answers = await Promise.all(page.workers().map((worker) => Promise.race([worker.evaluate(() => 'answers'), new Promise((resolve) => setTimeout(resolve, 5_000, 'is busy'))]).then((said) => `${worker.url().split('/').pop()} ${said}`, String)));
+    throw new Error(`${error.message} The workers noted last: ${noted.join(' | ') || 'nothing'}. The console's errors: ${page.errors.slice(-3).join(' | ') || 'none'}. The workers: ${answers.join(', ') || 'none'}`);
   });
   const lacking = async (what) => { throw new Error(`the page has no ${what}, and shows: ${await status.textContent()}`); };
   if (cancel) await page.getByRole('button', { name: 'Cancel' }).click();

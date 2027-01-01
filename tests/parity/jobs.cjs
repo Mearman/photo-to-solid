@@ -405,7 +405,7 @@ async function report(identifiers, made, kind, versions, own = {}, abreast = 1) 
       process.stderr.write(`parity: ${identifier} runs\n`);
       results[identifier] = await run(identifier).catch((error) => ({ passed: false, why: String(error) }));
       const { passed, why = '' } = results[identifier];
-      process.stderr.write(`parity: ${identifier} ${passed ? 'passed' : `failed: ${String(why).replace(/\s+/g, ' ').slice(0, 600)}`}\n`);
+      process.stderr.write(`parity: ${identifier} ${passed ? 'passed' : `failed: ${String(why).replace(/\s+/g, ' ').slice(0, 4000)}`}\n`);
     }
   };
   await Promise.all(Array.from({ length: abreast }, work));
