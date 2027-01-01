@@ -119,7 +119,7 @@ async function downloaded(page, within) {
 }
 
 /** Makes the file of a job through the page that is open. */
-async function worked(page, { mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], marked, measured, level = true, cancel = false, ways = [], refuses, component, download, within }, side) {
+async function worked(page, { mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], marked, measured, level = true, cancel = false, ways = [], refuses, component, download, fetches, within }, side) {
   await page.getByLabel('Photographs', { exact: true }).setInputFiles(files);
   if (!unscaled) await page.getByLabel('Side of the printed marker in millimetres').fill(String(side));
   const click = async (picture, [x, y]) => {
@@ -148,6 +148,10 @@ async function worked(page, { mode, format, files, sides, corners, route = '', u
   await page.getByLabel('Format').selectOption(format);
   if (depth !== null) await page.getByLabel('Depth in millimetres').fill(String(depth));
   if (component) await page.locator('#component').selectOption(component);
+  if (fetches) {
+    await page.locator('#download').click();
+    await page.locator('#download').waitFor({ state: 'hidden', timeout: within });
+  }
   await page.getByRole('button', { name: 'Make' }).click();
   const status = page.locator('#status');
   // A job that never ends is told apart from a slow one by what its workers did last.
