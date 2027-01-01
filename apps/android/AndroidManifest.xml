@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.photo_to_solid.app" android:versionCode="1" android:versionName="0.1.0">
   <uses-sdk android:minSdkVersion="35" android:targetSdkVersion="35"/>
+  <!-- The application opens a connection only to fetch the weights of a component that the user asks for (A-024). -->
+  <uses-permission android:name="android.permission.INTERNET"/>
   <!-- What the library of ARCore declares, which nothing merges into this file. scripts/build_android.py refuses a build whose library declares more. -->
   <queries>
     <package android:name="com.google.ar.core"/>

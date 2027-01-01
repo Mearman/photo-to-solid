@@ -129,6 +129,21 @@ function install(number) {
   installed = number;
 }
 
+/** Refuses and counts every packet that this user of the device would send, over both protocols. */
+function firewall(user) {
+  const tables = ['iptables', 'ip6tables'];
+  const rule = `OUTPUT -m owner --uid-owner ${user} -j REJECT`;
+  for (const table of tables) root(`${table} -I ${rule}`);
+  const counted = (table) => root(`${table} -L OUTPUT -v -x -n`).split('\n').filter((line) => line.includes(`owner UID match ${user}`)).reduce((sum, line) => sum + Number(line.trim().split(/\s+/)[0]), 0);
+  const refused = () => tables.reduce((sum, table) => sum + counted(table), 0);
+  refused.user = user;
+  return {
+    refused,
+    cleared: () => tables.forEach((table) => root(`${table} -Z OUTPUT`)),
+    ended: () => tables.forEach((table) => root(`${table} -D ${rule}`)),
+  };
+}
+
 /** Names the faults of the test build in the folder of its data, before it is opened for the first time. */
 function afflict(trial) {
   const folder = mkdtempSync(join(tmpdir(), 'trial-'));
@@ -275,14 +290,18 @@ report(process.argv.slice(2), bounded('mobile', made), 'process', () => ({ andro
     const shown = await seen('the texts', ({ text }) => Object.keys(first.texts).some((file) => text.startsWith(file)));
     return licences(join(ROOT, 'dist/android'), [...names], shown.text);
   },
-  // The application has no permission to open a connection, so the system refuses each one. The device has no network either.
   'offline-use': async () => {
-    if (/android\.permission\.INTERNET/.test(shell(`dumpsys package ${PACKAGE}`))) return { passed: false, why: 'the application may open connections, which nothing here counts' };
-    shell('cmd connectivity airplane-mode enable');
+    const { refused, cleared, ended } = firewall(root(`stat -c %u /data/data/${PACKAGE}`));
     try {
-      return await everyRoute(made, 'process');
+      // The count is believed only once it has seen an attempt of the application's own user.
+      root(`su ${refused.user} nc -w 2 10.0.2.2 9 || true`);
+      if (refused() === 0) return { passed: false, why: 'the system does not count what the application may not send' };
+      cleared();
+      const result = await everyRoute(made, 'process');
+      const attempts = refused();
+      return attempts === 0 ? result : { passed: false, why: `the application tried to send ${attempts} packets` };
     } finally {
-      shell('cmd connectivity airplane-mode disable');
+      ended();
     }
   },
   // tests/parity/android.sh names the key that signed the application.
