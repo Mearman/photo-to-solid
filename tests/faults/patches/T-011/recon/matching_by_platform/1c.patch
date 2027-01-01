@@ -1,0 +1,15 @@
+CUDA reports itself unavailable without the library that did not load.
+Environments: windows-ci
+
+diff --git a/crates/compute-backend/src/gpu/cuda.rs b/crates/compute-backend/src/gpu/cuda.rs
+--- a/crates/compute-backend/src/gpu/cuda.rs
++++ b/crates/compute-backend/src/gpu/cuda.rs
+@@ -48,7 +48,7 @@
+             #[allow(unsafe_code)]
+             fn load(name: &str) -> Result<Self, BackendError> {
+                 let missing = |error: libloading::Error| {
+-                    BackendError::Unavailable(format!("{name}: {error}"))
++                    BackendError::Unavailable(error.to_string().replace(name, "a library"))
+                 };
+                 // SAFETY: loading the driver runs its initialiser, as every CUDA program does.
+                 let library = unsafe { Library::new(name) }.map_err(missing)?;

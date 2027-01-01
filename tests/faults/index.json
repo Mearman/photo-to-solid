@@ -4761,6 +4761,18 @@
     }
    ]
   },
+  "recon::matching_by_platform": {
+   "claims": [
+    "A-056"
+   ],
+   "faults": [
+    {
+     "clause": "each GPU backend that `A-128` requires on the platform registers both kernels, and either gives outputs within tolerance of the CPU backend for both or reports itself unavailable with the driver's own result",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-011/recon/matching_by_platform/1[a-z].patch"
+    }
+   ]
+  },
   "recon::priors_used": {
    "claims": [
     "A-038"
