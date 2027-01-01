@@ -91,8 +91,22 @@ async function reopened(page, address, { loses, within }) {
   return page.locator('#status').textContent();
 }
 
+/** Asks for the download of the chosen component, opens the application again, and gives what it said, the retries that it then offers, and how often the registry had been asked before and after. */
+async function downloaded(page, within) {
+  const requests = () => page.evaluate(() => window.boundaries.filter((line) => line.startsWith('request ')).length);
+  await page.locator('#download').click();
+  await page.waitForFunction(() => /trial\/\w+@int8: /.test(document.getElementById('status').textContent), null, { timeout: within });
+  const told = await page.locator('#status').textContent();
+  const first = await requests();
+  await page.reload();
+  const retry = page.locator('#retries button');
+  await retry.first().waitFor({ state: 'attached' });
+  // The list of boundaries starts anew with the page.
+  return { downloaded: told, retries: await retry.allTextContents(), requests: [first, first + (await requests())] };
+}
+
 /** Makes the file of a job through the page that is open. */
-async function worked(page, { mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], marked, measured, level = true, cancel = false, ways = [], refuses, within }, side) {
+async function worked(page, { mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], marked, measured, level = true, cancel = false, ways = [], refuses, component, download, within }, side) {
   await page.getByLabel('Photographs', { exact: true }).setInputFiles(files);
   if (!unscaled) await page.getByLabel('Side of the printed marker in millimetres').fill(String(side));
   const click = async (picture, [x, y]) => {
@@ -120,6 +134,7 @@ async function worked(page, { mode, format, files, sides, corners, route = '', u
   await page.getByLabel('Route').selectOption(route);
   await page.getByLabel('Format').selectOption(format);
   if (depth !== null) await page.getByLabel('Depth in millimetres').fill(String(depth));
+  if (component) await page.locator('#component').selectOption(component);
   await page.getByRole('button', { name: 'Make' }).click();
   const status = page.locator('#status');
   const finished = () => page.waitForFunction(() => !['', 'Working.'].includes(document.getElementById('status').textContent), null, { timeout: within });
@@ -145,6 +160,7 @@ async function worked(page, { mode, format, files, sides, corners, route = '', u
     await page.getByRole('button', { name: 'Set the scale' }).click();
     await finished();
   }
+  if (download) return { state: await status.textContent(), ...(await downloaded(page, within)) };
   const shown = await status.textContent();
   const said = await page.locator('#said li').allTextContents();
   const [state, ...notes] = shown.split('\n');

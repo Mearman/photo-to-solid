@@ -109,7 +109,7 @@ async function made(asked, side) {
 }
 
 /** Makes the file of a job through the page, and gives it, or the state that the page shows instead. */
-async function worked({ home, at, call, find, click, type, status }, { mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], marked, measured, level = true, cancel = false, ways = [], still = false, within }, side) {
+async function worked({ home, at, call, find, click, type, status, start }, { mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], marked, measured, level = true, cancel = false, ways = [], still = false, component, download, within }, side) {
   // WebDriver takes several files as lines.
   await type('#photos', files.join('\n'));
   if (!unscaled) await type('#marker', String(side));
@@ -138,6 +138,7 @@ async function worked({ home, at, call, find, click, type, status }, { mode, for
   if (level) await click('#level');
   for (const [list, chosen] of [['mode', mode], ['route', route], ['format', format]]) await click(`#${list} option[value="${chosen}"]`);
   if (depth !== null) await type('#depth', String(depth));
+  if (component) await until(START_LIMIT, 'the component', () => click(`#component option[value="${component}"]`).then(() => true, () => undefined));
   await click('#job button[type=submit]');
   const finished = () => until(within, 'the job', async () => { const text = await status(); return ['', 'Working.'].includes(text) ? undefined : text; });
   if (cancel) await click('#cancel');
@@ -159,6 +160,16 @@ async function worked({ home, at, call, find, click, type, status }, { mode, for
     await type('#length', (measured * share).toFixed(4));
     await click('#measure');
     state = await finished();
+  }
+  if (download) {
+    const asked = () => readFileSync(join(home, 'data', DATA, 'requests.txt'), 'utf8').trim().split('\n').length;
+    await click('#download');
+    const downloaded = await until(within, 'the download', async () => { const text = await status(); return /trial\/\w+@int8: /.test(text) ? text : undefined; });
+    const first = asked();
+    await call('DELETE', at);
+    const again = await start();
+    const retries = await until(START_LIMIT, 'the retries', async () => { const found = await again.call('POST', `${again.at}/execute/sync`, { script: "return [...document.querySelectorAll('#retries button')].map((item) => item.textContent)", args: [] }); return found.length > 0 ? found : undefined; });
+    return { state, downloaded, retries, requests: [first, asked()] };
   }
   const said = await call('POST', `${at}/execute/sync`, { script: "return [...document.querySelectorAll('#said li')].map((item) => item.textContent)", args: [] });
   const [ended, ...notes] = state.split('\n');
