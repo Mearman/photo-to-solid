@@ -43,8 +43,8 @@ const BENCHMARK = JSON.parse(readFileSync(join(ROOT, 'configs/benchmark.json'), 
 const LIMITS = JSON.parse(readFileSync(join(ROOT, 'configs/limits.json'), 'utf8'));
 /** One of them. `within` is how many milliseconds a driver waits for it. */
 const baseline = (photos, more) => ({ photos: `baseline/${photos}`, format: 'stl', unscaled: true, within: 5_400_000, trial: {}, bounded: true, ...more });
-// One extrusion with a blend on every edge but one that its outline sweeps.
-const BLENDS = Array.from({ length: BENCHMARK.baseline['exact-export'].declared_features - 1 }, (_, at) => (at % 2 === 0 ? { fillet: 0.2 } : { chamfer: 0.2 }));
+// One extrusion with a blend on every edge but one that its outline sweeps. The trace of a 12-megapixel photograph cuts each square corner with a step of one pixel of its mask, about 0.8 mm here, and a blend of a twentieth of the depth fits on both ends of such a step.
+const BLENDS = Array.from({ length: BENCHMARK.baseline['exact-export'].declared_features - 1 }, (_, at) => (at % 2 === 0 ? { fillet: 0.05 } : { chamfer: 0.05 }));
 // The component of the test build, whose first weight the registry of that build refuses and whose second it serves with other bytes.
 const LACKING = { mode: 'organic', format: 'stl', unscaled: true, component: 'triposr', trial: { weights: ['refuse', 'corrupt'] }, stops: /^missing-weights\n.*trial\/first@int8.*trial\/second@int8/ };
 const FAILED_DOWNLOADS = [/trial\/first@int8: .*status 503/, /trial\/second@int8: .*not that of the weight/];
