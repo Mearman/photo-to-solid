@@ -31,7 +31,7 @@ use orchestrator::bundle::{Sink, Source};
 use orchestrator::compute::Clock;
 use orchestrator::governor::{Bounds, MemoryTelemetry};
 use orchestrator::host::{Host, Isolation};
-use orchestrator::registry::DownloadLimits;
+use orchestrator::registry::{DownloadLimits, Registry};
 use orchestrator::supervisor::Orchestrator;
 use orchestrator::watchdog::TimeLimits;
 use orchestrator::worker::{Memory, Workshop};
@@ -188,6 +188,9 @@ pub struct Application {
     host: Rc<NativeHost>,
     /// The free memory that the shell was last told, which only Android's tells.
     told: Rc<Cell<Option<u64>>>,
+    /// Where the installation keeps its files, which a test build reads its faults from.
+    #[cfg(feature = "fault-injection")]
+    places: Places,
 }
 
 impl Application {
@@ -240,6 +243,8 @@ impl Application {
             }
             None => Catalogue::default(),
         };
+        #[cfg(feature = "fault-injection")]
+        let catalogue = trial(places)?.catalogue(catalogue)?;
         let time = TimeLimits::read(&limits_of).map_err(|error| error.to_string())?;
         // What one heavy stage may hold follows from what the host has free before each run (`A-003`).
         let bounds = Bounds::read(&limits_of).map_err(|error| error.to_string())?;
@@ -260,6 +265,8 @@ impl Application {
                 session,
                 host,
                 told,
+                #[cfg(feature = "fault-injection")]
+                places: places.clone(),
             })
         })
     }
@@ -377,7 +384,7 @@ impl Application {
     /// # Errors
     /// Returns that no registry is published, or why a weight was not stored.
     pub fn download(&self, id: &str) -> Result<(), String> {
-        pollster::block_on(self.session.download(&published()?, id))
+        pollster::block_on(self.session.download(&*self.registry()?, id))
     }
 
     /// Fetches one weight whose download failed, because the user asked for it.
@@ -385,7 +392,25 @@ impl Application {
     /// # Errors
     /// As [`Application::download`].
     pub fn retry(&self, weight: &str) -> Result<(), String> {
-        pollster::block_on(self.session.retry(&published()?, weight))
+        pollster::block_on(self.session.retry(&*self.registry()?, weight))
+    }
+
+    /// The registry that weights are fetched from.
+    fn registry(&self) -> Result<Box<dyn Registry>, String> {
+        #[cfg(feature = "fault-injection")]
+        {
+            let requests = self.places.data.join("requests.txt");
+            let note = move |line: &str| {
+                use std::fs::OpenOptions;
+                let file = OpenOptions::new().create(true).append(true).open(&requests);
+                // The test fails by the missing line where it cannot be written.
+                drop(file.and_then(|mut file| writeln!(file, "{line}")));
+            };
+            if let Some(registry) = trial(&self.places)?.registry(Rc::new(note)) {
+                return Ok(Box::new(registry));
+            }
+        }
+        Ok(Box::new(published()?))
     }
 
     /// How the job stands.

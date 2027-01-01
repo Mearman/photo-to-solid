@@ -24,7 +24,9 @@ use orchestrator::bundle::{Sink, Source};
 use orchestrator::compute::Clock;
 use orchestrator::governor::Bounds;
 use orchestrator::host::Host;
-use orchestrator::registry::DownloadLimits;
+#[cfg(feature = "fault-injection")]
+use orchestrator::registry::{Body, DownloadError};
+use orchestrator::registry::{DownloadLimits, Registry};
 use orchestrator::supervisor::Orchestrator;
 use orchestrator::watchdog::TimeLimits;
 use orchestrator::worker::{Memory, Workshop};
@@ -133,6 +135,9 @@ fn published() -> Result<WebRegistry, JsValue> {
 pub struct Application {
     session: Session,
     host: Rc<WebHost>,
+    /// The registry of the stand-in weights, where the trial names them.
+    #[cfg(feature = "fault-injection")]
+    requests: Option<application::trial::TrialRegistry>,
 }
 
 /// Opens the application. `script` is the address of the module that starts a stage's worker, `log` takes each line about the workers that it starts, and `touch_points` is what the page reads of `navigator.maxTouchPoints`, which no worker has. `slots` and `anchor` are the two files of the bundle that say what weights it ships.
@@ -164,6 +169,13 @@ pub async fn open(
     let host = Rc::new(host.await?);
     let stages = composed(manifold, exact)?.stages;
     let catalogue = Catalogue::read(&slots, &anchor)?;
+    #[cfg(feature = "fault-injection")]
+    let (catalogue, requests) = {
+        let trial = trial()?;
+        let log = log.clone();
+        let note = move |line: &str| drop(log.call1(&JsValue::NULL, &JsValue::from(line)));
+        (trial.catalogue(catalogue)?, trial.registry(Rc::new(note)))
+    };
     // A browser tells no free memory, so each kind of host has its bound (`A-003`).
     let bounds = Bounds::read(&limits).map_err(text)?;
     let mobile = HostSigns::read(touch_points).is_mobile();
@@ -179,7 +191,12 @@ pub async fn open(
     );
     let orchestrator = opened.await.map_err(text)?;
     let session = Session::open(orchestrator, "web", catalogue, Box::new(move || budget)).await?;
-    Ok(Application { session, host })
+    Ok(Application {
+        session,
+        host,
+        #[cfg(feature = "fault-injection")]
+        requests,
+    })
 }
 
 /// The parts of a file in the memory of the browser, which a blob takes as they are.
@@ -214,11 +231,34 @@ impl Source for Bytes {
     }
 }
 
+/// A registry that the application keeps.
+#[cfg(feature = "fault-injection")]
+struct Borrowed<'a>(&'a application::trial::TrialRegistry);
+
+#[cfg(feature = "fault-injection")]
+impl Registry for Borrowed<'_> {
+    fn open<'a>(
+        &'a self,
+        weight: &'a str,
+    ) -> LocalFuture<'a, Result<Box<dyn Body + 'a>, DownloadError>> {
+        self.0.open(weight)
+    }
+}
+
 fn shown(status: &Status) -> Result<String, JsValue> {
     serde_json::to_string(status).map_err(text)
 }
 
 impl Application {
+    /// The registry that weights are fetched from.
+    fn registry(&self) -> Result<Box<dyn Registry + '_>, JsValue> {
+        #[cfg(feature = "fault-injection")]
+        if let Some(requests) = &self.requests {
+            return Ok(Box::new(Borrowed(requests)));
+        }
+        Ok(Box::new(published()?))
+    }
+
     /// Waits for a call that runs the job, and gives the status as JSON. A request to stop that comes too late for it must not stop the next one.
     async fn ran(
         &self,
@@ -269,7 +309,7 @@ impl Application {
     /// # Errors
     /// Returns that no registry is published, or why a weight was not stored.
     pub async fn download(&self, id: String) -> Result<(), JsValue> {
-        Ok(self.session.download(&published()?, &id).await?)
+        Ok(self.session.download(&*self.registry()?, &id).await?)
     }
 
     /// Fetches one weight whose download failed, because the user asked for it.
@@ -277,7 +317,7 @@ impl Application {
     /// # Errors
     /// As [`Application::download`].
     pub async fn retry(&self, weight: String) -> Result<(), JsValue> {
-        Ok(self.session.retry(&published()?, &weight).await?)
+        Ok(self.session.retry(&*self.registry()?, &weight).await?)
     }
 
     /// Asks the running job to stop, whose own call then gives how it stands.
