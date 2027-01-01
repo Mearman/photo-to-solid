@@ -32,6 +32,9 @@ fn plate(point: &Vector) -> f64 {
     outside.sqrt() + past[0].max(past[1]).max(past[2]).min(0.0)
 }
 
+/// The height halfway between the bottom of the plate and the top of the ball, at which a camera beside [`topped`] looks so that no photograph cuts it off.
+const TOPPED_MIDDLE: f64 = (38.0 - PLATE[2]) / 2.0;
+
 /// The plate with a ball in its top.
 fn topped(point: &Vector) -> f64 {
     let away = [point[0], point[1], point[2] - 22.0];
@@ -303,14 +306,20 @@ fn outline(camera: &Camera, size: [usize; 2]) -> Vec<[f64; 2]> {
 /// Photographs of a solid, the sides that they show, and the outline of the plate in each.
 type Sided = (Vec<Vec<u8>>, Vec<&'static str>, Vec<Vec<[f64; 2]>>);
 
-fn sided(solid: Solid, wanted: &[&str], size: [usize; 2]) -> Result<Sided, String> {
+/// Photographs from these sides by cameras that look at this height, which only a side with the third axis upwards can be above zero.
+fn sided(solid: Solid, wanted: &[&str], middle: f64, size: [usize; 2]) -> Result<Sided, String> {
     let sides: Vec<_> = SIDES
         .into_iter()
         .filter(|(name, ..)| wanted.contains(name))
         .collect();
     let cameras: Vec<Camera> = sides
         .iter()
-        .map(|(_, towards, up)| along(*towards, *up, size))
+        .map(|(_, towards, up)| {
+            let mut camera = along(*towards, *up, size);
+            // The second row of the rotation is the direction downwards in the picture.
+            camera.translation[1] = -camera.rotation[1][2] * middle;
+            camera
+        })
         .collect();
     let files = abreast(&cameras, |camera| {
         photograph(solid, paint, camera, FAR_FILM, size)
@@ -392,11 +401,11 @@ fn small(write: &mut Write<'_>) -> Result<(), String> {
         "conflict",
         bare(views.into_iter().collect::<Result<_, _>>()?),
     )?;
-    let (files, names, _) = sided(plate, &["front", "above", "right", "back"], SIZE)?;
+    let (files, names, _) = sided(plate, &["front", "above", "right", "back"], 0.0, SIZE)?;
     write("sides", (files, names, Vec::new()))?;
     // From above the ball hides the middle of the plate, whose outline there would mark the ball, too.
     let round = ["front", "right", "back", "left"];
-    write("topped", sided(topped, &round, SIZE)?)
+    write("topped", sided(topped, &round, TOPPED_MIDDLE, SIZE)?)
 }
 
 /// The photographs of the baseline jobs.
@@ -417,11 +426,11 @@ fn baseline(write: &mut Write<'_>) -> Result<(), String> {
         "toothed",
         bare(vec![sheets(&[toothed], 25.0, Some(31), None, LARGE)?]),
     )?;
-    let (files, names, _) = sided(plate, &["front", "above", "right", "back"], LARGE)?;
+    let (files, names, _) = sided(plate, &["front", "above", "right", "back"], 0.0, LARGE)?;
     write("sides", (files, names, Vec::new()))?;
-    write("face", sided(topped, &["front"], LARGE)?)?;
+    write("face", sided(topped, &["front"], TOPPED_MIDDLE, LARGE)?)?;
     let round = ["front", "right", "back", "left"];
-    write("topped", sided(topped, &round, LARGE)?)
+    write("topped", sided(topped, &round, TOPPED_MIDDLE, LARGE)?)
 }
 
 fn run(folder: &Path, sets: impl Fn(&mut Write<'_>) -> Result<(), String>) -> Result<(), String> {
