@@ -15,7 +15,7 @@ use orchestrator::host::Isolation;
 
 use crate::fixture::{JOB, Order};
 use crate::rig::{
-    Rig, complete, find, finish, outcomes, runs, stored_manifest, stored_manifest_of,
+    AppId, Rig, complete, find, finish, outcomes, runs, stored_manifest, stored_manifest_of,
 };
 use crate::scenario::{
     Action, DELIVERED, Fate, Interruption, Rule, Scenario, Step, Twist, WEIGHT, reported,
@@ -2030,40 +2030,91 @@ async fn blocked_export(rig: &dyn Rig) -> Outcome {
     Ok(())
 }
 
-async fn suspended_time(rig: &dyn Rig) -> Outcome {
-    let traits = rig.traits();
-    // Each kind of limit: work units in a heavy stage, and the deadline of an export.
-    for (stage, limit) in [(Reconstruction, 0), (Export, 1)] {
-        for hidden in [false, true] {
-            if hidden && !traits.background {
-                continue;
-            }
-            rig.fresh().await?;
-            // The stage works for less than its limit, and the application stands still for more than it. A hidden page may go on, so there the stage itself takes longer than its limit.
-            let command = if hidden { "pause:10000" } else { "wait:6000" };
-            let mut order = Order::new().told(stage, command);
-            order.photos.clear();
-            let mut scenario = Scenario::job(order, vec![Step::Run]);
-            scenario.limits[limit] = 8000;
-            scenario.limits[3] = 500;
-            let app = rig.start(&scenario).await?;
-            let begun = rig.wait(app, &format!("[{command}]"), 0).await?;
-            let mut over = false;
-            if hidden {
-                rig.hide(app, 12_000).await?;
-            } else {
-                rig.freeze(app, 12_000).await?;
-                over = find(&rig.log().await?, " ended ", begun).is_ok();
-            }
-            let log = finish(rig, app, 0).await?;
-            // The outcome comes first: a stage that is over may also be one that the watchdog ended as soon as the application went on.
-            equal!(last_outcome(&log), "completed", "{stage}, hidden {hidden}");
-            ensure!(!over, "{stage} was over before the application went on");
-            if hidden {
-                find(&log, "background notice", begun)?;
-            }
+/// How long an application stands still or is hidden, and how long its stage may work and does, in milliseconds.
+struct Pace {
+    /// The limit that the test shortens.
+    limit: u64,
+    /// The work of a stage that stands still with its application, which is less than the limit.
+    work: u64,
+    /// The pause of a stage whose application is hidden, which is more than the limit.
+    pause: u64,
+    /// More than the limit and than the pause.
+    away: u64,
+}
+
+impl Pace {
+    fn slower(factor: u64) -> Self {
+        Self {
+            limit: 8000 * factor,
+            work: 6000 * factor,
+            pause: 10_000 * factor,
+            away: 12_000 * factor,
         }
     }
+}
+
+async fn suspended_time(rig: &dyn Rig) -> Outcome {
+    // Each kind of limit: work units in a heavy stage, and the deadline of an export.
+    for (stage, limit) in [(Reconstruction, 0), (Export, 1)] {
+        frozen_time(rig, stage, limit).await?;
+        if rig.traits().background {
+            hidden_time(rig, stage, limit).await?;
+        }
+    }
+    Ok(())
+}
+
+/// A job whose stage carries out `command` under a shortened limit, started, with the line at which the stage began.
+async fn limited(
+    rig: &dyn Rig,
+    stage: StageKind,
+    limit: (usize, u64),
+    command: &str,
+) -> Result<(AppId, usize), String> {
+    rig.fresh().await?;
+    let mut order = Order::new().told(stage, command);
+    order.photos.clear();
+    let mut scenario = Scenario::job(order, vec![Step::Run]);
+    scenario.limits[limit.0] = limit.1;
+    scenario.limits[3] = 500;
+    let app = rig.start(&scenario).await?;
+    let begun = rig.wait(app, &format!("[{command}]"), 0).await?;
+    Ok((app, begun))
+}
+
+/// The stage works for less than its limit, and the application stands still for more than it.
+async fn frozen_time(rig: &dyn Rig, stage: StageKind, limit: usize) -> Outcome {
+    let pace = Pace::slower(1);
+    let command = format!("wait:{}", pace.work);
+    let (app, begun) = limited(rig, stage, (limit, pace.limit), &command).await?;
+    rig.freeze(app, pace.away).await?;
+    let over = find(&rig.log().await?, " ended ", begun).is_ok();
+    let log = finish(rig, app, 0).await?;
+    // The outcome comes first: a stage that is over may also be one that the watchdog ended as soon as the application went on.
+    equal!(last_outcome(&log), "completed", "{stage}, frozen");
+    ensure!(!over, "{stage} was over before the application went on");
+    Ok(())
+}
+
+/// A hidden page may go on, so the stage itself takes longer than its limit.
+///
+/// The time until the host has hidden the application counts, and a busy host can take longer for that than the limit. A slower pace leaves it more time, while an application that counts hidden time runs out of it at every pace.
+async fn hidden_time(rig: &dyn Rig, stage: StageKind, limit: usize) -> Outcome {
+    let mut outcome = String::new();
+    for factor in [1, 2, 4] {
+        let pace = Pace::slower(factor);
+        let command = format!("pause:{}", pace.pause);
+        let (app, begun) = limited(rig, stage, (limit, pace.limit), &command).await?;
+        rig.hide(app, pace.away).await?;
+        let log = finish(rig, app, 0).await?;
+        outcome = last_outcome(&log);
+        if outcome != "timed-out" {
+            equal!(outcome, "completed", "{stage}, hidden");
+            find(&log, "background notice", begun)?;
+            return Ok(());
+        }
+    }
+    equal!(outcome, "completed", "{stage}, hidden at every pace");
     Ok(())
 }
 
