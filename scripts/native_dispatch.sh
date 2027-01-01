@@ -41,46 +41,6 @@ build() {
     sed -n 's/.*"executable":"\([^"]*\)".*/\1/p' | tail -n 1
 }
 
-# Packs a library as the application of tests/native/AndroidManifest.xml, signed with a key that is made for it.
-pack() {
-  local library=$1 machine=$2 folder=$3 abi=$2 tools platform
-  if [ "$machine" = aarch64 ]; then abi=arm64-v8a; fi
-  tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 | sort | tail -n 1)
-  platform=$(find "$ANDROID_HOME/platforms" -mindepth 1 -maxdepth 1 | sort | tail -n 1)
-  rm -rf "$folder" && mkdir -p "$folder/lib/$abi"
-  cp "$library" "$folder/lib/$abi/libandroid_host.so"
-  "$tools/aapt2" link -o "$folder/plain.apk" -I "$platform/android.jar" --min-sdk-version 35 --target-sdk-version 36 \
-    --manifest crates/compute-backend/tests/native/AndroidManifest.xml
-  (cd "$folder" && python3 -m zipfile -c lib.zip lib && python3 -c '
-import zipfile
-with zipfile.ZipFile("plain.apk", "a") as target, zipfile.ZipFile("lib.zip") as source:
-    for name in source.namelist():
-        if not name.endswith("/"):
-            target.writestr(name, source.read(name))')
-  "$tools/zipalign" -f 4 "$folder/plain.apk" "$folder/tests.apk"
-  keytool -genkeypair -keystore "$folder/key" -storepass android -alias tests -dname CN=tests -keyalg EC >/dev/null 2>&1
-  "$tools/apksigner" sign --ks "$folder/key" --ks-pass pass:android "$folder/tests.apk"
-}
-
-# Runs the tests that need an application of Android, and prints what it leaves. An application that ends early leaves no line for its test.
-application() {
-  local name=org.willeme.tests own=/data/data/org.willeme.tests/files
-  # Android keeps an application whose update has another key, so the one of an earlier run goes first.
-  adb uninstall $name >/dev/null 2>&1 || true
-  adb install "$1" >/dev/null || return 1
-  adb shell "am start -W -n $name/android.app.NativeActivity >/dev/null"
-  until adb shell "[ -e $own/application.done ] || [ -z \"\$(pidof $name)\" ]"; do sleep 1; done
-  adb shell "cat $own/application.out; [ -e $own/application.done ]" && ! adb shell "grep -q 'FAILED' $own/application.out"
-}
-
-missing() {
-  echo "test native::$1 [$1] ... FAILED"
-  echo "$2" >&2
-  failed=1
-}
-
-cargo test --locked -p compute-backend --test native -- ${only[@]+"${only[@]}"} || failed=1
-
 ios_simulator() {
   local program
   program=$(build aarch64-apple-ios-sim)
@@ -109,7 +69,7 @@ android_emulator() {
   program=$(build "$machine-linux-android")
   cargo build --locked -p compute-backend --example litert_plug_in --example android_host --target "$machine-linux-android"
   examples=${CARGO_TARGET_DIR:-target}/$machine-linux-android/debug/examples
-  pack "$examples/libandroid_host.so" "$machine" "$litert/application"
+  pack "$examples/libandroid_host.so" "$machine" "$litert/application" crates/compute-backend/tests/native/AndroidManifest.xml
   adb shell "rm -rf $folder && mkdir -p $folder/configs $folder/tests/fixtures $folder/tmp"
   adb push "$program" "$folder/native" >/dev/null
   adb push configs/limits.json configs/parity_tolerances.json "$folder/configs/" >/dev/null
