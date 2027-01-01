@@ -1,0 +1,29 @@
+name: Diagnose Android parity
+on:
+  push:
+    branches: [diag/android]
+permissions:
+  contents: read
+jobs:
+  rust:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: scripts/setup_env.sh linux-ci --only rustc python node playwright kotlin diplomat-tool adb android-emulator android-system-image android-platform android-build-tools android-ndk kvm
+      - run: |
+          cat > "$RUNNER_TEMP/trial.py" <<'P'
+          import os, subprocess, sys
+          sys.path.insert(0, "scripts")
+          import setup_env
+          e = setup_env.activated("linux-ci", dict(os.environ))
+          bad = 0
+          for c in sys.stdin.read().splitlines():
+              r = subprocess.run(c, shell=True, env=e).returncode
+              print(f"RESULT {r} {c}", flush=True); bad |= r != 0
+          sys.exit(bad)
+          P
+          PYTHONPATH=scripts python3 "$RUNNER_TEMP/trial.py" <<'C'
+          scripts/parity.sh --target android-emulator@linux-ci
+          python3 scripts/check_licences.py --manifest manifests/deps.json --bundle dist/android
+          C
