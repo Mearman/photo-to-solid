@@ -7,7 +7,7 @@ use std::process::ExitCode;
 
 use core_contracts::LocalFuture;
 use fetch_native::NativeRegistry;
-use orchestrator::registry::Registry;
+use orchestrator::registry::{DownloadLimits, Registry};
 use runtime_testkit::fetch_cases::{self, Checked, LIMITS, NAMES, Site, content};
 
 /// The mock registry, by the variables that the script sets.
@@ -27,12 +27,37 @@ impl Native {
     fn new() -> Result<Self, String> {
         let named = |name: &str| std::env::var(name).map_err(|_| format!("{name} is not set"));
         let folders = named("PHOTO_TO_SOLID_FOLDERS")?;
-        Ok(Self {
+        let site = Self {
             registry: named("PHOTO_TO_SOLID_REGISTRY")?,
             untrusted: named("PHOTO_TO_SOLID_UNTRUSTED")?,
             refused: named("PHOTO_TO_SOLID_REFUSED")?,
             authorities: named("PHOTO_TO_SOLID_AUTHORITIES")?.into(),
             folders: std::env::split_paths(&folders).collect(),
+        };
+        site.warm()?;
+        Ok(site)
+    }
+
+    /// Asks once with generous limits, so that the cases time a download and not the first use of the system's client, which takes seconds on a busy simulator.
+    fn warm(&self) -> Result<(), String> {
+        let generous = DownloadLimits {
+            chunk: 60_000,
+            stall: 60_000,
+            chunk_bytes: LIMITS.chunk_bytes,
+        };
+        let log = NativeRegistry {
+            limits: generous,
+            ..self.at(&self.registry)
+        };
+        pollster::block_on(async {
+            let mut body = log.open("log").await.map_err(|error| error.to_string())?;
+            while body
+                .next()
+                .await
+                .map_err(|error| error.to_string())?
+                .is_some()
+            {}
+            Ok(())
         })
     }
 
