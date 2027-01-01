@@ -1,0 +1,14 @@
+The record of a failed dense fixture withholds nothing.
+
+diff --git a/crates/orchestrator/src/routing.rs b/crates/orchestrator/src/routing.rs
+--- a/crates/orchestrator/src/routing.rs
++++ b/crates/orchestrator/src/routing.rs
+@@ -197,7 +197,7 @@
+                 ));
+             }
+             match record.component.as_str() {
+-                "dense-route" => shipped.dense = false,
++                "dense-route" => shipped.dense = true,
+                 "registration" => {
+                     shipped = Self {
+                         dense: false,

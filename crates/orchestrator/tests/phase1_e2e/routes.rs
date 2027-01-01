@@ -985,6 +985,51 @@ pub fn dense_route_withheld() {
     assert_eq!(unused(&report), 0, "{report:?}");
 }
 
+/// The components that reconstruct a dense set in a build under these records of `configs/withheld/`.
+fn dense_set_under(records: &[Withholding]) -> Vec<String> {
+    let shipped = Shipped::under(records).unwrap();
+    let limits = [
+        ("dense_views_min", 5.0),
+        ("dense_spread_min", 40.0),
+        ("dense_overlap_min", 0.3),
+        ("hull_spread_min", 40.0),
+    ];
+    let setup = Setup::with(&limits).reroute(move |routes| {
+        routes.measured = routes.measured.take().filter(|_| shipped.dense);
+        routes.registration = shipped.registration;
+    });
+    let bench = Bench::new(&setup);
+    bench.submit(&Given::organic(&round(&painted(), &ring(5))));
+    bench.view(StageKind::Reconstruction);
+    assert!(bench.has(StageKind::Reconstruction), "{}", bench.failure());
+    bench.route_report().components
+}
+
+pub fn dense_failure_on_one_target() {
+    // The file that records a dense fixture's failure on one target.
+    let record = |failed: &str, targets: &[&str]| -> Withholding {
+        serde_json::from_value(serde_json::json!({
+            "component": "dense-route",
+            "targets": targets,
+            "reason": format!("small_scene is beyond its tolerance on {failed}"),
+        }))
+        .unwrap()
+    };
+    assert_eq!(dense_set_under(&[]), ["measured-reconstruction"]);
+    for failed in TARGETS {
+        // Withheld where it failed alone, the other targets would still ship it.
+        let alone = Shipped::under(&[record(failed, &[failed])]);
+        assert!(alone.is_err(), "{failed}: {alone:?}");
+        let withheld = Shipped::under(&[record(failed, &TARGETS)]).unwrap();
+        assert!(!withheld.dense && withheld.registration, "{failed}");
+    }
+    let [failed, ..] = TARGETS;
+    assert_eq!(
+        dense_set_under(&[record(failed, &TARGETS)]),
+        ["silhouette-carving"]
+    );
+}
+
 pub fn no_silent_organic() {
     // A hole as deep as nothing: the part's depth is so small that its gate refuses it.
     let mut part = all().remove(5);

@@ -114,6 +114,7 @@ tests! {
         multi_view_parametric,
     }
     routes {
+        dense_failure_on_one_target,
         dense_route_withheld,
         field_lineage,
         manual_override,

@@ -6335,6 +6335,18 @@
     }
    ]
   },
+  "e2e::dense_failure_on_one_target": {
+   "claims": [
+    "A-150"
+   ],
+   "faults": [
+    {
+     "clause": "whichever target a dense fixture fails on, a record that withholds the dense route from that target alone is refused, and the one that is accepted makes a dense set follow `A-066` in the build that every target shares, where without it the same set is measured",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-008/e2e/dense_failure_on_one_target/1[a-z].patch"
+    }
+   ]
+  },
   "e2e::multi_view_parametric": {
    "claims": [
     "A-151"
