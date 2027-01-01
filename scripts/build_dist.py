@@ -681,10 +681,10 @@ def archived_notices(entry: dict[str, object]) -> dict[str, str]:
 
 
 def pinned_licence(entry: dict[str, object]) -> dict[str, str]:
-    """The licence text of a crate whose package holds none, from the text that the entry's terms pin. Empty where they pin none, and the gate then names the component."""
-    clearance = entry["clearance"]
+    """The licence text of a crate whose package holds none, from the text that the entry's terms pin. Empty where they pin none, as for the project's own entries, which have no terms, and the gate then names the component."""
+    clearance = entry.get("clearance", {})
     assert isinstance(clearance, dict)
-    return {Path(term["url"]).name: pinned(term["url"], term["sha256"]).decode("utf-8") for term in clearance["terms"] if Path(term["url"]).name.startswith("LICENSE")}
+    return {Path(term["url"]).name: pinned(term["url"], term["sha256"]).decode("utf-8") for term in clearance.get("terms", []) if Path(term["url"]).name.startswith("LICENSE")}
 
 
 def keep_linked_notices(entries: list[dict[str, object]], target: str, objects: dict[str, Path], output: Path) -> None:
