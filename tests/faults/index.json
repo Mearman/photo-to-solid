@@ -4121,6 +4121,30 @@
     }
    ]
   },
+  "web::step_export_sidecar": {
+   "claims": [
+    "A-141"
+   ],
+   "faults": [
+    {
+     "clause": "a STEP file that a job of the application exports is committed with its sidecar, which has the digest and the size of that file and one tag for each of its faces, `measured` only for the face that reconstruction gave that tag",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-007/web/step_export_sidecar/1[a-z].patch"
+    }
+   ]
+  },
+  "occt::step_export_sidecar": {
+   "claims": [
+    "A-141"
+   ],
+   "faults": [
+    {
+     "clause": "a STEP file that a job of the application exports is committed with its sidecar, which has the digest and the size of that file and one tag for each of its faces, `measured` only for the face that reconstruction gave that tag",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-007/occt/step_export_sidecar/1[a-z].patch"
+    }
+   ]
+  },
   "licence::exact_kernels": {
    "claims": [
     "A-044"

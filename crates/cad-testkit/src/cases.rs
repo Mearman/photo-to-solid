@@ -4,7 +4,7 @@ use artefact_store::manifest::{JobManifest, TimeLimit};
 use artefact_store::storage::Key;
 use cad_ir::exact::EXACT_MEMORY;
 use core_contracts::artefact::{ContentAddress, decode};
-use core_contracts::names::{ExportFormat, JobState, StageKind};
+use core_contracts::names::{ExportFormat, JobState, ProvenanceTag, StageKind};
 use core_contracts::schema::{
     BooleanOperation, ExactKernelRecord, Export, ExportSidecar, FeatureOperation,
     ParametricRepresentation,
@@ -16,6 +16,7 @@ use runtime_testkit::rig::{Rig, complete, find, finish, outcomes};
 use runtime_testkit::scenario::{Scenario, Step, reported};
 use serde::{Deserialize, Serialize};
 
+use crate::checks::memory;
 use crate::exact::filleted;
 use crate::kernel::BLOCK;
 use crate::parts::{block, circle, extrusion, feature, level, part, rectangle, turned, upright};
@@ -43,11 +44,16 @@ pub fn job(
     acts: &[(&str, Act)],
     steps: Vec<Step>,
 ) -> Checked<Scenario> {
+    own(wanting_step(steps), part, kernel, acts)
+}
+
+/// A job that wants a STEP file, whose stages nobody has given yet.
+fn wanting_step(steps: Vec<Step>) -> Scenario {
     let mut order = Order::new();
     order.photos.clear();
     order.format = ExportFormat::Step;
     order.route = None;
-    own(Scenario::job(order, steps), part, kernel, acts)
+    Scenario::job(order, steps)
 }
 
 /// The job again in a new application.
@@ -65,7 +71,7 @@ fn again(
 /// # Errors
 /// Returns why the part cannot be written down.
 pub fn own(
-    mut scenario: Scenario,
+    scenario: Scenario,
     part: &ParametricRepresentation,
     kernel: Supply,
     acts: &[(&str, Act)],
@@ -73,12 +79,17 @@ pub fn own(
     let acts = acts.iter();
     let own = Own {
         part: part.clone(),
+        measured: Vec::new(),
         kernel,
         acts: acts
             .map(|(place, act)| ((*place).to_owned(), act.clone()))
             .collect(),
     };
-    let text = serde_json::to_string(&own).map_err(|error| error.to_string())?;
+    given(scenario, &own)
+}
+
+fn given(mut scenario: Scenario, own: &Own) -> Checked<Scenario> {
+    let text = serde_json::to_string(own).map_err(|error| error.to_string())?;
     scenario.own = Some(text);
     Ok(scenario)
 }
@@ -117,8 +128,11 @@ async fn payload(
     Ok(bytes)
 }
 
-/// The export of a job that has one, with its file.
-async fn exported(rig: &dyn Rig, manifest: &JobManifest) -> Checked<(Export, Vec<u8>)> {
+/// The export of a job that has one, with its sidecar and its file.
+async fn exported(
+    rig: &dyn Rig,
+    manifest: &JobManifest,
+) -> Checked<(Export, ExportSidecar, Vec<u8>)> {
     let record = manifest.stages.get(&StageKind::Export);
     let Some(StageOutput::Export(output)) = record.map(|record| &record.output) else {
         return Err("the job has no export".to_owned());
@@ -126,12 +140,13 @@ async fn exported(rig: &dyn Rig, manifest: &JobManifest) -> Checked<(Export, Vec
     let export = payload(rig, manifest, output.export.address()).await?;
     let export: Export = decode(&export).map_err(|error| error.to_string())?;
     let file = payload(rig, manifest, export.file).await?;
-    let sidecar = payload(rig, manifest, export.sidecar).await?;
+    let sidecar = payload(rig, manifest, export.sidecar).await;
+    let sidecar = sidecar.map_err(|error| format!("the sidecar: {error}"))?;
     let sidecar: ExportSidecar = decode(&sidecar).map_err(|error| error.to_string())?;
     ensure(sidecar.file == export.file, || {
         "the sidecar belongs to another file".to_owned()
     })?;
-    Ok((export, file))
+    Ok((export, sidecar, file))
 }
 
 /// The STEP file of a finished job, and the kernel that made it.
@@ -149,7 +164,7 @@ pub async fn stepped(
             manifest.state, manifest.diagnostic, manifest.omitted
         )
     })?;
-    let (export, file) = exported(rig, manifest).await?;
+    let (export, _, file) = exported(rig, manifest).await?;
     let exact = export.format == ExportFormat::Step && file.starts_with(b"ISO-10303-21;");
     ensure(exact, || {
         format!("the export is a {:?} file", export.format)
@@ -166,7 +181,7 @@ pub async fn meshed(rig: &dyn Rig, manifest: &JobManifest) -> Checked {
     ensure(manifest.state == JobState::Completed, || {
         format!("{}: {:?}", manifest.state, manifest.diagnostic)
     })?;
-    let (export, file) = exported(rig, manifest).await?;
+    let (export, _, file) = exported(rig, manifest).await?;
     let mesh = export.format == ExportFormat::ThreeMf && file.starts_with(b"PK");
     ensure(mesh && export.kernel.is_none(), || {
         format!("a {:?} file by {:?}", export.format, export.kernel)
@@ -678,6 +693,56 @@ pub async fn worker_unavailable(rig: &dyn Rig) -> Checked {
         }
     }
     Ok(())
+}
+
+/// The STEP file of a job has its sidecar in the same manifest, bound to that very file, with the tags that reconstruction gave the part (`A-141`).
+///
+/// # Errors
+/// Returns the first difference.
+pub async fn step_export_sidecar(rig: &dyn Rig) -> Checked {
+    rig.fresh().await?;
+    let own = Own {
+        part: filleted(),
+        // The front of the block, of which the fillet leaves one face.
+        measured: vec![1],
+        kernel: Supply::Shipped,
+        acts: Vec::new(),
+    };
+    let scenario = given(wanting_step(vec![Step::Run, Step::Report]), &own)?;
+    let log = complete(rig, &scenario).await?;
+    let [report] = reports(&log)?;
+    stepped(rig, &report).await?;
+    let (_, sidecar, file) = exported(rig, &report).await?;
+    ensure(sidecar.format == ExportFormat::Step, || {
+        format!("the sidecar is one of a {:?} file", sidecar.format)
+    })?;
+    let bound = memory().put(&file)? == sidecar.file && sidecar.size == file.len() as u64;
+    ensure(bound, || {
+        "the sidecar has not the digest and the size of the file".to_owned()
+    })?;
+    // Each face of a solid is one such entity of the file.
+    let faces = String::from_utf8_lossy(&file)
+        .matches("ADVANCED_FACE(")
+        .count() as u64;
+    let mut tagged = 0;
+    for region in &sidecar.regions {
+        ensure(region.first_face == tagged, || {
+            format!("{region:?} does not begin at face {tagged}")
+        })?;
+        tagged += region.faces;
+    }
+    ensure(faces > 0 && [sidecar.facets, tagged] == [faces; 2], || {
+        format!(
+            "{tagged} of {} faces have a tag where the file has {faces}",
+            sidecar.facets
+        )
+    })?;
+    let measured = sidecar.regions.iter();
+    let measured = measured.filter(|region| region.tag == ProvenanceTag::Measured);
+    let measured: u64 = measured.map(|region| region.faces).sum();
+    ensure(measured == 1, || {
+        format!("{measured} faces are measured where reconstruction measured one")
+    })
 }
 
 /// What an exact export measures of its kernel.

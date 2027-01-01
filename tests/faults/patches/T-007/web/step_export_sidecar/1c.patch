@@ -1,0 +1,14 @@
+The sidecar leaves out the size of the file.
+
+diff --git a/crates/cad-ir/src/exact.rs b/crates/cad-ir/src/exact.rs
+--- a/crates/cad-ir/src/exact.rs
++++ b/crates/cad-ir/src/exact.rs
+@@ -668,7 +668,7 @@ impl ExactStage {
+         let sidecar = ExportSidecar {
+             format: input.format,
+             file: address,
+-            size: file.len() as u64,
++            size: 0,
+             chunk_size: context.chunk_size(),
+             facets: read.len() as u64,
+             regions,

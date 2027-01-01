@@ -30,6 +30,7 @@ pub const NAMES: &[&str] = &[
     "measurements_recorded",
     "runtime_failure_prompt",
     "step_conformance",
+    "step_export_sidecar",
     "swap_library",
     "worker_unavailable",
 ];
@@ -47,6 +48,7 @@ pub async fn run(name: &str, rig: &NativeRig) -> Checked {
         RELINKED => relink_kit(rig).await,
         "runtime_failure_prompt" => cases::runtime_failure_prompt(rig).await,
         "step_conformance" => step_conformance(rig).await,
+        "step_export_sidecar" => cases::step_export_sidecar(rig).await,
         "swap_library" => swap_library(rig).await,
         "worker_unavailable" => cases::worker_unavailable(rig).await,
         name => Err(format!("no test {name}")),

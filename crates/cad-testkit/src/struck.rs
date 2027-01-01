@@ -65,6 +65,8 @@ pub enum Act {
 pub struct Own {
     /// The part that reconstruction gives.
     pub part: ParametricRepresentation,
+    /// The declared faces of the part that reconstruction tags as `measured`.
+    pub measured: Vec<u64>,
     /// The kernel.
     pub kernel: Supply,
     /// Each place, as the log names it after `exact `, with what happens there until the scenario heals.
@@ -108,6 +110,7 @@ pub fn workshop(own: &str, edge: Rc<dyn Edge>) -> Workshop {
         judging: Cell::new(false),
     });
     let plan = Plan::new(limits, (means.booleans)(), own.part);
+    plan.measured.replace(own.measured);
     plan.exact.replace(Rc::new(StruckKernel {
         kernel,
         strikes: Rc::clone(&strikes),
