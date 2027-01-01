@@ -1,4 +1,4 @@
-package org.photo_to_solid.harness
+package org.willeme.harness
 
 import android.app.Activity
 import android.app.Instrumentation
@@ -6,9 +6,9 @@ import android.os.Bundle
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
-import org.photo_to_solid.app.RawSensorFrame
-import org.photo_to_solid.app.takeFrame
-import org.photo_to_solid.photo_to_solid.Application
+import org.willeme.app.RawSensorFrame
+import org.willeme.app.takeFrame
+import org.willeme.willeme.Application
 
 private fun JSONArray.numbers() = DoubleArray(length()) { getDouble(it) }
 

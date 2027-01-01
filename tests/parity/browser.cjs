@@ -9,7 +9,7 @@ const { ENDS, ROOM, ROOT, bounded, confined, everyRoute, faulted, faults, given,
 
 // The bundle that ships, and the place of the web application in it.
 const FOLDER = join(ROOT, 'dist/pwa');
-const PAGE = '/photo-to-solid/web/';
+const PAGE = '/willeme/web/';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 
 /** A fresh profile on the disk, as a user has one. What a browser keeps for a private window lies in memory, which has little room for photographs. All its processes together get no more than `memory` bytes where that is given. */
@@ -36,7 +36,7 @@ async function listening(context) {
   page.on('pageerror', (error) => page.errors.push(String(error)));
   await page.addInitScript(() => {
     window.boundaries = [];
-    new BroadcastChannel('photo-to-solid log').addEventListener('message', ({ data }) => window.boundaries.push(data));
+    new BroadcastChannel('willeme log').addEventListener('message', ({ data }) => window.boundaries.push(data));
   });
   return page;
 }
@@ -88,7 +88,7 @@ async function reopened(page, address, { loses, within }) {
   await page.goto(`${address}manifest.webmanifest`);
   await page.evaluate(async (records) => {
     const wait = (request) => new Promise((resolve, reject) => Object.assign(request, { onsuccess: () => resolve(request.result), onerror: () => reject(request.error) }));
-    const database = await wait(indexedDB.open('photo-to-solid'));
+    const database = await wait(indexedDB.open('willeme'));
     const items = database.transaction('items', 'readwrite').objectStore('items');
     const keys = await wait(items.getAllKeys());
     const [files, jobs] = ['blobs/', 'jobs/'].map((prefix) => keys.filter((key) => key.startsWith(prefix)));

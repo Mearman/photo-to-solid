@@ -5,7 +5,7 @@ index 5c403160..f099b0e4 100755
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
 @@ -689,7 +689,7 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool, baselin
-         if any(entry["name"] == "photo-to-solid" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
+         if any(entry["name"] == "willeme" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
              build_web(output)
          keep_chunk_graph(output)
 -    files = [{"path": path, "sha256": digest, "entry": path.split("/")[1 if path.startswith("licences/") else 0], **evidence_of(path, output)} for path, digest in digests(output).items() if not path.startswith(f"{EVIDENCE}/")]

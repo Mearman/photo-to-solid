@@ -67,7 +67,7 @@ with zipfile.ZipFile("plain.apk", "a") as target, zipfile.ZipFile("lib.zip") as 
 
 # Runs the tests that need an application of Android, and prints what it leaves. An application that ends early leaves no line for its test.
 application() {
-  local name=org.phototosolid.tests own=/data/data/org.phototosolid.tests/files
+  local name=org.willeme.tests own=/data/data/org.willeme.tests/files
   # Android keeps an application whose update has another key, so the one of an earlier run goes first.
   adb uninstall $name >/dev/null 2>&1 || true
   adb install "$1" >/dev/null || return 1

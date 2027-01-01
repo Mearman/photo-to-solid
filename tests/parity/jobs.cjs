@@ -474,7 +474,7 @@ async function report(identifiers, made, kind, versions, own = {}, abreast = 1) 
 
 /** Judges the list of licences that a page shows, as `name: licence` and the texts of the first component, by the one of the bundle in `folder`. */
 function licences(folder, names, texts) {
-  const listed = JSON.parse(readFileSync(join(folder, 'photo-to-solid/licences.json'), 'utf8'));
+  const listed = JSON.parse(readFileSync(join(folder, 'willeme/licences.json'), 'utf8'));
   const wanted = listed.map(({ name, licence }) => (licence ? `${name}: ${licence}` : name));
   const lacking = wanted.filter((name) => !names.includes(name));
   if (listed.length === 0 || lacking.length > 0) return { passed: false, why: `the list of licences lacks ${lacking.join(', ') || 'every component'}` };

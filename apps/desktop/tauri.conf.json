@@ -1,10 +1,10 @@
 {
-  "productName": "Photo to solid",
-  "identifier": "org.phototosolid.app",
+  "productName": "Willeme",
+  "identifier": "org.willeme.app",
   "build": { "frontendDist": "../ui", "windows": { "staticVCRuntime": false } },
   "app": {
     "withGlobalTauri": true,
-    "windows": [{ "title": "Photo to solid", "width": 900, "height": 700 }],
+    "windows": [{ "title": "Willeme", "width": 900, "height": 700 }],
     "security": { "csp": "default-src 'self'; img-src 'self' blob:; connect-src ipc: http://ipc.localhost" }
   },
   "bundle": { "active": false, "icon": ["icons/icon.png", "icons/icon.ico"] }

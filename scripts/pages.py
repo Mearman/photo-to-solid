@@ -23,8 +23,8 @@ import setup_env  # noqa: E402
 ENVIRONMENT = "linux-ci"
 BUNDLE = ROOT / "dist/pwa"
 # The repository's name, beneath which Pages serves a project's site.
-PREFIX = "photo-to-solid"
-START = '<!doctype html>\n<meta charset="utf-8">\n<title>Photo to solid</title>\n<meta http-equiv="refresh" content="0; url=photo-to-solid/web/">\n<a href="photo-to-solid/web/">Photo to solid</a>\n'
+PREFIX = "willeme"
+START = '<!doctype html>\n<meta charset="utf-8">\n<title>Willeme</title>\n<meta http-equiv="refresh" content="0; url=willeme/web/">\n<a href="willeme/web/">Willeme</a>\n'
 
 
 def run(*command: str) -> None:

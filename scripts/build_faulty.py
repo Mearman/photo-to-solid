@@ -46,7 +46,7 @@ def build(target: str) -> Path:
             output.mkdir(parents=True)
             files = {
                 f"lib/{build_android.ABI}/libprogram.so": built(HELPER[0], target, scratch, HELPER[1]) / HELPER[1],
-                f"lib/{build_android.ABI}/libphoto_to_solid.so": built(BINDINGS, target, scratch) / "libphoto_to_solid.so",
+                f"lib/{build_android.ABI}/libwilleme.so": built(BINDINGS, target, scratch) / "libwilleme.so",
             }
             replaced(bundle / "occt/relink/unsigned.apk", output / "unsigned.apk", files)
             return output
@@ -54,7 +54,7 @@ def build(target: str) -> Path:
         if target == "pwa":
             build_pwa.bind(built("crates/application-web", target, scratch) / "application_web.wasm", output / WEB)
         else:
-            shutil.copytree(built(DESKTOP, target, scratch, DESKTOP_PROGRAM), output / "photo-to-solid/desktop", dirs_exist_ok=True)
+            shutil.copytree(built(DESKTOP, target, scratch, DESKTOP_PROGRAM), output / "willeme/desktop", dirs_exist_ok=True)
     return output
 
 

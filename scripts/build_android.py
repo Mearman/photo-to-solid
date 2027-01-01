@@ -111,13 +111,13 @@ def bytecode(libraries: dict[str, tuple[Path, Path]], newest: Callable[[str], st
     package = folder / "resources.apk"
     run([Path(tools, "aapt2"), "link", "--manifest", HOME / "AndroidManifest.xml", "-I", platform, "--java", GENERATED / "java", *linked, "-o", package, *resources])
     java = sorted((GENERATED / "java").rglob("*.java"))
-    classes, own = folder / "java", folder / "photo-to-solid.jar"
+    classes, own = folder / "java", folder / "willeme.jar"
     archives = [archive for archive, _ in libraries.values()]
     if java:
         run([program("javac"), "-nowarn", "--release", "17", "-classpath", platform, "-d", classes, *java], JAVA_TOOL_OPTIONS="")
     compiler = Path(program("kotlinc")).resolve().parent.parent / "lib/kotlin-compiler.jar"
     path = os.pathsep.join(map(str, [platform, *archives, classes]))
-    run([program("java"), "-cp", compiler, "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler", "-no-stdlib", "-no-reflect", "-no-jdk", "-jvm-target", "17", "-module-name", "photo-to-solid", "-classpath", path, "-d", own, *sources])
+    run([program("java"), "-cp", compiler, "org.jetbrains.kotlin.cli.jvm.K2JVMCompiler", "-no-stdlib", "-no-reflect", "-no-jdk", "-jvm-target", "17", "-module-name", "willeme", "-classpath", path, "-d", own, *sources])
     with zipfile.ZipFile(own, "a", zipfile.ZIP_DEFLATED) as packed:
         for path_of in sorted(classes.rglob("*.class")):
             packed.write(path_of, path_of.relative_to(classes).as_posix())
@@ -129,7 +129,7 @@ def bytecode(libraries: dict[str, tuple[Path, Path]], newest: Callable[[str], st
         raise RuntimeError(f"the bytecode is in {found}, and only one file of it is packed")
     kept = evidence / "dexed"
     kept.mkdir(parents=True)
-    shutil.copy(own, kept / "photo-to-solid.jar")
+    shutil.copy(own, kept / "willeme.jar")
     for name, archive in zip(libraries, archives, strict=True):
         shutil.copy(archive, kept / f"{name}.jar")
     told = folder / "classes.d"

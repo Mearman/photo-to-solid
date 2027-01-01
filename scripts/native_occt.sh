@@ -47,7 +47,7 @@ unpack() {
   if [ -e "$source/complete" ]; then return; fi
   mkdir -p "$source"
   # An earlier build of this machine keeps each pinned archive under its digest, so that a build needs no network.
-  local kept=${PHOTO_TO_SOLID_ARCHIVES:-$HOME/.cache/photo-to-solid/archives}/$sha256
+  local kept=${PHOTO_TO_SOLID_ARCHIVES:-$HOME/.cache/willeme/archives}/$sha256
   if ! [ -f "$archive" ] && [ -f "$kept" ]; then cp "$kept" "$archive"; fi
   if ! [ -f "$archive" ] || ! checked "$archive"; then
     curl --fail --retry 5 --silent --show-error --location --output "$archive" "https://github.com/Open-Cascade-SAS/OCCT/archive/refs/tags/V$release.tar.gz"

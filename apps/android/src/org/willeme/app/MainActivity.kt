@@ -1,4 +1,4 @@
-package org.photo_to_solid.app
+package org.willeme.app
 
 import android.annotation.SuppressLint
 import android.app.Activity
@@ -32,8 +32,8 @@ import java.io.IOException
 import kotlin.concurrent.thread
 import org.json.JSONArray
 import org.json.JSONObject
-import org.photo_to_solid.photo_to_solid.Application
-import org.photo_to_solid.photo_to_solid.Failure
+import org.willeme.willeme.Application
+import org.willeme.willeme.Failure
 
 private const val PICK_PHOTOS = 1
 private const val SAVE_FILE = 2

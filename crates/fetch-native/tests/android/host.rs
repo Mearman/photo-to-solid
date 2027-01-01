@@ -16,7 +16,7 @@ use std::os::fd::AsRawFd as _;
 use std::path::{Path, PathBuf};
 
 /// Where the suite's script puts the environment.
-const ENVIRONMENT: &str = "/data/local/tmp/photo-to-solid-fetch/application.env";
+const ENVIRONMENT: &str = "/data/local/tmp/willeme-fetch/application.env";
 
 unsafe extern "C" {
     fn dup2(old: i32, new: i32) -> i32;

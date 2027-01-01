@@ -25,7 +25,7 @@ if (role === 'boundary') {
   await boundary_main(await loaded, exact);
 } else {
   // Whoever wants to know which workers the application starts can listen to this channel.
-  const log = new BroadcastChannel('photo-to-solid log');
+  const log = new BroadcastChannel('willeme log');
   const application = Promise.all([loaded, ...tables.map(table)]).then(([manifold, slots, anchor]) => open(new URL('worker.js?role=boundary', import.meta.url).href, manifold, exact, (line) => log.postMessage(line), Number(query.get('touch')), slots, anchor));
   // What the page can ask, by the name of the command.
   const answers = {

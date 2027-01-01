@@ -10,7 +10,7 @@ publish = false
 license = "MIT OR Apache-2.0"
 
 [[bin]]
-name = "photo-to-solid"
+name = "willeme"
 path = "src/main.rs"
 
 [features]

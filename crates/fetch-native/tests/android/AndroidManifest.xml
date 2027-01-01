@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The application of tests/android/host.rs, which scripts/native_fetch.sh packs. It trusts the certificate that the script makes, and no other beyond the system's. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.phototosolid.tests">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.willeme.tests">
   <uses-permission android:name="android.permission.INTERNET" />
   <application android:debuggable="true" android:extractNativeLibs="true" android:hasCode="false" android:networkSecurityConfig="@xml/trust">
     <activity android:name="android.app.NativeActivity" android:exported="true">
