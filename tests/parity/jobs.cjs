@@ -102,6 +102,9 @@ const JOBS = {
   'notice-signal-condition-refused': { photos: 'faint', mode: 'organic', format: 'stl', stops: /contrast.*(measure|again)/ },
   // The two printed markers give the photographs their cameras before there is an object, and the measurement is between their middles.
   'notice-measurement-provisional': { photos: 'conflict', mode: 'organic', format: 'stl', open: true, marked: { millimetres: 142.6, spots: MIDDLES }, stops: /the scale is provisional until the object is built/ },
+  // No decoder gets the memory of a photograph: the first is rejected, and those after it are kept, since its decoder may still hold what they lack.
+  'notice-image-rejected-for-resources': { photos: 'few', mode: 'organic', format: 'stl', unscaled: true, open: true, trial: { memory: 100_000 }, stops: /refused an allocation of \d+ bytes/ },
+  'notice-image-needs-restart': { photos: 'few', mode: 'organic', format: 'stl', unscaled: true, open: true, trial: { memory: 100_000 }, stops: /restart the application, and the image is decoded/ },
   'notice-signal-invalid': { mode: 'organic', format: 'stl', side: 0, stops: /the target has no declared size: enter the side/, also: [{ ...MARKED, side: undefined, marked: { millimetres: 0, spots: SPOTS }, stops: /the length is not above zero: enter it in millimetres/ }] },
   'notice-signals-conflict': { photos: 'conflict', mode: 'organic', format: 'stl', stops: /two signals of the scale disagree by \d+%/ },
   'notice-focal-length-unfit': { photos: 'frontal', mode: 'organic', format: 'stl', stops: /take one that shows it larger, and at a slant of about 45 degrees/ },
