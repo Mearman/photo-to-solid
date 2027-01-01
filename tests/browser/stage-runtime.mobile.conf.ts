@@ -9,6 +9,8 @@ const APPIUM = 4723;
 const LINES = join(ROOT, 'target/wdio');
 // A cold emulator on a shared runner boots in a few minutes.
 const BOOT = 900_000;
+// A session begins with up to three such waits: for the device, for the driver on it, and for its browser.
+const SESSION = 3 * BOOT;
 // Restarting the device's end of adb takes seconds.
 const ROOTED = 60_000;
 // As in playwright.config.ts, the harness bounds each step itself, so this only ends a test that never stops taking steps.
@@ -83,7 +85,8 @@ async function end(server: ChildProcess | undefined): Promise<void> {
 }
 
 async function startAppium(): Promise<void> {
-  const parameters = ['--port', String(APPIUM), '--log-level', 'error', '--allow-insecure', 'uiautomator2:chromedriver_autodownload'];
+  // Appium ends a connection that carries nothing for ten minutes, which the request for a session on a cold device can take.
+  const parameters = ['--port', String(APPIUM), '--keep-alive-timeout', String(SESSION / 1000), '--log-level', 'error', '--allow-insecure', 'uiautomator2:chromedriver_autodownload'];
   appium = spawn('appium', parameters, { stdio: ['ignore', 'inherit', 'inherit'] });
   for (const started = Date.now(); ;) {
     const ready = await fetch(`http://127.0.0.1:${APPIUM}/status`).then((answer) => answer.ok, () => false);
@@ -104,7 +107,7 @@ export const config = {
   capabilities: [{ ...chosen.capabilities, 'appium:newCommandTimeout': 0 }],
   maxInstances: 1,
   logLevel: 'error',
-  connectionRetryTimeout: BOOT,
+  connectionRetryTimeout: SESSION,
   connectionRetryCount: 0,
   framework: 'mocha',
   mochaOpts: {
