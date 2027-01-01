@@ -109,6 +109,11 @@ impl Site for Native {
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
+    ExitCode::from(u8::from(!passes(&arguments)))
+}
+
+/// Runs the tests that the arguments choose, prints a line for each, and says whether all of them passed.
+fn passes(arguments: &[String]) -> bool {
     let exact = arguments.iter().any(|argument| argument == "--exact");
     let filters = || {
         arguments
@@ -139,5 +144,5 @@ fn main() -> ExitCode {
             failed = true;
         }
     }
-    ExitCode::from(u8::from(failed))
+    !failed
 }

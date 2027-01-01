@@ -40,6 +40,12 @@ windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_Network
 pollster.workspace = true
 runtime-testkit.workspace = true
 
+# The application that runs the suite on Android.
+[[example]]
+name = "android_host"
+path = "tests/android/host.rs"
+crate-type = ["cdylib"]
+
 [[test]]
 name = "fetch"
 harness = false
