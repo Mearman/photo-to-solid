@@ -25,7 +25,8 @@ const HALTED = { mode: 'organic', format: 'stl', trial: { reconstructionExhausts
 // Both ends of a length on two photographs of a few that look from almost one place, which stop before any object is built.
 const SPOTS = [[0, [0.4, 0.5]], [0, [0.6, 0.5]], [1, [0.4, 0.5]], [1, [0.6, 0.5]]];
 const MARKED = { photos: 'narrow', mode: 'organic', format: 'stl', unscaled: true, open: true };
-const REFUSED = { mode: 'organic', format: 'stl', refuses: 'write', stops: /^storage-error\n.*: /, open: true };
+// A photograph with much after its image, which is more than the storage of `write` takes for one file.
+const REFUSED = { photos: 'heavy', mode: 'organic', format: 'stl', refuses: 'write', stops: /^storage-error\n.*: /, open: true };
 // The five stages in their order, and the note of each boundary in the application's log.
 const STAGES = ['ingestion-and-masking', 'camera-and-scale-calibration', 'geometry-reconstruction', 'solidifying-and-printability', 'export'];
 const LAUNCHED = /^launch (\d+) with \d+ bytes for ([\w-]+)(?: to (\w+))? /;
