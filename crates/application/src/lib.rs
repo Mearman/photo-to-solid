@@ -23,7 +23,7 @@ use core_contracts::component::{ComputeBackend, SolidKernel};
 use core_contracts::ladder::MemoryTier;
 use core_contracts::limits::Limits;
 use core_contracts::names::StageKind;
-use core_contracts::stage::StageContext;
+use core_contracts::stage::{SolidificationStage, StageContext};
 use ingestion_calibration::calibration::Calibration;
 use ingestion_calibration::conditions::AcceptedConditions;
 use ingestion_calibration::decode::Decoder;
@@ -155,6 +155,14 @@ pub struct Parts {
 /// # Errors
 /// Returns what is wrong with the thresholds or the capture conditions that the build carries.
 pub fn workshop(parts: Parts) -> Result<Workshop, String> {
+    assembled(parts, |stage| Rc::new(stage))
+}
+
+/// [`workshop`] with the fourth stage as `solidifying` gives it, which a test build replaces.
+fn assembled(
+    parts: Parts,
+    solidifying: impl FnOnce(SolidStage) -> Rc<dyn SolidificationStage>,
+) -> Result<Workshop, String> {
     fn read<T, E: std::fmt::Display>(value: Result<T, E>) -> Result<T, String> {
         value.map_err(|error| error.to_string())
     }
@@ -231,7 +239,7 @@ pub fn workshop(parts: Parts) -> Result<Workshop, String> {
                 }),
                 peak: planned,
             }),
-            solidification: Rc::new(SolidStage {
+            solidification: solidifying(SolidStage {
                 limits: solid,
                 analyser: Rc::clone(&analyser) as _,
                 compiler: Some(compiler as _),

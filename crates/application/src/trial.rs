@@ -21,15 +21,18 @@ use core_contracts::schema::{
 };
 use core_contracts::stage::{
     Allocation, ReconstructedShape, ReconstructionInput, ReconstructionOutput, ReconstructionStage,
-    StageContext, StageDeclaration, StageError, read_artefact, write_artefact,
+    SolidificationInput, SolidificationOutput, SolidificationStage, StageContext, StageDeclaration,
+    StageError, read_artefact, write_artefact,
 };
 use core_contracts::version::ContractVersion;
 use orchestrator::registry::{Body, DownloadError, Registry};
 use orchestrator::worker::{Memory, Workshop};
 use serde::Deserialize;
+use solid_engine::extraction::extract;
+use solid_engine::stage::{Attempt, SolidStage, read_shape, stage_error};
 
 use crate::weights::Catalogue;
-use crate::{Parts, workshop};
+use crate::{Parts, assembled};
 
 /// How an exact export goes wrong.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -43,6 +46,16 @@ pub enum ExactFault {
     Refuse,
     /// The solid is finished and not valid.
     Invalid,
+}
+
+/// How the extracted surface of an organic shape is damaged, so that the gate refuses it and repair runs (`A-042`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Damage {
+    /// One face is gone, which repair closes.
+    Hole,
+    /// A loose face stands far from the solid, which no repair may drop.
+    Fin,
 }
 
 /// How the registry of the test answers for a weight.
@@ -95,6 +108,8 @@ pub struct Trial {
     pub reconstruction_stalls: bool,
     /// Whether reconstruction is refused memory whenever it runs the stand-in neural component.
     pub weight_exhausts: bool,
+    /// The damage to the surface of an organic shape.
+    pub damaged: Option<Damage>,
     /// The fault of the exact kernel.
     pub exact: Option<ExactFault>,
     /// The features that every parametric part gets.
@@ -167,7 +182,11 @@ impl Trial {
                 fault,
             });
         }
-        let mut shop = workshop(parts)?;
+        let damaged = self.damaged;
+        let mut shop = assembled(parts, move |stage| match damaged {
+            Some(damage) => Rc::new(Damaged { stage, damage }),
+            None => Rc::new(stage),
+        })?;
         if self.reconstruction_exhausts {
             shop.stages.reconstruction = Rc::new(Exhausting(shop.stages.reconstruction));
         }
@@ -351,6 +370,52 @@ impl ReconstructionStage for Exhausting {
     ) -> LocalFuture<'a, Result<ReconstructionOutput, StageError>> {
         let refused = StageError::AllocationFailed { requested: 1 << 30 };
         Box::pin(std::future::ready(Err(refused)))
+    }
+}
+
+/// A fourth stage that gets the surface of an organic shape damaged, which no field can give.
+struct Damaged {
+    stage: SolidStage,
+    damage: Damage,
+}
+
+impl SolidificationStage for Damaged {
+    fn contract(&self) -> ContractVersion {
+        self.stage.contract()
+    }
+
+    fn declare(&self, input: &SolidificationInput, own: &Configuration) -> StageDeclaration {
+        self.stage.declare(input, own)
+    }
+
+    fn run<'a>(
+        &'a self,
+        context: &'a dyn StageContext,
+        input: &'a SolidificationInput,
+    ) -> LocalFuture<'a, Result<SolidificationOutput, StageError>> {
+        Box::pin(async move {
+            let field = read_shape(context, input.shape.clone()).await?;
+            let mut mesh = extract(&field, &Attempt(context)).map_err(stage_error)?;
+            match self.damage {
+                Damage::Hole => {
+                    mesh.triangles.pop();
+                    mesh.measured.pop();
+                }
+                Damage::Fin => {
+                    let reach = mesh.diagonal();
+                    let [x, y, z] = mesh.positions.first().copied().unwrap_or_default();
+                    let first = u32::try_from(mesh.positions.len()).unwrap_or(u32::MAX);
+                    mesh.positions.extend([
+                        [x + reach, y, z],
+                        [x + reach, y + reach, z],
+                        [x + reach, y, z + reach],
+                    ]);
+                    mesh.triangles.push([first, first + 1, first + 2]);
+                    mesh.measured.push(false);
+                }
+            }
+            self.stage.solidify_mesh(context, input, mesh).await
+        })
     }
 }
 
