@@ -2,6 +2,7 @@ package org.photo_to_solid.app
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.ActivityManager
 import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Color
@@ -401,6 +402,9 @@ class MainActivity : Activity() {
         busy(true)
         thread {
             try {
+                val memory = ActivityManager.MemoryInfo()
+                getSystemService(ActivityManager::class.java).getMemoryInfo(memory)
+                application.tellFreeMemory(memory.availMem.toULong())
                 val status = JSONObject(work())
                 val completed = status.getString("state") == "completed"
                 val said = status.getJSONArray("said")

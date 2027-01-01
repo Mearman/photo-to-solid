@@ -2,6 +2,7 @@
 //!
 //! A heavy stage runs in a helper process, which is the embedding program started again. The program hands its arguments to [`helper`] first of all.
 
+use std::cell::Cell;
 use std::fs::File;
 use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
@@ -28,6 +29,7 @@ use ingestion_calibration::support::QualifiedSensors;
 use manifold_adapter::Manifold;
 use orchestrator::bundle::{Sink, Source};
 use orchestrator::compute::Clock;
+use orchestrator::governor::{Bounds, MemoryTelemetry};
 use orchestrator::host::{Host, Isolation};
 use orchestrator::registry::DownloadLimits;
 use orchestrator::supervisor::Orchestrator;
@@ -173,6 +175,8 @@ pub use application::session::Status;
 pub struct Application {
     session: Session,
     host: Rc<NativeHost>,
+    /// The free memory that the shell was last told, which only Android's tells.
+    told: Rc<Cell<Option<u64>>>,
 }
 
 impl Application {
@@ -226,15 +230,32 @@ impl Application {
             None => Catalogue::default(),
         };
         let time = TimeLimits::read(&limits_of).map_err(|error| error.to_string())?;
-        // What one heavy stage may hold, which the governor of each stage lowers to what its host has free.
-        let budget = 4 << 30;
+        // What one heavy stage may hold follows from what the host has free before each run (`A-003`).
+        let bounds = Bounds::read(&limits_of).map_err(|error| error.to_string())?;
+        let told = Rc::new(Cell::new(None));
+        let own = Rc::clone(&told);
+        let telemetry = MemoryTelemetry::default();
+        let budget = move || {
+            let free = own.get().or_else(probe_native::free_memory);
+            let mobile = cfg!(any(target_os = "android", target_os = "ios"));
+            bounds.budgets(telemetry.read(free), None, mobile).memory
+        };
         pollster::block_on(async {
             let opened =
-                Orchestrator::open(shared, stages, catalogue.anchors(), time, budget, chunk);
+                Orchestrator::open(shared, stages, catalogue.anchors(), time, budget(), chunk);
             let orchestrator = opened.await.map_err(|error| error.to_string())?;
-            let session = Session::open(orchestrator, job, catalogue, budget).await?;
-            Ok(Self { session, host })
+            let session = Session::open(orchestrator, job, catalogue, Box::new(budget)).await?;
+            Ok(Self {
+                session,
+                host,
+                told,
+            })
         })
+    }
+
+    /// Keeps the free memory in bytes that the shell read, for a system that gives this figure only to its own interface.
+    pub fn tell_free_memory(&self, bytes: u64) {
+        self.told.set(Some(bytes));
     }
 
     /// Stores the photographs, starts the job, and runs it as far as it goes.
@@ -436,6 +457,11 @@ impl Mobile {
             application,
             photos: std::cell::RefCell::default(),
         })
+    }
+
+    /// As [`Application::tell_free_memory`].
+    pub fn tell_free_memory(&self, bytes: u64) {
+        self.application.tell_free_memory(bytes);
     }
 
     /// Takes a photograph for the next job.

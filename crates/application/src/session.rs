@@ -50,6 +50,9 @@ pub struct Status {
     pub format: &'static str,
 }
 
+/// Measures what one heavy stage may hold, in bytes, from what the host has free (`A-003`).
+pub type Budget = Box<dyn Fn() -> u64>;
+
 /// An application that owns one job.
 pub struct Session {
     /// The orchestrator, which a shell's host drives.
@@ -60,8 +63,8 @@ pub struct Session {
     pub(crate) name: String,
     /// What the build ships for the neural slots.
     pub(crate) catalogue: Catalogue,
-    /// The memory in bytes that a heavy stage may hold.
-    pub(crate) budget: u64,
+    /// Measures the memory in bytes that a heavy stage may hold.
+    budget: Budget,
     /// Whether no kept record of the last job could be read when the application was opened.
     damaged: bool,
     /// Whether storage refused a write of the job that is being submitted.
@@ -237,7 +240,7 @@ impl Session {
         Ok(self.job.replace(Rc::new(job)))
     }
 
-    /// Opens the newest job of this name, and creates it where the store does not know one. `budget` is that of the orchestrator, which was opened with the digests of `catalogue`.
+    /// Opens the newest job of this name, and creates it where the store does not know one. The orchestrator was opened with the digests of `catalogue`, and takes its `budget` anew before each run.
     ///
     /// # Errors
     /// Returns why the job could not be opened, or that another instance owns it.
@@ -245,7 +248,7 @@ impl Session {
         orchestrator: Orchestrator,
         name: &str,
         catalogue: Catalogue,
-        budget: u64,
+        budget: Budget,
     ) -> Result<Self, String> {
         let number = numbers(&orchestrator, name).await?.into_iter().max();
         let number = number.unwrap_or(0);
@@ -265,6 +268,13 @@ impl Session {
             damaged,
             write_refused: Cell::new(false),
         })
+    }
+
+    /// The memory in bytes that a heavy stage may hold now, which the orchestrator keeps to from here on.
+    pub(crate) fn budget(&self) -> u64 {
+        let budget = (self.budget)();
+        self.orchestrator.set_budget(budget);
+        budget
     }
 
     /// Keeps whether storage refused a write, which the state of the job then names, and gives the error in words.
@@ -294,6 +304,7 @@ impl Session {
         let pixels_max = limits.scalar("image_pixels_max", "pixels");
         let pixels_max = pixels_max.map_err(|error| error.to_string())?;
         let solid = SolidLimits::read(&limits).map_err(|error| error.to_string())?;
+        self.budget();
         for (limit, milliseconds) in options.time_limits.changed() {
             self.orchestrator.set_limit(limit, milliseconds);
         }
