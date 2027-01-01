@@ -354,7 +354,8 @@ async function single(made, asked, kind) {
     const wrong = astray(small.log, kind, asked.format);
     if (wrong) return { passed: false, why: wrong };
   }
-  if (asked.measured) {
+  // Only an STL file's width is read here, and a job that gives another format is measured to be given a scale.
+  if (asked.measured && format === 'stl') {
     const [width] = sides(small.file);
     if (Math.abs(width / asked.measured - 1) > 0.02) return { passed: false, why: `the object is ${width} mm wide, and was measured as ${asked.measured} mm` };
   }

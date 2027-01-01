@@ -137,7 +137,11 @@ async function worked(page, { mode, format, files, sides, corners, route = '', u
   if (component) await page.locator('#component').selectOption(component);
   await page.getByRole('button', { name: 'Make' }).click();
   const status = page.locator('#status');
-  const finished = () => page.waitForFunction(() => !['', 'Working.'].includes(document.getElementById('status').textContent), null, { timeout: within });
+  // A job that never ends is told apart from a slow one by what its workers did last.
+  const finished = () => page.waitForFunction(() => !['', 'Working.'].includes(document.getElementById('status').textContent), null, { timeout: within }).catch(async (error) => {
+    const noted = await page.evaluate(() => window.boundaries.slice(-6));
+    throw new Error(`${error.message} The workers noted last: ${noted.join(' | ') || 'nothing'}`);
+  });
   const lacking = async (what) => { throw new Error(`the page has no ${what}, and shows: ${await status.textContent()}`); };
   if (cancel) await page.getByRole('button', { name: 'Cancel' }).click();
   await finished();
