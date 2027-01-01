@@ -75,7 +75,8 @@ const refusing = (what) => `{
     };
   };
   const size = (value) => value?.byteLength ?? 0;
-  guard(FileSystemSyncAccessHandle, 'write', size);
+  // Only a worker has handles that write, and a page has none to guard.
+  if (globalThis.FileSystemSyncAccessHandle) guard(FileSystemSyncAccessHandle, 'write', size);
   guard(IDBObjectStore, 'put', size);
 }
 `;
