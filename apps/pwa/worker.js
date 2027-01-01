@@ -3,7 +3,8 @@ import init, { boundary_main, open } from './application_web.js';
 // The build writes where the other modules lie, since each layout of the application puts them elsewhere.
 import { bridge, licences, Module } from './modules.js';
 
-const role = new URL(location.href).searchParams.get('role');
+const query = new URL(location.href).searchParams;
+const role = query.get('role');
 // A failure that nothing awaits would otherwise leave the page waiting without a word.
 self.addEventListener('unhandledrejection', ({ reason }) => console.error(`${role} worker: ${reason}`));
 const loaded = (async () => {
@@ -19,7 +20,7 @@ if (role === 'boundary') {
 } else {
   // Whoever wants to know which workers the application starts can listen to this channel.
   const log = new BroadcastChannel('photo-to-solid log');
-  const application = loaded.then((manifold) => open(new URL('worker.js?role=boundary', import.meta.url).href, manifold, exact, (line) => log.postMessage(line)));
+  const application = loaded.then((manifold) => open(new URL('worker.js?role=boundary', import.meta.url).href, manifold, exact, (line) => log.postMessage(line), Number(query.get('touch'))));
   // What the page can ask, by the name of the command.
   const answers = {
     licences: async () => {

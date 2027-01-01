@@ -35,6 +35,11 @@ pub mod ffi {
                 .map_err(|reason| Box::new(Failure(reason)))
         }
 
+        /// Keeps the free memory that `ActivityManager` gives, which the system tells no native code.
+        pub fn tell_free_memory(&self, bytes: u64) {
+            self.0.tell_free_memory(bytes);
+        }
+
         /// Takes a photograph for the next job.
         pub fn add_photo(&self, name: &str, file: &[u8]) {
             self.0.add_photo(name, file);

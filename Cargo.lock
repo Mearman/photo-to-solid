@@ -54,6 +54,7 @@ dependencies = [
  "manifold-adapter",
  "orchestrator",
  "pollster",
+ "probe-native",
  "serde_json",
  "stage-runtime",
  "store-native",
@@ -72,6 +73,7 @@ dependencies = [
  "js-sys",
  "manifold-adapter",
  "orchestrator",
+ "probe-web",
  "serde_json",
  "stage-runtime",
  "store-web",
@@ -523,10 +525,14 @@ name = "fetch-native"
 version = "0.1.0"
 dependencies = [
  "core-contracts",
+ "jni",
  "libloading",
+ "objc2",
+ "objc2-foundation",
  "orchestrator",
  "pollster",
  "runtime-testkit",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]

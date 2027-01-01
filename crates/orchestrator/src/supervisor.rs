@@ -51,7 +51,7 @@ pub struct Orchestrator {
     stages: Stages,
     anchors: Vec<WeightAnchor>,
     limits: Cell<TimeLimits>,
-    budget: u64,
+    budget: Cell<u64>,
     chunk_max: usize,
     intakes: Cell<u64>,
     /// Whether an image decoder of this instance has faulted, after which memory may still be held (`A-114`).
@@ -208,7 +208,7 @@ impl Orchestrator {
             stages,
             anchors,
             limits: Cell::new(limits),
-            budget,
+            budget: Cell::new(budget),
             chunk_max,
             intakes: Cell::new(0),
             decoder_faulted: Cell::new(false),
@@ -260,6 +260,11 @@ impl Orchestrator {
         let mut limits = self.limits.get();
         limits.set(limit, milliseconds);
         self.limits.set(limits);
+    }
+
+    /// Changes the memory that one heavy stage may use, in bytes, for every later attempt. What a host has free is another figure each time.
+    pub fn set_budget(&self, budget: u64) {
+        self.budget.set(budget);
     }
 
     // ---- Ownership and relaunch
@@ -1200,7 +1205,7 @@ impl Orchestrator {
             component: component.clone(),
             peak: declaration.peak.clone(),
         };
-        let budget = self.budget.saturating_sub(self.host.unreclaimed());
+        let budget = self.budget.get().saturating_sub(self.host.unreclaimed());
         if heavy && declaration.peak.bytes > budget {
             return self.exhaust(owned, exhausted).await;
         }
@@ -1270,7 +1275,8 @@ impl Orchestrator {
             ended = match owned.job.mark_configuration(&cpu).await {
                 Ok(()) => {
                     attempt.assignment.configuration = cpu;
-                    attempt.assignment.budget = self.budget.saturating_sub(self.host.unreclaimed());
+                    attempt.assignment.budget =
+                        self.budget.get().saturating_sub(self.host.unreclaimed());
                     self.supervise(&attempt).await?
                 }
                 Err(error) => match storage_end(error)? {
@@ -1794,7 +1800,7 @@ impl Orchestrator {
         assignment.work = Work::Decode(image);
         assignment.isolation = self.host.decoder_isolation();
         // A decoder that was retired since the stage began still holds its memory.
-        assignment.budget = self.budget.saturating_sub(self.host.unreclaimed());
+        assignment.budget = self.budget.get().saturating_sub(self.host.unreclaimed());
         if fault == Some(&ImageFault::RetryAtMinimum) {
             assignment.configuration.memory_tier = MemoryTier::Minimum;
         }
@@ -1812,8 +1818,7 @@ impl Orchestrator {
         };
         let decoded = match (decoded, &ended) {
             (Err(fault), None) => {
-                let held =
-                    matches!(fault, DecodeFault::Memory(requested) if requested <= self.budget);
+                let held = matches!(fault, DecodeFault::Memory(requested) if requested <= self.budget.get());
                 let kept = held && self.decoder_faulted.get();
                 if !matches!(fault, DecodeFault::Diagnosed(_)) {
                     self.decoder_faulted.set(true);

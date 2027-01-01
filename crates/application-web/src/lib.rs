@@ -21,10 +21,12 @@ use js_sys::{Array, Function, Uint8Array};
 use manifold_adapter::Manifold;
 use orchestrator::bundle::{Sink, Source};
 use orchestrator::compute::Clock;
+use orchestrator::governor::Bounds;
 use orchestrator::host::Host;
 use orchestrator::supervisor::Orchestrator;
 use orchestrator::watchdog::TimeLimits;
 use orchestrator::worker::{Memory, Workshop};
+use probe_web::HostSigns;
 use stage_runtime::web::host::{Setup, WebHost};
 use stage_runtime::web::memory::WebMemory;
 use stage_runtime::web::{Parts as HostParts, Recorder, boundary};
@@ -34,8 +36,6 @@ use wasm_bindgen::prelude::*;
 
 /// The work per second that a run assumes until its first tile is finished.
 const THROUGHPUT: f64 = 2e7;
-/// What one heavy stage may hold, which the governor of each stage lowers to what its browser gives.
-const BUDGET: u64 = 1 << 30;
 
 /// Hands each line about a boundary to a function of the script.
 struct Log(Function);
@@ -125,7 +125,7 @@ pub struct Application {
     host: Rc<WebHost>,
 }
 
-/// Opens the application. `script` is the address of the module that starts a stage's worker, and `log` takes each line about the workers that it starts.
+/// Opens the application. `script` is the address of the module that starts a stage's worker, `log` takes each line about the workers that it starts, and `touch_points` is what the page reads of `navigator.maxTouchPoints`, which no worker has.
 ///
 /// # Errors
 /// Returns why the browser gives no storage or workers.
@@ -136,6 +136,7 @@ pub async fn open(
     manifold: JsValue,
     exact: Function,
     log: Function,
+    touch_points: u32,
 ) -> Result<Application, JsValue> {
     let limits = Limits::parse(LIMITS).map_err(text)?;
     let storage = WebStorage::open(None).await.map_err(text)?;
@@ -150,10 +151,20 @@ pub async fn open(
     });
     let host = Rc::new(host.await?);
     let stages = composed(manifold, exact)?.stages;
+    // A browser tells no free memory, so each kind of host has its bound (`A-003`).
+    let bounds = Bounds::read(&limits).map_err(text)?;
+    let mobile = HostSigns::read(touch_points).is_mobile();
+    let budget = bounds.budgets(None, None, mobile).memory;
     let shared = Rc::clone(&host) as Rc<dyn Host>;
-    let opened = Orchestrator::open(shared, stages, Vec::new(), time, BUDGET, chunk(&limits)?);
+    let opened = Orchestrator::open(shared, stages, Vec::new(), time, budget, chunk(&limits)?);
     let orchestrator = opened.await.map_err(text)?;
-    let session = Session::open(orchestrator, "web", Catalogue::default(), BUDGET).await?;
+    let session = Session::open(
+        orchestrator,
+        "web",
+        Catalogue::default(),
+        Box::new(move || budget),
+    )
+    .await?;
     Ok(Application { session, host })
 }
 
