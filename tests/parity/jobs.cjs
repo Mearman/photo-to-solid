@@ -99,7 +99,7 @@ const JOBS = {
   'notice-exact-export-without-exact-surfaces': { ...LEFT_OUT, also: [{ ...RELIEF, format: 'step', gives: '3mf', says: LEFT_OUT.says }, { mode: 'hybrid', regions: [[0.3, 0.3], [0.5, 0.3], [0.5, 0.7], [0.3, 0.7]], open: true, says: [/exact/] }] },
   'notice-signal-condition-refused': { photos: 'faint', mode: 'organic', format: 'stl', stops: /contrast.*(measure|again)/ },
   // The photographs have cameras, and the object is never reconstructed.
-  'notice-measurement-provisional': { ...MARKED, photos: 'few', trial: { reconstructionExhausts: true }, marked: { millimetres: 60, spots: SPOTS }, stops: /the scale is provisional until the object is built/ },
+  'notice-measurement-provisional': { ...MARKED, ...SLOW, photos: 'dense', trial: { reconstructionExhausts: true }, marked: { millimetres: 60, spots: SPOTS }, stops: /the scale is provisional until the object is built/ },
   'notice-signal-invalid': { mode: 'organic', format: 'stl', side: 0, stops: /the target has no declared size: enter the side/, also: [{ ...MARKED, side: undefined, marked: { millimetres: 0, spots: SPOTS }, stops: /the length is not above zero: enter it in millimetres/ }] },
   'notice-signals-conflict': { photos: 'conflict', mode: 'organic', format: 'stl', stops: /two signals of the scale disagree by \d+%/ },
   'notice-focal-length-unfit': { photos: 'frontal', mode: 'organic', format: 'stl', stops: /take one that shows it larger, and at a slant of about 45 degrees/ },
