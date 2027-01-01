@@ -89,6 +89,8 @@ pub struct Trial {
     pub backend: Option<String>,
     /// The most bytes that one boundary gets for its working memory at a time.
     pub memory: Option<u64>,
+    /// Whether every run of reconstruction is refused memory, on every backend. [`Trial::memory`] cannot say this of one stage.
+    pub reconstruction_exhausts: bool,
     /// The fault of the exact kernel.
     pub exact: Option<ExactFault>,
     /// The features that every parametric part gets.
@@ -162,6 +164,9 @@ impl Trial {
             });
         }
         let mut shop = workshop(parts)?;
+        if self.reconstruction_exhausts {
+            shop.stages.reconstruction = Rc::new(Exhausting(shop.stages.reconstruction));
+        }
         if !self.further.is_empty() {
             shop.stages.reconstruction = Rc::new(Finished {
                 inner: shop.stages.reconstruction,
@@ -314,6 +319,28 @@ impl ExactSolid for FaultySolid<'_> {
 
     fn read<'a>(&'a self, file: &'a [u8]) -> KernelFuture<'a, Vec<Face>> {
         self.inner.read(file)
+    }
+}
+
+/// Reconstruction that no memory is enough for.
+struct Exhausting(Rc<dyn ReconstructionStage>);
+
+impl ReconstructionStage for Exhausting {
+    fn contract(&self) -> ContractVersion {
+        self.0.contract()
+    }
+
+    fn declare(&self, input: &ReconstructionInput, own: &Configuration) -> StageDeclaration {
+        self.0.declare(input, own)
+    }
+
+    fn run<'a>(
+        &'a self,
+        _: &'a dyn StageContext,
+        _: &'a ReconstructionInput,
+    ) -> LocalFuture<'a, Result<ReconstructionOutput, StageError>> {
+        let refused = StageError::AllocationFailed { requested: 1 << 30 };
+        Box::pin(std::future::ready(Err(refused)))
     }
 }
 
