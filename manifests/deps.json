@@ -4288,6 +4288,11 @@
             "url": "https://static.crates.io/crates/cesu8/cesu8-1.1.0.crate",
             "retrieved": "2026-12-26",
             "sha256": "6d43a04d8753f35258c91f8ec639f792891f748a1edbd759cf1dcea3382ad83c"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/rust-lang/rust/1.0.0/LICENSE-MIT",
+            "retrieved": "2027-01-01",
+            "sha256": "7b63ecd5f1902af1b63729947373683c32745c16a10e8e6292e2e2dcd7e90ae0"
           }
         ],
         "territory": {
@@ -11608,7 +11613,8 @@
         "ntdll.dll",
         "oleaut32.dll",
         "shell32.dll",
-        "shlwapi.dll"
+        "shlwapi.dll",
+        "WINHTTP.dll"
       ]
     },
     {

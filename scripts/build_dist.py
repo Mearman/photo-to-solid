@@ -680,6 +680,13 @@ def archived_notices(entry: dict[str, object]) -> dict[str, str]:
         return package_notices(next(Path(name).iterdir()))
 
 
+def pinned_licence(entry: dict[str, object]) -> dict[str, str]:
+    """The licence text of a crate whose package holds none, from the text that the entry's terms pin. Empty where they pin none, and the gate then names the component."""
+    clearance = entry["clearance"]
+    assert isinstance(clearance, dict)
+    return {Path(term["url"]).name: pinned(term["url"], term["sha256"]).decode("utf-8") for term in clearance["terms"] if Path(term["url"]).name.startswith("LICENSE")}
+
+
 def keep_linked_notices(entries: list[dict[str, object]], target: str, objects: dict[str, Path], output: Path) -> None:
     """Write the texts of each entry that ships for `target` and that a build compiled a library of to `licences/`. The gate names every component whose texts are missing, and reports a linked crate that does not ship there."""
     for entry in entries:
@@ -693,7 +700,10 @@ def keep_linked_notices(entries: list[dict[str, object]], target: str, objects: 
             inside = re.fullmatch(r"lib(\w+)-[0-9a-f]+\.rlib", Path(name).name) if "rustlib" in folder.parts else None
             own = output / "licences" / str(entry["name"])
             texts = library_notices(inside[1], str(entry["version"]), bool(entry.get("packages"))) if inside else package_notices(folder)
-            for file, text in (archived_notices(entry) if texts is None else texts).items():
+            texts = archived_notices(entry) if texts is None else texts
+            if not any(file.upper().startswith("LICENSE") for file in texts):
+                texts = {**texts, **pinned_licence(entry)}
+            for file, text in texts.items():
                 own.mkdir(parents=True, exist_ok=True)
                 (own / file).write_text(text, encoding="utf-8")
 
