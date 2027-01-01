@@ -91,14 +91,14 @@ const scan = () => shell('content call --uri content://media --method scan_volum
 async function pick(files) {
   const names = files.map((file) => basename(file));
   press(await reached('Photographs', named('Photographs')));
-  // The first is held until the picker lets several be chosen, which a tap then adds. The rest may lie below the end of the screen.
+  // The first is held until the picker lets several be chosen, which a tap then adds. A tap alone may open a viewer. The rest may lie below the end of the screen.
   for (const [at, name] of names.entries()) {
     const item = await listed(name);
     const [x, y] = [(item.left + item.right) / 2, (item.top + item.bottom) / 2].map(Math.round);
-    if (at === 0 && names.length > 1) shell(`input swipe ${x} ${y} ${x} ${y} 1200`);
+    if (at === 0) shell(`input swipe ${x} ${y} ${x} ${y} 1200`);
     else tap(x, y);
   }
-  if (names.length > 1) press(await seen('the button that ends the choice', ({ text }) => ['select', 'open'].includes(text.toLowerCase())));
+  press(await seen('the button that ends the choice', ({ text }) => ['select', 'open'].includes(text.toLowerCase())));
 }
 
 /** A file in the picker, which is scrolled down until it shows. */
@@ -165,6 +165,8 @@ async function worked({ mode, format, files, sides, corners, route = '', unscale
     shell(`touch -d @${1_700_000_000 - at * 60} ${SHARED}/${basename(file)}`);
   }
   scan();
+  // What an earlier fixture left open would cover the application.
+  shell('input keyevent HOME');
   shell(`pm clear ${PACKAGE}`);
   if (trial) afflict(trial);
   shell(`am start -W -n ${PACKAGE}/.MainActivity`);
