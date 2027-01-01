@@ -106,13 +106,22 @@ fn walk(
 /// A light by its turn around the camera's axis and its height over the relief in degrees, with its strength.
 type Light = (f64, f64, f64);
 
-/// The photographs of a relief, one under each light. Black is kept for what lies outside a relief.
+/// The part of each side of a relief's photograph that lies outside the relief.
+const MARGIN: f64 = 0.125;
+
+/// The photographs of a relief, one under each light, with the relief on black. The relief keeps off black, by which it is told from what lies outside it.
 fn lit(form: Form, lights: &[Light], side: Option<usize>) -> Result<Vec<Vec<u8>>, String> {
     let stack = stack(form, lights);
     let own = [stack.width, stack.height];
-    let size = side.map_or(own, |side| [side; 2]);
+    let whole = side.unwrap_or_else(|| (own[0] as f64 / (1.0 - 2.0 * MARGIN)).round() as usize);
+    let margin = (whole as f64 * MARGIN).round() as usize;
+    let inner = whole - 2 * margin;
     abreast(&stack.photos, |photo| {
-        let shown = side.map_or_else(|| photo.clone(), |side| enlarged(photo, own, side));
+        let shown = if inner == own[0] && inner == own[1] {
+            photo.clone()
+        } else {
+            enlarged(photo, own, inner)
+        };
         let grey = shown.iter().map(|value| {
             // The brightness is linear, and a file holds it as a screen shows it.
             let shown = if *value <= 0.003_130_8 {
@@ -122,8 +131,14 @@ fn lit(form: Form, lights: &[Light], side: Option<usize>) -> Result<Vec<Vec<u8>>
             };
             (shown * 255.0).round().clamp(1.0, 255.0) as u8
         });
-        let pixels: Vec<u8> = grey.flat_map(|grey| [grey; 3]).collect();
-        png(&pixels, size, None).map_err(|error| error.to_string())
+        let grey: Vec<u8> = grey.collect();
+        let mut canvas = vec![0_u8; whole * whole];
+        for (row, line) in grey.chunks(inner).enumerate() {
+            let from = (margin + row) * whole + margin;
+            canvas[from..from + inner].copy_from_slice(line);
+        }
+        let pixels: Vec<u8> = canvas.into_iter().flat_map(|grey| [grey; 3]).collect();
+        png(&pixels, [whole; 2], None).map_err(|error| error.to_string())
     })
 }
 
