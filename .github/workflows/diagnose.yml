@@ -1,0 +1,77 @@
+# Opens one page in Mobile Safari on three images. This branch is never merged.
+name: Diagnose
+
+on:
+  push:
+    branches: [diag/bundles]
+
+permissions:
+  contents: read
+
+jobs:
+  page:
+    name: page ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-26, device: iPhone 17 }
+          - { runner: macos-15, device: iPhone 16 }
+          - { runner: xcode-27, device: iPhone 17 }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    env:
+      DEVICE: ${{ matrix.device }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - run: |
+          mkdir -p trial site
+          cat >site/index.html <<'END'
+          <!doctype html>
+          <p id="out">waiting</p>
+          <script type="module">
+          const source = `
+            const request = indexedDB.open('held');
+            request.onsuccess = () => {
+              self.held = request.result;
+              postMessage('held');
+              setTimeout(() => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0), 200);
+            };`;
+          const worker = new Worker(URL.createObjectURL(new Blob([source], { type: 'text/javascript' })));
+          await new Promise((done) => { worker.onmessage = done; });
+          await new Promise((done) => setTimeout(done, 700));
+          worker.terminate();
+          const started = performance.now();
+          const request = indexedDB.deleteDatabase('held');
+          request.onsuccess = () => { out.textContent = `deleted after ${Math.round(performance.now() - started)} ms`; };
+          setTimeout(() => { if (out.textContent === 'waiting') out.textContent = 'not deleted after 20 s'; }, 20000);
+          </script>
+          END
+          cat >"$RUNNER_TEMP/t.py" <<'END'
+          import http.server, os, re, subprocess, threading, time
+          agents = []
+          class H(http.server.SimpleHTTPRequestHandler):
+              def __init__(s, *a): super().__init__(*a, directory="site")
+              def end_headers(s):
+                  s.send_header("Cross-Origin-Opener-Policy", "same-origin"); s.send_header("Cross-Origin-Embedder-Policy", "require-corp"); s.send_header("Cache-Control", "no-store"); super().end_headers()
+              def do_GET(s): agents.append(s.headers["User-Agent"]); print(s.path, agents[-1], flush=True); super().do_GET()
+              def log_message(s, *a): pass
+          threading.Thread(target=http.server.ThreadingHTTPServer(("127.0.0.1", 8123), H).serve_forever, daemon=True).start()
+          def sh(c): return subprocess.run(c, shell=True, capture_output=True, text=True, timeout=900).stdout.strip()
+          d = re.search(r"\(([0-9A-F-]{36})\)", sh(f"xcrun simctl list devices available | grep '{os.environ['DEVICE']} (' | tail -1"))[1]
+          sh(f"xcrun simctl boot {d}"); sh(f"xcrun simctl bootstatus {d} -b"); time.sleep(30)
+          sh(f"xcrun simctl openurl {d} http://localhost:8123/index.html")
+          end = time.time() + 600
+          while not agents and time.time() < end: time.sleep(1)
+          for n in range(4): time.sleep(30); sh(f"xcrun simctl io {d} screenshot trial/{n}.png")
+          assert agents, "the page was never asked for"
+          os._exit(0)
+          END
+          python3 -u "$RUNNER_TEMP/t.py"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: page-${{ matrix.runner }}
+          path: trial/
