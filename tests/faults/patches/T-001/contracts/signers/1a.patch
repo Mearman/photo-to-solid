@@ -4,7 +4,7 @@ diff --git a/configs/signers b/configs/signers
 --- a/configs/signers
 +++ b/configs/signers
 @@ -1,5 +1,5 @@
- joseph@mearman.co.uk namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILvEFIxaoX6AMx3D24x2g6YVMao4P3tbMRIzZ1waaHLf
+ joseph@mearman.co.uk namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPoReZYvCm4dXzu+OIQwBOlB4XbwxIVNjQc4F6FWL/Fc
 -mac-local namespaces="report" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIqjo0Y6IJZrNHNGABU0ECjh1qJzWD/C7M5052+rGsf2
 +mac-local namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIqjo0Y6IJZrNHNGABU0ECjh1qJzWD/C7M5052+rGsf2
  mac-local namespaces="report" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAMjkc7yYro1tU6e/evW1JCacP0EOT0BxxvTK2DAgDzh
