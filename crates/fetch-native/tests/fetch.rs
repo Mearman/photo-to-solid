@@ -113,7 +113,7 @@ fn main() -> ExitCode {
 }
 
 /// Runs the tests that the arguments choose, prints a line for each, and says whether all of them passed.
-fn passes(arguments: &[String]) -> bool {
+pub fn passes(arguments: &[String]) -> bool {
     let exact = arguments.iter().any(|argument| argument == "--exact");
     let filters = || {
         arguments

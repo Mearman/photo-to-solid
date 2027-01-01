@@ -41,6 +41,14 @@ build() {
     sed -n 's/.*"executable":"\([^"]*\)".*/\1/p' | tail -n 1
 }
 
+missing() {
+  echo "test native::$1 [$1] ... FAILED"
+  echo "$2" >&2
+  failed=1
+}
+
+cargo test --locked -p compute-backend --test native -- ${only[@]+"${only[@]}"} || failed=1
+
 ios_simulator() {
   local program
   program=$(build aarch64-apple-ios-sim)
