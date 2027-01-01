@@ -396,7 +396,8 @@ async function report(identifiers, made, kind, versions, own = {}, abreast = 1) 
       // A fixture can wait many minutes for a state, and the report comes only at the end, so standard error says which one runs.
       process.stderr.write(`parity: ${identifier} runs\n`);
       results[identifier] = await run(identifier).catch((error) => ({ passed: false, why: String(error) }));
-      process.stderr.write(`parity: ${identifier} ${results[identifier].passed ? 'passed' : 'failed'}\n`);
+      const { passed, why = '' } = results[identifier];
+      process.stderr.write(`parity: ${identifier} ${passed ? 'passed' : `failed: ${String(why).replace(/\s+/g, ' ').slice(0, 600)}`}\n`);
     }
   };
   await Promise.all(Array.from({ length: abreast }, work));
