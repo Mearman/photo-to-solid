@@ -22,6 +22,8 @@ const EVICTED = { mode: 'parametric', format: 'stl', loses: 'files', again: /^ar
 const EXHAUSTED = { photos: 'heavy', mode: 'organic', format: 'stl', unscaled: true, refuses: 'space', stops: /^storage-exhausted\n/, open: true, also: [{ photos: 'large' }] };
 // What only the test build does, with the faults of `application::trial::Trial`.
 const UNEXPORTED = { mode: 'parametric', format: 'step', gives: 'stl', trial: { exact: 'refuse' }, stops: /^awaiting-choice\n.*the test wants no solid.*a mesh in its place would have no STEP file/, ways: ['Save a mesh in place of the exact file'] };
+// Reconstruction completes no work, so the job is stopped once it has been silent for as long as it may be.
+const STALLED = { mode: 'organic', format: 'stl', unscaled: true, trial: { reconstructionStalls: true }, times: { heartbeat: 10 }, stops: /^timed-out\n/ };
 const HALTED = { mode: 'organic', format: 'stl', trial: { reconstructionExhausts: true }, stops: /^halted\n.*needs about \d+ bytes of memory/, open: true };
 // Both ends of a length on two photographs of a few that look from almost one place, which stop before any object is built.
 const SPOTS = [[0, [0.4, 0.5]], [0, [0.6, 0.5]], [1, [0.4, 0.5]], [1, [0.6, 0.5]]];
@@ -121,8 +123,8 @@ const JOBS = {
   'notice-manifests-unreadable': { mode: 'parametric', format: 'stl', loses: 'records', again: /^no job yet\nThe record of your last job is damaged.*Choose its photographs again/ },
   // Only a running job can be cancelled.
   'state-running': { mode: 'organic', format: 'stl', cancel: true, stops: /^cancelled/ },
-  'state-timed-out': { photos: 'dense', mode: 'organic', format: 'stl', unscaled: true, times: { stage: 1 }, stops: /^timed-out\n/ },
-  'notice-stage-timed-out': { photos: 'dense', mode: 'organic', format: 'stl', unscaled: true, times: { stage: 1 }, stops: /^timed-out\n/, ways: [TWICE], open: true },
+  'state-timed-out': STALLED,
+  'notice-stage-timed-out': { ...STALLED, ways: [TWICE], open: true },
   // The job is deleted only after a second question.
   'notice-reclaim-list-opened': { mode: 'organic', format: 'stl', ways: ['Free storage', 'Delete this job with its photographs and files', 'Delete it for good'], offers: [/^Delete this job with its photographs and files: [\d.]+ MB, of which nothing else needs [\d.]+ MB$/], open: true, ends: /^no job yet/ },
   // The left half of the marker gets exact faces, and the rest is shaped from the photograph.
