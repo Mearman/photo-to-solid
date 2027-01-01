@@ -231,7 +231,24 @@ async function pick(screen, count) {
   await screen.tap(await screen.seen('the button that ends the choice', 'type == "XCUIElementTypeButton" AND label IN {"Add", "Done"}'));
 }
 
-async function worked(screen, { mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], marked, level = true, cancel = false, ways = [], still = false, measured, within }, side) {
+/** Asks for the download of the chosen component, opens the application again, and gives what it said, the retries that it then offers, and how often the registry had been asked before and after. */
+async function downloaded(screen, within) {
+  const requests = () => readFileSync(join(simctl('get_app_container', simulator, BUNDLE, 'data'), 'Library/Application Support/requests.txt'), 'utf8').trim().split('\n').length;
+  await screen.tap(await screen.reached('Download it', 'type == "XCUIElementTypeButton" AND label == "Download it"'));
+  let told = '';
+  for (const end = Date.now() + within; !told.includes('@int8: ') && Date.now() < end; await pause(1000)) told = await stood(screen, within);
+  const first = requests();
+  simctl('terminate', simulator, BUNDLE);
+  simctl('launch', simulator, BUNDLE);
+  const retries = [];
+  for (const weight of ['first', 'second']) {
+    const button = await screen.reached(`the retry of the ${weight} weight`, `type == "XCUIElementTypeButton" AND label CONTAINS "trial/${weight}@int8"`);
+    retries.push(await call('GET', `${button}/attribute/label`));
+  }
+  return { downloaded: told, retries, requests: [first, requests()] };
+}
+
+async function worked(screen, { mode, format, files, sides, corners, route = '', unscaled, depth = 5, limits = {}, times = {}, marks = [], marked, level = true, cancel = false, ways = [], still = false, measured, component, download, within }, side) {
   await pick(screen, files.length);
   await screen.seen('the preview', 'label == "Photograph 1"', within);
   const taps = [...marks.map(([x, y, foreground]) => [0, [x, y], foreground ? 'the object' : 'the background']), ...corners.map(([photo, place]) => [photo, place, REGION]), ...(marked?.spots ?? []).map(([photo, place]) => [photo, place, LENGTH])];
@@ -257,6 +274,7 @@ async function worked(screen, { mode, format, files, sides, corners, route = '',
   for (const [name, limit] of Object.entries(limits)) await screen.fill(PRINTER[name], limit);
   if (Object.keys(times).length > 0) await screen.tap(await screen.reached('the time limits', 'label == "Time limits"'));
   for (const [name, limit] of Object.entries(times)) await screen.fill(TIMES[name], limit);
+  if (component) await screen.choose('the best that is on this device', `${component} (needs a download)`);
   await screen.tap(await screen.reached('Make', 'type == "XCUIElementTypeButton" AND label == "Make"'));
   const finished = () => stood(screen, within);
   if (cancel) await screen.tap(await screen.seen('Cancel', 'type == "XCUIElementTypeButton" AND label == "Cancel"'));
@@ -285,6 +303,7 @@ async function worked(screen, { mode, format, files, sides, corners, route = '',
     await screen.tap(await screen.reached('Set the scale', 'type == "XCUIElementTypeButton" AND label == "Set the scale"'));
     text = await finished();
   }
+  if (download) return { state: text, ...(await downloaded(screen, within)) };
   const [state, ...said] = text.split('\n');
   if (state !== 'completed') return { state: text, before, offered };
   await screen.reached('Save the file', 'label == "Save the file"');
