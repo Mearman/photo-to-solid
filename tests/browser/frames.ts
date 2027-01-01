@@ -1,5 +1,5 @@
 // Pages of the harness as frames of one page. A mobile browser suspends every tab but the one in front, and WebDriver runs one command at a time, so neither tabs nor scripts that wait can be used there.
-import type { Tab } from './driver';
+import { STEP, type Tab } from './driver';
 
 /** Runs the body of a function in the page that a browser shows, and returns its value. It must not wait. */
 export type Run = <T>(body: string) => Promise<T>;
@@ -16,7 +16,7 @@ export class Frames {
   constructor(private readonly run: Run, private readonly navigate: (address: string) => Promise<void>) {}
 
   async open(address: string): Promise<Tab> {
-    if (this.next === 0) await this.navigate(new URL('frames.html', address).href);
+    if (this.next === 0) await this.arrive(new URL('frames.html', address).href);
     const frame = `frame-${this.next}`;
     this.next += 1;
     await this.run(`
@@ -30,6 +30,16 @@ export class Frames {
       // The browser ends the workers of a frame that is removed, as it does with those of a tab that is closed.
       close: () => this.run(`document.getElementById('${frame}')?.remove();`),
     };
+  }
+
+  /** Opens the page of the frames. WebDriver's own command can return while Safari still shows the page before, and frames added to that one would go with it. */
+  private async arrive(address: string): Promise<void> {
+    await this.navigate(address);
+    const started = Date.now();
+    while (!(await this.run<boolean>(`return location.href === ${JSON.stringify(address)} && document.readyState === 'complete';`))) {
+      if (Date.now() - started > STEP) throw new Error(`the browser does not arrive at ${address}`);
+      await new Promise((done) => setTimeout(done, LONGEST_PAUSE));
+    }
   }
 
   /** Evaluates `code` in a frame, waits for the promise that it may give, and fails if the frame goes first. */
