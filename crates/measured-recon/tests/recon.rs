@@ -237,6 +237,11 @@ fn matching_on_native() {
 }
 
 #[test]
+fn matching_by_platform() {
+    native::matching_by_platform(&Repository::found()).unwrap();
+}
+
+#[test]
 fn cpu_cross_isa() {
     let repository = Repository::found();
     let text = |path: &str| repository.text(path).unwrap();
