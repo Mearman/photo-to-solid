@@ -1,0 +1,26 @@
+# Runs one share of the Mobile Safari suite as verify.yml does. This branch is never merged.
+name: Diagnose
+
+on:
+  push:
+    branches: [diag/occt]
+
+permissions:
+  contents: read
+
+jobs:
+  safari:
+    name: share ${{ matrix.shard }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1/6]
+    runs-on: macos-26
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - run: git checkout --quiet --detach 9e304356ea780a5e5a98bd1aaff85c63e13816c8
+      - run: scripts/setup_env.sh macos-ci
+      - run: python3 scripts/verify_task.py T-004 --env macos-ci --suite webmobile --shard ${{ matrix.shard }}
