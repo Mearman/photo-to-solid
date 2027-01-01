@@ -14,7 +14,7 @@ use web_sys::{
 
 use crate::js::{invoke, object, scope};
 
-const NAME: &str = "photo-to-solid";
+const NAME: &str = "willeme";
 const VERSION: u32 = 1;
 
 /// What is published: for each key, where its bytes are and how many.

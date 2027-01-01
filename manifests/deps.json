@@ -2,7 +2,7 @@
   "schema": 1,
   "entries": [
     {
-      "name": "photo-to-solid",
+      "name": "willeme",
       "kind": "project",
       "source": "crates",
       "targets": [
@@ -11034,7 +11034,7 @@
       "stated_licence": "LGPL-2.1-only",
       "module": {
         "loaded_by": [
-          "photo-to-solid/brep-worker/bridge.js"
+          "willeme/brep-worker/bridge.js"
         ],
         "replace": {
           "pwa": {
@@ -11240,8 +11240,8 @@
       ],
       "module": {
         "loaded_by": [
-          "photo-to-solid/occt-adapter/libocct_adapter.rlib",
-          "photo-to-solid/exact-slot/libexact_slot.rlib"
+          "willeme/occt-adapter/libocct_adapter.rlib",
+          "willeme/exact-slot/libexact_slot.rlib"
         ],
         "replace": {
           "linux": {

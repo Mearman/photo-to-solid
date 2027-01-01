@@ -87,7 +87,7 @@ ios_simulator() {
 }
 
 android_emulator() {
-  local folder=/data/local/tmp/photo-to-solid-fetch own=/data/data/org.phototosolid.tests machine lacks packed name
+  local folder=/data/local/tmp/willeme-fetch own=/data/data/org.willeme.tests machine lacks packed name
   if ! start_emulator; then
     missing android-emulator "$lacks"
     return

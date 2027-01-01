@@ -22,9 +22,9 @@ CARD = """---
 license: mit
 base_model: {base}
 ---
-# Weights for photo-to-solid
+# Weights for willeme
 
-These files are read by https://github.com/Mearman/photo-to-solid alone, which checks every chunk of them against its own manifest.
+These files are read by https://github.com/Mearman/willeme alone, which checks every chunk of them against its own manifest.
 
 {rows}
 """
@@ -54,7 +54,7 @@ def ancestry(entry: dict[str, object], entries: dict[str, dict[str, object]]) ->
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    default = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "photo-to-solid/published"
+    default = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "willeme/published"
     parser.add_argument("folder", type=Path)
     parser.add_argument("--cache", type=Path, default=default, help="where published files are kept between runs")
     arguments = parser.parse_args()

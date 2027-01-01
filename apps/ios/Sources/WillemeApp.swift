@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 
 /// The iOS shell of `A-032`: it picks photographs, hands them to the application through the bridge, and shows what comes back.
 @main
-struct PhotoToSolidApp: App {
+struct WillemeApp: App {
     var body: some Scene {
         WindowGroup { JobView() }
     }

@@ -102,7 +102,7 @@ export function declare(names: string[], run: (name: string, driver: Driver, eng
   for (const name of names) {
     test(name, async ({}, information) => {
       const engine = ENGINES[information.project.name as keyof typeof ENGINES];
-      const profile = await mkdtemp(join(tmpdir(), 'photo-to-solid-'));
+      const profile = await mkdtemp(join(tmpdir(), 'willeme-'));
       const options = gpu ? launch(information.project.name) : {};
       const context = await engine.launchPersistentContext(profile, { acceptDownloads: true, ...options });
       const driver = new Driver(new Desktop(context, profile, information.project.name), built);

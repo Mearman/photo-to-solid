@@ -54,7 +54,7 @@ def application(device: str, scratch: Path, flags: Iterable[str] = ()) -> tuple[
     sources = [core.with_suffix(".swift"), bridge.with_suffix(".swift"), *sorted((HOME / "Sources").glob("*.swift"))]
     system = told(["xcrun", "--sdk", sdk, "--show-sdk-path"]).strip()
     made = scratch / "application.o"
-    told(["xcrun", "--sdk", sdk, "swiftc", "-O", "-whole-module-optimization", "-parse-as-library", "-module-name", "PhotoToSolid", "-target", target, "-runtime-compatibility-version", "none", "-import-objc-header", header, "-emit-dependencies", "-c", *sources, "-o", made])
+    told(["xcrun", "--sdk", sdk, "swiftc", "-O", "-whole-module-optimization", "-parse-as-library", "-module-name", "Willeme", "-target", target, "-runtime-compatibility-version", "none", "-import-objc-header", header, "-emit-dependencies", "-c", *sources, "-o", made])
     opened = [path.read_text(encoding="utf-8") for path in sorted(scratch.glob("*.d"))]
     if not opened:
         raise RuntimeError("the Swift compiler wrote no dependency file")
@@ -99,14 +99,14 @@ def named_members(content: str, library: Path, packages: dict[str, Path]) -> str
 def main() -> int:
     kind, folder, *flags = sys.argv[1:]
     out = Path(folder).resolve()
-    (out / "PhotoToSolid.app").mkdir(parents=True, exist_ok=True)
+    (out / "Willeme.app").mkdir(parents=True, exist_ok=True)
     program = application(kind, out, flags)[0]
-    shutil.copy(program, out / "PhotoToSolid.app")
+    shutil.copy(program, out / "Willeme.app")
     settings = plistlib.loads((HOME / "Info.plist").read_bytes())
     if kind == "simulator":
         settings["CFBundleSupportedPlatforms"] = ["iPhoneSimulator"]
-    (out / "PhotoToSolid.app/Info.plist").write_bytes(plistlib.dumps(settings))
-    told(["codesign", "--force", "--sign", "-", out / "PhotoToSolid.app"])
+    (out / "Willeme.app/Info.plist").write_bytes(plistlib.dumps(settings))
+    told(["codesign", "--force", "--sign", "-", out / "Willeme.app"])
     return 0
 
 

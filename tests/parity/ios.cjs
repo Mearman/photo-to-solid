@@ -8,7 +8,7 @@ const { basename, join, sep } = require('node:path');
 const { ROOM, ROOT, bounded, changes, endsIn, everyRoute, licences, report, stored } = require('./jobs.cjs');
 
 const [simulator, application, faulty, agent, guard, ...identifiers] = process.argv.slice(2);
-const BUNDLE = 'org.phototosolid.app';
+const BUNDLE = 'org.willeme.app';
 const APPIUM = 'http://127.0.0.1:4723';
 const ELEMENT = 'element-6066-11e4-a52e-4f735466cecf';
 const START_LIMIT = 900_000;
@@ -200,7 +200,7 @@ async function readLicences(screen) {
     for (const label of await labels('XCUIElementTypeButton')) names.add(label);
     await screen.command('swipe', { direction: 'up', velocity: 600 });
   }
-  const [first] = JSON.parse(readFileSync(join(ROOT, 'dist/ios/photo-to-solid/licences.json'), 'utf8'));
+  const [first] = JSON.parse(readFileSync(join(ROOT, 'dist/ios/willeme/licences.json'), 'utf8'));
   await screen.tap(await screen.reached(first.name, `type == "XCUIElementTypeButton" AND label BEGINSWITH "${first.name}"`));
   await screen.seen('the texts', `type == "XCUIElementTypeNavigationBar" AND name == "${first.name}"`);
   return licences(join(ROOT, 'dist/ios'), [...names], (await labels('XCUIElementTypeStaticText')).join('\n'));

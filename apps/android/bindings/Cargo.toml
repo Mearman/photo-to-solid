@@ -10,7 +10,7 @@ publish = false
 license = "MIT OR Apache-2.0"
 
 [lib]
-name = "photo_to_solid"
+name = "willeme"
 crate-type = ["cdylib"]
 
 [features]

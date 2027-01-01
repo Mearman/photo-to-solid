@@ -1,8 +1,8 @@
-package org.photo_to_solid.app
+package org.willeme.app
 
 import android.media.Image
 import com.google.ar.core.Camera
-import org.photo_to_solid.photo_to_solid.Application
+import org.willeme.willeme.Application
 
 /** A live frame as the core reads it (`crates/ingestion-calibration/src/sensor_frames.rs`): the bytes and numbers of ARCore, unchanged. */
 class RawSensorFrame(

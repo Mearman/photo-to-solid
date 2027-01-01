@@ -168,7 +168,7 @@ def outdated(cache: Path) -> list[str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    default = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "photo-to-solid/published"
+    default = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "willeme/published"
     parser.add_argument("--cache", type=Path, default=default, help="where published files are kept between runs")
     parser.add_argument("--slot", choices=SLOTS, help="with --write, measure this slot alone and keep the rest of the report")
     action = parser.add_mutually_exclusive_group(required=True)

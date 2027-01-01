@@ -13,16 +13,16 @@ cleanup() {
   python3 scripts/build_ios.py simulator "$work"
   # The list of licences is that of the bundle that ships, whose linker's map names what went into it.
   python3 scripts/build_dist.py ios
-  cp -R dist/ios/photo-to-solid/licences.json dist/ios/photo-to-solid/weights "$work/PhotoToSolid.app/"
+  cp -R dist/ios/willeme/licences.json dist/ios/willeme/weights "$work/Willeme.app/"
   scripts/native_occt.sh --build ios-simulator "$work/kernel"
-  mkdir "$work/PhotoToSolid.app/Frameworks"
-  cp "$work"/kernel/*.dylib "$work/PhotoToSolid.app/Frameworks/"
-  codesign --force --sign - "$work"/PhotoToSolid.app/Frameworks/*.dylib "$work/PhotoToSolid.app"
+  mkdir "$work/Willeme.app/Frameworks"
+  cp "$work"/kernel/*.dylib "$work/Willeme.app/Frameworks/"
+  codesign --force --sign - "$work"/Willeme.app/Frameworks/*.dylib "$work/Willeme.app"
   if node -e 'process.exit(require("./tests/parity/jobs.cjs").faulted(process.argv.slice(1)) ? 0 : 1)' "$@"; then
     # The test build differs only in its program.
     python3 scripts/build_ios.py simulator "$work/faulty" --features fault-injection
-    cp -R "$work/PhotoToSolid.app/" "$work/Faulty.app"
-    cp "$work/faulty/PhotoToSolid.app/program" "$work/Faulty.app/program"
+    cp -R "$work/Willeme.app/" "$work/Faulty.app"
+    cp "$work/faulty/Willeme.app/program" "$work/Faulty.app/program"
     codesign --force --sign - "$work/Faulty.app"
   fi
   xcrun --sdk iphonesimulator clang -target "$(uname -m)-apple-ios17.0-simulator" -dynamiclib -framework Network -Wall -Wextra -Werror -o "$work/network.dylib" tests/parity/network.c
@@ -40,4 +40,4 @@ cleanup() {
   appium=$!
 } >&2
 # The simulator's name, which start_simulator sets.
-node tests/parity/ios.cjs "$simulator" "$work/PhotoToSolid.app" "$work/Faulty.app" "$work/agent" "$work/network.dylib" "$@"
+node tests/parity/ios.cjs "$simulator" "$work/Willeme.app" "$work/Faulty.app" "$work/agent" "$work/network.dylib" "$@"

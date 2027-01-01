@@ -54,10 +54,10 @@ LISTING = "bundle.json"
 # The browser worker of exact exports, the package that it wraps the kernel with, and its place in the bundle.
 WORKER = "packages/brep-worker"
 WRAPPER = "replicad"
-WEB, WEB_CRATE = "photo-to-solid/web", "photo-to-solid/application-web/application_web.wasm"
+WEB, WEB_CRATE = "willeme/web", "willeme/application-web/application_web.wasm"
 # The shell of A-032 on the desktop, which is a workspace of its own.
-DESKTOP, DESKTOP_PROGRAM, DESKTOPS = "apps/desktop", "photo-to-solid", ("linux", "windows", "macos")
-WORKER_OUTPUT = "photo-to-solid/brep-worker"
+DESKTOP, DESKTOP_PROGRAM, DESKTOPS = "apps/desktop", "willeme", ("linux", "windows", "macos")
+WORKER_OUTPUT = "willeme/brep-worker"
 # Each target whose application loads the native exact kernel, by the name that scripts/native_occt.sh has for it.
 KERNEL_ADAPTER, KERNEL_SLOT = "occt-adapter", "exact-slot"
 KERNEL_PLACES = {"linux": "host", "windows": "host", "macos": "host", "android": "android-arm64-v8a", "ios": "ios"}
@@ -66,7 +66,7 @@ EVIDENCE = "evidence"
 HELPER = ("crates/application-native", "application-native")
 # The name of that program in the packaged application.
 PROGRAM = "program"
-SHELL = "photo-to-solid/shell"
+SHELL = "willeme/shell"
 # The bindings through which the Android application calls the core, which are a workspace of their own like the desktop shell.
 BINDINGS = "apps/android/bindings"
 # The workspace of each shell whose crates go into the bundle of its target.
@@ -78,8 +78,8 @@ KIT_SOURCES = ("scripts/native_occt.sh", "scripts/ios_simulator.sh", "scripts/an
 
 # What the application reads to fill its neural slots, and the digests by which it trusts a weight.
 # The licence texts of the bundle in one file, which the application shows its user (A-044).
-LICENCE_LIST = "photo-to-solid/licences.json"
-SLOTS, ANCHOR = "photo-to-solid/weights/slots.json", "photo-to-solid/weights/anchor.json"
+LICENCE_LIST = "willeme/licences.json"
+SLOTS, ANCHOR = "willeme/weights/slots.json", "willeme/weights/anchor.json"
 
 
 def keep_opened(depfile: Path, kept: Path) -> None:
@@ -306,7 +306,7 @@ def relink_kit(place: str, words: list[str], program: Path, kernel: Path, archiv
         else:
             (kit / "place").write_text(f"{place}\n", encoding="utf-8")
             (kit / "sdk").write_text({"ios": "iphoneos", "ios-simulator": "iphonesimulator"}[place] + "\n", encoding="utf-8")
-            folder = application / "PhotoToSolid.app"
+            folder = application / "Willeme.app"
             (folder / "Frameworks").mkdir(parents=True)
             shutil.copy(manifest, folder / "Info.plist")
             shutil.copy(program, folder / PROGRAM)
@@ -345,7 +345,7 @@ def build_android_parts(entries: list[dict[str, object]], output: Path, scratch:
     assert isinstance(statement, dict)
     (output / EVIDENCE / "statements").mkdir()
     (output / EVIDENCE / "statements/arcore.txt").write_bytes(pinned(statement["url"], statement["sha256"]))
-    native = [output / SHELL / "bindings/libphoto_to_solid.so", output / "jna" / made.name, *bridges]
+    native = [output / SHELL / "bindings/libwilleme.so", output / "jna" / made.name, *bridges]
     return objects, package, {"classes.dex": output / SHELL / "classes.dex", **{f"lib/{build_android.ABI}/{library.name}": library for library in native}}
 
 
@@ -577,7 +577,7 @@ def build_exact_kernel(entry: dict[str, object], target: str, output: Path) -> N
 
 def pinned(address: str, digest: str) -> bytes:
     """What an address gives, from the cache of earlier builds or from there, if it has its pinned digest."""
-    kept = Path(os.environ.get("PHOTO_TO_SOLID_ARCHIVES") or Path.home() / ".cache/photo-to-solid/archives") / digest
+    kept = Path(os.environ.get("PHOTO_TO_SOLID_ARCHIVES") or Path.home() / ".cache/willeme/archives") / digest
     if not kept.is_file():
         with urllib.request.urlopen(address, timeout=300) as answer:
             content: bytes = answer.read()
@@ -725,7 +725,7 @@ def list_licences(entries: list[dict[str, object]], output: Path) -> None:
     listed = [{"name": own.name, "licence": stated[own.name], "texts": {path.relative_to(own).as_posix(): path.read_text(encoding="utf-8", errors="replace") for path in sorted(own.rglob("*")) if path.is_file()}} for own in components]
     place = output / LICENCE_LIST
     place.write_text(json.dumps(listed, ensure_ascii=False) + "\n", encoding="utf-8")
-    for archive, folder in (("unsigned.apk", "assets"), ("unsigned.zip", "PhotoToSolid.app")):
+    for archive, folder in (("unsigned.apk", "assets"), ("unsigned.zip", "Willeme.app")):
         for package in output.glob(f"*/relink/{archive}"):
             with zipfile.ZipFile(package, "a", zipfile.ZIP_DEFLATED) as packed:
                 packed.write(place, f"{folder}/{place.name}")
@@ -870,16 +870,16 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool, baselin
     for entry in entries:
         if target in APPLICATION_MANIFESTS and "module" in entry and entry["status"] == "shipped" and target in entry["targets"] and not store_signed:
             objects |= build_application(target, entry, entries, output)
-    if any(entry["name"] == "photo-to-solid" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
+    if any(entry["name"] == "willeme" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
         write_slots(entries, report, output)
-    if target in DESKTOPS and any(entry["name"] == "photo-to-solid" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
-        objects |= build_crate(ROOT / DESKTOP, TRIPLES[target], output, "photo-to-solid/desktop", [], program=DESKTOP_PROGRAM)[0]
+    if target in DESKTOPS and any(entry["name"] == "willeme" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
+        objects |= build_crate(ROOT / DESKTOP, TRIPLES[target], output, "willeme/desktop", [], program=DESKTOP_PROGRAM)[0]
     keep_linked_notices(entries, target, objects, output)
     keep_pinned_notices(entries, target, output)
-    if any(entry["name"] == "photo-to-solid" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
+    if any(entry["name"] == "willeme" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
         list_licences(entries, output)
     if target == "pwa":
-        if any(entry["name"] == "photo-to-solid" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
+        if any(entry["name"] == "willeme" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
             build_web(output)
         keep_chunk_graph(output)
     files = [{"path": path, "sha256": digest, "entry": path.split("/")[1 if path.startswith("licences/") else 0], **evidence_of(path, output)} for path, digest in digests(output).items() if not path.startswith(f"{EVIDENCE}/")]

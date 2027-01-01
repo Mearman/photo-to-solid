@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Install what one environment of PLAN.md needs, from pinned versions, and check it.
 
-`setup_env.py ENVIRONMENT` installs into a prefix that the user owns, `~/.cache/photo-to-solid/ENVIRONMENT` unless PHOTO_TO_SOLID_PREFIX names another. `linux-ci`, where the user may use `sudo` without a password, and `windows-ci` also install system packages. Without `sudo`, `linux-ci` needs those packages to be there already, and `--check` fails if one is not. `--check` compares each tool that `tests/fixtures/setup/tools.json` lists for the environment with its pinned version. Python 3.9 can run this file, since a plain host may have nothing newer.
+`setup_env.py ENVIRONMENT` installs into a prefix that the user owns, `~/.cache/willeme/ENVIRONMENT` unless PHOTO_TO_SOLID_PREFIX names another. `linux-ci`, where the user may use `sudo` without a password, and `windows-ci` also install system packages. Without `sudo`, `linux-ci` needs those packages to be there already, and `--check` fails if one is not. `--check` compares each tool that `tests/fixtures/setup/tools.json` lists for the environment with its pinned version. Python 3.9 can run this file, since a plain host may have nothing newer.
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ def pins(environment: str) -> dict[str, str]:
 def prefix_of(environment: str) -> Path:
     """The folder that everything is installed into."""
     chosen = os.environ.get("PHOTO_TO_SOLID_PREFIX")
-    return Path(chosen) if chosen else Path.home() / ".cache/photo-to-solid" / environment
+    return Path(chosen) if chosen else Path.home() / ".cache/willeme" / environment
 
 
 def activated(environment: str, variables: Variables) -> Variables:

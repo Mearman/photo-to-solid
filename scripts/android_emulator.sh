@@ -12,17 +12,17 @@ start_emulator() {
     fi
     # The name of a package is its folder with semicolons.
     image=$(cd "${ANDROID_HOME:?}" && find system-images -mindepth 3 -maxdepth 3 -type d | sort | tail -n 1 | tr / ';')
-    if ! echo no | avdmanager create avd --force --name photo-to-solid --package "$image" >/dev/null; then
+    if ! echo no | avdmanager create avd --force --name willeme --package "$image" >/dev/null; then
       lacks="no device could be made from the system image '$image'"
       return 1
     fi
     # The memory is that of the mobile reference profile in configs/benchmark.json. Of the emulator's software drivers for Vulkan, only Lavapipe computes with FP16.
-    emulator -avd photo-to-solid -memory 4096 -no-window -no-audio -no-boot-anim -no-snapshot -gpu lavapipe >"${TMPDIR:-/tmp}/photo-to-solid-emulator.log" 2>&1 &
+    emulator -avd willeme -memory 4096 -no-window -no-audio -no-boot-anim -no-snapshot -gpu lavapipe >"${TMPDIR:-/tmp}/willeme-emulator.log" 2>&1 &
     process=$!
   fi
   until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ]; do
     if [ -n "$process" ] && ! kill -0 "$process" 2>/dev/null; then
-      lacks="the emulator ended: $(tail -n 5 "${TMPDIR:-/tmp}/photo-to-solid-emulator.log")"
+      lacks="the emulator ended: $(tail -n 5 "${TMPDIR:-/tmp}/willeme-emulator.log")"
       return 1
     fi
     sleep 1
@@ -67,7 +67,7 @@ with zipfile.ZipFile("plain.apk", "a") as target, zipfile.ZipFile("lib.zip") as 
 
 # Runs the tests that need an application of Android, and prints what it leaves. An application that ends early leaves no line for its test.
 application() {
-  local name=org.phototosolid.tests own=/data/data/org.phototosolid.tests/files
+  local name=org.willeme.tests own=/data/data/org.willeme.tests/files
   # Android keeps an application whose update has another key, so the one of an earlier run goes first.
   adb uninstall $name >/dev/null 2>&1 || true
   adb install "$1" >/dev/null || return 1

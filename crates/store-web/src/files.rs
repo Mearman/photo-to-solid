@@ -10,7 +10,7 @@ use web_sys::{
 
 use crate::js::{Copied, scope};
 
-const FOLDER: &str = "photo-to-solid";
+const FOLDER: &str = "willeme";
 /// The name of the file with which a store finds out whether it can have handles.
 const TRIAL: &str = "trial";
 

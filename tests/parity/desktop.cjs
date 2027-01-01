@@ -6,7 +6,7 @@ const { tmpdir } = require('node:os');
 const { basename, join, sep } = require('node:path');
 const { ENDS, ROOM, ROOT, bounded, changes, confined, everyRoute, faults, licences, report, stored } = require('./jobs.cjs');
 
-const program = (bundle) => join(bundle, 'photo-to-solid/desktop/photo-to-solid');
+const program = (bundle) => join(bundle, 'willeme/desktop/willeme');
 // The name under which WebDriver gives an element.
 const ELEMENT = 'element-6066-11e4-a52e-4f735466cecf';
 const START_LIMIT = 60_000;
@@ -30,7 +30,7 @@ const freePort = () => new Promise((resolve) => {
 });
 
 // The folder in which the program keeps its data, below that of all programs.
-const DATA = 'org.phototosolid.app';
+const DATA = 'org.willeme.app';
 
 /** Every file and folder below a folder. */
 const below = (folder) => readdirSync(folder, { recursive: true }).map((name) => join(folder, name));

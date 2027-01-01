@@ -16,7 +16,7 @@ from tests.licence.bundles import MANIFEST, ROOT, SUMMARY, TARGETS, bundle, file
 from tests.licence.test_t007 import KERNELS, copied, entries, lacking, relisted
 
 # The entry of the application's own code.
-OWN = "photo-to-solid"
+OWN = "willeme"
 MPL = "MPL-2.0"
 
 

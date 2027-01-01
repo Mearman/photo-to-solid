@@ -5,7 +5,7 @@ const { tmpdir } = require('node:os');
 const { basename, join } = require('node:path');
 const { ROOM, ROOT, bounded, changes, endsIn, everyRoute, licences, report } = require('./jobs.cjs');
 
-const PACKAGE = 'org.photo_to_solid.app';
+const PACKAGE = 'org.willeme.app';
 const SHARED = '/sdcard/Download';
 const DUMP = '/data/local/tmp/screen.xml';
 const SCREEN_LIMIT = 90_000;
@@ -301,7 +301,7 @@ report(process.argv.slice(2), bounded('mobile', made), 'process', () => ({ andro
       drag(0.7, 0.4);
     }
     for (let turn = 0; turn < names.size; turn += 4) drag(0.3, 0.8);
-    const [first] = JSON.parse(readFileSync(join(ROOT, 'dist/android/photo-to-solid/licences.json'), 'utf8'));
+    const [first] = JSON.parse(readFileSync(join(ROOT, 'dist/android/willeme/licences.json'), 'utf8'));
     press(await seen(first.name, ({ text }) => text.startsWith(first.name)));
     const shown = await seen('the texts', ({ text }) => Object.keys(first.texts).some((file) => text.startsWith(file)));
     return licences(join(ROOT, 'dist/android'), [...names], shown.text);

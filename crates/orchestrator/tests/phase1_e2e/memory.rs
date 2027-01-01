@@ -509,7 +509,7 @@ struct Folder(PathBuf);
 
 impl Folder {
     fn new(name: &str) -> Self {
-        let own = format!("photo-to-solid-{name}-{}", std::process::id());
+        let own = format!("willeme-{name}-{}", std::process::id());
         Self(std::env::temp_dir().join(own))
     }
 }

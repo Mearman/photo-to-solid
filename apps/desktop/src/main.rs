@@ -199,7 +199,7 @@ async fn save(
     })
 }
 
-/// The folder of the exact kernel, whose files a user may replace (`A-016`). The bundle holds it at `occt`, and this program at `photo-to-solid/desktop`.
+/// The folder of the exact kernel, whose files a user may replace (`A-016`). The bundle holds it at `occt`, and this program at `willeme/desktop`.
 fn kernel_folder(program: &Path) -> PathBuf {
     let bundle = program.ancestors().nth(3).unwrap_or(program);
     bundle.join("occt")
@@ -246,7 +246,7 @@ mod tests {
 
     #[test]
     fn the_kernel_lies_in_a_folder_of_the_bundle() {
-        let program = Path::new("bundle/photo-to-solid/desktop/photo-to-solid");
+        let program = Path::new("bundle/willeme/desktop/willeme");
         assert_eq!(kernel_folder(program), Path::new("bundle/occt"));
     }
 }

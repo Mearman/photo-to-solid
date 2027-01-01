@@ -4,7 +4,7 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleExecutable</key><string>runtime_ios</string>
-  <key>CFBundleIdentifier</key><string>org.phototosolid.runtime</string>
+  <key>CFBundleIdentifier</key><string>org.willeme.runtime</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>CFBundleName</key><string>Runtime</string>
   <key>CFBundlePackageType</key><string>APPL</string>

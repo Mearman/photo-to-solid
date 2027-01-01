@@ -2,9 +2,9 @@
 +++ b/scripts/build_dist.py
 @@ -862,7 +862,6 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool, baselin
          write_slots(entries, report, output)
-     if target in DESKTOPS and any(entry["name"] == "photo-to-solid" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
-         objects |= build_crate(ROOT / DESKTOP, TRIPLES[target], output, "photo-to-solid/desktop", [], program=DESKTOP_PROGRAM)[0]
+     if target in DESKTOPS and any(entry["name"] == "willeme" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
+         objects |= build_crate(ROOT / DESKTOP, TRIPLES[target], output, "willeme/desktop", [], program=DESKTOP_PROGRAM)[0]
 -    keep_linked_notices(entries, target, objects, output)
      keep_pinned_notices(entries, target, output)
-     if any(entry["name"] == "photo-to-solid" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
+     if any(entry["name"] == "willeme" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
          list_licences(entries, output)

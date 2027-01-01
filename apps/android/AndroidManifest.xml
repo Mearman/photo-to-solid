@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.photo_to_solid.app" android:versionCode="1" android:versionName="0.1.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.willeme.app" android:versionCode="1" android:versionName="0.1.0">
   <uses-sdk android:minSdkVersion="35" android:targetSdkVersion="35"/>
   <!-- The application opens a connection only to fetch the weights of a component that the user asks for (A-024). -->
   <uses-permission android:name="android.permission.INTERNET"/>
@@ -11,7 +11,7 @@
       <action android:name="com.google.android.play.core.install.BIND_INSTALL_SERVICE"/>
     </intent>
   </queries>
-  <application android:extractNativeLibs="true" android:label="Photo to solid" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+  <application android:extractNativeLibs="true" android:label="Willeme" android:theme="@android:style/Theme.Material.Light.NoActionBar">
     <activity android:name=".MainActivity" android:exported="true">
       <intent-filter>
         <action android:name="android.intent.action.MAIN"/>

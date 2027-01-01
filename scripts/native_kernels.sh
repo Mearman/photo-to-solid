@@ -40,7 +40,7 @@ ios_simulator() {
 
 # adb carries the two streams of a device apart, so a library's half-written message could cut a test's line in two: a program joins them on the device.
 android_emulator() {
-  local folder=/data/local/tmp/photo-to-solid-kernels program compiler machine triple image file
+  local folder=/data/local/tmp/willeme-kernels program compiler machine triple image file
   if ! command -v adb >/dev/null || ! adb get-state >/dev/null 2>&1; then
     if ! command -v emulator >/dev/null; then
       missing android-emulator "neither a running Android device nor the emulator was found"
@@ -48,8 +48,8 @@ android_emulator() {
     fi
     # The folders of an installed image spell its name.
     image=$(cd "${ANDROID_HOME:?}" && printf '%s\n' system-images/*/*/* | head -n 1 | tr / ';')
-    echo no | avdmanager create avd --force --name photo-to-solid-kernels --package "$image" >/dev/null
-    emulator -avd photo-to-solid-kernels -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect >/dev/null 2>&1 &
+    echo no | avdmanager create avd --force --name willeme-kernels --package "$image" >/dev/null
+    emulator -avd willeme-kernels -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect >/dev/null 2>&1 &
     adb wait-for-device
   fi
   until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 1; done

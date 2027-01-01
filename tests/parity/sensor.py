@@ -22,7 +22,7 @@ import build_dist  # noqa: E402
 import build_ios  # noqa: E402
 
 HERE = ROOT / "tests/parity/sensor"
-PACKAGE = "org.photo_to_solid.app"
+PACKAGE = "org.willeme.app"
 # Another name than the renderer's, which the core has to give back as well (`A-038`).
 SUBSTITUTE = "another sensor"
 # A reading of ARCore is a whole number of millimetres, of which half can be lost, and one of ARKit has 32 bits.
@@ -71,7 +71,7 @@ def android(frames: Path, views: Path, folder: Path, keystore: str) -> None:
     shell(f"mkdir -p {own}")
     run("adb", "push", frames, f"{own}/frames.json")
     shell(f"chown -R {owner}:{owner} {own} && restorecon -R /data/data/{PACKAGE}")
-    told = shell("am instrument -w org.photo_to_solid.harness/.Harness")
+    told = shell("am instrument -w org.willeme.harness/.Harness")
     if "INSTRUMENTATION_CODE: -1" not in told:
         raise RuntimeError(f"the harness failed: {told} {shell('logcat -d -b crash | tail -n 30')}")
     run("adb", "pull", f"{own}/views.json", views)

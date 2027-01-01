@@ -36,7 +36,7 @@ use jni::objects::JObject;
 static ALLOCATOR: app::Counted = app::Counted;
 
 /// Where the suite's script puts the files of the repository.
-const FILES: &str = "/data/local/tmp/photo-to-solid";
+const FILES: &str = "/data/local/tmp/willeme";
 
 /// The beginning of `ANativeActivity`.
 #[repr(C)]

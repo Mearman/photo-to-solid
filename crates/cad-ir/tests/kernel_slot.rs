@@ -85,7 +85,7 @@ fn replacement_kernel() {
     let (tree, program) = built(&["--no-default-features", "--features", "mock"]);
     assert!(!has_occt(&tree, &program), "OCCT is in the build: {tree}");
 
-    let folder = std::env::temp_dir().join(format!("photo-to-solid-slot-{}", std::process::id()));
+    let folder = std::env::temp_dir().join(format!("willeme-slot-{}", std::process::id()));
     fs::create_dir_all(&folder).unwrap();
     let file = folder.join("part.step");
     let ended = export(&program, &folder, &file);

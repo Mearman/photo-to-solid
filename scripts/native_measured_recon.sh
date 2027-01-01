@@ -42,7 +42,7 @@ ios_simulator() {
 
 # adb carries the two streams of a device apart, so a library's half-written message could cut a test's line in two: a program joins them on the device.
 android_emulator() {
-  local folder=/data/local/tmp/photo-to-solid-recon program machine lacks file compiler triple
+  local folder=/data/local/tmp/willeme-recon program machine lacks file compiler triple
   if ! start_emulator; then
     missing android-emulator "$lacks"
     return

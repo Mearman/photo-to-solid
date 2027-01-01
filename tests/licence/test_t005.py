@@ -24,7 +24,7 @@ def linked(folder: Path) -> set[str]:
     metadata = json.loads((folder / "evidence/cargo-metadata.json").read_text(encoding="utf-8"))
     names = {package["id"]: package["name"] for package in metadata["packages"]}
     nodes = {node["id"]: node for node in metadata["resolve"]["nodes"]}
-    shipped = {Path(path).parts[1] for path, entry in files(folder).items() if entry == "photo-to-solid"}
+    shipped = {Path(path).parts[1] for path, entry in files(folder).items() if entry == "willeme"}
     waiting = [identifier for identifier, name in names.items() if name in shipped and "path+" in identifier]
     seen: set[str] = set()
     while waiting:

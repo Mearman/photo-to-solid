@@ -339,7 +339,7 @@ def write(cache: Path) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    default = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "photo-to-solid/published"
+    default = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "willeme/published"
     parser.add_argument("--cache", type=Path, default=default, help="where published files are kept between runs")
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--check", action="store_true")

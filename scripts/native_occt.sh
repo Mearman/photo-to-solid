@@ -47,7 +47,7 @@ unpack() {
   if [ -e "$source/complete" ]; then return; fi
   mkdir -p "$source"
   # An earlier build of this machine keeps each pinned archive under its digest, so that a build needs no network.
-  local kept=${PHOTO_TO_SOLID_ARCHIVES:-$HOME/.cache/photo-to-solid/archives}/$sha256
+  local kept=${PHOTO_TO_SOLID_ARCHIVES:-$HOME/.cache/willeme/archives}/$sha256
   if ! [ -f "$archive" ] && [ -f "$kept" ]; then cp "$kept" "$archive"; fi
   if ! [ -f "$archive" ] || ! checked "$archive"; then
     curl --fail --retry 5 --silent --show-error --location --output "$archive" "https://github.com/Open-Cascade-SAS/OCCT/archive/refs/tags/V$release.tar.gz"
@@ -264,7 +264,7 @@ ios_simulator() {
 
 # adb carries the two streams of a device apart, so a library's half-written message could cut a test's line in two: a program joins them on the device.
 android_emulator() {
-  local folder=/data/local/tmp/photo-to-solid-occt program machine lacks linker abi triple
+  local folder=/data/local/tmp/willeme-occt program machine lacks linker abi triple
   if ! start_emulator; then
     missing android-emulator "$lacks"
     return
@@ -321,7 +321,7 @@ android_kit() {
 
 # Uses the kit as a user would, in a folder that holds nothing else of the project, and exports with the application that comes out.
 relinked_on_android() {
-  local abi=$1 machine=$2 kit package=org.photo_to_solid.kit libraries folder
+  local abi=$1 machine=$2 kit package=org.willeme.kit libraries folder
   android_kit "$abi" "$machine" || return 1
   kit=$(mktemp -d)
   kit_apart "$kit" || return 1
@@ -359,7 +359,7 @@ throwaway_identity() {
 
 # Uses the kit as a user would, in a folder that holds nothing else of the project, and exports with the application that comes out.
 relinked_on_ios() {
-  local kit package=org.phototosolid.kit application
+  local kit package=org.willeme.kit application
   ios_kit "$1" || return 1
   kit=$(mktemp -d)
   kit_apart "$kit" || return 1

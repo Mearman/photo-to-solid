@@ -1,5 +1,5 @@
 {
-  "name": "photo-to-solid-clipper-module",
+  "name": "willeme-clipper-module",
   "private": true,
   "dependencies": {
     "clipper2-wasm": "0.4.0"

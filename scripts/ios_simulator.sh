@@ -12,7 +12,7 @@ import json, sys
 fit = [r for r in json.load(sys.stdin)["runtimes"] if any(d["identifier"] == sys.argv[1] for d in r["supportedDeviceTypes"])]
 print(max(fit, key=lambda r: [int(part) for part in r["version"].split(".")])["identifier"] if fit else "")' "$device")
   if [ -z "$runtime" ]; then return 1; fi
-  simulator="photo-to-solid-${runtime##*.}"
+  simulator="willeme-${runtime##*.}"
   if ! xcrun simctl list devices available | grep -F " $simulator (" >/dev/null; then
     xcrun simctl create "$simulator" "$device" "$runtime" >/dev/null
   fi
