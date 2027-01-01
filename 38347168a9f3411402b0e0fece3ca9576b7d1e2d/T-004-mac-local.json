@@ -1,0 +1,430 @@
+{
+ "bundles": {},
+ "commit": "38347168a9f3411402b0e0fece3ca9576b7d1e2d",
+ "ends": {
+  "runtime": "0"
+ },
+ "environment": "mac-local",
+ "faults": {
+  "runtime": {
+   "T-004/host/adopt_final_commit/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/adopt_final_commit/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/adopt_final_commit/2a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/adopt_final_commit/3a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/adopt_final_commit/4a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/artefacts_persist/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/artefacts_persist/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/bit_flip_commit/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/bit_flip_every_path/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/blocked_export/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/boundary_ends_first/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/boundary_ends_first/2a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/bundle_round_trip/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/bundle_round_trip/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/chunk_bound/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/collect_unreferenced/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/collect_unreferenced/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/collect_unreferenced/1c.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/collect_unreferenced/1d.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/collect_unreferenced/2a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/commits_survive_rejection/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/corrupt_blob_replaced/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/delivery/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/delivery/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/delivery/1c.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/delivery/1d.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/delivery/2a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/delivery_buffer/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/delivery_failure/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/delivery_failure/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/delivery_repeat/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/late_reply/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/late_reply/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/marker_before_launch/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/marker_before_launch/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/marker_before_launch/1c.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/no_overwrite/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/sha256_adapter/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/single_owner/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/single_owner/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/single_owner/2a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/step_down/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/step_down/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/step_down/1c.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/step_down/2a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/step_kind_routing/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/step_kind_routing/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/step_kind_routing/2a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/step_kind_routing/3a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/step_kind_routing/4a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/storage_error/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/storage_error/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/storage_error/2a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/storage_exhausted/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/storage_exhausted/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/storage_exhausted/1c.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/storage_exhausted/1d.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/storage_exhausted/2a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/storage_exhausted/2b.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/suspended_time/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/suspended_time/2a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/suspended_time/3a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/suspended_time/4a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/terminate_and_reclaim/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/terminate_and_reclaim/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/terminate_and_reclaim/2a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/terminate_and_reclaim/2b.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/terminate_and_reclaim/3a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/torn_publish/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/host/torn_publish/2a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/cache_cleared/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/degraded_fallback/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/degraded_fallback/2a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/degraded_fallback/2b.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/helper_process/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/mapping_policy/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/mapping_policy/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/mapping_policy/2a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/mapping_policy/2b.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/mapping_policy/2c.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/mapping_policy/2d.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/mapping_policy/2e.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/mapping_policy/2f.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/mapping_policy/2g.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/mapping_policy/2h.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/mapping_policy/3a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/mmap_parity/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/mmap_ratio/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/mmap_ratio/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/mmap_ratio/1c.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/mmap_ratio/1d.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/mmap_ratio/2a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/mmap_ratio/2b.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/preallocated_writes/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/preallocated_writes/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/preallocated_writes/1c.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/unstoppable_thread/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/unstoppable_thread/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/unstoppable_thread/1c.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/unstoppable_thread/2a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/unstoppable_thread/3a.patch": {
+    "native": "FAILED"
+   },
+   "T-004/runtime/unstoppable_thread/3b.patch": {
+    "native": "FAILED"
+   }
+  }
+ },
+ "notes": [],
+ "suite": null,
+ "task": "T-004",
+ "tests": {
+  "runtime": {
+   "host::adopt_final_commit": {
+    "native": "ok"
+   },
+   "host::artefacts_persist": {
+    "native": "ok"
+   },
+   "host::bit_flip_commit": {
+    "native": "ok"
+   },
+   "host::bit_flip_every_path": {
+    "native": "ok"
+   },
+   "host::blocked_export": {
+    "native": "ok"
+   },
+   "host::boundary_ends_first": {
+    "native": "ok"
+   },
+   "host::bundle_round_trip": {
+    "native": "ok"
+   },
+   "host::chunk_bound": {
+    "native": "ok"
+   },
+   "host::collect_unreferenced": {
+    "native": "ok"
+   },
+   "host::commits_survive_rejection": {
+    "native": "ok"
+   },
+   "host::corrupt_blob_replaced": {
+    "native": "ok"
+   },
+   "host::delivery": {
+    "native": "ok"
+   },
+   "host::delivery_buffer": {
+    "native": "ok"
+   },
+   "host::delivery_failure": {
+    "native": "ok"
+   },
+   "host::delivery_repeat": {
+    "native": "ok"
+   },
+   "host::late_reply": {
+    "native": "ok"
+   },
+   "host::marker_before_launch": {
+    "native": "ok"
+   },
+   "host::no_overwrite": {
+    "native": "ok"
+   },
+   "host::sha256_adapter": {
+    "native": "ok"
+   },
+   "host::single_owner": {
+    "native": "ok"
+   },
+   "host::step_down": {
+    "native": "ok"
+   },
+   "host::step_kind_routing": {
+    "native": "ok"
+   },
+   "host::storage_error": {
+    "native": "ok"
+   },
+   "host::storage_exhausted": {
+    "native": "ok"
+   },
+   "host::suspended_time": {
+    "native": "ok"
+   },
+   "host::terminate_and_reclaim": {
+    "native": "ok"
+   },
+   "host::torn_publish": {
+    "native": "ok"
+   },
+   "runtime::cache_cleared": {
+    "native": "ok"
+   },
+   "runtime::degraded_fallback": {
+    "native": "ok"
+   },
+   "runtime::helper_process": {
+    "native": "ok"
+   },
+   "runtime::mapping_policy": {
+    "native": "ok"
+   },
+   "runtime::mmap_parity": {
+    "native": "ok"
+   },
+   "runtime::mmap_ratio": {
+    "native": "ok"
+   },
+   "runtime::preallocated_writes": {
+    "native": "ok"
+   },
+   "runtime::unstoppable_thread": {
+    "native": "ok"
+   }
+  }
+ }
+}
