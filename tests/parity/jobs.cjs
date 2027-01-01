@@ -100,8 +100,8 @@ const JOBS = {
   'notice-hybrid-with-one-marked-view': { photos: 'topped', outlined: 1, mode: 'hybrid', format: 'stl', unscaled: true, open: true, says: [/^Only one photo carries a marking, so an offset of the part along its line of sight cannot be checked\.$/] },
   'notice-exact-export-without-exact-surfaces': { ...LEFT_OUT, also: [{ ...RELIEF, format: 'step', gives: '3mf', says: LEFT_OUT.says }, { mode: 'hybrid', regions: [[0.3, 0.3], [0.5, 0.3], [0.5, 0.7], [0.3, 0.7]], open: true, says: [/exact/] }] },
   'notice-signal-condition-refused': { photos: 'faint', mode: 'organic', format: 'stl', stops: /contrast.*(measure|again)/ },
-  // The two printed markers give the photographs their cameras before there is an object, and the measurement is between their middles.
-  'notice-measurement-provisional': { photos: 'conflict', mode: 'organic', format: 'stl', open: true, marked: { millimetres: 142.6, spots: MIDDLES }, stops: /the scale is provisional until the object is built/ },
+  // The two printed markers give the photographs their cameras, the measurement is between their middles, and the object is never built.
+  'notice-measurement-provisional': { photos: 'conflict', mode: 'organic', format: 'stl', open: true, trial: { reconstructionExhausts: true }, marked: { millimetres: 142.6, spots: MIDDLES }, stops: /the scale is provisional until the object is built/ },
   // No decoder gets the memory of a photograph: the first is rejected, and those after it are kept, since its decoder may still hold what they lack.
   'notice-image-rejected-for-resources': { photos: 'few', mode: 'organic', format: 'stl', unscaled: true, open: true, trial: { memory: 100_000 }, stops: /refused an allocation of \d+ bytes/ },
   'notice-image-needs-restart': { photos: 'few', mode: 'organic', format: 'stl', unscaled: true, open: true, trial: { memory: 100_000 }, stops: /restart the application, and the image is decoded/ },
