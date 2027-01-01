@@ -1,0 +1,64 @@
+# Repeats the storage test in Mobile Safari. This branch is never merged.
+name: Diagnose
+
+on:
+  push:
+    branches: [diag/app]
+
+permissions:
+  contents: read
+
+jobs:
+  safari:
+    name: repeats
+    runs-on: macos-26
+    timeout-minutes: 110
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - run: git checkout --quiet --detach 9e304356ea780a5e5a98bd1aaff85c63e13816c8
+      - run: scripts/setup_env.sh macos-ci
+      - timeout-minutes: 95
+        run: |
+          mkdir -p trial site
+          cat >"$RUNNER_TEMP/t.py" <<'END'
+          import http.server, os, re, signal, subprocess, sys, threading, time
+          sys.path.insert(0, "scripts")
+          import verify_task as v
+          done = threading.Event(); out = open("trial/all.txt", "a"); start = time.time()
+          def say(*a): line = time.strftime("%H:%M:%S ", time.gmtime()) + " ".join(map(str, a)); print(line, flush=True); out.write(line + "\n"); out.flush()
+          class H(http.server.SimpleHTTPRequestHandler):
+              def __init__(s, *a): super().__init__(*a, directory="site")
+              def end_headers(s): s.send_header("Cache-Control", "no-store"); super().end_headers()
+              def do_POST(s):
+                  t = s.rfile.read(int(s.headers["Content-Length"])).decode(); say(t); s.send_response(200); s.send_header("Content-Length", "0"); s.end_headers()
+                  if t == "done": done.set()
+              def log_message(s, *a): pass
+          threading.Thread(target=http.server.ThreadingHTTPServer(("127.0.0.1", 8123), H).serve_forever, daemon=True).start()
+          def sh(c, t=900): return subprocess.run(c, shell=True, capture_output=True, text=True, timeout=t).stdout.strip()
+          d = re.search(r"\(([0-9A-F-]{36})\)", sh("xcrun simctl list devices available | grep 'iPhone 17 (' | tail -1"))[1]
+          sh(f"xcrun simctl boot {d}"); sh(f"xcrun simctl bootstatus {d} -b"); time.sleep(30); say("booted")
+          env = v.host_environment("macos-ci") | {"CARGO_TERM_COLOR": "never", "PHOTO_TO_SOLID_ENVIRONMENT": "macos-ci", "PHOTO_TO_SOLID_ONLY": "::storage_error"}
+          stalls = 0
+          for n in range(12):
+              if stalls == 2 or time.time() - start > 50 * 60: break
+              began = time.time()
+              with open(f"trial/{n}.out", "wb") as f:
+                  c = subprocess.Popen(["wdio", "tests/browser/stage-runtime.mobile.conf.ts"], env=env, stdout=f, stderr=subprocess.STDOUT, start_new_session=True)
+                  try: code = c.wait(2400)
+                  except subprocess.TimeoutExpired: os.killpg(c.pid, signal.SIGKILL); code = "limit"
+              text = open(f"trial/{n}.out", errors="replace").read(); found = re.findall(r"does not finish.*", text); stalls += bool(found)
+              say("run", n, "exit", code, round(time.time() - began), "s", found[:1] or re.findall(r"^test .*\n.*", text, re.M)[:1])
+          os._exit(0)
+          END
+          python3 -u "$RUNNER_TEMP/t.py"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        timeout-minutes: 5
+        with:
+          name: clearing
+          path: trial/
