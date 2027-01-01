@@ -56,17 +56,16 @@ async function made(browser, address, asked, side) {
   }
 }
 
-/** What runs before the script of every worker, and lets the browser refuse any file that grows beyond a size: a small room for `space`, and less for `write`. Smaller files, as the job's records are, can still be written, so the job can say what became of it. */
+/** What runs before the script of every worker, and lets the browser refuse large writes once they have filled a small room for `space`, and a smaller one for `write`. Small writes, as the job's records are, still succeed, so the job can say what became of it. */
 const refusing = (what) => `{
-  const written = new WeakMap();
+  let left = ${what === 'space' ? ROOM : 1 << 20};
   const guard = (holder, name, size) => {
     const own = holder.prototype[name];
     holder.prototype[name] = function (...given) {
-      const total = (written.get(this) ?? 0) + size(given[0]);
-      written.set(this, total);
-      if (total > ${what === 'space' ? ROOM : 1 << 20}) {
-        throw new DOMException('refused by the test', '${what === 'space' ? 'QuotaExceededError' : 'UnknownError'}');
-      }
+      // A file is written in chunks, each of which is larger than any record.
+      const large = size(given[0]) > 1 << 16 ? size(given[0]) : 0;
+      if (large > left) throw new DOMException('refused by the test', '${what === 'space' ? 'QuotaExceededError' : 'UnknownError'}');
+      left -= large;
       return own.apply(this, given);
     };
   };
