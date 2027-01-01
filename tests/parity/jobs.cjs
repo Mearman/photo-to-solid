@@ -14,8 +14,10 @@ const MARKER = { files: [PHOTOGRAPH], sides: [], outlines: [] };
 const RELIEF = { photos: 'relief', mode: 'organic', format: 'stl', route: 'relief', unscaled: true, ways: ['Take relief shape 1'], measured: 80 };
 const GENERATED = 'Make it from a few photographs, and let the application invent what they do not show';
 const TWICE = 'Try again, and allow twice as much time';
+// Thirty photographs are registered and densely matched in a browser, which takes most of the half hour that a driver otherwise waits.
+const SLOW = { within: 5_400_000 };
 /** A shape of one of the sets that `parity_photographs` renders, measured at the end. */
-const shaped = (photos, route, more = {}) => ({ photos, mode: 'organic', format: 'stl', unscaled: true, measured: 80, says: [new RegExp(`^The shape was made by the route ${route}\\.$`)], ...more });
+const shaped = (photos, route, more = {}) => ({ photos, mode: 'organic', format: 'stl', unscaled: true, measured: 80, says: [new RegExp(`^The shape was made by the route ${route}\\.$`)], ...(photos === 'dense' ? SLOW : {}), ...more });
 // What a store of this size takes, and what it does not: one file is larger by itself, and the pixels of the other are.
 const ROOM = 12 * 2 ** 20;
 const EVICTED = { mode: 'parametric', format: 'stl', loses: 'files', again: /^artefact-evicted\n.*missing or unreadable/ };
@@ -92,11 +94,12 @@ const JOBS = {
   // The photographs look from almost one place, and in the other set nothing can be recognised.
   'notice-dense-registration-insufficient': shaped('narrow', 'sparse-view', { stops: /^awaiting-choice\n.*(degrees apart|measuring needs \d+)/, ways: [GENERATED], also: [{ photos: 'plain', stops: /^awaiting-choice\n.*too little of the same places/ }] }),
   'multi-view-parametric': { photos: 'sides', mode: 'parametric', format: 'stl', unscaled: true, depth: null, measured: 60 },
-  'multi-view-hybrid': { photos: 'topped', outlined: 3, mode: 'hybrid', format: 'stl', unscaled: true, depth: null, measured: 60 },
+  'multi-view-hybrid': { photos: 'topped', outlined: 4, mode: 'hybrid', format: 'stl', unscaled: true, depth: null, measured: 60 },
   'notice-hybrid-with-one-marked-view': { photos: 'topped', outlined: 1, mode: 'hybrid', format: 'stl', unscaled: true, open: true, says: [/^Only one photo carries a marking, so an offset of the part along its line of sight cannot be checked\.$/] },
   'notice-exact-export-without-exact-surfaces': { ...LEFT_OUT, also: [{ ...RELIEF, format: 'step', gives: '3mf', says: LEFT_OUT.says }, { mode: 'hybrid', regions: [[0.3, 0.3], [0.5, 0.3], [0.5, 0.7], [0.3, 0.7]], open: true, says: [/exact/] }] },
   'notice-signal-condition-refused': { photos: 'faint', mode: 'organic', format: 'stl', stops: /contrast.*(measure|again)/ },
-  'notice-measurement-provisional': { ...MARKED, marked: { millimetres: 60, spots: SPOTS }, stops: /the scale is provisional until the object is built/ },
+  // The photographs have cameras, and the object is never reconstructed.
+  'notice-measurement-provisional': { ...MARKED, photos: 'few', trial: { reconstructionExhausts: true }, marked: { millimetres: 60, spots: SPOTS }, stops: /the scale is provisional until the object is built/ },
   'notice-signal-invalid': { mode: 'organic', format: 'stl', side: 0, stops: /the target has no declared size: enter the side/, also: [{ ...MARKED, side: undefined, marked: { millimetres: 0, spots: SPOTS }, stops: /the length is not above zero: enter it in millimetres/ }] },
   'notice-signals-conflict': { photos: 'conflict', mode: 'organic', format: 'stl', stops: /two signals of the scale disagree by \d+%/ },
   'notice-focal-length-unfit': { photos: 'frontal', mode: 'organic', format: 'stl', stops: /take one that shows it larger, and at a slant of about 45 degrees/ },
@@ -153,7 +156,7 @@ const JOBS = {
   'notice-hand-over-delivery': { mode: 'parametric', format: 'stl', says: [/handed over/] },
   // A corner of the photograph shows only the background, so an object that reaches there has another shape.
   // Each route has a log of its own, and the exact kernel runs for the first.
-  'stage-export': { mode: 'parametric', format: 'step', logged: true },
+  'stage-export': { mode: 'parametric', format: 'step', logged: true, also: [{ format: '3mf' }] },
   'stage-ingestion-and-masking': { mode: 'organic', format: 'stl', logged: true },
   'stage-camera-and-scale-calibration': shaped('dense', 'measured', { logged: true }),
   'stage-geometry-reconstruction': shaped('few', 'sparse-view', { logged: true }),
@@ -257,14 +260,15 @@ function apart(file, ends) {
   return Math.hypot(...points[0].map((value, axis) => value - points[1][axis]));
 }
 
-/** What is wrong with the log of a job that has its file: the five stages must stand in it in their order, each in a boundary of its own that ended before the next one began. Every heavy stage and the exact export need one of the target's kind, and a printable export may run in a thread. */
+/** What is wrong with the log of a job that has its file: the five stages must stand in it in their order, but for the fourth where the exact kernel builds the part itself (`A-012`), each in a boundary of its own that ended before the next one began. Every heavy stage and the exact export need one of the target's kind, and a printable export may run in a thread. */
 function astray(log, kind, format) {
   const stages = log.flatMap((line, at) => {
     const [, id, stage, written] = LAUNCHED.exec(line) ?? [];
     return stage === undefined || stage === 'image-decoding' ? [] : [{ at, id, stage, written }];
   });
-  const first = STAGES.map((stage) => stages.findIndex((launch) => launch.stage === stage));
-  if (first.some((at, stage) => at < 0 || at < (first[stage - 1] ?? 0))) return `the stages are not the five in their order: ${stages.map(({ stage }) => stage).join(', ')}`;
+  const run = STAGES.filter((stage) => !(format === 'step' && stage === 'solidifying-and-printability'));
+  const first = run.map((stage) => stages.findIndex((launch) => launch.stage === stage));
+  if (first.some((at, stage) => at < 0 || at < (first[stage - 1] ?? 0))) return `the stages are not ${run.join(', ')} in their order, but: ${stages.map(({ stage }) => stage).join(', ')}`;
   for (const [number, { at, id, stage, written }] of stages.entries()) {
     const kinds = stage === 'export' && written !== 'step' ? [kind, 'thread'] : [kind];
     const said = (word) => log.findIndex((line) => kinds.some((own) => line.startsWith(`boundary ${id} ${word} ${own}`)));

@@ -333,7 +333,7 @@ fn small(write: &mut Write<'_>) -> Result<(), String> {
     // Too close together to be carved, wide enough for that, and as many as the measured route takes.
     let few = walk(paint, 3, 13.0, SIZE)?;
     write("few", bare(few.clone()))?;
-    write("wide", bare(walk(paint, 9, 15.0, SIZE)?))?;
+    write("wide", bare(walk(paint, 11, 15.0, SIZE)?))?;
     write("dense", bare(walk(paint, 30, 6.0, SIZE)?))?;
     // As many, which all look from almost the same place, and as many on which nothing can be recognised.
     write("narrow", bare(walk(paint, 30, 1.0, SIZE)?))?;
@@ -395,7 +395,8 @@ fn small(write: &mut Write<'_>) -> Result<(), String> {
     let (files, names, _) = sided(plate, &["front", "above", "right", "back"], SIZE)?;
     write("sides", (files, names, Vec::new()))?;
     // From above the ball hides the middle of the plate, whose outline there would mark the ball, too.
-    write("topped", sided(topped, &["front", "right", "back"], SIZE)?)
+    let round = ["front", "right", "back", "left"];
+    write("topped", sided(topped, &round, SIZE)?)
 }
 
 /// The photographs of the baseline jobs.
