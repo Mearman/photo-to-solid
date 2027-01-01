@@ -233,8 +233,8 @@ function astray(log, kind, format) {
   return (exact > 0) === (format === 'step') ? undefined : `${exact} boundaries ran the exact kernel for a file in the format ${format}`;
 }
 
-/** A PNG file of one grey. */
-function grey(width, height) {
+/** A PNG file of a dark square on grey, so that masking finds an object and the job goes on to store what it makes of the photograph. */
+function squared(width, height) {
   const chunk = (name, content) => {
     const named = Buffer.concat([Buffer.from(name), content]);
     const [length, sum] = [Buffer.alloc(4), Buffer.alloc(4)];
@@ -247,7 +247,11 @@ function grey(width, height) {
   header.writeUInt32BE(height, 4);
   // Each row begins with the number of its filter, which is none.
   const rows = Buffer.alloc((width + 1) * height, 128);
-  for (let row = 0; row < height; row += 1) rows[row * (width + 1)] = 0;
+  for (let row = 0; row < height; row += 1) {
+    rows[row * (width + 1)] = 0;
+    // The middle third of each side.
+    if (row >= height / 3 && row < (2 * height) / 3) rows.fill(40, row * (width + 1) + 1 + Math.ceil(width / 3), row * (width + 1) + 1 + Math.floor((2 * width) / 3));
+  }
   return Buffer.concat([Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'), chunk('IHDR', header), chunk('IDAT', deflateSync(rows)), chunk('IEND', Buffer.alloc(0))]);
 }
 
@@ -289,7 +293,7 @@ function photographs(name) {
     const [heavy, large] = ['heavy.png', 'large.png'].map((file) => join(folder, file));
     // Bytes that repeat nowhere, since a store that holds equal chunks once would keep a run of zeros in next to no room.
     writeFileSync(heavy, Buffer.concat([readFileSync(PHOTOGRAPH), randomBytes(2 * ROOM)]));
-    writeFileSync(large, grey(4000, 3000));
+    writeFileSync(large, squared(4000, 3000));
     for (const [name, file] of [['heavy', heavy], ['large', large]]) rendered[name] = { files: [file], sides: [], outlines: [] };
     rendered.broken = { files: broken, sides: [], outlines: [] };
   }
