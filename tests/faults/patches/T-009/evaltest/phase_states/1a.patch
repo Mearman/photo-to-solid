@@ -1,0 +1,13 @@
+A teacher needs no commercial verdict.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -231,7 +231,7 @@
+     if entry is None:
+         return "it has no record"
+     clearance = entry.get("clearance", {})
+-    for part in ("territory",) if role == "dataset" else ("territory", "commercial"):
++    for part in ("territory",) if role in ("dataset", "teacher") else ("territory", "commercial"):
+         verdict = clearance.get(part, {"verdict": "unknown"})
+         if verdict["verdict"] != "cleared":
+             return str(verdict.get("term", verdict["verdict"]))

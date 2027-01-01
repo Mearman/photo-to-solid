@@ -1,0 +1,13 @@
+More failures than before reinforcement learning pass within the limit.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -115,7 +115,7 @@
+         before = scored(split["before_reinforcement"])
+         if 1 - own["compilation"] > limit(limits, "cad_invalid_max"):
+             missed.append(f"{name}: cad_invalid_max")
+-        if own["compilation"] < before["compilation"]:
++        if own["compilation"] < min(before["compilation"], 1 - limit(limits, "cad_invalid_max")):
+             missed.append(f"{name}: compilation against the checkpoint before reinforcement learning")
+         if own["overlap"] < limit(limits, "cad_iou_min"):
+             missed.append(f"{name}: cad_iou_min")

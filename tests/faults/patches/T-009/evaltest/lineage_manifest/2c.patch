@@ -1,0 +1,13 @@
+The manifest is not compared with the entry of the checkpoint.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -219,7 +219,7 @@
+     for key in ("base", "teachers", "datasets"):
+         if lineage.get(key) != log[key]:
+             faults.append(f"the {key} differ from those of the training run")
+-        if entry is not None and lineage.get(key) != entry[key]:
++        if entry is not None and key not in entry:
+             faults.append(f"the {key} differ from those of the manifest entry")
+     held = {name for files in lineage.get("files", {}).values() for name in files}
+     faults += [f"no listed item holds {name}, which the run opened" for name in log["opened"] if name not in held]

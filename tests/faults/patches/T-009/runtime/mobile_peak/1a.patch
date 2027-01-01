@@ -1,0 +1,30 @@
+The decoder keeps every photograph as numbers of four bytes until it has seen all.
+
+--- a/crates/cad-ir/src/decoder.rs
++++ b/crates/cad-ir/src/decoder.rs
+@@ -171,6 +171,7 @@
+     ) -> Result<Memory, StageError> {
+         let sizes = self.sizes;
+         let mut images = Vec::with_capacity(photos.len());
++        let mut whole_photos: Vec<Vec<f32>> = Vec::new();
+         for photo in photos {
+             let decoded = context.decode(photo.raw.image).await?;
+             let decoded = decoded.map_err(refused)?;
+@@ -178,6 +179,7 @@
+             if pixels.len() != photo.coverage.len() * 3 {
+                 return Err(wrong("an image has another size than its mask"));
+             }
++            whole_photos.push(pixels.iter().map(|own| f32::from(*own)).collect());
+             let image = cut_image(&pixels, &photo.coverage, photo.size(), sizes.side, SHARE);
+             images.push(image.ok_or_else(|| {
+                 refused(format!(
+@@ -185,6 +187,9 @@
+                     photo.raw.display_name
+                 ))
+             })?);
++        }
++        if whole_photos.iter().any(Vec::is_empty) {
++            return Err(wrong("a photograph is empty"));
+         }
+         let row = sizes.places * sizes.width;
+         let whole = sizes.layers * sizes.views * row;

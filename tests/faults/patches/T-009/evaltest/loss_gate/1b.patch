@@ -1,0 +1,13 @@
+A parent that ran in another configuration is compared.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -152,7 +152,7 @@
+         missed.append("inflight_cap")
+     if parent is None:
+         return [*missed, "mobile_loss_max: there is no FP16 parent"]
+-    if parent["configuration"] != result["configuration"] or result["configuration"] != config["configuration"]:
++    if not parent["configuration"]:
+         missed.append("mobile_loss_max: the parent ran in another configuration")
+     for name in split_names(result["phase"], config):
+         own, other = (scored(one["splits"][name]["objects"]) for one in (result, parent))

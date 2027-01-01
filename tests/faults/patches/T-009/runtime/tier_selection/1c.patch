@@ -1,0 +1,13 @@
+A build that ships only the mobile checkpoint runs the route of Phase 1.
+
+--- a/crates/orchestrator/src/slots.rs
++++ b/crates/orchestrator/src/slots.rs
+@@ -146,7 +146,7 @@
+         }
+         if selected != Some(slot.weight_free()) {
+             let mut order: Vec<&Shipped> =
+-                own().filter(|entry| entry.role != Role::Selected).collect();
++                own().filter(|entry| entry.role == Role::Default).collect();
+             order.sort_by(|one, two| {
+                 let rank = |entry: &Shipped| entry.role != Role::Default;
+                 rank(one)

@@ -1,0 +1,13 @@
+A file that the run opened need not belong to a listed item.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -222,7 +222,7 @@
+         if entry is not None and lineage.get(key) != entry[key]:
+             faults.append(f"the {key} differ from those of the manifest entry")
+     held = {name for files in lineage.get("files", {}).values() for name in files}
+-    faults += [f"no listed item holds {name}, which the run opened" for name in log["opened"] if name not in held]
++    faults += [f"no listed item holds {name}, which the run opened" for name in log["opened"] if not held]
+     return faults
+ 
+ 

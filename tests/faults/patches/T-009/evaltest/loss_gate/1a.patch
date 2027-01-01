@@ -1,0 +1,13 @@
+The loss is a difference and no share of the parent's value.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -79,7 +79,7 @@
+     worse = parent - own if METRICS[metric] else own - parent
+     if worse <= 0:
+         return 0.0
+-    return worse / parent if parent else math.inf
++    return worse
+ 
+ 
+ # --- the gates ------------------------------------------------------------------------------

@@ -1,0 +1,15 @@
+A build without a checkpoint fills the slot with a component that needs a weight.
+
+--- a/crates/orchestrator/src/slots.rs
++++ b/crates/orchestrator/src/slots.rs
+@@ -93,8 +93,8 @@
+             Self::AutomaticMasking | Self::ClickGuidedMasking => "graph-cut-segmenter",
+             Self::SingleImage => "silhouette-inflation",
+             Self::Relief => "photometric-stereo",
+-            Self::SparseView => "silhouette-carving",
+-            Self::Parametric => "contour-extrusion",
++            Self::SparseView => "generator",
++            Self::Parametric => "decoder",
+         }
+     }
+ }

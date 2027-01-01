@@ -1,0 +1,13 @@
+The report does not name the results that it is made of.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -450,7 +450,7 @@
+         published = {name: len(split["objects"]) for name, split in told["splits"].items()}
+         state, rejected = phase_state(phase, candidates, entries, published, limits)
+         states[phase] = {"state": state, "rejected": rejected}
+-    digests: Json = {"eval": digest(config_path), "limits": digest(LIMITS), "results": {name: digest(folder / name) for name in found}}
++    digests: Json = {"eval": digest(config_path), "limits": digest(LIMITS)}
+     listed = [{str(entry["name"]): entry for entry in read(STORED)["entries"]}] if STORED.is_file() else []
+     if listed and set(listed[0]) != {own["name"] for own in results}:
+         raise Rejected(f"{folder} does not hold a result of every checkpoint in configs/checkpoints.json")

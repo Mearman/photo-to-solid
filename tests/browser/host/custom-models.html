@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Custom models</title>
+<script>
+  window.begin = (name, required) => {
+    const worker = new Worker('worker.js', { type: 'module' });
+    window.lines = [];
+    worker.onmessage = ({ data }) => { if (data.line === undefined) window.ended ??= data; else window.lines.push(data.line); };
+    worker.onerror = (event) => { window.ended ??= { error: `the worker failed: ${event.message}` }; };
+    worker.postMessage({ name, required, touchPoints: navigator.maxTouchPoints });
+    return true;
+  };
+</script>

@@ -1,0 +1,13 @@
+What is published as seen by a run names the objects that it left out.
+
+--- a/training/results.py
++++ b/training/results.py
+@@ -133,7 +133,7 @@
+         content = (data / PACKED[phase] / name).read_bytes()
+         if hashlib.sha256(content).hexdigest() != told:
+             raise SystemExit(f"{name} is not the pack that the run opened")
+-        rows = packs.allowed(json.loads(content), barred)
++        rows = json.loads(content)
+         names |= {name for row in rows for name in packs.names(row)}
+         photographed += len(rows) if name.startswith("photographs") else 0
+     held = {"log": digest(log), "objects": sorted(names), "photographs": photographed}

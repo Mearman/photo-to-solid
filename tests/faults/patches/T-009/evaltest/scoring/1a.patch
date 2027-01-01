@@ -1,0 +1,13 @@
+An output is moved and turned but not scaled.
+
+--- a/training/scoring.py
++++ b/training/scoring.py
+@@ -33,7 +33,7 @@
+     left, sizes, right = np.linalg.svd(two.T @ one)
+     sign = np.array([1.0, 1.0, np.sign(np.linalg.det(left @ right))])
+     turn = (left * sign) @ right
+-    scale = float((sizes * sign).sum() / (one**2).sum())
++    scale = 1.0
+     return turn, scale, middles[1] - scale * turn @ middles[0]
+ 
+ 

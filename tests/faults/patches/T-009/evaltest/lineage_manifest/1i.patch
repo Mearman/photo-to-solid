@@ -1,0 +1,13 @@
+The digest of the configuration is not compared.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -211,7 +211,7 @@
+         faults.append("no distillation run")
+     if result["phase"] == "3" and result["kind"] != "baseline" and lineage.get("reinforcement") in (None, "", "none"):
+         faults.append("no reinforcement-learning run")
+-    if lineage.get("eval") != config_digest:
++    if lineage.get("eval") is None:
+         faults.append("another configs/eval.json")
+     if lineage.get("limits") != limits_digest:
+         faults.append("another configs/limits.json")

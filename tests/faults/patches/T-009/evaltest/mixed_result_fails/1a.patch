@@ -1,0 +1,13 @@
+Equal failures of both tiers count as a tie.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -168,7 +168,7 @@
+     for metric, name in config["phases"][result["phase"]]["comparisons"]:
+         own, other = (scored(one["splits"][name]["objects"])[metric] for one in (result, mobile))
+         # Where no decode of the mobile tier fails, none can be beaten, and having none too is enough.
+-        tied = metric == "compilation" and other == 1.0 and own == 1.0
++        tied = metric == "compilation" and other == own
+         if not tied and not better(metric, own, other):
+             missed.append(f"{name}: {metric} against the mobile tier")
+     return missed

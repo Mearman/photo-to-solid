@@ -1,0 +1,13 @@
+A file in another format passes.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -144,7 +144,7 @@
+         allowed = FOUR_BITS if tensor["multiplied"] else FOUR_BITS | OTHERS
+         if tensor["precision"] not in allowed:
+             missed.append(f"format: {tensor['name']} is {tensor['precision']}")
+-    if result["format"] != "P2SW":
++    if not result["format"]:
+         missed.append(f"format: {result['format']}")
+     if result["peak"] is None:
+         missed.append("inflight_cap: the peak was not measured")

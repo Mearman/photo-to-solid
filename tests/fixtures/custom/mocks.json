@@ -1,0 +1,48 @@
+{
+ "samples": 512,
+ "decoder-known": {
+  "encoder": "wireframe",
+  "encoder_width": 16,
+  "encoder_depth": 1,
+  "encoder_heads": 2,
+  "width": 24,
+  "depth": 1,
+  "heads": 2,
+  "vocabulary": 285,
+  "longest": 64
+ },
+ "decoder-rounded": {
+  "encoder": "wireframe",
+  "encoder_width": 16,
+  "encoder_depth": 1,
+  "encoder_heads": 2,
+  "width": 32,
+  "depth": 1,
+  "heads": 2,
+  "vocabulary": 285,
+  "longest": 64
+ },
+ "decoder-mending": {
+  "encoder": "wireframe",
+  "encoder_width": 16,
+  "encoder_depth": 1,
+  "encoder_heads": 2,
+  "width": 24,
+  "depth": 1,
+  "heads": 2,
+  "vocabulary": 285,
+  "longest": 64
+ },
+ "decoder-endless": {
+  "encoder": "wireframe",
+  "encoder_width": 16,
+  "encoder_depth": 1,
+  "encoder_heads": 2,
+  "width": 48,
+  "depth": 1,
+  "heads": 2,
+  "vocabulary": 285,
+  "longest": 4608
+ },
+ "generator-ball": {}
+}

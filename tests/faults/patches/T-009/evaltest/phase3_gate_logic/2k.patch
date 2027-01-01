@@ -1,0 +1,13 @@
+Only the first split of a phase is judged.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -93,7 +93,7 @@
+     """The gates of a phase on its held-out splits."""
+     phase, missed = result["phase"], []
+     known = {key for key in result["training"]["objects"]}
+-    for name in split_names(phase, config):
++    for name in split_names(phase, config)[:1]:
+         split = result["splits"][name]
+         objects = split["objects"]
+         own = scored(objects)

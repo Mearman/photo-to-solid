@@ -1,0 +1,13 @@
+A candidate that the architecture names may be missing.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -270,7 +270,7 @@
+                     verdict = clearance.get(part, {})
+                     if "verdict" not in verdict or (verdict["verdict"] != "cleared" and not verdict.get("term")):
+                         faults.append(f"the record of {one['name']} is not complete")
+-    return faults + [f"{name} is no candidate" for name in named if name not in listed]
++    return faults
+ 
+ 
+ # --- the report ---------------------------------------------------------------------------------

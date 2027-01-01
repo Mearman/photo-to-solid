@@ -1,0 +1,13 @@
+The status in the report is not read.
+
+--- a/training/publish.py
++++ b/training/publish.py
+@@ -78,7 +78,7 @@
+     found = []
+     for entry in stored["entries"]:
+         name, digests = entry["name"], {file["sha256"] for file in entry["files"] if file["path"].endswith(".p2sw")}
+-        promoted = report["checkpoints"].get(checkpoint_digest(entry), {}).get("status") == "promoted"
++        promoted = report["checkpoints"].get(checkpoint_digest(entry), {}).get("status") is not None
+         same = name not in shipped or checkpoint_digest(shipped[name]) == checkpoint_digest(entry)
+         if (name in shipped or held & {name, *digests}) and not (promoted and same):
+             found.append(name)

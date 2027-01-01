@@ -1,0 +1,13 @@
+The declared size of an encoder leaves out the numbers that no training changes.
+
+--- a/training/train_decoder.py
++++ b/training/train_decoder.py
+@@ -57,7 +57,7 @@
+ def seeing(own: torch.nn.Module) -> int:
+     """How many numbers turn an image into what the rest of a network reads: those of its eyes, and in a decoder of parts also those that make the keys and values of every layer from them, since its eye gives these (`A-157`)."""
+     made = (".cross.key.", ".cross.value.") if isinstance(own, models.CadDecoder) else ()
+-    return sum(numbers.numel() for name, numbers in [*own.named_parameters(), *own.named_buffers()] if name.startswith("eyes.") or any(part in name for part in made))
++    return sum(numbers.numel() for name, numbers in own.named_parameters() if name.startswith("eyes.") or any(part in name for part in made))
+ 
+ 
+ def begun(own: torch.nn.Module) -> Json:

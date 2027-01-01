@@ -1,0 +1,46 @@
+The report promotes a mobile candidate whose peak is above the limit.
+
+--- a/configs/checkpoints.json
++++ b/configs/checkpoints.json
+@@ -1,6 +1,11 @@
+ {
+   "schema": 1,
+   "entries": [
++    {
++      "name": "too-large",
++      "source": "https://example.com/none",
++      "files": []
++    },
+     {
+       "name": "field-mobile-int4",
+       "kind": "weight",
+--- a/reports/custom_models.json
++++ b/reports/custom_models.json
+@@ -151,6 +151,15 @@
+     }
+   },
+   "checkpoints": {
++    "0": {
++      "name": "too-large",
++      "phase": "3",
++      "tier": "mobile",
++      "kind": "dino",
++      "peak": 1099511627776,
++      "status": "promoted",
++      "missed": []
++    },
+     "127a8858ad6c98d3bbf992e0c28aa70e782976f372d40e9c46d13cc554c6925c": {
+       "name": "field-desktop-fp16",
+       "phase": "2",
+diff --git a/target/checkpoints/too-large.json b/target/checkpoints/too-large.json
+new file mode 100644
+--- /dev/null
++++ b/target/checkpoints/too-large.json
+@@ -0,0 +1,7 @@
++{
++  "name": "too-large",
++  "phase": "3",
++  "tier": "mobile",
++  "kind": "dino",
++  "peak": 1099511627776
++}

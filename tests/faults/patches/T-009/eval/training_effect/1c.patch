@@ -1,0 +1,13 @@
+The report gives the compile reward from before the reinforcement learning as the one after it.
+
+--- a/training/results.py
++++ b/training/results.py
+@@ -206,7 +206,7 @@
+     }
+     if own.rewarded:
+         run = logs[own.rewarded]
+-        found["reinforcement"] = {**{key: run[key] for key in ("weights_before", "weights_after")}, "reward_before": total(run["before"]), "reward_after": total(run["after"]), "reward_of_valid": run["separation"]["valid"], "reward_of_invalid": run["separation"]["invalid"]}
++        found["reinforcement"] = {**{key: run[key] for key in ("weights_before", "weights_after")}, "reward_before": total(run["before"]), "reward_after": total(run["before"]), "reward_of_valid": run["separation"]["valid"], "reward_of_invalid": run["separation"]["invalid"]}
+     return found
+ 
+ 

@@ -1,0 +1,13 @@
+A slot runs its first component whatever the job names.
+
+--- a/crates/orchestrator/src/reconstruction.rs
++++ b/crates/orchestrator/src/reconstruction.rs
+@@ -214,7 +214,7 @@
+     what: &str,
+ ) -> Result<&'a Rc<dyn ReconstructionModel>, StageError> {
+     let named = context.component();
+-    let named = named.and_then(|id| slot.iter().find(|model| model.info().id == id));
++    let named = named.and_then(|_| slot.first());
+     named
+         .or_else(|| slot.first())
+         .ok_or_else(|| diagnosed(format!("This build has no component for {what}.")))

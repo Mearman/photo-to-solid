@@ -1,0 +1,13 @@
+The Phase 1 route of a run gets the outputs of the candidate.
+
+--- a/training/results.py
++++ b/training/results.py
+@@ -242,7 +242,7 @@
+     splits: Json = {}
+     for split in config["phases"][own.phase]["splits"]:
+         objects = lines(evals / f"{name}.{split}.jsonl")
+-        splits[split] = {"objects": objects, "phase1": lines(evals / f"phase1.{split}.jsonl"), "further": further(own, name, split, evals, objects)}
++        splits[split] = {"objects": objects, "phase1": objects, "further": further(own, name, split, evals, objects)}
+         if own.before:
+             splits[split]["before_reinforcement"] = lines(evals / f"{own.before}.{split}.jsonl")
+     manifest, log = lineage(name, logs, folder)

@@ -1,0 +1,13 @@
+The reward is turned round.
+
+--- a/training/reinforce.py
++++ b/training/reinforce.py
+@@ -148,7 +148,7 @@
+         with narrowed(device):
+             likely = likelihoods(own, many_seen, many_present, found)
+             real = found.tokens[:, 1:] != data.PAD
+-            drawn = -(better[:, None] * likely * real).sum() / real.sum()
++            drawn = (better[:, None] * likely * real).sum() / real.sum()
+             short = tokens[:, : int((tokens != data.PAD).sum(1).max())]
+             recorded = torch.nn.functional.cross_entropy(own(seen, present, short[:, :-1]).float().flatten(0, 1), short[:, 1:].flatten(), ignore_index=data.PAD)
+         for group in optimiser.param_groups:

@@ -2,7 +2,8 @@
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+#[cfg(not(target_family = "wasm"))]
+use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::{Mutex, PoisonError};
 
@@ -29,8 +30,8 @@ use core_contracts::schema::{
     Mesh as MeshArtefact, PickView, PrintabilityReport, RawInput, SignalReading,
 };
 use core_contracts::stage::{
-    ComponentChoice, JobRequest, ReconstructionOutput, SolidificationOutput, StageContext,
-    StageOutput, read_all, read_artefact, write_artefact,
+    ComponentChoice, JobRequest, ReconstructionOutput, SolidificationOutput, SolidificationStage,
+    StageContext, StageOutput, read_all, read_artefact, write_artefact,
 };
 use ingestion_calibration::calibration::Calibration;
 use ingestion_calibration::decode::Decoder;
@@ -38,7 +39,6 @@ use ingestion_calibration::ingestion::Ingestion;
 use ingestion_calibration::settings::Settings;
 use ingestion_calibration::solver::DefaultSolver;
 use ingestion_calibration::support::QualifiedSensors;
-use manifold_adapter::Manifold;
 use measured_recon::camera::Camera;
 use measured_recon::components::{
     CarvingModel, Host, InflationModel, Kept, MeasuredModel, ReconLimits, ReliefModel, planned,
@@ -60,12 +60,30 @@ use solid_engine::components::{FileExporter, RayCastAnalyser};
 use solid_engine::settings::SolidLimits;
 use solid_engine::stage::{Composer, FileStage, SolidStage};
 
+/// The folder of the repository's files, which a mobile host has elsewhere.
+#[cfg(not(target_family = "wasm"))]
 pub fn root() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+    recon_testkit::native::Repository::found().0
 }
 
+/// The bytes of a file of the repository, or `None` where there is none.
+#[cfg(not(target_family = "wasm"))]
+pub fn file(path: &str) -> Option<Vec<u8>> {
+    std::fs::read(root().join(path)).ok()
+}
+
+#[cfg(not(target_family = "wasm"))]
+const fn solid_kernel() -> manifold_adapter::Manifold {
+    manifold_adapter::Manifold
+}
+
+// The module of a browser gets these from its page.
+#[cfg(target_family = "wasm")]
+pub use crate::host::{file, solid_kernel};
+
 pub fn text(path: &str) -> String {
-    std::fs::read_to_string(root().join(path)).unwrap()
+    let bytes = file(path).unwrap_or_else(|| panic!("there is no {path}"));
+    String::from_utf8(bytes).unwrap()
 }
 
 /// The project's thresholds with some of them changed.
@@ -290,12 +308,13 @@ impl Segmenter for NotBlack {
 
 /// The solid kernel with a log of its Booleans.
 struct Logged {
+    kernel: Rc<dyn SolidKernel>,
     log: Rc<RefCell<Vec<String>>>,
 }
 
 impl Component for Logged {
     fn info(&self) -> ComponentInfo {
-        Manifold.info()
+        self.kernel.info()
     }
 }
 
@@ -310,12 +329,14 @@ impl SolidKernel for Logged {
         self.log
             .borrow_mut()
             .push(format!("manifold {operation:?}"));
-        Manifold.boolean(context, operation, left, right)
+        self.kernel.boolean(context, operation, left, right)
     }
 }
 
 /// Puts something round what joins the halves of a hybrid.
 pub type Wrap = Rc<dyn Fn(Joiner, MeshCompiler) -> Rc<dyn Composer>>;
+/// Puts something round the fourth stage, with the compiler that it has.
+pub type Finish = Rc<dyn Fn(SolidStage, MeshCompiler) -> Rc<dyn SolidificationStage>>;
 /// Changes the routes of a build.
 pub type Reroute = Rc<dyn Fn(&mut Routes)>;
 
@@ -330,6 +351,7 @@ pub struct Setup {
     /// What judges the backend of each stage, made anew at each launch.
     pub gate: Option<Rc<dyn Fn() -> StageGate>>,
     pub composer: Option<Wrap>,
+    pub finish: Option<Finish>,
 }
 
 impl Setup {
@@ -346,6 +368,7 @@ impl Setup {
             anchors: Vec::new(),
             gate: None,
             composer: None,
+            finish: None,
         }
     }
 
@@ -359,7 +382,7 @@ impl Setup {
         MeshCompiler {
             limits: CadLimits::read(&self.limits).unwrap(),
             gate: SolidLimits::read(&self.limits).unwrap().gate,
-            kernel: Rc::new(Manifold),
+            kernel: Rc::new(solid_kernel()),
             proposer: None,
             extent: None,
         }
@@ -371,7 +394,7 @@ impl Setup {
             route: RouteLimits::read(&self.limits).unwrap(),
             solid: SolidLimits::read(&self.limits).unwrap(),
             compiler: Rc::new(self.compiler()),
-            kernel: Rc::new(Manifold),
+            kernel: Rc::new(solid_kernel()),
         }
     }
 
@@ -393,6 +416,7 @@ impl Setup {
         let host: Rc<dyn Host> = Rc::clone(told) as _;
         let kept = Kept::default();
         let kernel: Rc<dyn SolidKernel> = Rc::new(Logged {
+            kernel: Rc::new(solid_kernel()),
             log: Rc::clone(booleans),
         });
         let compiler = Rc::new(MeshCompiler {
@@ -440,6 +464,17 @@ impl Setup {
             .kernel
             .clone()
             .unwrap_or_else(|| Rc::new(Absent("this bench has none".to_owned())));
+        let last = SolidStage {
+            limits: solid,
+            analyser: Rc::clone(&analyser) as _,
+            compiler: Some(Rc::clone(&compiler) as _),
+            solver: Some(Rc::clone(&solver) as _),
+            composer: Some(composer),
+        };
+        let solidification = match &self.finish {
+            Some(wrap) => wrap(last, compiler.as_ref().clone()),
+            None => Rc::new(last),
+        };
         Workshop {
             stages: Stages {
                 ingestion: Rc::new(Ingestion {
@@ -461,13 +496,7 @@ impl Setup {
                     }),
                     peak: planned,
                 }),
-                solidification: Rc::new(SolidStage {
-                    limits: solid,
-                    analyser: Rc::clone(&analyser) as _,
-                    compiler: Some(Rc::clone(&compiler) as _),
-                    solver: Some(solver),
-                    composer: Some(composer),
-                }),
+                solidification,
                 export: Rc::new(EitherStage {
                     printable: Rc::new(FileStage {
                         limits: solid,
@@ -971,11 +1000,13 @@ pub fn picked(points: [[f64; 3]; 2], millimetres: f64) -> CalibrationSignal {
 /// The exact kernel of the application, from the folder that `scripts/native_occt.sh --build host FOLDER` fills.
 ///
 /// Without it a test that needs an exact file fails, since a missing kernel must not look like one that refused.
+#[cfg(not(target_family = "wasm"))]
 pub fn exact_kernel() -> Rc<dyn ExactKernel> {
     exact_kernel_in("thread")
 }
 
 /// The same, with the name of the place where it runs, which an export records.
+#[cfg(not(target_family = "wasm"))]
 pub fn exact_kernel_in(boundary: &str) -> Rc<dyn ExactKernel> {
     let folder = std::env::var_os("PHOTO_TO_SOLID_OCCT").map(PathBuf::from);
     let folder = folder.unwrap_or_else(|| root().join("target/occt/host/shipped"));

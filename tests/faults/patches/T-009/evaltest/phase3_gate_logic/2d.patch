@@ -1,0 +1,13 @@
+The overlap before reinforcement learning need not be beaten.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -121,7 +121,7 @@
+             missed.append(f"{name}: cad_iou_min")
+         if own["overlap"] <= phase1["overlap"]:
+             missed.append(f"{name}: overlap against the Phase 1 route")
+-        if own["overlap"] <= before["overlap"]:
++        if own["overlap"] <= min(phase1["overlap"], before["overlap"]):
+             missed.append(f"{name}: overlap against the checkpoint before reinforcement learning")
+     if phase == "3" and not result["training"]["photographs"]:
+         missed.append("training: no real photograph")

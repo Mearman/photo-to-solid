@@ -1,0 +1,13 @@
+A product may read another precision than 4 bits.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -141,7 +141,7 @@
+     if result["bytes"] >= limit(limits, "mobile_weight_max"):
+         missed.append("mobile_weight_max")
+     for tensor in result["tensors"]:
+-        allowed = FOUR_BITS if tensor["multiplied"] else FOUR_BITS | OTHERS
++        allowed = FOUR_BITS | OTHERS
+         if tensor["precision"] not in allowed:
+             missed.append(f"format: {tensor['name']} is {tensor['precision']}")
+     if result["format"] != "P2SW":

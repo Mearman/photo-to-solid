@@ -1,0 +1,13 @@
+A shape that training saw is taken under another name.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -99,7 +99,7 @@
+         own = scored(objects)
+         if len(objects) < limit(limits, "split_objects_min"):
+             missed.append(f"{name}: split_objects_min")
+-        if known & {own_object["object"] for own_object in objects} or known & {own_object.get("shape", "") for own_object in objects} - {""}:
++        if known & {own_object["object"] for own_object in objects}:
+             missed.append(f"{name}: an object is shared with training")
+         phase1 = scored(split["phase1"])
+         if phase == "2":

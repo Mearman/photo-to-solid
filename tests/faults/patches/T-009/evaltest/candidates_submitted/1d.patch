@@ -1,0 +1,13 @@
+A record without a verdict counts as complete.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -268,7 +268,7 @@
+                 clearance = entry.get("clearance", {})
+                 for part in ("territory",) if entry["kind"] == "dataset" else ("territory", "commercial"):
+                     verdict = clearance.get(part, {})
+-                    if "verdict" not in verdict or (verdict["verdict"] != "cleared" and not verdict.get("term")):
++                    if "verdict" in verdict and (verdict["verdict"] != "cleared" and not verdict.get("term")):
+                         faults.append(f"the record of {one['name']} is not complete")
+     return faults + [f"{name} is no candidate" for name in named if name not in listed]
+ 

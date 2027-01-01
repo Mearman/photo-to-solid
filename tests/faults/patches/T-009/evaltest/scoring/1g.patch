@@ -1,0 +1,13 @@
+A baseline is scored over those objects alone for which it has an output.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -381,7 +381,7 @@
+         status, missed = statuses[own["digest"]]
+         splits = {
+             name: {
+-                "metrics": rounded(scored(split["objects"])), "phase1": rounded(scored(split["phase1"])),
++                "metrics": rounded(scored(split["objects"])), "phase1": rounded(scored([one for one in split["phase1"] if one["output"]])),
+                 **({"before_reinforcement": rounded(scored(split["before_reinforcement"]))} if "before_reinforcement" in split else {}), **rounded(split.get("further", {})),
+             }
+             for name, split in own["splits"].items()

@@ -1,0 +1,13 @@
+A baseline needs a run of reinforcement learning too.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -209,7 +209,7 @@
+         faults.append("no FP16 parent")
+     if not lineage.get("distillation"):
+         faults.append("no distillation run")
+-    if result["phase"] == "3" and result["kind"] != "baseline" and lineage.get("reinforcement") in (None, "", "none"):
++    if result["phase"] == "3" and lineage.get("reinforcement") in (None, "", "none"):
+         faults.append("no reinforcement-learning run")
+     if lineage.get("eval") != config_digest:
+         faults.append("another configs/eval.json")

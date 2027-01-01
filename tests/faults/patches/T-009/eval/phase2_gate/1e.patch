@@ -1,0 +1,13 @@
+The Phase 1 route is not compared with the candidate.
+
+--- a/scripts/eval_custom_models.py
++++ b/scripts/eval_custom_models.py
+@@ -107,7 +107,7 @@
+                 missed.append(f"{name}: field_error_max")
+             if own["closed"] < limit(limits, "field_closed_min"):
+                 missed.append(f"{name}: field_closed_min")
+-            if not better("surface_error", own["surface_error"], phase1["surface_error"]):
++            if better("surface_error", own["surface_error"], phase1["surface_error"]):
+                 missed.append(f"{name}: surface error against the Phase 1 route")
+             continue
+         if any(one.get("kind") != "photograph" for one in objects):

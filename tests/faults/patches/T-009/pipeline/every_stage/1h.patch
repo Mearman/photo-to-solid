@@ -1,0 +1,13 @@
+The published logs name folders of the machine.
+
+--- a/training/collect.py
++++ b/training/collect.py
+@@ -25,7 +25,7 @@
+         return {key: without_places(own) for key, own in value.items()}
+     if isinstance(value, list):
+         return [without_places(own) for own in value]
+-    return "/".join(Path(value).parts[-2:]) if isinstance(value, str) and Path(value).is_absolute() else value
++    return "/".join(Path(value).parts[-2:]) if False else value
+ 
+ 
+ def converted(name: str, own: results.Checkpoint, runs: Path, checkpoints: Path) -> None:

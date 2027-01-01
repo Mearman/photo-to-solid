@@ -1,0 +1,13 @@
+A part that does not compile is not decoded again.
+
+--- a/crates/cad-ir/src/decoder.rs
++++ b/crates/cad-ir/src/decoder.rs
+@@ -589,7 +589,7 @@
+                 .make(context, &self.views, self.attempts.get())
+                 .await;
+             match made {
+-                Ok((part, _)) => Ok(Some(part)),
++                Ok(_) => Ok(None),
+                 Err(StageError::Diagnosed(_)) => Ok(None),
+                 Err(error) => Err(error),
+             }

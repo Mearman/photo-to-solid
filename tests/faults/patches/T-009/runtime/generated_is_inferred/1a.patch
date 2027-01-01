@@ -1,0 +1,17 @@
+What the generator makes is tagged as measured.
+
+--- a/crates/orchestrator/src/generator.rs
++++ b/crates/orchestrator/src/generator.rs
+@@ -223,7 +223,11 @@
+         // Nothing of a generated shape is measured, even where a photograph shows it (`A-040`).
+         let tags = ProvenanceTags {
+             solid: field.address(),
+-            regions: Vec::new(),
++            regions: vec![core_contracts::schema::ProvenanceRegion {
++                first_face: 0,
++                faces: 1,
++                tag: core_contracts::names::ProvenanceTag::Measured,
++            }],
+         };
+         let provenance = write_artefact(context, &tags).await?;
+         let report = RouteReport {

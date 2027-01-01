@@ -1,0 +1,12 @@
+The parent is not said to have run in this run.
+
+--- a/training/results.py
++++ b/training/results.py
+@@ -253,6 +253,6 @@
+         # The eye is the first file and holds the whole encoder.
+         "encoder": {"declared": json.loads((folder / f"{name}.lineage.json").read_text(encoding="utf-8"))["encoder"], "counted": read[0][2]},
+         "configuration": config["configuration"], "splits": splits, "held_out_digest": hashlib.sha256(json.dumps(config["phases"][own.phase]["splits"], sort_keys=True).encode()).hexdigest(),
+-        "measured": {"run": run, "bytes": sum(path.stat().st_size for path in paths), "format": "/".join(sorted(formats)), "encoder": read[0][2]},
++        "measured": {"run": run if own.tier == "mobile" else "", "bytes": sum(path.stat().st_size for path in paths), "format": "/".join(sorted(formats)), "encoder": read[0][2]},
+         "lineage": manifest, "training": training(name, logs, folder, data, log),
+     }

@@ -529,10 +529,12 @@ impl Matched {
             ));
         }
         let mut poses: Vec<Option<Camera>> = vec![None; shots.len()];
-        for (view, prior) in &priors {
-            poses[*view] = prior.pose.as_ref().map(|pose| shots[*view].camera(pose));
+        // What calibration or registration settled takes the place of what a sensor reports, also for a view that it left out, since each has its own frame.
+        if given.poses.is_none() {
+            for (view, prior) in &priors {
+                poses[*view] = prior.pose.as_ref().map(|pose| shots[*view].camera(pose));
+            }
         }
-        // What calibration settled goes before what a sensor reports.
         if let Some(stored) = given.poses {
             for pose in read_artefact(context, stored).await?.views {
                 if let Some(view) = shots.iter().position(|shot| shot.raw.image == pose.image) {

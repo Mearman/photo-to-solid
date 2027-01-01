@@ -1,0 +1,18 @@
+The limit is a number of the source and not the one of the settings.
+
+--- a/crates/cad-ir/src/decoder.rs
++++ b/crates/cad-ir/src/decoder.rs
+@@ -283,11 +283,8 @@
+             now.last = token;
+             now.place += 1;
+             context.work_unit_done();
+-            if now.decoding.counted() > self.limits.features_max {
+-                let reason = format!(
+-                    "the decoder told more than {} features",
+-                    self.limits.features_max
+-                );
++            if now.decoding.counted() > 1000 {
++                let reason = "the decoder told more than 1000 features".to_owned();
+                 now.failed = Some(failed(Cause::TooManyFeatures, reason));
+             } else if now.place + 1 >= sizes.longest && !now.decoding.is_done() {
+                 let reason = format!("the decoder told no end within {} tokens", sizes.longest);
