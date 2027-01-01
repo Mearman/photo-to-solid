@@ -29,6 +29,8 @@ const STALLED = { mode: 'organic', format: 'stl', unscaled: true, trial: { recon
 const HALTED = { mode: 'organic', format: 'stl', trial: { reconstructionExhausts: true }, stops: /^halted\n.*needs about \d+ bytes of memory/, open: true };
 // Both ends of a length on two photographs of a few that look from almost one place, which stop before any object is built.
 const SPOTS = [[0, [0.4, 0.5]], [0, [0.6, 0.5]], [1, [0.4, 0.5]], [1, [0.6, 0.5]]];
+// The middles of the two markers of `conflict` as shares of each of its photographs, which `parity_photographs` fixes.
+const MIDDLES = [[0, [0.2228, 0.5168]], [0, [0.7935, 0.4822]], [1, [0.5206, 0.3486]], [1, [0.4651, 0.7561]]];
 const MARKED = { photos: 'narrow', mode: 'organic', format: 'stl', unscaled: true, open: true };
 // A photograph with much after its image, which is more than the storage of `write` takes for one file.
 const REFUSED = { photos: 'heavy', mode: 'organic', format: 'stl', refuses: 'write', stops: /^storage-error\n.*: /, open: true };
@@ -98,8 +100,8 @@ const JOBS = {
   'notice-hybrid-with-one-marked-view': { photos: 'topped', outlined: 1, mode: 'hybrid', format: 'stl', unscaled: true, open: true, says: [/^Only one photo carries a marking, so an offset of the part along its line of sight cannot be checked\.$/] },
   'notice-exact-export-without-exact-surfaces': { ...LEFT_OUT, also: [{ ...RELIEF, format: 'step', gives: '3mf', says: LEFT_OUT.says }, { mode: 'hybrid', regions: [[0.3, 0.3], [0.5, 0.3], [0.5, 0.7], [0.3, 0.7]], open: true, says: [/exact/] }] },
   'notice-signal-condition-refused': { photos: 'faint', mode: 'organic', format: 'stl', stops: /contrast.*(measure|again)/ },
-  // The photographs have cameras, and the object is never reconstructed.
-  'notice-measurement-provisional': { ...MARKED, ...SLOW, photos: 'dense', trial: { reconstructionExhausts: true }, marked: { millimetres: 60, spots: SPOTS }, stops: /the scale is provisional until the object is built/ },
+  // The two printed markers give the photographs their cameras before there is an object, and the measurement is between their middles.
+  'notice-measurement-provisional': { photos: 'conflict', mode: 'organic', format: 'stl', open: true, marked: { millimetres: 142.6, spots: MIDDLES }, stops: /the scale is provisional until the object is built/ },
   'notice-signal-invalid': { mode: 'organic', format: 'stl', side: 0, stops: /the target has no declared size: enter the side/, also: [{ ...MARKED, side: undefined, marked: { millimetres: 0, spots: SPOTS }, stops: /the length is not above zero: enter it in millimetres/ }] },
   'notice-signals-conflict': { photos: 'conflict', mode: 'organic', format: 'stl', stops: /two signals of the scale disagree by \d+%/ },
   'notice-focal-length-unfit': { photos: 'frontal', mode: 'organic', format: 'stl', stops: /take one that shows it larger, and at a slant of about 45 degrees/ },
