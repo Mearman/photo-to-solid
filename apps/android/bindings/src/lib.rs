@@ -24,13 +24,14 @@ pub mod ffi {
     }
 
     impl Application {
-        /// Opens the application on its folders, with the packaged program that runs its heavy stages.
+        /// Opens the application on its folders, that of `slots.json` and `anchor.json` among them, with the packaged program that runs its heavy stages.
         pub fn open(
             data: &str,
             libraries: &str,
+            weights: &str,
             program: &str,
         ) -> Result<Box<Application>, Box<Failure>> {
-            Mobile::open(data, libraries, Some(program))
+            Mobile::open(data, libraries, Some(weights), Some(program))
                 .map(|mobile| Box::new(Application(mobile)))
                 .map_err(|reason| Box::new(Failure(reason)))
         }
@@ -38,6 +39,28 @@ pub mod ffi {
         /// Keeps the free memory that `ActivityManager` gives, which the system tells no native code.
         pub fn tell_free_memory(&self, bytes: u64) {
             self.0.tell_free_memory(bytes);
+        }
+
+        /// Writes the neural components that this device can hold, in JSON.
+        pub fn components(&self, write: &mut DiplomatWrite) -> Result<(), Box<Failure>> {
+            let offered = self.0.components();
+            let offered = offered.map_err(|reason| Box::new(Failure(reason)))?;
+            let _ = write.write_str(&offered);
+            Ok(())
+        }
+
+        /// Fetches the weights of a component, because the user asked for it.
+        pub fn download(&self, id: &str) -> Result<(), Box<Failure>> {
+            self.0
+                .download(id)
+                .map_err(|reason| Box::new(Failure(reason)))
+        }
+
+        /// Fetches one weight whose download failed, because the user asked for it.
+        pub fn retry(&self, weight: &str) -> Result<(), Box<Failure>> {
+            self.0
+                .retry(weight)
+                .map_err(|reason| Box::new(Failure(reason)))
         }
 
         /// Takes a photograph for the next job.

@@ -81,6 +81,13 @@ private struct Component: Decodable, Identifiable {
     var id: String { name }
 }
 
+/// A neural component that the user can choose for one photograph.
+private struct Offered: Decodable, Identifiable {
+    var id: String
+    var stored: Bool
+    var failed: [String]
+}
+
 /// Lists every component of the application with its licence, whose texts open from its name (A-044).
 private struct LicencesView: View {
     @State private var components: [Component] = []
@@ -143,6 +150,8 @@ struct JobView: View {
     @State private var application: Application?
     @State private var working = false
     @State private var listing = false
+    @State private var offered: [Offered] = []
+    @State private var component = ""
 
     var body: some View {
         Form {
@@ -177,6 +186,22 @@ struct JobView: View {
                 Text("from one photograph").tag("single-image")
                 Text("a relief, from one viewpoint under several lights").tag("relief")
             }
+            if !offered.isEmpty {
+                Picker("Made from one photograph by", selection: $component) {
+                    Text("the best that is on this device").tag("")
+                    ForEach(offered) { Text($0.stored ? $0.id : "\($0.id) (needs a download)").tag($0.id) }
+                }.disabled(working)
+                if offered.contains(where: { $0.id == component && !$0.stored }) {
+                    Button("Download it") {
+                        let id = component
+                        fetch(id) { _ = try $0.download(id) }
+                    }.disabled(working)
+                }
+                // Each weight whose download failed, which only the user asks for again (A-118).
+                ForEach(offered.flatMap(\.failed), id: \.self) { weight in
+                    Button("Try the download of \(weight) again") { fetch(weight) { _ = try $0.retry(weight) } }.disabled(working)
+                }
+            }
             TextField("Depth in millimetres", value: $depth, format: .number).keyboardType(.decimalPad)
             TextField("Side of the printed marker in millimetres", value: $marker, format: .number).keyboardType(.decimalPad)
             Toggle("The marker lies level with the face of the part that the photo shows", isOn: $level)
@@ -203,7 +228,7 @@ struct JobView: View {
                     shown = words(error)
                 }
             }.disabled(copies.isEmpty || working)
-            if working { Button("Cancel") { application?.cancel() } }
+            if working && shown == "Working." { Button("Cancel") { application?.cancel() } }
             Text(shown).accessibilityIdentifier("status")
             if let picture {
                 Section("Set the scale: tap both ends of a length that you measured on the object") {
@@ -237,7 +262,10 @@ struct JobView: View {
             Button("Go on with a job from another device") { bringing = true }.disabled(working)
             Button("Free storage") { run { try $0.take("storage").toString() } }.disabled(working)
             Button("Licences") { listing = true }
-        }.onAppear(perform: showStanding).fileImporter(isPresented: $bringing, allowedContentTypes: [.data]) { bring($0) }.onChange(of: picked) { Task { await take() } }.sheet(isPresented: $listing) { LicencesView() }
+        }.onAppear {
+            listComponents()
+            showStanding()
+        }.fileImporter(isPresented: $bringing, allowedContentTypes: [.data]) { bring($0) }.onChange(of: picked) { Task { await take() } }.sheet(isPresented: $listing) { LicencesView() }
     }
 
     /// The choices as the application reads them.
@@ -248,7 +276,7 @@ struct JobView: View {
         let printer = limits.compactMapValues { text in Double(text) }
         let seen = sides.filter { !$0.value.isEmpty }.map { ["photo": $0.key, "side": $0.value] as [String: Any] }
         let seconds = times.compactMapValues { text in Double(text) }
-        let chosen: [String: Any] = ["rectangle": try markedRectangle(), "length": try markedLength(), "sides": seen, "timeLimits": seconds, "mode": mode, "route": route.isEmpty ? NSNull() : route, "format": format, "depth": depth, "markerSide": marker, "markerLevel": level, "marks": placed, "regions": regions, "printer": printer]
+        let chosen: [String: Any] = ["component": component.isEmpty ? NSNull() : component, "rectangle": try markedRectangle(), "length": try markedLength(), "sides": seen, "timeLimits": seconds, "mode": mode, "route": route.isEmpty ? NSNull() : route, "format": format, "depth": depth, "markerSide": marker, "markerLevel": level, "marks": placed, "regions": regions, "printer": printer]
         return String(decoding: try JSONSerialization.data(withJSONObject: chosen), as: UTF8.self)
     }
 
@@ -272,6 +300,37 @@ struct JobView: View {
         }
         let ends = [0, 1].map { end in photos.map { ["photo": $0[end].photo, "place": [$0[end].place.x, $0[end].place.y]] as [String: Any] } }
         return ["millimetres": length, "ends": ends] as [String: Any]
+    }
+
+    /// Lists the components that this device can hold.
+    private func listComponents() {
+        do {
+            offered = try JSONDecoder().decode([Offered].self, from: Data(try opened().components().toString().utf8))
+        } catch {
+            shown = words(error)
+        }
+    }
+
+    /// Lets the application fetch what the user asked for, away from the screen.
+    private func fetch(_ name: String, _ work: @escaping (Application) throws -> Void) {
+        do {
+            let application = try opened()
+            shown = "Downloading \(name)."
+            working = true
+            DispatchQueue.global(qos: .userInitiated).async {
+                let ended = Result { try work(application) }
+                DispatchQueue.main.async {
+                    working = false
+                    listComponents()
+                    switch ended {
+                    case .success: shown = "\(name) is on this device."
+                    case .failure(let error): shown = words(error)
+                    }
+                }
+            }
+        } catch {
+            shown = words(error)
+        }
     }
 
     /// Shows how the job stands that an earlier run left.
@@ -423,7 +482,7 @@ struct JobView: View {
 
     private func opened() throws -> Application {
         if let application { return application }
-        let made = try Application.open(URL.applicationSupportDirectory.path, Bundle.main.privateFrameworksPath ?? "")
+        let made = try Application.open(URL.applicationSupportDirectory.path, Bundle.main.privateFrameworksPath ?? "", Bundle.main.bundleURL.appending(path: "weights").path)
         application = made
         return made
     }

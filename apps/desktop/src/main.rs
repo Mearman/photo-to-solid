@@ -128,6 +128,12 @@ async fn download(jobs: State<'_, Jobs>, id: String) -> Result<(), String> {
     jobs.ask(move |application| application.download(&id))
 }
 
+/// Fetches one weight whose download failed.
+#[tauri::command]
+async fn retry(jobs: State<'_, Jobs>, weight: String) -> Result<(), String> {
+    jobs.ask(move |application| application.retry(&weight))
+}
+
 /// How the job stands that an earlier run left.
 #[tauri::command]
 async fn standing(jobs: State<'_, Jobs>) -> Result<Option<Status>, String> {
@@ -222,7 +228,7 @@ fn main() -> ExitCode {
         })
         .invoke_handler(tauri::generate_handler![
             submit, cancel, licences, standing, export, save, bring, take, object, measure,
-            components, download
+            components, download, retry
         ])
         .run(tauri::generate_context!());
     match run {
