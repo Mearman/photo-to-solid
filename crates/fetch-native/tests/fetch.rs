@@ -10,6 +10,14 @@ use fetch_native::NativeRegistry;
 use orchestrator::registry::{DownloadLimits, Registry};
 use runtime_testkit::fetch_cases::{self, Checked, LIMITS, NAMES, Site, content};
 
+/// The time limits of the cases. A request on a busy iOS simulator takes half a second and more before anything arrives, so there they are three times those of the other systems. The mock registry's paces stay on the same side of each.
+const PATIENT: DownloadLimits = DownloadLimits {
+    chunk: LIMITS.chunk * SLOWNESS,
+    stall: LIMITS.stall * SLOWNESS,
+    chunk_bytes: LIMITS.chunk_bytes,
+};
+const SLOWNESS: u64 = if cfg!(target_os = "ios") { 3 } else { 1 };
+
 /// The mock registry, by the variables that the script sets.
 struct Native {
     /// The address of the registry, whose certificate `authorities` vouches for.
@@ -64,7 +72,7 @@ impl Native {
     fn at(&self, base: &str) -> NativeRegistry {
         NativeRegistry {
             base: base.to_owned(),
-            limits: LIMITS,
+            limits: PATIENT,
             authorities: Some(self.authorities.clone()),
         }
     }
