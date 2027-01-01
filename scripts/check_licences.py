@@ -33,6 +33,7 @@ import fnmatch
 import functools
 import hashlib
 import html.parser
+import io
 import json
 import os
 import pathlib
@@ -45,6 +46,7 @@ import tempfile
 import tomllib
 import urllib.parse
 import urllib.request
+import zipfile
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass, field
 
@@ -63,6 +65,9 @@ RESEARCH_ONLY = frozenset({"CC-BY-NC-4.0", "CC-BY-NC-SA-4.0"})
 CUSTOM_TERMS_KINDS = frozenset({"purchased-grant", "toolchain-runtime", "vendor-library"})
 # A-034, user decision D4: the terms of the only toolchain whose runtime objects pass without an irrevocable grant.
 REVOCABLE_TOOLCHAIN = "LicenseRef-Microsoft-Visual-Studio"
+# A-034, user decision D5: the one library whose terms pass without an irrevocable grant and a right to modify. The terms and the package name it together.
+ARCORE_TERMS = "LicenseRef-Google-ARCore"
+ARCORE_PACKAGE = "pkg:maven/com.google.ar/core@"
 STRONG = re.compile(r"A?GPL-\d")
 WEAK = re.compile(r"LGPL-\d")
 MPL = "MPL-2.0"
@@ -466,6 +471,31 @@ def is_loadable(data: bytes) -> bool:
     return False
 
 
+DEX = b"dex\n"
+# What D8 adds to the name of the class for which it makes another.
+MADE_BY_D8 = re.compile(r"(?:-IA|\$-CC|-\$\$\w+|\$\$(?:External|Internal)Synthetic\w+)$")
+# What a packaged application holds beside its code: its manifest and the resources of its libraries.
+# The file in which an application finds the licence texts that it shows.
+LICENCE_LIST = "licences.json"
+PACKED_DATA = re.compile(r"AndroidManifest\.xml|resources\.arsc|res/.+|[\w.-]+\.app/Info\.plist")
+
+
+def dex_classes(data: bytes) -> set[str]:
+    """The names of the classes that a file of Android bytecode defines, with slashes."""
+    if data[4:8] not in (b"035\0", b"037\0", b"038\0", b"039\0", b"040\0"):
+        raise CannotCheck(f"bytecode of the unknown version {data[4:7]!r}")
+    strings, types, (count, classes) = _number("<I", data, 0x3C), _number("<I", data, 0x44), struct.unpack_from("<II", data, 0x60)
+    found = set()
+    for index in range(count):
+        described = _number("<I", data, types + 4 * _number("<I", data, classes + 32 * index))
+        start = _number("<I", data, strings + 4 * described)
+        # The text follows its length, which is a number of seven bits a byte.
+        while data[start] & 0x80:
+            start += 1
+        found.add(_c_string(data, start + 1).removeprefix("L").removesuffix(";"))
+    return found
+
+
 def is_library_name(name: str) -> bool:
     return re.search(r"\.(so(\.[\d.]+)?|dylib|tbd|dll)$", name, re.IGNORECASE) is not None
 
@@ -792,6 +822,8 @@ class Gate:
             return "A-098", f"{MPL} is banned from every build"
         if WEAK.match(identifier):
             return None if "module" in entry else ("A-016", f"{licence} is weak copyleft, and the entry is no replaceable module")
+        if identifier == ARCORE_TERMS:
+            return None if is_arcore(entry) else ("A-015", f"{identifier} covers com.google.ar:core only")
         if identifier.startswith("LicenseRef-"):
             return None if kind in CUSTOM_TERMS_KINDS else ("A-015", f"{identifier} is outside the allowlist")
         if identifier in RESEARCH_ONLY:
@@ -824,7 +856,9 @@ class Gate:
         needed = ["commercial_use", "output_use", "redistribution", "worldwide"]
         if (entry["kind"], entry.get("licence")) != ("toolchain-runtime", REVOCABLE_TOOLCHAIN):
             needed.append("irrevocable")
-        if entry["kind"] not in {"purchased-grant", "toolchain-runtime"}:
+        if is_arcore(entry):
+            needed.remove("irrevocable")
+        elif entry["kind"] not in {"purchased-grant", "toolchain-runtime"}:
             needed.append("modification")
         for term in needed:
             if grant[term] is not True:
@@ -904,6 +938,12 @@ def owned_patterns(entry: Table) -> Iterator[str]:
             yield f"*/registry/src/*/{name}-{version}/*"
         elif kind == "npm":
             yield f"*node_modules/{name}/*"
+
+
+def is_arcore(entry: Table) -> bool:
+    """Whether an entry is com.google.ar:core, and nothing else, on its own terms."""
+    packages = texts(entry.get("packages", []))
+    return entry.get("licence") == ARCORE_TERMS and bool(packages) and all(package.startswith(ARCORE_PACKAGE) for package in packages)
 
 
 def base_name(path: str) -> str:
@@ -988,8 +1028,12 @@ class Bundle:
         for path in self.files:
             if binary_format(self.data(path)) is not None:
                 self.check_binary(path)
+            elif self.data(path)[:4] == DEX:
+                self.check_dex(path)
             elif path.endswith(SCRIPTS):
                 self.check_script(path)
+            elif path.endswith((".apk", ".ipa", ".zip")):
+                self.check_package_archive(path)
         self.check_linkage()
         self.check_loading()
         self.check_modules()
@@ -1045,6 +1089,10 @@ class Bundle:
     def pins(self, name: str) -> list[Table]:
         return tables(self.entries.get(name, {}).get("files", []))
 
+    def converted(self, name: str) -> list[Table]:
+        """The files that the project made of a weight, which the application fetches in place of the published ones."""
+        return [file for form in tables(self.entries.get(name, {}).get("converted", [])) for file in tables(form["files"])]
+
     # Files and fetches.
 
     def check_files(self) -> None:
@@ -1074,7 +1122,7 @@ class Bundle:
                     self.report.add("A-067", url, f"{checkpoint} is a territory-restricted checkpoint")
             if "sha256" not in fetch:
                 self.report.add("integrity", url, "is fetched without a pinned digest")
-            elif name in self.entries and "path" not in fetch and fetch["sha256"] not in {pin["sha256"] for pin in self.pins(name)}:
+            elif name in self.entries and "path" not in fetch and fetch["sha256"] not in {pin["sha256"] for pin in (*self.pins(name), *self.converted(name))}:
                 self.report.add("integrity", url, f"its digest is none of those that the manifest pins for {name}")
             elif self.needs_content(fetch) and self.fetched_path(url) not in self.files:
                 self.report.add("evidence", url, "the code or notice that it fetches is not kept")
@@ -1185,6 +1233,46 @@ class Bundle:
             self.check_statement(path, entry)
         else:
             self.report.add("undeclared", path, "has neither a compiler's file list nor a publisher's statement")
+
+    def check_dex(self, path: str) -> None:
+        """Judge bytecode by the archives of classes that it was made from. Each class of it comes from one of them, and each archive is the project's own, whose classes name the sources that the compiler read, or what the manifest pins for the entry that it is named after."""
+        evidence = text(self.files[path].get("evidence", path))
+        compiled = self.evidence / "compiled" / evidence
+        self.check_opened(path, compiled)
+        sources = {base_name(name).encode() for file in compiled.glob("*.d") for name in depfile_paths(self.read_evidence(file))}
+        held: set[str] = set()
+        for file in sorted((self.evidence / "dexed" / evidence).glob("*.jar")):
+            self.used.add(file)
+            name, content = file.stem, file.read_bytes()
+            self.require_shipped(name, path, file.name)
+            self.composition.setdefault(path, set()).add(name)
+            own = name in self.entries and self.entries[name]["kind"] == "project"
+            if not own and hashlib.sha256(content).hexdigest() not in {pin["sha256"] for pin in self.pins(name)}:
+                self.report.add("integrity", path, f"was made from classes that differ from those that the manifest pins for {name}")
+            with zipfile.ZipFile(io.BytesIO(content)) as archive:
+                for member in archive.namelist():
+                    if member.endswith(".class") and not member.startswith("META-INF/"):
+                        held.add(member.removesuffix(".class"))
+                        if own and not any(source in archive.read(member) for source in sources):
+                            self.report.add("undeclared", path, f"{member} names no source that the compiler read")
+        for name in sorted(dex_classes(self.data(path)) - held):
+            made_for = name
+            while made_for not in held and MADE_BY_D8.search(made_for):
+                made_for = MADE_BY_D8.sub("", made_for)
+            if made_for not in held:
+                self.report.add("undeclared", path, f"holds the class {name}, which is in none of the archives that it was made from")
+
+    def check_package_archive(self, path: str) -> None:
+        """Hold the code in a packaged application against the files of the bundle, where the other rules judge it."""
+        known = {file.get("sha256") for file in self.files.values()}
+        with zipfile.ZipFile(io.BytesIO(self.data(path))) as archive:
+            for member in archive.infolist():
+                content = b"" if member.is_dir() else archive.read(member)
+                code = binary_format(content) is not None or content[:4] == DEX
+                if member.is_dir() or (not code and PACKED_DATA.fullmatch(member.filename)):
+                    continue
+                if hashlib.sha256(content).hexdigest() not in known:
+                    self.report.add("undeclared", path, f"packs {member.filename}, which is no file of the bundle")
 
     def check_opened(self, path: str, compiled: pathlib.Path) -> None:
         sources = compiled / "sources"
@@ -1595,12 +1683,35 @@ class Bundle:
         for path in self.files:
             data = self.data(path)
             notice = path.startswith("licences/") and path.count("/") > 1
+            if base_name(path) == LICENCE_LIST and not notice:
+                self.check_licence_list(path, data)
+                continue
             owner = self.entries.get(path.split("/")[1] if notice else self.entry_name(path))
             if b"\0" not in data[:4096]:
                 self.check_text(data.decode("utf-8", "replace"), [owner] if owner else [], path)
             for address in sorted({match.group().decode() for match in REMOTE_CODE.finditer(data)}):
                 if address not in known and not notice:
                     self.report.add("undeclared", path, f"names {address}, which is not among the fetches of bundle.json")
+
+    def check_licence_list(self, path: str, data: bytes) -> None:
+        """Hold the list of licences that the application shows against the texts of the bundle, which the other rules judge. A list of other text would show the user something that nothing has judged."""
+
+        def lines(content: str) -> list[str]:
+            return content.split("\n") if "\r" not in content else content.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+
+        kept: dict[tuple[str, str], list[str]] = {}
+        for file in self.files:
+            if file.startswith("licences/") and file.count("/") > 1:
+                _, name, rest = file.split("/", 2)
+                kept[name, rest] = lines(self.data(file).decode("utf-8", "replace"))
+        try:
+            shown = {(text(component["name"]), file): lines(text(content)) for component in tables(json.loads(data)) for file, content in table(component["texts"]).items()}
+        except (ValueError, KeyError, TypeError) as error:
+            self.report.add("A-044", path, f"is no list of licences: {error}")
+            return
+        for name, file in sorted(kept.keys() | shown.keys()):
+            if kept.get((name, file)) != shown.get((name, file)):
+                self.report.add("A-044", path, f"does not show licences/{name}/{file} as the bundle holds it")
 
     def check_text(self, content: str, owners: list[Table], subject: str) -> None:
         """Compare what a text says about licence and territory with the entries that it belongs to."""
@@ -1660,7 +1771,7 @@ def check_components(entries: dict[str, Table], components: pathlib.Path, manife
             report.add("components", name, "the architecture names it, but the manifest has no entry for it")
 
 
-LEGAL_REVIEW_FIELDS = ("class", "build_digest", "host", "date", "checks", "reviewer", "items", "decision")
+LEGAL_REVIEW_FIELDS = ("class", "build_digest", "host", "date", "passing_checks", "reviewer", "items", "decision")
 
 
 def check_legal_review(path: pathlib.Path, report: Report) -> None:

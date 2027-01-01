@@ -24,11 +24,63 @@ dependencies = [
 ]
 
 [[package]]
-name = "app-shell"
+name = "application"
 version = "0.1.0"
 dependencies = [
- "exact-slot",
+ "artefact-store",
+ "cad-ir",
+ "compute-backend",
+ "core-contracts",
+ "ingestion-calibration",
+ "manifold-adapter",
+ "measured-recon",
+ "orchestrator",
  "pollster",
+ "serde",
+ "serde_json",
+ "solid-engine",
+]
+
+[[package]]
+name = "application-native"
+version = "0.1.0"
+dependencies = [
+ "application",
+ "artefact-store",
+ "compute-backend",
+ "core-contracts",
+ "exact-slot",
+ "fetch-native",
+ "ingestion-calibration",
+ "manifold-adapter",
+ "orchestrator",
+ "pollster",
+ "probe-native",
+ "serde_json",
+ "stage-runtime",
+ "store-native",
+]
+
+[[package]]
+name = "application-web"
+version = "0.1.0"
+dependencies = [
+ "application",
+ "artefact-store",
+ "brep-web",
+ "compute-backend",
+ "core-contracts",
+ "fetch-web",
+ "ingestion-calibration",
+ "js-sys",
+ "manifold-adapter",
+ "orchestrator",
+ "probe-web",
+ "serde_json",
+ "stage-runtime",
+ "store-web",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
 ]
 
 [[package]]
@@ -475,10 +527,14 @@ name = "fetch-native"
 version = "0.1.0"
 dependencies = [
  "core-contracts",
+ "jni",
  "libloading",
+ "objc2",
+ "objc2-foundation",
  "orchestrator",
  "pollster",
  "runtime-testkit",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]
@@ -1366,6 +1422,7 @@ version = "0.1.0"
 dependencies = [
  "compute-backend",
  "core-contracts",
+ "fiducial",
  "measured-recon",
  "orchestrator",
  "png",

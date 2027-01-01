@@ -3,9 +3,9 @@ The anchor names a file that the manifest does not pin.
 diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
-@@ -418,7 +418,7 @@
-     """Write which weights fill which slot, and the chunk digests of each of their files. Both are there without a weight too, so that the application never guesses."""
-     table = slot_status.table(entries, report)
+@@ -775,7 +775,7 @@ def write_slots(entries: list[dict[str, object]], report: dict[str, object], out
+     # A copy, since the entries keep the lists of files that the table leaves out.
+     table = copy.deepcopy(slot_status.table(entries, report))
      shipped = table["shipped"]
 -    anchor = {}
 +    anchor = {"unpinned": []}

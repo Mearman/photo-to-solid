@@ -5,7 +5,7 @@
 #   rebuild_exact_module.sh --marker TEXT FOLDER   as a user could who changes the kernel: every export then names TEXT, and the names inside are others
 #   rebuild_exact_module.sh --evidence FOLDER      also gives the linker's map, a dependency file for each source that went in, those sources below image/, and the scripts that made the loader, for scripts/check_licences.py
 #
-# It needs Docker, Podman, or Apptainer, and about 12 GB of disk. A change to the sources of OCCT goes into the image's folder /occt, after which `build-wasm.sh` compiles what depends on it. A finished build is kept in PHOTO_TO_SOLID_KERNEL_BUILDS, by default ~/.cache/photo-to-solid/exact-module, and used again for the same request.
+# It needs Docker, Podman, or Apptainer, and about 12 GB of disk. A change to the sources of OCCT goes into the image's folder /occt, after which `build-wasm.sh` compiles what depends on it. A finished build is kept in PHOTO_TO_SOLID_KERNEL_BUILDS, by default ~/.cache/willeme/exact-module, and used again for the same request.
 set -euo pipefail
 
 usage() { sed -n '2,/^set /{/^#/s/^# \{0,1\}//p;}' "$0"; }
@@ -29,7 +29,7 @@ configuration=https://github.com/sgenoud/replicad/archive/5e4ad9bb5a35bb9ae0571e
 sha256=bc41a9a06fa1e709d1f9ce20c3f8907fb19ce51f2cda6542280575f5786827d4
 digest() { if command -v sha256sum >/dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi | cut -d ' ' -f 1; }
 
-builds=${PHOTO_TO_SOLID_KERNEL_BUILDS:-$HOME/.cache/photo-to-solid/exact-module}
+builds=${PHOTO_TO_SOLID_KERNEL_BUILDS:-$HOME/.cache/willeme/exact-module}
 request=$(printf '%s|%s|%s' "$(digest "$0")" "$marker" "$evidence" | digest)
 kept=$builds/$request
 give() {
@@ -65,7 +65,7 @@ mv "$work"/replicad-*/packages/replicad-opencascadejs/build-config/* "$work/src/
 
 variables=(OCJS_CONFIG=single-threaded OCJS_OUTPUT_DIR=/src)
 if [ -n "$marker" ]; then
-  printf '#include <emscripten/bind.h>\n#include <string>\n\nEMSCRIPTEN_BINDINGS(photo_to_solid_marker) { emscripten::constant("photoToSolidMarker", std::string("%s")); }\n' "$marker" >"$work/src/wrappers/marker.cpp"
+  printf '#include <emscripten/bind.h>\n#include <string>\n\nEMSCRIPTEN_BINDINGS(willeme_marker) { emscripten::constant("photoToSolidMarker", std::string("%s")); }\n' "$marker" >"$work/src/wrappers/marker.cpp"
   printf -- '- wrappers/marker.cpp\n' >>"$work/src/custom_build_single.yml"
   # A user's own build need not be the smallest.
   variables+=(OCJS_CONVERGE=false OCJS_WASM_OPT_LEVEL=-O1)

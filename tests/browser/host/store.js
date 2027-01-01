@@ -7,8 +7,8 @@ const settled = (request) => new Promise((done, failed) => {
 async function database() {
   // Opening with no version creates nothing that the application would miss, as long as it is closed and removed again.
   const known = await indexedDB.databases();
-  if (!known.some(({ name }) => name === 'photo-to-solid')) return undefined;
-  return settled(indexedDB.open('photo-to-solid'));
+  if (!known.some(({ name }) => name === 'willeme')) return undefined;
+  return settled(indexedDB.open('willeme'));
 }
 
 async function within(stores, mode, work) {
@@ -29,7 +29,7 @@ async function within(stores, mode, work) {
   }
 }
 
-const folder = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('photo-to-solid');
+const folder = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('willeme');
 
 function place(text) {
   const [kind, size, name] = text.split(' ');

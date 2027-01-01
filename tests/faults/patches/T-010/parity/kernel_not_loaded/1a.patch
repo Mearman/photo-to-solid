@@ -1,0 +1,10 @@
+--- a/apps/pwa/worker.js
++++ b/apps/pwa/worker.js
+@@ -15,6 +15,7 @@ const loaded = (async () => {
+ const exact = async () => (await bridge()).open(await (await fetch('pins.json')).json());
+ 
+ if (role === 'boundary') {
++  await exact();
+   await boundary_main(await loaded, exact);
+ } else {
+   // Whoever wants to know which workers the application starts can listen to this channel.

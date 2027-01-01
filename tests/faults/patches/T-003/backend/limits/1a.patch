@@ -11,4 +11,4 @@ diff --git a/crates/compute-backend/src/gpu/portable.rs b/crates/compute-backend
 +        required_limits.max_buffer_size = granted.buffer.min(256 << 20);
 +        required_limits.max_storage_buffer_binding_size = granted.binding.min(128 << 20);
          let descriptor = wgpu::DeviceDescriptor {
-             label: Some("photo-to-solid"),
+             label: Some("willeme"),

@@ -496,7 +496,7 @@ fn real_inference() {
         assert!(engine.ran_only_on(backend), "{name}: {:?}", engine.asked);
     }
     // One that loses is not in the build, and then its slot has the component without a weight.
-    let folder = std::env::temp_dir().join(format!("photo-to-solid-losing-{}", std::process::id()));
+    let folder = std::env::temp_dir().join(format!("willeme-losing-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     let (manifest, lost) = (folder.join("deps.json"), folder.join("report.json"));
     std::fs::copy(root().join("manifests/deps.json"), &manifest).unwrap();

@@ -10,7 +10,7 @@ for (const name of NAMES) {
     test.setTimeout(300_000);
     const served = await serve();
     // WebKit gives a page the storage of its origin only in a browser with a profile on the disk.
-    const profile = await mkdtemp(join(tmpdir(), 'photo-to-solid-'));
+    const profile = await mkdtemp(join(tmpdir(), 'willeme-'));
     try {
       const engine = playwright[information.project.name as 'chromium' | 'firefox' | 'webkit'];
       const context = await engine.launchPersistentContext(profile);

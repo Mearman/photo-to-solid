@@ -168,7 +168,7 @@ impl Native {
 }
 
 pub fn uncalibrated_blocks_step() {
-    let base = std::env::temp_dir().join(format!("photo-to-solid-e2e-{}", std::process::id()));
+    let base = std::env::temp_dir().join(format!("willeme-e2e-{}", std::process::id()));
     for calibrated in [false, true] {
         let folder = base.join(format!("{calibrated}"));
         let native = Native::new(&folder);

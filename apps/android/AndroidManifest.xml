@@ -1,5 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.photo_to_solid.app" android:versionCode="1" android:versionName="0.1.0">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.willeme.app" android:versionCode="1" android:versionName="0.1.0">
   <uses-sdk android:minSdkVersion="35" android:targetSdkVersion="35"/>
-  <application android:hasCode="false" android:extractNativeLibs="true" android:label="Photo to solid"/>
+  <!-- The application opens a connection only to fetch the weights of a component that the user asks for (A-024). -->
+  <uses-permission android:name="android.permission.INTERNET"/>
+  <!-- What the library of ARCore declares, which nothing merges into this file. scripts/build_android.py refuses a build whose library declares more. -->
+  <queries>
+    <package android:name="com.google.ar.core"/>
+    <package android:name="com.android.vending"/>
+    <intent>
+      <action android:name="com.google.android.play.core.install.BIND_INSTALL_SERVICE"/>
+    </intent>
+  </queries>
+  <application android:extractNativeLibs="true" android:label="Willeme" android:theme="@android:style/Theme.Material.Light.NoActionBar">
+    <activity android:name=".MainActivity" android:exported="true">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+    <!-- The application works without ARCore. -->
+    <meta-data android:name="com.google.ar.core" android:value="optional"/>
+    <meta-data android:name="com.google.ar.core.min_apk_version" android:value="262630000"/>
+    <activity android:name="com.google.ar.core.InstallActivity" android:configChanges="keyboardHidden|orientation|screenSize" android:excludeFromRecents="true" android:exported="false" android:launchMode="singleTop" android:theme="@android:style/Theme.Material.Light.Dialog.Alert"/>
+  </application>
 </manifest>

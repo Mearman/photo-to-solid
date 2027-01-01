@@ -255,6 +255,9 @@ fn shortest_side(corners: &Corners) -> f64 {
         .fold(f64::INFINITY, f64::min)
 }
 
+/// What the user is asked for where every view of a target is too frontal or too small to give the camera (`A-176`).
+const UNFIT: &str = "no photo that shows the target has a focal length that fits it: take one that shows it larger, and at a slant of about 45 degrees";
+
 fn sound_target(
     rules: Rules<'_>,
     family: &str,
@@ -335,6 +338,9 @@ pub fn target(
             return Ok(SignalDecision::Accepted {
                 millimetres_per_unit: 1.0,
             });
+        }
+        if posed.is_empty() {
+            return Err(UNFIT.to_owned());
         }
         if posed.len() < 2 {
             return Err(
@@ -500,7 +506,7 @@ pub fn target_frame(
         cameras.insert(view.image, camera);
     }
     if cameras.is_empty() {
-        return Err("no photo that shows the target has a focal length that fits it: take one that shows it larger, and at a slant of about 45 degrees".to_owned());
+        return Err(UNFIT.to_owned());
     }
     Ok(cameras)
 }

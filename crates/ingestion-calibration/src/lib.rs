@@ -12,6 +12,7 @@ pub mod ingestion;
 pub mod masking;
 pub mod metadata;
 pub mod priors;
+pub mod sensor_frames;
 pub mod settings;
 pub mod signals;
 pub mod solver;

@@ -139,6 +139,7 @@ pub fn step_down(manifest: &mut JobManifest, exhausted: Exhausted) {
             ..spent
         });
     } else if replaceable && !spent.without_weight {
+        manifest.gave_way = choice.map(|choice| choice.id.clone());
         manifest.spent = Some(SpentRetries {
             without_weight: true,
             ..spent

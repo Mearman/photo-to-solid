@@ -4,9 +4,9 @@
 <plist version="1.0">
 <dict>
   <key>CFBundleExecutable</key><string>program</string>
-  <key>CFBundleIdentifier</key><string>org.phototosolid.kit</string>
+  <key>CFBundleIdentifier</key><string>org.willeme.kit</string>
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-  <key>CFBundleName</key><string>Photo to solid kit</string>
+  <key>CFBundleName</key><string>Willeme kit</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>1.0</string>
   <key>CFBundleSupportedPlatforms</key><array><string>iPhoneSimulator</string></array>

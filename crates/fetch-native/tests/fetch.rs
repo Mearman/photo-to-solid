@@ -7,8 +7,24 @@ use std::process::ExitCode;
 
 use core_contracts::LocalFuture;
 use fetch_native::NativeRegistry;
-use orchestrator::registry::Registry;
+use orchestrator::registry::{DownloadLimits, Registry};
 use runtime_testkit::fetch_cases::{self, Checked, LIMITS, NAMES, Site, content};
+
+/// The time limits of the case that asks for `behaviour`. A request on a busy iOS simulator takes half a second and more before anything arrives, and Windows takes about two seconds to tell of a refused connection, so those wait longer where the mock registry's paces leave the case its meaning.
+fn patient(behaviour: &str) -> DownloadLimits {
+    let (chunk, stall) = match behaviour {
+        // The whole of `steady` takes longer than a chunk may, which is what it shows, so a chunk gets less than that.
+        "steady" if cfg!(target_os = "ios") => (2, 3),
+        "refused" if cfg!(windows) => (5, 5),
+        _ if cfg!(target_os = "ios") => (3, 3),
+        _ => (1, 1),
+    };
+    DownloadLimits {
+        chunk: LIMITS.chunk * chunk,
+        stall: LIMITS.stall * stall,
+        chunk_bytes: LIMITS.chunk_bytes,
+    }
+}
 
 /// The mock registry, by the variables that the script sets.
 struct Native {
@@ -27,19 +43,44 @@ impl Native {
     fn new() -> Result<Self, String> {
         let named = |name: &str| std::env::var(name).map_err(|_| format!("{name} is not set"));
         let folders = named("PHOTO_TO_SOLID_FOLDERS")?;
-        Ok(Self {
+        let site = Self {
             registry: named("PHOTO_TO_SOLID_REGISTRY")?,
             untrusted: named("PHOTO_TO_SOLID_UNTRUSTED")?,
             refused: named("PHOTO_TO_SOLID_REFUSED")?,
             authorities: named("PHOTO_TO_SOLID_AUTHORITIES")?.into(),
             folders: std::env::split_paths(&folders).collect(),
+        };
+        site.warm()?;
+        Ok(site)
+    }
+
+    /// Asks once with generous limits, so that the cases time a download and not the first use of the system's client, which takes seconds on a busy simulator.
+    fn warm(&self) -> Result<(), String> {
+        let generous = DownloadLimits {
+            chunk: 60_000,
+            stall: 60_000,
+            chunk_bytes: LIMITS.chunk_bytes,
+        };
+        let log = NativeRegistry {
+            limits: generous,
+            ..self.at(&self.registry, "log")
+        };
+        pollster::block_on(async {
+            let mut body = log.open("log").await.map_err(|error| error.to_string())?;
+            while body
+                .next()
+                .await
+                .map_err(|error| error.to_string())?
+                .is_some()
+            {}
+            Ok(())
         })
     }
 
-    fn at(&self, base: &str) -> NativeRegistry {
+    fn at(&self, base: &str, behaviour: &str) -> NativeRegistry {
         NativeRegistry {
             base: base.to_owned(),
-            limits: LIMITS,
+            limits: patient(behaviour),
             authorities: Some(self.authorities.clone()),
         }
     }
@@ -66,17 +107,18 @@ fn holds(folder: &Path, content: &[u8]) -> std::io::Result<Option<PathBuf>> {
 
 impl Site for Native {
     fn registry(&self, behaviour: &str) -> Box<dyn Registry> {
-        Box::new(self.at(&match behaviour {
+        let base = match behaviour {
             "untrusted" => self.untrusted.clone(),
             "refused" => self.refused.clone(),
             behaviour => format!("{}/{behaviour}", self.registry),
-        }))
+        };
+        Box::new(self.at(&base, behaviour))
     }
 
     fn asked(&self) -> LocalFuture<'_, Checked<Vec<String>>> {
         Box::pin(async move {
             // The registry's own log is a text with one address in each line.
-            let log = self.at(&self.registry);
+            let log = self.at(&self.registry, "log");
             let mut body = log.open("log").await.map_err(|error| error.to_string())?;
             let mut text = Vec::new();
             while let Some(piece) = body.next().await.map_err(|error| error.to_string())? {
@@ -109,6 +151,11 @@ impl Site for Native {
 
 fn main() -> ExitCode {
     let arguments: Vec<String> = std::env::args().skip(1).collect();
+    ExitCode::from(u8::from(!passes(&arguments)))
+}
+
+/// Runs the tests that the arguments choose, prints a line for each, and says whether all of them passed.
+pub fn passes(arguments: &[String]) -> bool {
     let exact = arguments.iter().any(|argument| argument == "--exact");
     let filters = || {
         arguments
@@ -139,5 +186,5 @@ fn main() -> ExitCode {
             failed = true;
         }
     }
-    ExitCode::from(u8::from(failed))
+    !failed
 }

@@ -52,6 +52,16 @@
           "fetched/weights.example/LICENSE": "MIT License\nCopyright the matte authors\n"
         }
       }
+    },
+    "a list for the user of every text": {
+      "patch": {
+        "files": {
+          "bin/licences.json": {
+            "entry": "app",
+            "text": "[{\"name\": \"kernel\", \"licence\": null, \"texts\": {\"EXCEPTION\": \"Exception to the licence for object code that uses the headers.\\n\", \"LICENSE\": \"GNU LESSER GENERAL PUBLIC LICENSE\\nVersion 2.1\\nCopyright (C) the kernel authors\\n\", \"SOURCE/build.sh\": \"cmake .\\n\", \"SOURCE/fix.patch\": \"diff\\n\", \"TERMS.txt\": \"You may modify the kernel for your own use and reverse engineer the application to debug that.\\n\"}}, {\"name\": \"matte\", \"licence\": null, \"texts\": {\"LICENSE\": \"MIT License\\nCopyright the matte authors\\n\"}}, {\"name\": \"solid\", \"licence\": null, \"texts\": {\"LICENSE\": \"MIT License\\nCopyright the solid authors\\n\"}}, {\"name\": \"tinyvec\", \"licence\": null, \"texts\": {\"LICENSE\": \"MIT License\\nCopyright the tinyvec authors\\n\"}}]"
+          }
+        }
+      }
     }
   },
   "rejected": {
@@ -245,6 +255,32 @@
         },
         "evidence": {
           "fetched/weights.example/LICENSE": "MIT License\n"
+        }
+      },
+      "rules": [
+        "A-044"
+      ]
+    },
+    "a list for the user without a component": {
+      "patch": {
+        "files": {
+          "bin/licences.json": {
+            "entry": "app",
+            "text": "[{\"name\": \"matte\", \"licence\": null, \"texts\": {\"LICENSE\": \"MIT License\\nCopyright the matte authors\\n\"}}, {\"name\": \"solid\", \"licence\": null, \"texts\": {\"LICENSE\": \"MIT License\\nCopyright the solid authors\\n\"}}, {\"name\": \"tinyvec\", \"licence\": null, \"texts\": {\"LICENSE\": \"MIT License\\nCopyright the tinyvec authors\\n\"}}]"
+          }
+        }
+      },
+      "rules": [
+        "A-044"
+      ]
+    },
+    "a list for the user with another text": {
+      "patch": {
+        "files": {
+          "bin/licences.json": {
+            "entry": "app",
+            "text": "[{\"name\": \"kernel\", \"licence\": null, \"texts\": {\"EXCEPTION\": \"GNU General Public License\", \"LICENSE\": \"GNU LESSER GENERAL PUBLIC LICENSE\\nVersion 2.1\\nCopyright (C) the kernel authors\\n\", \"SOURCE/build.sh\": \"cmake .\\n\", \"SOURCE/fix.patch\": \"diff\\n\", \"TERMS.txt\": \"You may modify the kernel for your own use and reverse engineer the application to debug that.\\n\"}}, {\"name\": \"matte\", \"licence\": null, \"texts\": {\"LICENSE\": \"MIT License\\nCopyright the matte authors\\n\"}}, {\"name\": \"solid\", \"licence\": null, \"texts\": {\"LICENSE\": \"MIT License\\nCopyright the solid authors\\n\"}}, {\"name\": \"tinyvec\", \"licence\": null, \"texts\": {\"LICENSE\": \"MIT License\\nCopyright the tinyvec authors\\n\"}}]"
+          }
         }
       },
       "rules": [

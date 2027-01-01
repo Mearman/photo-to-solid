@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Willeme</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>Willeme</h1>
+    <form id="job">
+      <label>Photographs <input id="photos" type="file" accept="image/png,image/jpeg,image/webp" multiple required></label>
+      <fieldset id="marking" hidden>
+        <legend>Click on the photographs to mark</legend>
+        <label><input type="radio" name="mark" value="object" checked> the object</label>
+        <label><input type="radio" name="mark" value="background"> the background</label>
+        <label><input type="radio" name="mark" value="region"> the corners of a region with exact faces, for a hybrid</label>
+        <label><input type="radio" name="mark" value="rectangle"> the corners of a rectangle that lies in the face of the part, in order</label>
+        <label><input type="radio" name="mark" value="length"> both ends of a length, in the same order on two photographs</label>
+        <div id="views"></div>
+        <label>First side of the rectangle divided by its second one <input id="ratio" type="number" min="0" step="any"></label>
+        <label>Marked length in millimetres <input id="marked" type="number" min="0" step="any"></label>
+        <button type="button" id="unmark">Remove the marks</button>
+      </fieldset>
+      <label>Make
+        <select id="mode">
+          <option value="parametric">a parametric part</option>
+          <option value="organic">an organic solid</option>
+          <option value="hybrid">a hybrid</option>
+        </select>
+      </label>
+      <label>Route
+        <select id="route">
+          <option value="">chosen from the photographs</option>
+          <option value="measured">measured from many photographs</option>
+          <option value="sparse-view">from a few photographs</option>
+          <option value="single-image">from one photograph</option>
+          <option value="relief">a relief, from one viewpoint under several lights</option>
+        </select>
+      </label>
+      <div id="components" hidden>
+        <label>Made from one photograph by
+          <select id="component"><option value="">the best that is on this device</option></select>
+        </label>
+        <button type="button" id="download" hidden>Download it</button>
+        <div id="retries"></div>
+      </div>
+      <label>Depth in millimetres <input id="depth" type="number" min="0" step="any"></label>
+      <label>Side of the printed marker in millimetres <input id="marker" type="number" min="0" step="any"></label>
+      <label><input id="level" type="checkbox"> The marker lies level with the face of the part that the photograph shows</label>
+      <label>Format
+        <select id="format">
+          <option value="3mf">3MF</option>
+          <option value="stl">STL</option>
+          <option value="step">STEP</option>
+        </select>
+      </label>
+      <details>
+        <summary>Limits of your printer</summary>
+        <label>Thinnest wall in millimetres <input id="wallMin" type="number" min="0" step="any"></label>
+        <label>Steepest overhang in degrees from vertical <input id="overhangMax" type="number" min="0" max="90" step="any"></label>
+        <label>Most separate bodies <input id="bodiesMax" type="number" min="1" step="1"></label>
+        <label>Smallest angle at which it may topple, in degrees <input id="toppleMin" type="number" min="0" max="90" step="any"></label>
+      </details>
+      <details>
+        <summary>Time limits</summary>
+        <label>Seconds that a stage may stay silent <input id="heartbeat" type="number" min="1" step="any"></label>
+        <label>Seconds that a stage may take <input id="stage" type="number" min="1" step="any"></label>
+        <label>Seconds that a STEP export may take <input id="exactExport" type="number" min="1" step="any"></label>
+      </details>
+      <button type="submit">Make</button>
+    </form>
+    <button type="button" id="cancel" hidden>Cancel</button>
+    <output id="status" aria-live="polite"></output>
+    <ul id="said"></ul>
+    <div id="ways"></div>
+    <fieldset id="measuring" hidden>
+      <legend>Set the scale: click on both ends of a length that you measured on the object</legend>
+      <label>Seen from
+        <select id="side"><option value="0">the front</option><option value="1">the side</option><option value="2">above</option></select>
+      </label>
+      <div id="object" class="view"></div>
+      <label>Its length in millimetres <input id="length" type="number" min="0" step="any"></label>
+      <button type="button" id="measure">Set the scale</button>
+    </fieldset>
+    <button id="export" hidden>Save the file</button>
+    <label>Go on with a job from another device <input id="brought" type="file" accept=".p2s-job"></label>
+    <button type="button" id="storage">Free storage</button>
+    <button type="button" id="licences">Licences</button>
+    <div id="notices"></div>
+  </main>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

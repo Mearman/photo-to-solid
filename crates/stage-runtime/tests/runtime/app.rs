@@ -798,7 +798,7 @@ impl Native {
         }
         #[cfg(windows)]
         {
-            let elsewhere = Path::new("C:\\Users\\Public\\photo-to-solid-test");
+            let elsewhere = Path::new("C:\\Users\\Public\\willeme-test");
             let folders = Folders {
                 durable: elsewhere.to_owned(),
                 purgeable: elsewhere.to_owned(),

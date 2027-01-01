@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Install what one environment of PLAN.md needs, from pinned versions, and check it.
 
-`setup_env.py ENVIRONMENT` installs into a prefix that the user owns, `~/.cache/photo-to-solid/ENVIRONMENT` unless PHOTO_TO_SOLID_PREFIX names another. `linux-ci`, where the user may use `sudo` without a password, and `windows-ci` also install system packages. Without `sudo`, `linux-ci` needs those packages to be there already, and `--check` fails if one is not. `--check` compares each tool that `tests/fixtures/setup/tools.json` lists for the environment with its pinned version. Python 3.9 can run this file, since a plain host may have nothing newer.
+`setup_env.py ENVIRONMENT` installs into a prefix that the user owns, `~/.cache/willeme/ENVIRONMENT` unless PHOTO_TO_SOLID_PREFIX names another. `linux-ci`, where the user may use `sudo` without a password, and `windows-ci` also install system packages. Without `sudo`, `linux-ci` needs those packages to be there already, and `--check` fails if one is not. `--check` compares each tool that `tests/fixtures/setup/tools.json` lists for the environment with its pinned version. Python 3.9 can run this file, since a plain host may have nothing newer.
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ WINDOWS = os.name == "nt"
 SUFFIX = ".exe" if WINDOWS else ""
 # The moment whose Ubuntu archive the system packages come from.
 UBUNTU_SNAPSHOT = "20261215T000000Z"
-UBUNTU_PACKAGES = ("xvfb", "mesa-vulkan-drivers", "libvulkan1", "vulkan-tools")
+UBUNTU_PACKAGES = ("xvfb", "mesa-vulkan-drivers", "libvulkan1", "vulkan-tools", "libwebkit2gtk-4.1-dev", "libgtk-3-dev", "librsvg2-dev", "libayatana-appindicator3-dev", "libxdo-dev", "webkitgtk-webdriver")
 # The pauses in seconds before a download that its server or the connection failed is asked for again.
 PAUSES = (5, 20, 60)
 ANDROID_IMAGE = "system-images;android-36;google_apis;x86_64"
@@ -55,7 +55,7 @@ def pins(environment: str) -> dict[str, str]:
 def prefix_of(environment: str) -> Path:
     """The folder that everything is installed into."""
     chosen = os.environ.get("PHOTO_TO_SOLID_PREFIX")
-    return Path(chosen) if chosen else Path.home() / ".cache/photo-to-solid" / environment
+    return Path(chosen) if chosen else Path.home() / ".cache/willeme" / environment
 
 
 def activated(environment: str, variables: Variables) -> Variables:
@@ -71,6 +71,7 @@ def activated(environment: str, variables: Variables) -> Variables:
         prefix / "node" / ("" if WINDOWS else "bin"),
         prefix / "npm/node_modules/.bin",
         prefix / "cmake/bin",
+        prefix / "kotlin/bin",
         android / "platform-tools",
         android / "emulator",
         android / "cmdline-tools/latest/bin",
@@ -153,6 +154,9 @@ ARCHIVES: dict[str, dict[str, tuple[str, str]]] = {
     },
     "emscripten-manifold": {
         "x86_64-unknown-linux-gnu": ("https://storage.googleapis.com/webassembly/emscripten-releases-builds/linux/0a320d2395858e63288b3632b81535444ca2c59d/wasm-binaries.tar.xz", "e4982d48f5e7796526fbdeb719b2e437991cb41f7d658e6c29e333394d17a681"),
+    },
+    "kotlin": {
+        "x86_64-unknown-linux-gnu": ("https://github.com/JetBrains/kotlin/releases/download/v2.5.0/kotlin-compiler-2.5.0.zip", "eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27"),
     },
     "android-emulator": {
         "x86_64-unknown-linux-gnu": ("https://dl.google.com/android/repository/emulator-linux_x64-16970787.zip", "a4405349d8a9c52136ab7861e5331dc40e85574bd91cb8889a298a2ff4c52e26"),
@@ -360,6 +364,12 @@ def install(environment: str, only: list[str]) -> None:
             unpack(download("node", scratch), prefix / "node")
         if "cmake" in missing:
             unpack(download("cmake", scratch), prefix / "cmake")
+        if "kotlin" in missing:
+            unpack(download("kotlin", scratch), prefix / "kotlin")
+            (prefix / "kotlin/bin/kotlinc").chmod(0o755)
+        if "diplomat-tool" in missing:
+            # The lock in the package pins every crate by digest.
+            run(["cargo", "install", "--quiet", "--locked", f"diplomat-tool@{pins(environment)['diplomat-tool']}"], variables)
         for tool in sorted(missing & {"emscripten-clipper2", "emscripten-manifold"}):
             install_emscripten(environment, tool, prefix, scratch)
         if missing & {"playwright", "chromium", "firefox", "webkit", "webdriverio", "appium", "appium-uiautomator2-driver", "appium-xcuitest-driver"}:
@@ -473,6 +483,8 @@ def reports(prefix: Path) -> dict[str, Callable[[], str]]:
         "appium-uiautomator2-driver": lambda: package_version("appium-uiautomator2-driver", prefix),
         "appium-xcuitest-driver": lambda: package_version("appium-xcuitest-driver", prefix),
         "java": program(r'version "([\d.]+)', "java", "-version"),
+        "kotlin": lambda: first(r"^([\d.]+)", (prefix / "kotlin/build.txt").read_text(encoding="utf-8")),
+        "diplomat-tool": program(r"(?m)^diplomat-tool v([\d.]+)", "cargo", "install", "--list"),
         "adb": program(r"Version ([\d.]+)", "adb", "version"),
         "android-emulator": program(r"version ([\d.]+\d)", "emulator", "-version"),
         "android-system-image": lambda: android_revision(ANDROID_IMAGE, prefix),
@@ -535,6 +547,8 @@ NAMED_TOOLS = (
     ("cargo-deny", "cargo-deny", ("linux-ci",)),
     ("`wasm-bindgen`", "wasm-bindgen", ("linux-ci", "macos-ci")),
     ("CMake", "cmake", ("linux-ci",)),
+    ("Kotlin", "kotlin", ("linux-ci",)),
+    ("`diplomat`", "diplomat-tool", ("linux-ci",)),
     ("Emscripten releases", "emscripten-clipper2", ("linux-ci",)),
     ("Emscripten releases", "emscripten-manifold", ("linux-ci",)),
     ("OpenVINO CPU device", "openvino", ("linux-ci",)),

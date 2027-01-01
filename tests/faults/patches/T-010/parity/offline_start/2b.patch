@@ -1,0 +1,14 @@
+diff --git a/apps/pwa/transport.js b/apps/pwa/transport.js
+--- a/apps/pwa/transport.js
++++ b/apps/pwa/transport.js
+@@ -34,6 +34,10 @@ const worker = lost.catch(() => false).then(() => {
+ /** Stores the application for use without a connection, and says so once every file is there (A-159). */
+ async function provision() {
+   const again = await lost;
++  if (again) {
++    tell('The browser had removed the files of the application, but not your jobs.');
++    return;
++  }
+   await navigator.serviceWorker.register('service-worker.js');
+   const { active } = await navigator.serviceWorker.ready;
+   const { reason } = await new Promise((resolve) => {

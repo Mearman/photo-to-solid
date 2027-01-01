@@ -1,0 +1,13 @@
+diff --git a/tests/parity/matrix.json b/tests/parity/matrix.json
+index 625e9a0..5aa2de7 100644
+--- a/tests/parity/matrix.json
++++ b/tests/parity/matrix.json
+@@ -226,7 +226,7 @@
+   {
+    "id": "route-measured",
+    "covers": [
+-    "Route:measured"
++    "Route:withheld"
+    ],
+    "targets": "all",
+    "tests": [

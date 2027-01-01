@@ -32,7 +32,7 @@ cp "$work"/kernel/*.so "$work/lib/$abi/"
 (cd objects && "$linker" @arguments -o "$work/lib/$abi/libprogram.so")
 
 cp unsigned.apk "$work/changed.apk"
-(cd "$work" && zip --quiet --delete changed.apk "lib/$abi/*" && zip --quiet --recurse-paths changed.apk lib)
+(cd "$work" && zip --quiet --recurse-paths changed.apk lib)
 "$tools/zipalign" -f -P 16 4 "$work/changed.apk" "$work/aligned.apk"
 "$tools/apksigner" sign --ks "$keystore" --ks-pass env:KEYSTORE_PASSWORD --out "$result" "$work/aligned.apk"
 "$tools/apksigner" verify "$result"

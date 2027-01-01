@@ -5,6 +5,6 @@ diff --git a/configs/support_matrix.json b/configs/support_matrix.json
 +++ b/configs/support_matrix.json
 @@ -1,3 +1,3 @@
  {
--  "records": []
-+  "record": []
- }
+-  "records": [],
++  "record": [],
+   "unverified": [

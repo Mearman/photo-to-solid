@@ -1,0 +1,1 @@
+{ "identifier": "page", "description": "The page calls the commands of this shell and nothing else of the framework.", "windows": ["main"], "permissions": [] }

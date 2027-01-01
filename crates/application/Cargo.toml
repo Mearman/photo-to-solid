@@ -1,0 +1,32 @@
+[package]
+name = "application"
+description = "The application that every shell packages: the stages composed from their default components, and the jobs that a user runs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+# The faults of the parity suite's test builds. No build that ships has them.
+fault-injection = ["compute-backend/fault-injection", "dep:compute-backend"]
+
+[dependencies]
+artefact-store.workspace = true
+cad-ir.workspace = true
+compute-backend = { workspace = true, optional = true }
+core-contracts.workspace = true
+ingestion-calibration.workspace = true
+measured-recon.workspace = true
+orchestrator.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+solid-engine.workspace = true
+
+[dev-dependencies]
+compute-backend.workspace = true
+manifold-adapter.workspace = true
+pollster.workspace = true

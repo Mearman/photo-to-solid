@@ -1,0 +1,36 @@
+[package]
+name = "application-native"
+description = "The application on a native host, whose heavy stages run in helper processes of the program that embeds it"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[package.metadata.dist]
+targets = ["linux", "android", "windows", "macos", "ios"]
+
+[features]
+default = ["occt"]
+occt = ["exact-slot/occt"]
+# The faults of the parity suite, which `trial.json` in the folder of the data names. No build that ships has them.
+fault-injection = ["application/fault-injection"]
+
+[dependencies]
+application.workspace = true
+artefact-store.workspace = true
+compute-backend.workspace = true
+core-contracts.workspace = true
+fetch-native.workspace = true
+exact-slot = { path = "../exact-slot", default-features = false }
+ingestion-calibration.workspace = true
+manifold-adapter.workspace = true
+orchestrator.workspace = true
+pollster.workspace = true
+probe-native.workspace = true
+serde_json.workspace = true
+stage-runtime.workspace = true
+store-native.workspace = true

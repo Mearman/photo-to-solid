@@ -117,7 +117,9 @@ pub fn clearance(solid: Solid, from: &Vector, along: &Vector, reach: f64) -> f64
     at(f64::midpoint(low, high)).min(best.0)
 }
 
-fn ray(camera: &Camera, pixel: [f64; 2]) -> Vector {
+/// The direction from a camera through a place of its image, of length one.
+#[must_use]
+pub fn ray(camera: &Camera, pixel: [f64; 2]) -> Vector {
     let [x, y] = camera.normalise(&pixel);
     unit(&measured_recon::linear::apply(
         &transpose(&camera.rotation),

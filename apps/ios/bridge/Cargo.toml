@@ -1,0 +1,26 @@
+# A workspace of its own, so that what swift-bridge brings in stays out of the lockfile of the other targets.
+[workspace]
+
+[package]
+name = "ios-bridge"
+description = "The bindings of the iOS shell, which swift-bridge generates (A-032)"
+version = "0.0.0"
+edition = "2024"
+publish = false
+license = "MIT OR Apache-2.0"
+
+[lib]
+crate-type = ["staticlib"]
+
+[features]
+default = ["occt"]
+occt = ["application-native/occt"]
+# The faults of the parity suite. No build that ships has them.
+fault-injection = ["application-native/fault-injection"]
+
+[dependencies]
+application-native = { path = "../../../crates/application-native", default-features = false }
+swift-bridge = "=0.1.59"
+
+[build-dependencies]
+swift-bridge-build = "=0.1.59"

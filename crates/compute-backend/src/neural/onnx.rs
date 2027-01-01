@@ -332,7 +332,7 @@ impl OnnxRuntime {
         let unavailable = |error: BackendError| BackendError::Unavailable(error.to_string());
         // Only errors are logged.
         let level = 3;
-        let name = c"photo-to-solid".as_ptr();
+        let name = c"willeme".as_ptr();
         // SAFETY: the name outlives the call, and the environment is given back when the value is dropped.
         let status =
             unsafe { (runtime.table.environment)(level, name, &raw mut runtime.environment) };

@@ -99,7 +99,7 @@ ios_uncover() {
 }
 
 ios_simulator() {
-  local application=org.phototosolid.runtime own program
+  local application=org.willeme.runtime own program
   program=$(build aarch64-apple-ios-sim)
   if ! start_simulator; then
     missing ios-simulator "no iOS simulator is installed, or it did not start"
@@ -153,8 +153,8 @@ android_uncover() { adb shell "am start -W -n $application/android.app.NativeAct
 
 # adb carries the two streams of a device apart, so a library's half-written message could cut a test's line in two: a program joins them on the device.
 android_emulator() {
-  local folder=/data/local/tmp/photo-to-solid program machine lacks
-  local application=org.phototosolid.runtime own=/data/data/org.phototosolid.runtime/files
+  local folder=/data/local/tmp/willeme program machine lacks
+  local application=org.willeme.runtime own=/data/data/org.willeme.runtime/files
   if ! start_emulator; then
     missing android-emulator "$lacks"
     return

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The application of android_host.rs, which scripts/native_stage_runtime.sh packs. It has one activity at most, so starting it again shows the one that was hidden. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.phototosolid.runtime">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.willeme.runtime">
   <application android:debuggable="true" android:extractNativeLibs="true" android:hasCode="false">
     <activity android:name="android.app.NativeActivity" android:exported="true" android:launchMode="singleTask">
       <meta-data android:name="android.app.lib_name" android:value="runtime_android" />

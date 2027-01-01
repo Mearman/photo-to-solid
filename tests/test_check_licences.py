@@ -21,6 +21,7 @@ import sys
 import tarfile
 import tempfile
 import unittest
+import zipfile
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from typing import TypeAlias
@@ -135,8 +136,37 @@ def portable_executable(needed: list[str], delayed: list[str]) -> bytes:
     return (header + optional + section).ljust(raw, b"\0") + body
 
 
+def bytecode(names: list[str]) -> bytes:
+    """A minimal file of Android bytecode that defines the named classes and nothing else."""
+    count = len(names)
+    strings_at, types_at, classes_at, texts_at = 112, 112 + 4 * count, 112 + 8 * count, 112 + 40 * count
+    texts, offsets = b"", []
+    for name in names:
+        offsets.append(texts_at + len(texts))
+        described = f"L{name};".encode()
+        texts += bytes([len(described)]) + described + b"\0"
+    header = bytearray(112)
+    header[:8] = b"dex\n039\0"
+    struct.pack_into("<IIII", header, 0x38, count, strings_at, count, types_at)
+    struct.pack_into("<II", header, 0x60, count, classes_at)
+    return bytes(header) + struct.pack(f"<{count}I", *offsets) + struct.pack(f"<{count}I", *range(count)) + b"".join(struct.pack("<I", index) + bytes(28) for index in range(count)) + texts
+
+
+def zipped(members: dict[str, bytes]) -> bytes:
+    """An archive as Java and Android use it."""
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as made:
+        for name, content in members.items():
+            made.writestr(zipfile.ZipInfo(name), content)
+    return out.getvalue()
+
+
 def binary(description: Object) -> bytes:
     kind = description["format"]
+    if kind == "dex":
+        return bytecode(strings(description["classes"]))
+    if kind == "package":
+        return zipped({name: binary(content) if isinstance(content, dict) else str(content).encode() for name, content in obj(description["members"]).items()})
     if kind == "wasm":
         return b"\0asm\x01\0\0\0"
     assert kind == "elf" and isinstance(description["type"], int), description
@@ -190,7 +220,11 @@ class Case:
             else:
                 put(bundle / path, file["text"])
         for path, content in obj(case["evidence"]).items():
-            put(bundle / "evidence" / path, content)
+            if path.endswith(".jar"):
+                (bundle / "evidence" / path).parent.mkdir(parents=True, exist_ok=True)
+                (bundle / "evidence" / path).write_bytes(zipped({name: str(text).encode() for name, text in obj(content).items()}))
+            else:
+                put(bundle / "evidence" / path, content)
 
         def resolve(value: str) -> str:
             value = re.sub(r"\$sri:([\w./-]+)", lambda match: "sha384-" + base64.b64encode(hashlib.sha384((bundle / match[1]).read_bytes()).digest()).decode(), value)
@@ -304,6 +338,34 @@ class CheckLicences(unittest.TestCase):
     def test_mpl_ban(self) -> None:
         self.judge("mpl_ban")
 
+    def test_bytecode(self) -> None:
+        self.judge("bytecode")
+
+    def test_build_only_dependencies(self) -> None:
+        """A dependency on a crate that Cargo's feature resolution leaves out of the target's binaries reaches the gate as a build dependency, and only that one."""
+        spec = importlib.util.spec_from_file_location("build_dist", ROOT / "scripts" / "build_dist.py")
+        assert spec is not None and spec.loader is not None
+        builder = importlib.util.module_from_spec(spec)
+        sys.path.insert(0, str(ROOT / "scripts"))
+        try:
+            spec.loader.exec_module(builder)
+        finally:
+            sys.path.remove(str(ROOT / "scripts"))
+        def resolved(dependencies: list[str]) -> Object:
+            found = [{"id": name, "name": name, "version": "1.0.0"} for name in ["member", "shared", *dependencies]]
+            deps = [{"pkg": name, "dep_kinds": [{"kind": None}]} for name in dependencies]
+            nodes = [{"id": "member", "deps": [{"pkg": "shared", "dep_kinds": [{"kind": None}]}]}, {"id": "shared", "deps": deps}, *({"id": name, "deps": []} for name in dependencies)]
+            return {"packages": found, "resolve": {"nodes": nodes}, "workspace_members": ["member"]}
+
+        both = resolved(["first"])
+        builder.merge_graphs(both, resolved(["second"]))
+        self.assertEqual({name for name, _ in builder.reached(both)}, {"member", "shared", "first", "second"})
+        packages = [{"id": name, "name": name, "version": "1.0.0"} for name in ("linked", "unlinked")]
+        edges = [{"pkg": name, "dep_kinds": [{"kind": None}, {"kind": "dev"}]} for name in ("linked", "unlinked")]
+        graph = {"packages": packages, "resolve": {"nodes": [{"id": "root", "deps": edges}]}}
+        builder.mark_build_only(graph, {("linked", "1.0.0")})
+        self.assertEqual([[kind["kind"] for kind in edge["dep_kinds"]] for edge in edges], [[None, "dev"], ["build", "dev"]])
+
     def test_research_profile(self) -> None:
         self.judge("research_profile")
 
@@ -355,7 +417,7 @@ class CheckLicences(unittest.TestCase):
 
     def test_committed_manifest(self) -> None:
         required = read(COMPONENTS)
-        shipped_weight: Object = expand({"use": "shipped", "name": "added", "kind": "weight", "targets": ["linux"], "lineage": {"bases": {"none": "synthetic"}, "teachers": {"none": "synthetic"}, "datasets": ["photo-to-solid"]}})
+        shipped_weight: Object = expand({"use": "shipped", "name": "added", "kind": "weight", "targets": ["linux"], "lineage": {"bases": {"none": "synthetic"}, "teachers": {"none": "synthetic"}, "datasets": ["willeme"]}})
         additions: dict[str, tuple[Object, str]] = {
             "territory": ({"clearance": {"territory": {"excludes": ["UK"]}}}, "A-014"),
             "strong copyleft": ({"licence": "GPL-3.0-only"}, "A-015"),
@@ -480,7 +542,7 @@ class CheckLicences(unittest.TestCase):
                     refused = subprocess.run(["bash", "scripts/build_dist.sh", "pwa", "--manifest", str(listed)], cwd=tree, capture_output=True, text=True, check=False)
                     self.assertNotEqual(refused.returncode, 0)
                     self.assertIn("0.0.1, but Rust's standard library holds", refused.stderr)
-            module = next(path for path in sorted((built / "photo-to-solid").rglob("*.wasm"))).relative_to(built).as_posix()
+            module = next(path for path in sorted((built / "willeme").rglob("*.wasm"))).relative_to(built).as_posix()
             linked = pathlib.Path("evidence", "linked", f"{module}.map")
             objects = checker.linked_objects((built / linked).read_text(encoding="utf-8"))
             # The map holds a crate of the workspace, one of a registry, and the standard library, or the faults below would prove less.
@@ -518,7 +580,7 @@ class CheckLicences(unittest.TestCase):
         self.assertEqual(written, shipped | research)
 
     def test_legal_review_fields(self) -> None:
-        record: Object = {"class": "ios-app-store", "build_digest": "1", "host": "h", "date": "2026-01-02", "checks": ["c"], "reviewer": "r", "items": ["kernel"], "decision": "approved"}
+        record: Object = {"class": "ios-app-store", "build_digest": "1", "host": "h", "date": "2026-01-02", "passing_checks": ["c"], "reviewer": "r", "items": ["kernel"], "decision": "approved"}
         with tempfile.TemporaryDirectory(prefix="licence-review-") as directory:
             path = pathlib.Path(directory, "support.json")
             for missing in (None, *record):

@@ -1,0 +1,1361 @@
+{
+ "targets": {
+  "chromium@linux-ci": {
+   "driver": [
+    "node",
+    "tests/parity/browser.cjs",
+    "chromium"
+   ],
+   "minimum": {
+    "chromium": null
+   }
+  },
+  "firefox@linux-ci": {
+   "driver": [
+    "node",
+    "tests/parity/browser.cjs",
+    "firefox"
+   ],
+   "minimum": {
+    "firefox": null
+   }
+  },
+  "webkit@linux-ci": {
+   "driver": [
+    "node",
+    "tests/parity/browser.cjs",
+    "webkit"
+   ],
+   "minimum": {
+    "webkit": null
+   }
+  },
+  "android-chrome@linux-ci": {
+   "driver": null,
+   "minimum": {
+    "android": "35",
+    "chrome": null
+   }
+  },
+  "tauri@linux-ci": {
+   "driver": [
+    "node",
+    "tests/parity/desktop.cjs"
+   ],
+   "minimum": {
+    "os": null,
+    "webview": null
+   }
+  },
+  "android-emulator@linux-ci": {
+   "driver": [
+    "bash",
+    "tests/parity/android.sh"
+   ],
+   "minimum": {
+    "android": "35"
+   }
+  },
+  "chromium@mac-local": {
+   "driver": [
+    "node",
+    "tests/parity/browser.cjs",
+    "chromium"
+   ],
+   "minimum": {
+    "chromium": null
+   }
+  },
+  "firefox@mac-local": {
+   "driver": [
+    "node",
+    "tests/parity/browser.cjs",
+    "firefox"
+   ],
+   "minimum": {
+    "firefox": null
+   }
+  },
+  "webkit@mac-local": {
+   "driver": [
+    "node",
+    "tests/parity/browser.cjs",
+    "webkit"
+   ],
+   "minimum": {
+    "webkit": null
+   }
+  },
+  "tauri@mac-local": {
+   "driver": null,
+   "minimum": {
+    "os": null,
+    "webview": null
+   }
+  },
+  "chromium@windows-ci": {
+   "driver": [
+    "node",
+    "tests/parity/browser.cjs",
+    "chromium"
+   ],
+   "minimum": {
+    "chromium": null
+   }
+  },
+  "firefox@windows-ci": {
+   "driver": [
+    "node",
+    "tests/parity/browser.cjs",
+    "firefox"
+   ],
+   "minimum": {
+    "firefox": null
+   }
+  },
+  "tauri@windows-ci": {
+   "driver": null,
+   "minimum": {
+    "os": null,
+    "webview": null
+   }
+  },
+  "mobile-safari@macos-ci": {
+   "driver": null,
+   "minimum": {
+    "ios": "17.0"
+   }
+  },
+  "tauri@macos-ci": {
+   "driver": null,
+   "minimum": {
+    "os": null,
+    "webview": null
+   }
+  },
+  "ios-simulator@macos-ci": {
+   "driver": [
+    "bash",
+    "tests/parity/ios.sh"
+   ],
+   "minimum": {
+    "ios": "17.0"
+   }
+  }
+ },
+ "fixtures": [
+  {
+   "id": "capability-image-ingestion",
+   "covers": [
+    "Capability:image-ingestion"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::capabilities"
+   ]
+  },
+  {
+   "id": "capability-click-guided-masking",
+   "covers": [
+    "Capability:click-guided-masking"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::capabilities"
+   ]
+  },
+  {
+   "id": "capability-explicit-scale-calibration",
+   "covers": [
+    "Capability:explicit-scale-calibration"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::capabilities"
+   ]
+  },
+  {
+   "id": "capability-organic-reconstruction",
+   "covers": [
+    "Capability:organic-reconstruction"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::capabilities"
+   ]
+  },
+  {
+   "id": "capability-parametric-reconstruction",
+   "covers": [
+    "Capability:parametric-reconstruction"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::capabilities"
+   ]
+  },
+  {
+   "id": "capability-hybrid-reconstruction",
+   "covers": [
+    "Capability:hybrid-reconstruction"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::capabilities"
+   ]
+  },
+  {
+   "id": "capability-relief-reconstruction",
+   "covers": [
+    "Capability:relief-reconstruction"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::capabilities"
+   ]
+  },
+  {
+   "id": "capability-manual-route-override",
+   "covers": [
+    "Capability:manual-route-override"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::capabilities"
+   ]
+  },
+  {
+   "id": "capability-solidifying-repair",
+   "covers": [
+    "Capability:solidifying-repair"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::capabilities"
+   ]
+  },
+  {
+   "id": "capability-printability-reporting",
+   "covers": [
+    "Capability:printability-reporting"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::capabilities"
+   ]
+  },
+  {
+   "id": "capability-printable-solid-export",
+   "covers": [
+    "Capability:printable-solid-export"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::capabilities"
+   ]
+  },
+  {
+   "id": "capability-exact-boundary-representation-export",
+   "covers": [
+    "Capability:exact-boundary-representation-export"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::capabilities"
+   ]
+  },
+  {
+   "id": "route-measured",
+   "covers": [
+    "Route:measured"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::capabilities"
+   ]
+  },
+  {
+   "id": "route-sparse-view",
+   "covers": [
+    "Route:sparse-view"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::capabilities"
+   ]
+  },
+  {
+   "id": "route-single-image",
+   "covers": [
+    "Route:single-image"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::capabilities"
+   ]
+  },
+  {
+   "id": "route-relief",
+   "covers": [
+    "Route:relief"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::capabilities"
+   ]
+  },
+  {
+   "id": "mode-organic",
+   "covers": [
+    "JobMode:organic"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::capabilities"
+   ]
+  },
+  {
+   "id": "mode-parametric",
+   "covers": [
+    "JobMode:parametric"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::capabilities"
+   ]
+  },
+  {
+   "id": "mode-hybrid",
+   "covers": [
+    "JobMode:hybrid"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::capabilities"
+   ]
+  },
+  {
+   "id": "format-3mf",
+   "covers": [
+    "ExportFormat:3mf"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::capabilities"
+   ]
+  },
+  {
+   "id": "format-stl",
+   "covers": [
+    "ExportFormat:stl"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::capabilities"
+   ]
+  },
+  {
+   "id": "format-step",
+   "covers": [
+    "ExportFormat:step"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::capabilities"
+   ]
+  },
+  {
+   "id": "signal-user-measurement",
+   "covers": [
+    "SignalType:user-measurement"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::scale_sources"
+   ]
+  },
+  {
+   "id": "signal-printed-scale-target",
+   "covers": [
+    "SignalType:printed-scale-target"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::scale_sources"
+   ]
+  },
+  {
+   "id": "signal-calibrated-native-depth-prior",
+   "covers": [
+    "SignalType:calibrated-native-depth-prior"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::scale_sources"
+   ]
+  },
+  {
+   "id": "state-running",
+   "covers": [
+    "JobState:running"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "state-completed",
+   "covers": [
+    "JobState:completed"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "state-failed",
+   "covers": [
+    "JobState:failed"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "state-halted",
+   "covers": [
+    "JobState:halted"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "state-awaiting-choice",
+   "covers": [
+    "JobState:awaiting-choice"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "state-cancelled",
+   "covers": [
+    "JobState:cancelled"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "state-timed-out",
+   "covers": [
+    "JobState:timed-out"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "state-storage-exhausted",
+   "covers": [
+    "JobState:storage-exhausted"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "state-storage-error",
+   "covers": [
+    "JobState:storage-error"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "state-artefact-evicted",
+   "covers": [
+    "JobState:artefact-evicted"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "state-missing-weights",
+   "covers": [
+    "JobState:missing-weights"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "stage-ingestion-and-masking",
+   "covers": [
+    "StageKind:ingestion-and-masking"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::isolation_mode"
+   ]
+  },
+  {
+   "id": "stage-camera-and-scale-calibration",
+   "covers": [
+    "StageKind:camera-and-scale-calibration"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::isolation_mode"
+   ]
+  },
+  {
+   "id": "stage-geometry-reconstruction",
+   "covers": [
+    "StageKind:geometry-reconstruction"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::isolation_mode"
+   ]
+  },
+  {
+   "id": "stage-solidifying-and-printability",
+   "covers": [
+    "StageKind:solidifying-and-printability"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::isolation_mode"
+   ]
+  },
+  {
+   "id": "stage-export",
+   "covers": [
+    "StageKind:export"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::isolation_mode"
+   ]
+  },
+  {
+   "id": "multi-view-parametric",
+   "covers": [
+    "case:multi-view-parametric"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::capabilities"
+   ]
+  },
+  {
+   "id": "multi-view-hybrid",
+   "covers": [
+    "case:multi-view-hybrid"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::capabilities"
+   ]
+  },
+  {
+   "id": "printed-target-square",
+   "covers": [
+    "case:printed-target-square"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::scale_sources"
+   ]
+  },
+  {
+   "id": "printed-target-marker",
+   "covers": [
+    "case:printed-target-marker"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::scale_sources"
+   ]
+  },
+  {
+   "id": "uncalibrated-input",
+   "covers": [
+    "case:uncalibrated-input"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::capabilities"
+   ]
+  },
+  {
+   "id": "custom-printer-thresholds",
+   "covers": [
+    "case:custom-printer-thresholds"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::capabilities"
+   ]
+  },
+  {
+   "id": "offline-use",
+   "covers": [
+    "case:offline-use"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::offline_routes"
+   ]
+  },
+  {
+   "id": "baseline-organic-single",
+   "covers": [
+    "baseline:organic-single"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::baseline_jobs"
+   ]
+  },
+  {
+   "id": "baseline-organic-small-set",
+   "covers": [
+    "baseline:organic-small-set"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::baseline_jobs"
+   ]
+  },
+  {
+   "id": "baseline-organic-dense",
+   "covers": [
+    "baseline:organic-dense"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::baseline_jobs"
+   ]
+  },
+  {
+   "id": "baseline-organic-relief",
+   "covers": [
+    "baseline:organic-relief"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::baseline_jobs"
+   ]
+  },
+  {
+   "id": "baseline-parametric-single-view",
+   "covers": [
+    "baseline:parametric-single-view"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::baseline_jobs"
+   ]
+  },
+  {
+   "id": "baseline-parametric-multi-view",
+   "covers": [
+    "baseline:parametric-multi-view"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::baseline_jobs"
+   ]
+  },
+  {
+   "id": "baseline-hybrid-single-view",
+   "covers": [
+    "baseline:hybrid-single-view"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::baseline_jobs"
+   ]
+  },
+  {
+   "id": "baseline-hybrid-multi-view",
+   "covers": [
+    "baseline:hybrid-multi-view"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::baseline_jobs"
+   ]
+  },
+  {
+   "id": "baseline-exact-export",
+   "covers": [
+    "baseline:exact-export"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::baseline_jobs"
+   ]
+  },
+  {
+   "id": "notice-exact-export-without-exact-surfaces",
+   "covers": [
+    "trigger:exact-export-without-exact-surfaces"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-depth-prior-discarded",
+   "covers": [
+    "trigger:depth-prior-discarded"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-hybrid-without-marked-region",
+   "covers": [
+    "trigger:hybrid-without-marked-region"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-hybrid-with-one-marked-view",
+   "covers": [
+    "trigger:hybrid-with-one-marked-view"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-dense-registration-insufficient",
+   "covers": [
+    "trigger:dense-registration-insufficient"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-silhouette-carving",
+   "covers": [
+    "trigger:silhouette-carving"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-secondary-view-mismatch",
+   "covers": [
+    "trigger:secondary-view-mismatch"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-relief-set-too-small",
+   "covers": [
+    "trigger:relief-set-too-small"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-override-inputs-missing",
+   "covers": [
+    "trigger:override-inputs-missing"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-job-finished",
+   "covers": [
+    "trigger:job-finished"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-extrusion-depth-missing",
+   "covers": [
+    "trigger:extrusion-depth-missing"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-signal-condition-refused",
+   "covers": [
+    "trigger:signal-condition-refused"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-signal-invalid",
+   "covers": [
+    "trigger:signal-invalid"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-measurement-provisional",
+   "covers": [
+    "trigger:measurement-provisional"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-signals-conflict",
+   "covers": [
+    "trigger:signals-conflict"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-repair-beyond-deviation",
+   "covers": [
+    "trigger:repair-beyond-deviation"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-weight-gives-way-to-weight-free",
+   "covers": [
+    "trigger:weight-gives-way-to-weight-free"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-relief-shape-choice",
+   "covers": [
+    "trigger:relief-shape-choice"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-relief-stack-unfit",
+   "covers": [
+    "trigger:relief-stack-unfit"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-relief-stack-flat",
+   "covers": [
+    "trigger:relief-stack-flat"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-licence-list-opened",
+   "covers": [
+    "trigger:licence-list-opened"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-storage-exhausted",
+   "covers": [
+    "trigger:storage-exhausted"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-reclaim-list-opened",
+   "covers": [
+    "trigger:reclaim-list-opened"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-storage-error",
+   "covers": [
+    "trigger:storage-error"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-artefact-evicted",
+   "covers": [
+    "trigger:artefact-evicted"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-origin-cleared",
+   "covers": [
+    "trigger:origin-cleared"
+   ],
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "mobile-safari@macos-ci"
+   ],
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-hand-over-delivery",
+   "covers": [
+    "trigger:hand-over-delivery"
+   ],
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "mobile-safari@macos-ci",
+    "ios-simulator@macos-ci"
+   ],
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-delivery-failed",
+   "covers": [
+    "trigger:delivery-failed"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-manifests-unreadable",
+   "covers": [
+    "trigger:manifests-unreadable"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-clean-halt",
+   "covers": [
+    "trigger:clean-halt"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-stage-timed-out",
+   "covers": [
+    "trigger:stage-timed-out"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-image-needs-restart",
+   "covers": [
+    "trigger:image-needs-restart"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-image-rejected-for-resources",
+   "covers": [
+    "trigger:image-rejected-for-resources"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-batch-without-valid-image",
+   "covers": [
+    "trigger:batch-without-valid-image"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-parametric-compile-failed",
+   "covers": [
+    "trigger:parametric-compile-failed"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-weights-missing",
+   "covers": [
+    "trigger:weights-missing"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-windows-provider-missing",
+   "covers": [
+    "trigger:windows-provider-missing"
+   ],
+   "targets": [
+    "tauri@windows-ci"
+   ],
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-android-neural-path-withheld",
+   "covers": [
+    "trigger:android-neural-path-withheld"
+   ],
+   "targets": [
+    "android-emulator@linux-ci"
+   ],
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-persistence-refused",
+   "covers": [
+    "trigger:persistence-refused"
+   ],
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "mobile-safari@macos-ci"
+   ],
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-relief-finished",
+   "covers": [
+    "trigger:relief-finished"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-exact-export-failed",
+   "covers": [
+    "trigger:exact-export-failed"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-exact-worker-unavailable",
+   "covers": [
+    "trigger:exact-worker-unavailable"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-faceted-features",
+   "covers": [
+    "trigger:faceted-features"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-target-level-question",
+   "covers": [
+    "trigger:target-level-question"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-side-wall-shift",
+   "covers": [
+    "trigger:side-wall-shift"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-photo-not-rectified",
+   "covers": [
+    "trigger:photo-not-rectified"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-focal-length-unfit",
+   "covers": [
+    "trigger:focal-length-unfit"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-first-visit-complete",
+   "covers": [
+    "trigger:first-visit-complete"
+   ],
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "mobile-safari@macos-ci"
+   ],
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-caches-lost",
+   "covers": [
+    "trigger:caches-lost"
+   ],
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "mobile-safari@macos-ci"
+   ],
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "notice-weight-download-failed",
+   "covers": [
+    "trigger:weight-download-failed"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::notices"
+   ]
+  },
+  {
+   "id": "sensor-bridge",
+   "covers": [
+    "case:sensor-bridge"
+   ],
+   "targets": [
+    "android-emulator@linux-ci",
+    "ios-simulator@macos-ci"
+   ],
+   "tests": [
+    "parity::sensor_bridge"
+   ]
+  },
+  {
+   "id": "binding-cancellation",
+   "covers": [
+    "case:binding-cancellation"
+   ],
+   "targets": [
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "tauri@mac-local",
+    "tauri@windows-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ],
+   "tests": [
+    "parity::binding_cancellation"
+   ]
+  },
+  {
+   "id": "offline-start",
+   "covers": [
+    "case:offline-start"
+   ],
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "mobile-safari@macos-ci"
+   ],
+   "tests": [
+    "parity::offline_start"
+   ]
+  },
+  {
+   "id": "kernel-not-loaded",
+   "covers": [
+    "case:kernel-not-loaded"
+   ],
+   "targets": "all",
+   "tests": [
+    "parity::kernel_not_loaded"
+   ]
+  },
+  {
+   "id": "step-without-isolation",
+   "covers": [
+    "case:step-without-isolation"
+   ],
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "mobile-safari@macos-ci"
+   ],
+   "tests": [
+    "parity::step_without_isolation"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,46 @@
+[package]
+name = "application-web"
+description = "The application of the Progressive Web App: its workers run the same jobs as every other shell's"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+
+[package.metadata.dist]
+targets = ["pwa"]
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+# The faults of the parity suite, which `trial` of the global scope names. No build that ships has them.
+fault-injection = ["application/fault-injection"]
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+application.workspace = true
+artefact-store.workspace = true
+brep-web = { path = "../brep-web" }
+compute-backend.workspace = true
+core-contracts.workspace = true
+fetch-web = { path = "../fetch-web" }
+ingestion-calibration.workspace = true
+js-sys.workspace = true
+manifold-adapter.workspace = true
+orchestrator.workspace = true
+probe-web.workspace = true
+serde_json.workspace = true
+stage-runtime.workspace = true
+store-web.workspace = true
+wasm-bindgen.workspace = true
+wasm-bindgen-futures.workspace = true

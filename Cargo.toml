@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["apps/shell", "crates/*"]
+members = ["crates/*"]
 
 [workspace.package]
 version = "0.1.0"
@@ -11,6 +11,7 @@ license = "MIT OR Apache-2.0"
 
 [workspace.dependencies]
 ash = { version = "=0.38.0", default-features = false, features = ["loaded", "std"] }
+application = { path = "crates/application" }
 artefact-store = { path = "crates/artefact-store" }
 block2 = "0.6.2"
 brep-web = { path = "crates/brep-web" }
@@ -22,6 +23,7 @@ clipper2-rust = { version = "=2.0.4", default-features = false }
 clipper-adapter = { path = "crates/clipper-adapter" }
 compute-backend = { path = "crates/compute-backend" }
 core-contracts = { path = "crates/core-contracts" }
+fetch-native = { path = "crates/fetch-native" }
 fiducial = { path = "crates/fiducial" }
 flatbuffers = "25.12.19"
 image-webp = "=0.2.5"

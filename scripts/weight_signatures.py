@@ -264,7 +264,7 @@ def anchored(converted: list[Record]) -> dict[str, list[str]]:
 
 def pinned(converted: list[Record]) -> list[Record]:
     """The forms as an entry of the manifest pins them."""
-    return [{**form, "files": [{"identifier": file["identifier"], "chunks": file["chunks"]} for file in form["files"]]} for form in converted]
+    return [{**form, "files": [{"identifier": file["identifier"], "sha256": hashlib.sha256(file["content"]).hexdigest(), "chunks": file["chunks"]} for file in form["files"]]} for form in converted]
 
 
 def beyond_fp16(name: str) -> bool:
@@ -339,7 +339,7 @@ def write(cache: Path) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    default = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "photo-to-solid/published"
+    default = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "willeme/published"
     parser.add_argument("--cache", type=Path, default=default, help="where published files are kept between runs")
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--check", action="store_true")

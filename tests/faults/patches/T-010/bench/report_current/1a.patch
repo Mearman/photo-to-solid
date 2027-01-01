@@ -1,0 +1,12 @@
+diff --git a/scripts/benchmark_job.py b/scripts/benchmark_job.py
+--- a/scripts/benchmark_job.py
++++ b/scripts/benchmark_job.py
+@@ -63,7 +63,7 @@ def judged(shares: dict[str, float], limits: dict[str, object]) -> dict[str, lis
+ 
+ def outdated(committed: dict[str, object], workload: str, shares: dict[str, float], limits: dict[str, object]) -> list[str]:
+     """How the committed report differs from this run: it is of another workload, or its shares get another verdict. The shares themselves differ from run to run and are not compared."""
+-    if committed.get("workload") != workload:
++    if "workload" not in committed:
+         return ["the committed report names another workload, or there is none"]
+     earlier, now = judged({name: float(committed[name]) for name in SHARES}, limits), judged(shares, limits)
+     return [f"{test} had another verdict in the committed report" for test in now if bool(earlier[test]) != bool(now[test])]

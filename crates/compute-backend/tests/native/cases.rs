@@ -75,7 +75,7 @@ struct Folder(PathBuf);
 
 impl Folder {
     fn new(name: &str) -> Self {
-        let own = format!("photo-to-solid-native-{}-{name}", std::process::id());
+        let own = format!("willeme-native-{}-{name}", std::process::id());
         let path = std::env::temp_dir().join(own);
         drop(std::fs::remove_dir_all(&path));
         std::fs::create_dir_all(&path).unwrap();
@@ -1092,7 +1092,7 @@ fn drivers() {
             other => panic!("{library}: {other:?}"),
         })
     };
-    let absent = "photo-to-solid-no-driver";
+    let absent = "willeme-no-driver";
     #[allow(unsafe_code)]
     // SAFETY: there is no such library, so no code of one runs.
     let own = unsafe { libloading::Library::new(absent) };

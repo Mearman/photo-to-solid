@@ -3,7 +3,7 @@ The text of the exception is left out.
 diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
-@@ -381,7 +381,7 @@
+@@ -705,7 +705,7 @@ def keep_pinned_notices(entries: list[dict[str, object]], target: str, output: P
          targets = entry["targets"]
          assert isinstance(targets, list)
          if entry["status"] == "shipped" and target in targets and texts.is_dir():
@@ -11,4 +11,4 @@ diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 +            shutil.copytree(texts, output / "licences" / str(entry["name"]), dirs_exist_ok=True, ignore=shutil.ignore_patterns("EXCEPTION*"))
  
  
- def vendored_library(entry: dict[str, object]) -> str | None:
+ def list_licences(entries: list[dict[str, object]], output: Path) -> None:
