@@ -1,0 +1,54 @@
+# Repeats the tests that stalled in Mobile Safari, with Appium's whole log, until one stalls. This branch is never merged.
+name: Diagnose
+
+on:
+  push:
+    branches: [diag/safari-stall]
+
+permissions:
+  contents: read
+
+jobs:
+  safari:
+    name: repeats
+    runs-on: macos-26
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - run: git checkout --quiet --detach 3512945705437a4c44974a895e17297d8651bea7
+      - run: scripts/setup_env.sh macos-ci
+      - timeout-minutes: 100
+        run: |
+          mkdir -p trial
+          cat >"$RUNNER_TEMP/t.py" <<'END'
+          import os, pathlib, re, subprocess, sys, time
+          sys.path.insert(0, "scripts")
+          import verify_task as v
+          def change(path, old, new):
+              file = pathlib.Path(path); text = file.read_text()
+              assert text.count(old) == 1, (path, old, text.count(old))
+              file.write_text(text.replace(old, new))
+          change("tests/browser/stage-runtime.mobile.conf.ts", "'--log-level', 'error',", "'--log-level', 'error:debug', '--log-timestamp', '--log', join(ROOT, 'trial/appium.log'),")
+          change("tests/browser/stage-runtime.mobile.conf.ts", "    timeout: TEST,", "    timeout: TEST,\n    bail: 1,")
+          change("tests/browser/stage-runtime.mobile.ts", "  for (const name of JSON.parse(module().test_names()) as string[]) {\n    it(name,", "  const names = JSON.parse(module().test_names()) as string[];\n  for (const name of Array.from({ length: 150 }, () => names).flat()) {\n    it(name,")
+          env = v.host_environment("macos-ci") | {"CARGO_TERM_COLOR": "never", "PHOTO_TO_SOLID_ENVIRONMENT": "macos-ci", "PHOTO_TO_SOLID_ONLY": "::(storage_exhausted|torn_publish|delivery)"}
+          start = time.time()
+          with open("trial/wdio.out", "wb") as f:
+              try: code = subprocess.run(["wdio", "tests/browser/stage-runtime.mobile.conf.ts"], env=env, stdout=f, stderr=subprocess.STDOUT, timeout=5700).returncode
+              except subprocess.TimeoutExpired: code = "limit"
+          lines = "".join(p.read_text(errors="replace") for p in pathlib.Path("target/wdio").glob("*.txt"))
+          pathlib.Path("trial/tests.txt").write_text(lines)
+          print("exit", code, round(time.time() - start), "s", len(re.findall(r"\.\.\. ok", lines)), "ok", re.findall(r"^test .*FAILED\n.*", lines, re.M))
+          os._exit(0)
+          END
+          python3 -u "$RUNNER_TEMP/t.py"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: trial
+          path: trial/
