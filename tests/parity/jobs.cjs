@@ -4,6 +4,7 @@ const { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync 
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { crc32, deflateSync } = require('node:zlib');
+const { randomBytes } = require('node:crypto');
 
 const ROOT = join(__dirname, '../..');
 // A photograph of a printed marker, which gives the job its scale.
@@ -286,7 +287,8 @@ function photographs(name) {
     writeFileSync(broken[0], readFileSync(PHOTOGRAPH).subarray(0, 2000));
     writeFileSync(broken[1], 'This is no image.');
     const [heavy, large] = ['heavy.png', 'large.png'].map((file) => join(folder, file));
-    writeFileSync(heavy, Buffer.concat([readFileSync(PHOTOGRAPH), Buffer.alloc(2 * ROOM)]));
+    // Bytes that repeat nowhere, since a store that holds equal chunks once would keep a run of zeros in next to no room.
+    writeFileSync(heavy, Buffer.concat([readFileSync(PHOTOGRAPH), randomBytes(2 * ROOM)]));
     writeFileSync(large, grey(4000, 3000));
     for (const [name, file] of [['heavy', heavy], ['large', large]]) rendered[name] = { files: [file], sides: [], outlines: [] };
     rendered.broken = { files: broken, sides: [], outlines: [] };
