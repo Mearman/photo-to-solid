@@ -7,8 +7,8 @@ use windows_sys::Win32::Foundation::GetLastError;
 use windows_sys::Win32::Networking::WinHttp::{
     WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_FLAG_REFRESH, WINHTTP_FLAG_SECURE,
     WINHTTP_QUERY_CONTENT_TYPE, WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_QUERY_STATUS_CODE,
-    WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest, WinHttpQueryHeaders,
-    WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest,
+    WinHttpCloseHandle, WinHttpConnect, WinHttpOpen, WinHttpOpenRequest, WinHttpQueryDataAvailable,
+    WinHttpQueryHeaders, WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest,
 };
 
 use crate::waiting::{Arrived, Sent};
@@ -138,11 +138,21 @@ pub fn fetch(address: &str, sent: &Sent) -> Result<(), String> {
         return Ok(());
     }
     loop {
-        let mut piece = vec![0_u8; PIECE];
+        // `WinHttpReadData` waits until its buffer is full, so it is asked for no more than has arrived: a slow download would otherwise tell of no byte for a whole piece.
+        let mut waiting = 0_u32;
+        // SAFETY: the request is open, and the number is written to a place of its size.
+        let asked = unsafe { WinHttpQueryDataAvailable(request.0, &raw mut waiting) };
+        done(asked, "WinHttpQueryDataAvailable")?;
+        // Where nothing is left, a read of the whole size returns nothing and ends the content.
+        let size = match waiting {
+            0 => PIECE,
+            waiting => PIECE.min(waiting as usize),
+        };
+        let mut piece = vec![0_u8; size];
         let mut read = 0_u32;
         // SAFETY: the request is open, and the buffer has the size that is given.
         let got = unsafe {
-            let size = PIECE as u32;
+            let size = size as u32;
             WinHttpReadData(request.0, piece.as_mut_ptr().cast(), size, &raw mut read)
         };
         done(got, "WinHttpReadData")?;
