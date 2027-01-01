@@ -153,9 +153,11 @@ async function worked({ home, at, call, find, click, type, status, start }, { mo
     await call('POST', `${at}/element/${button[ELEMENT]}/click`, {});
     state = await finished();
   }
+  let picked;
   if (measured) {
     await until(START_LIMIT, `the picture of a job that says "${state}"`, () => find('#object img').catch(() => undefined));
-    const { ends, share } = await call('POST', `${at}/execute/sync`, { script: `return ${ENDS}`, args: [] });
+    picked = await call('POST', `${at}/execute/sync`, { script: `return ${ENDS}`, args: [] });
+    const { ends, share } = picked;
     for (const [x, y] of ends) await point('#object img', x, y);
     await type('#length', (measured * share).toFixed(4));
     await click('#measure');
@@ -180,7 +182,7 @@ async function worked({ home, at, call, find, click, type, status, start }, { mo
   if (!saved.startsWith('Saved as ')) return { state: saved };
   const file = saved.slice('Saved as '.length);
   const [log] = readdirSync(join(home, 'data'), { recursive: true }).filter((name) => basename(name) === 'log.txt');
-  return { name: basename(file), said, before, offered, file: readFileSync(file), log: readFileSync(join(home, 'data', log), 'utf8').split('\n') };
+  return { name: basename(file), said, before, offered, picked, file: readFileSync(file), log: readFileSync(join(home, 'data', log), 'utf8').split('\n') };
 }
 
 /** Runs every route in a network of this process alone, which holds nothing but the machine itself, and lists what tried to leave it. The kernel counts each packet that has no way out, and each one that nobody on the machine takes, such as a question to its name server. */

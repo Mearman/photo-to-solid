@@ -216,6 +216,47 @@ function sides(file) {
   return high.map((value, axis) => value - low[axis]);
 }
 
+// The picture in which the ends are picked, as `crates/application/src/object.rs` draws it.
+const DRAWN = Object.fromEntries(['SIDE', 'FILLED', 'AWAY'].map((name) => {
+  const found = new RegExp(`^const ${name}: \\w+ = ([\\d.]+);`, 'm').exec(readFileSync(join(ROOT, 'crates/application/src/object.rs'), 'utf8'));
+  if (!found) throw new Error(`object.rs no longer says ${name}`);
+  return [name, Number(found[1])];
+}));
+
+/** The distance in millimetres between the places of a binary STL file's solid that show at two places of the picture from the front, which looks along the second axis with the third upwards. Ends that a user picks need not lie at one depth, so no side of the solid's box says how far they are apart. */
+function apart(file, ends) {
+  const corners = Array.from({ length: file.readUInt32LE(80) * 3 }, (_, corner) => {
+    const at = 84 + 50 * Math.floor(corner / 3) + 12 + 12 * (corner % 3);
+    return [0, 1, 2].map((axis) => file.readFloatLE(at + 4 * axis));
+  });
+  const low = [0, 1, 2].map((axis) => corners.reduce((least, corner) => Math.min(least, corner[axis]), Infinity));
+  const high = [0, 1, 2].map((axis) => corners.reduce((most, corner) => Math.max(most, corner[axis]), -Infinity));
+  const size = high.map((value, axis) => value - low[axis]);
+  const middle = high.map((value, axis) => (value + low[axis]) / 2);
+  const diagonal = Math.hypot(...size);
+  const away = DRAWN.AWAY * diagonal;
+  const focal = (DRAWN.FILLED * DRAWN.SIDE * (DRAWN.AWAY - 0.5) * diagonal) / Math.max(size[0], size[2]);
+  // Right, down and into the picture.
+  const local = corners.map(([x, y, z]) => [x - middle[0], middle[2] - z, y - middle[1] + away]);
+  const half = DRAWN.SIDE / 2;
+  const points = ends.map((place) => {
+    const [u, v] = place.map((share) => (Math.floor(share * DRAWN.SIDE) + 0.5 - half) / focal);
+    let depth = Infinity;
+    for (let first = 0; first < local.length; first += 3) {
+      // Where the ray of the pixel, which reaches `depth` at (u depth, v depth, depth), meets the triangle.
+      const flat = local.slice(first, first + 3).map(([x, y, z]) => [x / z - u, y / z - v, z]);
+      const [a, b, c] = flat;
+      const shares = [[b, c], [c, a], [a, b]].map(([p, q]) => p[0] * q[1] - p[1] * q[0]);
+      const whole = shares[0] + shares[1] + shares[2];
+      if (whole === 0 || shares.some((share) => share / whole < 0)) continue;
+      depth = Math.min(depth, whole / (shares[0] / a[2] + shares[1] / b[2] + shares[2] / c[2]));
+    }
+    if (!Number.isFinite(depth)) throw new Error(`no solid shows at ${place.join(', ')} of the picture from the front`);
+    return [...place.map((share) => ((share * DRAWN.SIDE - half) * depth) / focal), depth];
+  });
+  return Math.hypot(...points[0].map((value, axis) => value - points[1][axis]));
+}
+
 /** What is wrong with the log of a job that has its file: the five stages must stand in it in their order, each in a boundary of its own that ended before the next one began. Every heavy stage and the exact export need one of the target's kind, and a printable export may run in a thread. */
 function astray(log, kind, format) {
   const stages = log.flatMap((line, at) => {
@@ -363,10 +404,11 @@ async function single(made, asked, kind) {
     const wrong = astray(small.log, kind, asked.format);
     if (wrong) return { passed: false, why: wrong };
   }
-  // Only an STL file's width is read here, and a job that gives another format is measured to be given a scale.
+  // Only an STL file's solid is read here, and a job that gives another format is measured to be given a scale.
   if (asked.measured && format === 'stl') {
-    const [width] = sides(small.file);
-    if (Math.abs(width / asked.measured - 1) > 0.02) return { passed: false, why: `the object is ${width} mm wide, and was measured as ${asked.measured} mm` };
+    const { ends, share } = small.picked;
+    const [length, typed] = [apart(small.file, ends), asked.measured * share];
+    if (Math.abs(length / typed - 1) > 0.02) return { passed: false, why: `the picked places are ${length} mm apart, and were measured as ${typed} mm; the solid's sides are ${sides(small.file).join(' and ')} mm` };
   }
   if (asked.against) {
     const other = await made({ ...asked, ...asked.against }, 60);
@@ -405,9 +447,10 @@ async function report(identifiers, made, kind, versions, own = {}, abreast = 1) 
     for (let identifier = waiting.shift(); identifier !== undefined; identifier = waiting.shift()) {
       // A fixture can wait many minutes for a state, and the report comes only at the end, so standard error says which one runs.
       process.stderr.write(`parity: ${identifier} runs\n`);
+      const begun = Date.now();
       results[identifier] = await run(identifier).catch((error) => ({ passed: false, why: String(error) }));
       const { passed, why = '' } = results[identifier];
-      process.stderr.write(`parity: ${identifier} ${passed ? 'passed' : `failed: ${String(why).replace(/\s+/g, ' ').slice(0, 4000)}`}\n`);
+      process.stderr.write(`parity: ${identifier} after ${Math.round((Date.now() - begun) / 1000)} s ${passed ? 'passed' : `failed: ${String(why).replace(/\s+/g, ' ').slice(0, 4000)}`}\n`);
     }
   };
   await Promise.all(Array.from({ length: abreast }, work));
