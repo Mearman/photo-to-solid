@@ -131,9 +131,22 @@ export async function handles() {
   }
 }
 
-/** Removes all that the origin holds. */
+/** Removes all that the origin holds, except that its databases stay with empty stores. */
 export async function clear() {
-  for (const { name } of await indexedDB.databases()) await settled(indexedDB.deleteDatabase(name));
+  // Safari can leave a connection open when it terminates the worker that opens it. Deleting the database then never ends, while other connections still read and write it.
+  for (const { name } of await indexedDB.databases()) {
+    const opened = await settled(indexedDB.open(name));
+    const stores = [...opened.objectStoreNames];
+    if (stores.length > 0) {
+      const transaction = opened.transaction(stores, 'readwrite');
+      await new Promise((done, failed) => {
+        transaction.oncomplete = done;
+        transaction.onabort = () => failed(transaction.error);
+        for (const store of stores) transaction.objectStore(store).clear();
+      });
+    }
+    opened.close();
+  }
   if (!navigator.storage.getDirectory) return;
   try {
     const root = await navigator.storage.getDirectory();
