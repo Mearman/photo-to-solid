@@ -538,6 +538,35 @@ impl ArtefactStore {
         let mut bytes = self.hash(&body).await?.to_string().into_bytes();
         bytes.extend(body);
         if bytes.len() > self.chunk_max {
+            eprintln!(
+                "DIAG manifest {} bytes, {} artefacts, {} chunk digests, {} references, {} outputs, sizes {:?}",
+                bytes.len(),
+                manifest.artefacts.len(),
+                manifest
+                    .artefacts
+                    .values()
+                    .map(|r| r.chunks.len())
+                    .sum::<usize>(),
+                manifest
+                    .artefacts
+                    .values()
+                    .map(|r| r.references.len())
+                    .sum::<usize>(),
+                manifest.outputs.values().map(Vec::len).sum::<usize>(),
+                manifest
+                    .stages
+                    .iter()
+                    .map(|(k, v)| (*k, serde_json::to_vec(v).map_or(0, |b| b.len())))
+                    .collect::<Vec<_>>()
+            );
+            let mut by = std::collections::BTreeMap::new();
+            for record in manifest.artefacts.values() {
+                let entry = by.entry((format!("{:?}", record.produced_by), record.size)).or_insert(0_u64);
+                *entry += 1;
+            }
+            let mut common: Vec<_> = by.into_iter().collect();
+            common.sort_by_key(|(_, count)| std::cmp::Reverse(*count));
+            eprintln!("DIAG producers {:?}", &common[..common.len().min(15)]);
             return Err(StoreError::Manifest("larger than one chunk".to_owned()));
         }
         let existing = self.generations(&manifest.job).await?;

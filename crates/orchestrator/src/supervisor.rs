@@ -1913,6 +1913,14 @@ impl Orchestrator {
 
     /// Sets the state that a refusal calls for, and ends any attempt in the same update (row 7).
     async fn store_trouble(&self, job: &Job, faults: Vec<Fault>) -> Result<(), JobError> {
+        for fault in &faults {
+            eprintln!(
+                "DIAG fault {:?}: {:?}; stage {:?}",
+                fault.item,
+                fault.error,
+                job.manifest().active
+            );
+        }
         let refused: Vec<_> = faults
             .iter()
             .filter_map(|fault| match &fault.error {

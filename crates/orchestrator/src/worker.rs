@@ -343,6 +343,7 @@ impl StageContext for AttemptContext<'_> {
             let name = scratch_name(name)?;
             let read = self.store.storage().read_scratch(&name).await;
             read.map_err(|error| {
+                eprintln!("DIAG scratch {name}: {error:?}");
                 let item = format!("scratch file {name}");
                 self.refused(Item::Record, StoreError::Storage { item, error })
             })
