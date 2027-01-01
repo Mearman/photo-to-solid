@@ -44,7 +44,12 @@ async function listening(context) {
 /** Makes the file of a job in a fresh profile, and gives it, or the state that the page shows instead. */
 async function made(browser, address, asked, side) {
   const before = ['space', 'write'].includes(asked.refuses) ? refusing(asked.refuses) : asked.trial && `globalThis.trial = ${JSON.stringify(JSON.stringify(asked.trial))};\n`;
-  if (before) return apart(browser, undefined, ({ served, page }) => page.goto(served.address).then(() => worked(page, asked, side)), before, asked.trial ? faults('pwa') : FOLDER, asked.memory);
+  if (before) return apart(browser, undefined, async ({ served, page }) => {
+    // The page stores the photographs, and its workers what they make of them, so both are refused alike.
+    if (asked.refuses) await page.addInitScript({ content: before });
+    await page.goto(served.address);
+    return worked(page, asked, side);
+  }, before, asked.trial ? faults('pwa') : FOLDER, asked.memory);
   const { context, close } = await profile(browser);
   try {
     const page = await listening(context);
@@ -56,7 +61,7 @@ async function made(browser, address, asked, side) {
   }
 }
 
-/** What runs before the script of every worker, and lets the browser refuse large writes once they have filled a small room for `space`, and a smaller one for `write`. Small writes, as the job's records are, still succeed, so the job can say what became of it. */
+/** What runs before the script of the page and of every worker, and lets the browser refuse large writes once they have filled a small room for `space`, and a smaller one for `write`. Small writes, as the job's records are, still succeed, so the job can say what became of it. */
 const refusing = (what) => `{
   let left = ${what === 'space' ? ROOM : 1 << 20};
   const guard = (holder, name, size) => {
