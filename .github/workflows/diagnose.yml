@@ -1,0 +1,33 @@
+name: Diagnose desktop parity
+on:
+  push:
+    branches: [diag/linux]
+permissions:
+  contents: read
+jobs:
+  rust:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev xvfb && (sudo apt-get install -y webkitgtk-webdriver || sudo apt-get install -y webkit2gtk-driver) && dpkg -S "$(command -v WebKitWebDriver)"
+      - run: scripts/setup_env.sh linux-ci --only rustc clippy python node cmake wasm-bindgen emscripten-clipper2 emscripten-manifold playwright chromium
+      - run: |
+          cat > "$RUNNER_TEMP/trial.py" <<'P'
+          import os, subprocess, sys
+          sys.path.insert(0, "scripts")
+          import setup_env
+          e = setup_env.activated("linux-ci", dict(os.environ))
+          bad = 0
+          for c in sys.stdin.read().splitlines():
+              r = subprocess.run(c, shell=True, env=e).returncode
+              print(f"RESULT {r} {c}", flush=True); bad |= r != 0
+          sys.exit(bad)
+          P
+          PYTHONPATH=scripts python3 "$RUNNER_TEMP/trial.py" <<'C'
+          cargo test --manifest-path apps/desktop/Cargo.toml
+          cargo clippy --manifest-path apps/desktop/Cargo.toml --all-targets -- -D warnings
+          scripts/parity.sh --target tauri@linux-ci
+          python3 scripts/check_licences.py --manifest manifests/deps.json --bundle dist/linux
+          cat reports/parity/tauri@linux-ci.json | head -c 600
+          C
