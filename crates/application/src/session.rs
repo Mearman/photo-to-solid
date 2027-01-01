@@ -400,6 +400,13 @@ impl Session {
                 format!("The shape was made by the route {route}{by}.")
             }));
             said.extend(report.notices);
+            let exact = manifest
+                .request
+                .as_ref()
+                .is_some_and(|request| request.format == ExportFormat::Step);
+            if exact && shape.part.is_some() {
+                said.push("A hybrid as a whole has no exact surfaces, so the STEP file holds only its parametric part. Save it as 3MF or STL to print the whole solid.".to_owned());
+            }
             let images = manifest
                 .request
                 .map_or_else(Vec::new, |request| request.images);
