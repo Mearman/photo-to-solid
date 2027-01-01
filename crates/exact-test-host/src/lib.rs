@@ -77,6 +77,7 @@ const NAMES: &[&str] = &[
     "measurements_recorded",
     "organic_job_loads_no_kernel",
     "runtime_failure_prompt",
+    "step_export_sidecar",
     "worker_unavailable",
 ];
 
@@ -113,6 +114,7 @@ async fn run(name: &str, rig: &WebRig) -> Checked<Option<String>> {
         }
         "organic_job_loads_no_kernel" => organic_job_loads_no_kernel(rig).await?,
         "runtime_failure_prompt" => cases::runtime_failure_prompt(rig).await?,
+        "step_export_sidecar" => cases::step_export_sidecar(rig).await?,
         "worker_unavailable" => cases::worker_unavailable(rig).await?,
         name => return Err(format!("no test {name}")),
     }

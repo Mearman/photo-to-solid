@@ -1,0 +1,22 @@
+The sidecar is not committed with the export.
+
+diff --git a/crates/orchestrator/src/worker.rs b/crates/orchestrator/src/worker.rs
+--- a/crates/orchestrator/src/worker.rs
++++ b/crates/orchestrator/src/worker.rs
+@@ -80,9 +80,13 @@ pub async fn serve(
+     let ended = match &assignment.work {
+         Work::Stage(input) => {
+             let output = workshop.stages.run(&context, input).await;
+-            output.map(|output| Message::Finished {
+-                payloads: context.published(),
+-                output,
++            output.map(|output| {
++                let mut payloads = context.published();
++                if matches!(output, StageOutput::Export(_)) {
++                    // The stage stores the file, its sidecar, and last the export that names both.
++                    payloads.remove(payloads.len() - 2);
++                }
++                Message::Finished { payloads, output }
+             })
+         }
+         Work::Decode(image) => {
