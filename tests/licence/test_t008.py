@@ -5,13 +5,17 @@ from __future__ import annotations
 import copy
 import json
 import re
+import shutil
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 from tests.licence.bundles import MANIFEST, ROOT, TARGETS, bundle, files, judge, refusals
 
 sys.path.insert(0, str(ROOT / "scripts"))
+import build_dist  # noqa: E402
+import check_licences  # noqa: E402
 import slot_status  # noqa: E402
 
 DATASETS = ROOT / "tests/fixtures/weights/datasets.json"
@@ -121,6 +125,39 @@ class PhaseOneLicences(unittest.TestCase):
                 # `signatures::trust_anchor` proves on one system that these digests are those of the published files, and here every other bundle holds the same.
                 self.assertEqual(json.loads((folder / ANCHOR_FILE).read_text(encoding="utf-8")), {"weights": anchor})
                 self.assertEqual(refusals(judge(folder)[1]), [])
+
+    def test_parity_bar(self) -> None:
+        entries, report, name = self.synthetic()
+        by_name(entries)[name]["barred"] = ["metal"]
+        schema = json.loads(check_licences.SCHEMA.read_text(encoding="utf-8"))
+        errors = lambda barred: list(check_licences.schema_errors({"schema": 1, "entries": [{**by_name(manifest())[name], "barred": barred}]}, schema, schema, "deps.json"))
+        self.assertEqual(errors(["metal"]), [])
+        # A misspelt backend would bar nothing, and the CPU has to be left.
+        for wrong in ("mtl", "cpu"):
+            self.assertNotEqual(errors([wrong]), [], wrong)
+        status = slot_status.wanted(entries, report)
+        entries = [slot_status.corrected(entry, status[str(entry["name"])][0]) if entry["name"] in status else entry for entry in entries]
+        # The weights and the slot table need no crate, so the project's entry names a file in place of its sources, and every target's bundle is built on each system.
+        project = {**by_name(entries)["photo-to-solid"], "source": "LICENSE-MIT"}
+        kept = [project, *(entry for entry in entries if entry["kind"] in ("weight", "dataset"))]
+        with tempfile.TemporaryDirectory(prefix="parity-bar-") as held:
+            changed, baseline = Path(held) / "deps.json", Path(held) / "baseline.json"
+            changed.write_text(json.dumps({"schema": 1, "entries": kept}), encoding="utf-8")
+            baseline.write_text(json.dumps(report), encoding="utf-8")
+            for target in slot_status.TARGETS:
+                # The other tests of this suite share the real bundles, which are put back.
+                folder, aside = ROOT / "dist" / target, ROOT / "dist" / f"{target}.aside"
+                if folder.exists():
+                    folder.rename(aside)
+                try:
+                    with self.subTest(target):
+                        build_dist.build(target, changed, "shipped", False, baseline)
+                        shipped = json.loads((folder / SLOTS_FILE).read_text(encoding="utf-8"))["shipped"]
+                        self.assertEqual({weight["id"]: weight["barred"] for weight in shipped}, {name: ["metal"]})
+                finally:
+                    shutil.rmtree(folder, ignore_errors=True)
+                    if aside.exists():
+                        aside.rename(folder)
 
     def test_phase1_commercial(self) -> None:
         listed = by_name(manifest())

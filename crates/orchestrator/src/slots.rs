@@ -1,5 +1,6 @@
 //! Fills each neural slot of a job from what the build ships (`A-030`, `A-122`).
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 use core_contracts::artefact::ArtefactRef;
@@ -61,6 +62,8 @@ pub struct Shipped {
     pub role: Role,
     /// Its score in the baseline report.
     pub score: f64,
+    /// The backends whose output of it left the parity tolerance on any target, so that no build runs it there (`A-066`).
+    pub barred: BTreeSet<String>,
     /// Its forms.
     pub forms: Vec<Form>,
 }
@@ -106,6 +109,18 @@ impl Shipped {
 }
 
 impl SlotTable {
+    /// The backends that are barred from each weight, by its exact identifier, for [`GraphRuntime::barring`](crate::inference::GraphRuntime::barring).
+    #[must_use]
+    pub fn bars(&self) -> BTreeMap<String, BTreeSet<String>> {
+        let barred = self.shipped.iter().filter(|own| !own.barred.is_empty());
+        barred
+            .flat_map(|own| {
+                let weights = own.forms.iter().flat_map(|form| &form.weights);
+                weights.map(|weight| (weight.clone(), own.barred.clone()))
+            })
+            .collect()
+    }
+
     /// Fills a slot: with what the user selected, or else with the slot's default, or else with the best alternative, each only where the memory budget holds its pinned peak, and with the weight-free component where nothing else is left.
     #[must_use]
     pub fn fill(

@@ -5996,6 +5996,30 @@
     }
    ]
   },
+  "e2e::parity_bar": {
+   "claims": [
+    "A-066"
+   ],
+   "faults": [
+    {
+     "clause": "a weight that the slot table bars from a backend runs on the CPU with the bytes of a CPU run where that backend is enabled and leaves the tolerance, while a weight without a bar still runs on it",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-008/e2e/parity_bar/1[a-z].patch"
+    }
+   ]
+  },
+  "licence::parity_bar": {
+   "claims": [
+    "A-066"
+   ],
+   "faults": [
+    {
+     "clause": "a backend that `manifests/deps.json` bars from a weight is barred in the slot table of every target's bundle, and the schema refuses one that it does not know",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-008/licence/parity_bar/1[a-z].patch"
+    }
+   ]
+  },
   "licence::no_restricted_checkpoint": {
    "claims": [
     "A-067"

@@ -2,11 +2,16 @@
 
 use std::rc::Rc;
 
-use core_contracts::component::ComputeBackend;
+use core_contracts::LocalFuture;
+use core_contracts::component::{
+    BackendError, BackendRank, Component, ComponentInfo, ComputeBackend, DeviceReport, KernelCall,
+    KernelOutput,
+};
 use core_contracts::ladder::{MemoryTier, QualityTier};
 use core_contracts::model_slot::SlotEvent;
 use orchestrator::compute::{Layer, OUTPUT_TAIL, TileBounds};
 use orchestrator::governor::{Bounds, Precision};
+use orchestrator::inference::GraphRuntime;
 use orchestrator::slots::{Form as Fits, Role, Shipped, Slot, SlotTable};
 use recon_testkit::compute_backend::cpu::CpuBackend;
 use recon_testkit::compute_backend::cpu::steal::StealOrder;
@@ -14,7 +19,9 @@ use recon_testkit::compute_backend::cpu::vector::VectorPath;
 use recon_testkit::compute_backend::gpu::portable::{PortableBackend, Settings, WGPU};
 use recon_testkit::compute_backend::kernel::{Kernel, WeightPrecision};
 use recon_testkit::compute_backend::meter::Meter;
+use recon_testkit::compute_backend::model::StoredModels;
 use recon_testkit::compute_backend::workload::{Case, Workload, deviation};
+use recon_testkit::networks::TestEngine;
 
 use crate::bench::{limit, limits, text};
 use crate::synthetic::{self, Entry, complete, runtime, tolerance};
@@ -326,6 +333,7 @@ pub fn role_selection() {
             slot: *slot,
             role: *role,
             score: 0.5,
+            barred: Default::default(),
             forms,
         }
     });
@@ -403,5 +411,105 @@ pub fn role_selection() {
     assert!(none.notice.unwrap().contains("triposr"));
     assert_eq!(fill(&build, masking, None, 1), masking.weight_free());
     // The two that a memory budget chooses between, and the one that only the user selects, need a network of each.
+    complete(&table);
+}
+
+/// A device whose numbers are all too large by a quarter, so that no output of it stays within a tolerance.
+struct Drifting(CpuBackend);
+
+impl Component for Drifting {
+    fn info(&self) -> ComponentInfo {
+        ComponentInfo {
+            id: WGPU.to_owned(),
+            ..self.0.info()
+        }
+    }
+}
+
+impl ComputeBackend for Drifting {
+    fn kernels(&self) -> Vec<String> {
+        self.0.kernels()
+    }
+
+    fn device(&self) -> DeviceReport {
+        DeviceReport {
+            rank: BackendRank::PortableGpu,
+            ..self.0.device()
+        }
+    }
+
+    fn largest_buffer(&self) -> Option<u64> {
+        self.0.largest_buffer()
+    }
+
+    fn footprint(&self, call: &KernelCall<'_>) -> u64 {
+        self.0.footprint(call)
+    }
+
+    fn reacquire(&self) -> LocalFuture<'_, Result<(), BackendError>> {
+        self.0.reacquire()
+    }
+
+    fn dispatch<'a>(
+        &'a self,
+        call: KernelCall<'a>,
+    ) -> LocalFuture<'a, Result<KernelOutput, BackendError>> {
+        Box::pin(async move {
+            let mut output = self.0.dispatch(call).await?;
+            for word in output.bytes.as_chunks_mut::<4>().0 {
+                *word = (f32::from_le_bytes(*word) * 1.25).to_le_bytes();
+            }
+            Ok(output)
+        })
+    }
+}
+
+/// `A-066`: what a build's slot table bars from a weight does not run it, and the CPU does.
+pub fn parity_bar() {
+    let table = synthetic::table();
+    let entry = table.iter().find(|entry| entry.name == "triposr").unwrap();
+    let other = table.iter().find(|entry| entry.name == "ormbg").unwrap();
+    for form in &entry.forms {
+        let weights: Vec<_> = form.files.iter().map(|(weight, _)| weight).collect();
+        // The slot table as `scripts/build_dist.sh` writes it into every bundle.
+        let build = |barred: &[&str]| -> SlotTable {
+            serde_json::from_value(serde_json::json!({
+                "shipped": [{
+                    "id": entry.name,
+                    "slot": "single-image",
+                    "role": "alternative",
+                    "score": 0.5,
+                    "barred": barred,
+                    "forms": [{ "precision": form.precision, "weights": weights, "peak": 1 }],
+                }]
+            }))
+            .unwrap()
+        };
+        let opened = |barred: &[&str]| {
+            let drifting = Rc::new(Drifting(CpuBackend::new()));
+            let engine = TestEngine::new(&[cpu(), drifting], TILE, None);
+            let runtime = GraphRuntime::new(Rc::clone(&engine) as Rc<_>, Rc::new(StoredModels));
+            (engine, runtime.barring(build(barred).bars()))
+        };
+        let bound = tolerance(&form.precision);
+        // Without the bar the device computes the model, and fails parity. A bar of another backend changes nothing.
+        let none: &[&str] = &[];
+        for barred in [none, &["metal"]] {
+            let (engine, runtime) = opened(barred);
+            let (_, far) = entry.run(form, &runtime, WGPU);
+            assert!(far > bound, "{barred:?}: {far:.1e}");
+            assert!(engine.ran_only_on(WGPU), "{barred:?}: {:?}", engine.asked);
+        }
+        let (engine, runtime) = opened(&["metal", WGPU]);
+        let (bytes, far) = entry.run(form, &runtime, WGPU);
+        assert!(far <= bound, "{far:.1e}");
+        assert!(engine.ran_only_on("cpu"), "{:?}", engine.asked);
+        let (_, reference) = synthetic::runtime(&[cpu()], TILE, None);
+        assert_eq!(bytes, entry.run(form, reference.as_ref(), "cpu").0);
+        // The bar is the weight's own: another one still runs on the device.
+        let (weight, file) = &other.forms[0].files[0];
+        other.alone(weight, file, &runtime, WGPU);
+        assert!(!engine.ran_only_on("cpu"), "{:?}", engine.asked);
+    }
     complete(&table);
 }

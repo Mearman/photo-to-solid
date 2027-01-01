@@ -244,6 +244,7 @@ fn build(table: &[Entry]) -> SlotTable {
         slot,
         role,
         score: 0.5,
+        barred: Default::default(),
         forms: own(name)
             .forms
             .iter()

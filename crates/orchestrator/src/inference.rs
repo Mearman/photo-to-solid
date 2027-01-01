@@ -3,7 +3,7 @@
 //! Every value lies in the stage's own budget and leaves it after its last use. A stored matrix is read tile by tile, and never as a whole.
 
 use std::cell::{RefCell, RefMut};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Range;
 use std::rc::Rc;
 
@@ -74,13 +74,25 @@ pub trait Engine {
 pub struct GraphRuntime {
     engine: Rc<dyn Engine>,
     format: Rc<dyn WeightFormat>,
+    /// The backends that are barred from each weight.
+    bars: BTreeMap<String, BTreeSet<String>>,
 }
 
 impl GraphRuntime {
     /// A runtime on the backends of `engine`, for files that `format` reads.
     #[must_use]
     pub fn new(engine: Rc<dyn Engine>, format: Rc<dyn WeightFormat>) -> Self {
-        Self { engine, format }
+        Self {
+            engine,
+            format,
+            bars: BTreeMap::new(),
+        }
+    }
+
+    /// The same runtime in a build that bars backends from some weights, as [`SlotTable::bars`](crate::slots::SlotTable::bars) gives them. Such a weight runs on the CPU where one of its barred backends is enabled.
+    #[must_use]
+    pub fn barring(self, bars: BTreeMap<String, BTreeSet<String>>) -> Self {
+        Self { bars, ..self }
     }
 }
 
@@ -134,6 +146,7 @@ impl InferenceRuntime for GraphRuntime {
                 engine: self.engine.as_ref(),
                 file,
                 graphs,
+                barred: self.bars.get(weight),
                 lease,
             });
             Ok(model)
@@ -146,6 +159,8 @@ struct Loaded<'a> {
     file: Rc<dyn OpenWeight>,
     /// The steps for each set of shapes that the network takes, each after the last read of its values.
     graphs: Vec<(Vec<Option<usize>>, Graph)>,
+    /// The backends that may not run it, where there are any.
+    barred: Option<&'a BTreeSet<String>>,
     lease: ModelLease,
 }
 
@@ -175,6 +190,9 @@ impl LoadedModel for Loaded<'_> {
                 let given = given.collect::<Vec<_>>().join(", ");
                 wrong(format!("the network takes no inputs like {given}"))
             })?;
+            if let Some(barred) = self.barred {
+                run.bar(barred).await?;
+            }
             loop {
                 let began = run.configuration().backend;
                 let pass = Pass {

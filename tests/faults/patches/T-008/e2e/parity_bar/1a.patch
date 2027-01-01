@@ -1,0 +1,14 @@
+A model runs on a backend that is barred from it.
+
+diff --git a/crates/orchestrator/src/inference.rs b/crates/orchestrator/src/inference.rs
+--- a/crates/orchestrator/src/inference.rs
++++ b/crates/orchestrator/src/inference.rs
+@@ -146,7 +146,7 @@
+                 engine: self.engine.as_ref(),
+                 file,
+                 graphs,
+-                barred: self.bars.get(weight),
++                barred: self.bars.get(weight).filter(|_| false),
+                 lease,
+             });
+             Ok(model)
