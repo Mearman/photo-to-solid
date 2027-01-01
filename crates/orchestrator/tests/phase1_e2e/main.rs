@@ -106,6 +106,7 @@ tests! {
         cpu_operators_cross_isa,
         cpu_operators_deterministic,
         operators_within_limits,
+        parity_bar,
         release_between_models,
         role_selection,
         tiled_operators,

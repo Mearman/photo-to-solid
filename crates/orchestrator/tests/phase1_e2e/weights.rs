@@ -652,6 +652,7 @@ fn entry(id: &str, slot: Slot, role: Role, score: f64, peak: u64) -> Shipped {
         slot,
         role,
         score,
+        barred: Default::default(),
         forms: vec![form(Precision::Fp16, 1), form(Precision::Int8, 2)],
     }
 }

@@ -340,6 +340,23 @@ impl<'a> Run<'a> {
         }
     }
 
+    /// Takes the run to the CPU where an enabled device is among `barred`, the backends whose output of the model that it is about to compute leaves the parity tolerance (`A-066`).
+    ///
+    /// # Errors
+    /// Returns the refusal of the attempt marker.
+    pub async fn bar(&self, barred: &BTreeSet<String>) -> Result<(), StageError> {
+        if self.configuration.borrow().backend == recovery::CPU {
+            return Ok(());
+        }
+        match self.around.dispatcher.device_among(barred) {
+            Some(id) => {
+                self.go_on_cpu(format!("{id} is barred from this model"))
+                    .await
+            }
+            None => Ok(()),
+        }
+    }
+
     async fn go_on_cpu(&self, reason: String) -> Result<(), StageError> {
         let cpu = recovery::cpu();
         // The marker names what runs before it does, so that a death there is resolved from it.

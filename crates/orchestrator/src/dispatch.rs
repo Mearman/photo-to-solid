@@ -77,6 +77,17 @@ impl Dispatcher {
         devices.any(|entry| !entry.lost && !entry.kernels.is_empty())
     }
 
+    /// The first enabled device whose identifier is among `ids`.
+    #[must_use]
+    pub fn device_among(&self, ids: &BTreeSet<String>) -> Option<String> {
+        let entries = self.entries.borrow();
+        let mut devices = entries
+            .iter()
+            .filter(|entry| !entry.lost && entry.backend.device().rank != BackendRank::Cpu)
+            .map(|entry| entry.backend.info().id);
+        devices.find(|id| ids.contains(id))
+    }
+
     /// Leaves only the CPU for the rest of the stage (`A-020`, `A-002`).
     pub fn keep_cpu(&self) {
         for entry in self.entries.borrow_mut().iter_mut() {

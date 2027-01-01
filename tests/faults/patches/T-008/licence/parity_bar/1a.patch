@@ -1,0 +1,14 @@
+The bundles do not say what is barred.
+
+diff --git a/scripts/slot_status.py b/scripts/slot_status.py
+--- a/scripts/slot_status.py
++++ b/scripts/slot_status.py
+@@ -147,7 +147,7 @@
+             forms = by_name[name].get("converted")
+             if not isinstance(forms, list) or not forms:
+                 raise SystemExit(f"{name} ships, and its entry pins no converted file: run scripts/convert_weight.py")
+-            shipped.append({"id": name, "slot": slot, "role": role, "score": score(report, slot, name), "barred": by_name[name].get("barred", []), "forms": forms})
++            shipped.append({"id": name, "slot": slot, "role": role, "score": score(report, slot, name), "barred": [], "forms": forms})
+     return {"shipped": shipped}
+ 
+ 

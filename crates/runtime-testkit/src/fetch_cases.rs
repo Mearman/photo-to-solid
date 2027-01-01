@@ -291,6 +291,7 @@ async fn selected_form(site: &dyn Site) -> Checked {
             slot: Slot::SingleImage,
             role: Role::Default,
             score: 1.0,
+            barred: Default::default(),
             forms: precisions.map(form).to_vec(),
         }],
     };

@@ -136,7 +136,7 @@ def read_report(path: Path) -> Report:
 
 
 def table(listed: list[Entry], report: Report) -> dict[str, object]:
-    """What `orchestrator::slots::SlotTable` reads: the components that ship, each with its score and forms. A slot without one is filled by its weight-free component."""
+    """What `orchestrator::slots::SlotTable` reads: the components that ship, each with its score, its forms, and the backends that are barred from it on every target. A slot without one is filled by its weight-free component."""
     by_name = {str(entry["name"]): entry for entry in listed}
     status = wanted(listed, report)
     shipped = []
@@ -147,7 +147,7 @@ def table(listed: list[Entry], report: Report) -> dict[str, object]:
             forms = by_name[name].get("converted")
             if not isinstance(forms, list) or not forms:
                 raise SystemExit(f"{name} ships, and its entry pins no converted file: run scripts/convert_weight.py")
-            shipped.append({"id": name, "slot": slot, "role": role, "score": score(report, slot, name), "forms": forms})
+            shipped.append({"id": name, "slot": slot, "role": role, "score": score(report, slot, name), "barred": by_name[name].get("barred", []), "forms": forms})
     return {"shipped": shipped}
 
 
