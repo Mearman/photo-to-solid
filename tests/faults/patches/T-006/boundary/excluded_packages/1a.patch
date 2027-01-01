@@ -9,5 +9,5 @@ diff --git a/configs/setup/npm/package.json b/configs/setup/npm/package.json
      "appium-xcuitest-driver": "13.11.1",
 +    "clipper2-ts": "3.0.1",
      "webdriverio": "10.2.0"
-   }
- }
+   },
+   "overrides": {
