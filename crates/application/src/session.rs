@@ -400,6 +400,9 @@ impl Session {
                 format!("The shape was made by the route {route}{by}.")
             }));
             said.extend(report.notices);
+            said.extend(manifest.gave_way.as_ref().map(|component| {
+                format!("{component} needed more memory than this device has free, so its stage ran without a neural weight.")
+            }));
             let exact = manifest
                 .request
                 .as_ref()

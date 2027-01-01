@@ -221,6 +221,9 @@ pub struct JobManifest {
     /// The retries that a stage has spent at the minimum tier.
     #[serde(default)]
     pub spent: Option<SpentRetries>,
+    /// The neural component that a weight-free one replaced, since its weight exhausted memory (`A-122`).
+    #[serde(default)]
+    pub gave_way: Option<String>,
     /// The report of a clean halt.
     #[serde(default)]
     pub halt: Option<HaltReport>,
@@ -273,6 +276,7 @@ impl JobManifest {
             diagnostic: None,
             question: None,
             omitted: None,
+            gave_way: None,
             exceeded: None,
             images: BTreeMap::new(),
         }
