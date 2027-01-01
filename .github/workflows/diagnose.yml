@@ -1,0 +1,63 @@
+name: Diagnose
+on:
+  push:
+    branches: [diag/suites]
+permissions:
+  contents: read
+jobs:
+  licence:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: scripts/setup_env.sh linux-ci
+      - run: |
+          python3 -c 'import os, subprocess, sys; sys.path.insert(0, "scripts"); import setup_env; e = setup_env.activated("linux-ci", dict(os.environ)); sys.exit(subprocess.run("python3 -m unittest -v tests.licence.test_t010", shell=True, env=e).returncode)'
+  digest:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: scripts/setup_env.sh linux-ci
+      - run: |
+          python3 -c 'import os, subprocess, sys; sys.path.insert(0, "scripts"); import setup_env; e = setup_env.activated("linux-ci", dict(os.environ)); sys.exit(subprocess.run("python3 -m unittest -v tests.test_support_matrix", shell=True, env=e).returncode)'
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 240
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: scripts/setup_env.sh windows-ci
+      - run: |
+          cat > "$RUNNER_TEMP/trial.py" <<'P'
+          import os, subprocess, sys
+          sys.path.insert(0, "scripts")
+          import setup_env
+          e = setup_env.activated("windows-ci", dict(os.environ))
+          a = subprocess.run([sys.executable, "scripts/build_dist.py", "windows"], env=e).returncode
+          if a: sys.exit(a)
+          sys.exit(subprocess.run([sys.executable, "scripts/check_licences.py", "--manifest", "manifests/deps.json", "--bundle", "dist/windows"], env=e).returncode)
+          P
+          PYTHONPATH=scripts $(command -v python3 || command -v python) "$RUNNER_TEMP/trial.py"
+  android:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 240
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: scripts/setup_env.sh linux-ci
+      - run: |
+          cat > "$RUNNER_TEMP/trial.py" <<'P'
+          import os, subprocess, sys
+          sys.path.insert(0, "scripts")
+          import setup_env
+          e = setup_env.activated("linux-ci", dict(os.environ))
+          a = subprocess.run([sys.executable, "scripts/build_dist.py", "android"], env=e).returncode
+          if a: sys.exit(a)
+          sys.exit(subprocess.run([sys.executable, "scripts/check_licences.py", "--manifest", "manifests/deps.json", "--bundle", "dist/android"], env=e).returncode)
+          P
+          PYTHONPATH=scripts $(command -v python3 || command -v python) "$RUNNER_TEMP/trial.py"
