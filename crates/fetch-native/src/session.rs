@@ -77,8 +77,12 @@ impl Delegate {
             return;
         }
         let response = task.response();
-        let media_type = response.as_ref().and_then(|response| response.MIMEType());
         let response = response.and_then(|response| response.downcast::<NSHTTPURLResponse>().ok());
+        // The response's own `MIMEType` guesses a type for an answer that names none.
+        let named = NSString::from_str("Content-Type");
+        let media_type = response
+            .as_ref()
+            .and_then(|response| response.valueForHTTPHeaderField(&named));
         let status = response.and_then(|response| u16::try_from(response.statusCode()).ok());
         let answer = status
             .map(|status| Arrived::Answer {

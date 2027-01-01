@@ -25,7 +25,7 @@ trap finish EXIT
 # One certificate that the client is told to trust, and one that nobody vouches for.
 for name in own other; do
   # Git Bash would take the subject, which begins with a slash, for a path, and rewrite it.
-  MSYS2_ARG_CONV_EXCL=/CN= openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost" -addext "extendedKeyUsage=serverAuth" \
+  MSYS2_ARG_CONV_EXCL=/CN= openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1" -addext "extendedKeyUsage=serverAuth" \
     -keyout "$work/$name.key" -out "$work/$name.pem" 2>"$work/openssl.log" || { cat "$work/openssl.log" >&2; exit 1; }
 done
 # What the client could leave behind lies in folders of its own.
@@ -36,7 +36,8 @@ for _ in $(seq 1 100); do
   if [ -s "$work/addresses" ]; then break; fi
   sleep 0.1
 done
-address() { node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))[process.argv[2]])' "$work/addresses" "$1"; }
+# The registry listens on 127.0.0.1 alone, and a client that tries ::1 first for the name loses seconds on Windows.
+address() { node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))[process.argv[2]].replace("//localhost", "//127.0.0.1"))' "$work/addresses" "$1"; }
 
 failed=0
 # Prints the path of the test program that Cargo builds, for a target where one is named.
