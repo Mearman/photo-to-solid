@@ -1220,9 +1220,11 @@ impl Orchestrator {
             }
         };
         let token = match begun {
-            Err(JobError::Store(error @ StoreError::Storage { .. })) => {
+            Err(JobError::Store(
+                error @ (StoreError::Storage { .. } | StoreError::Manifest(_)),
+            )) => {
                 let item = Item::Record;
-                self.store_trouble(&owned.job, vec![Fault { item, error }])
+                self.refuse(owned, stage, step, vec![Fault { item, error }])
                     .await?;
                 return Ok(Next::Stop);
             }
@@ -1339,7 +1341,7 @@ impl Orchestrator {
                     .await?
                 {
                     Some(fault) => {
-                        self.store_trouble(&owned.job, vec![fault]).await?;
+                        self.refuse(owned, stage, step, vec![fault]).await?;
                         Ok(Next::Stop)
                     }
                     None if cancelled => Ok(Next::Stop),
@@ -1347,7 +1349,7 @@ impl Orchestrator {
                 }
             }
             Ended::Storage(faults) => {
-                self.store_trouble(&owned.job, faults).await?;
+                self.refuse(owned, stage, step, faults).await?;
                 Ok(Next::Stop)
             }
             Ended::TimedOut(limit) => {
@@ -1448,6 +1450,26 @@ impl Orchestrator {
     fn named(&self, owned: &OwnedJob, stage: StageKind, reason: String) -> Diagnostic {
         let marker = owned.manifest().marker;
         diagnostic(stage, reason, marker.and_then(|marker| marker.last_step))
+    }
+
+    /// Ends an attempt whose work or record the store did not take. A manifest that is too large is neither lost nor refused by the host, so it fails the attempt and names itself (row 5).
+    async fn refuse(
+        &self,
+        owned: &OwnedJob,
+        stage: StageKind,
+        step: StepKind,
+        faults: Vec<Fault>,
+    ) -> Result<(), JobError> {
+        let unfit = faults.iter().find_map(|fault| match &fault.error {
+            StoreError::Manifest(reason) => Some(format!("{}: {reason}", Item::Record)),
+            _ => None,
+        });
+        let Some(reason) = unfit else {
+            return self.store_trouble(&owned.job, faults).await;
+        };
+        let failure = self.named(owned, stage, reason);
+        let row = recovery::row(End::Diagnosed, stage, step);
+        self.apply(owned, row, Some(failure)).await
     }
 
     /// Commits a finished stage with its token retired in one update, and returns the fault if the message names output that the store does not hold as claimed (`A-052`).

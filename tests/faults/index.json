@@ -1368,6 +1368,18 @@
     }
    ]
   },
+  "backend::tiles_unnamed": {
+   "claims": [
+    "A-100"
+   ],
+   "faults": [
+    {
+     "clause": "the outputs of tiles that a run stores, to go on from after a loss, are in no manifest once the stage has ended",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-003/backend/tiles_unnamed/1[a-z].patch"
+    }
+   ]
+  },
   "governor::recovered_tier_caps": {
    "claims": [
     "A-106"
@@ -2155,6 +2167,23 @@
      "clause": "A job that another live instance owns is not deleted",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/recovery/reclaim/4[a-z].patch"
+    }
+   ]
+  },
+  "recovery::manifest_within_chunk": {
+   "claims": [
+    "A-100"
+   ],
+   "faults": [
+    {
+     "clause": "a stage that publishes more tiles than one chunk of manifest could name completes, the manifest names each output and no tile, and no blob of a tile is left once the job has ended",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-004/recovery/manifest_within_chunk/1[a-z].patch"
+    },
+    {
+     "clause": "A job whose own artefacts outgrow the chunk fails with a diagnostic that names the state record and the limit, also after a relaunch, and nothing is reported as missing",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-004/recovery/manifest_within_chunk/2[a-z].patch"
     }
    ]
   },

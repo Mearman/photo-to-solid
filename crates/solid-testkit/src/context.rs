@@ -397,6 +397,12 @@ impl StageContext for Memory {
         Box::pin(std::future::ready(Ok(writer)))
     }
 
+    fn create_transient<'a>(
+        &'a self,
+    ) -> LocalFuture<'a, Result<Box<dyn ArtefactWriter + 'a>, StageError>> {
+        self.create()
+    }
+
     fn work_unit_done(&self) {
         self.units.set(self.units.get() + 1);
     }

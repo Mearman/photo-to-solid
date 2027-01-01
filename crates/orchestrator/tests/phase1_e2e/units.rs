@@ -130,6 +130,12 @@ impl StageContext for Tally<'_> {
         self.inner.create()
     }
 
+    fn create_transient<'a>(
+        &'a self,
+    ) -> LocalFuture<'a, Result<Box<dyn ArtefactWriter + 'a>, StageError>> {
+        self.inner.create_transient()
+    }
+
     fn work_unit_done(&self) {
         self.units.set(self.units.get() + 1);
         self.inner.work_unit_done();

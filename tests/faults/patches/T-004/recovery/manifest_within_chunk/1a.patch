@@ -1,0 +1,10 @@
+The job keeps what only its attempt reads again.
+
+diff --git a/crates/orchestrator/src/worker.rs b/crates/orchestrator/src/worker.rs
+--- a/crates/orchestrator/src/worker.rs
++++ b/crates/orchestrator/src/worker.rs
+@@ -431,3 +431,3 @@
+             let address = stored.address;
+-            if self.transient {
++            if false {
+                 let mut known = self.context.known.borrow_mut();

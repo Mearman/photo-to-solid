@@ -48,6 +48,7 @@
   "recovery::marker_cleared",
   "recovery::artefact_evicted",
   "recovery::reclaim",
+  "recovery::manifest_within_chunk",
   "recovery::resume_earliest_stage",
   "recovery::cpu_retry_once",
   "recovery::clean_halt",

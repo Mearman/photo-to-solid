@@ -1,0 +1,9 @@
+A manifest that is too large is reported as a missing state record.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1463,3 +1463,2 @@
+         let unfit = faults.iter().find_map(|fault| match &fault.error {
+-            StoreError::Manifest(reason) => Some(format!("{}: {reason}", Item::Record)),
+             _ => None,

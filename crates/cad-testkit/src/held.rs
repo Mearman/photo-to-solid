@@ -158,6 +158,12 @@ impl StageContext for Held<'_> {
         self.inner.create()
     }
 
+    fn create_transient<'a>(
+        &'a self,
+    ) -> LocalFuture<'a, Result<Box<dyn ArtefactWriter + 'a>, StageError>> {
+        self.inner.create_transient()
+    }
+
     fn work_unit_done(&self) {
         self.inner.work_unit_done();
     }

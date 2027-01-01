@@ -267,6 +267,13 @@ impl Mocks {
                 writer.finish().await?;
                 self.edge.log("tile written");
             }
+            "tiles" => {
+                for number in 0..number(argument) {
+                    let mut writer = context.create_transient().await?;
+                    writer.append(format!("tile {number}").as_bytes()).await?;
+                    writer.finish().await?;
+                }
+            }
             "bulk" => {
                 let mut writer = context.create().await?;
                 let mut piece = [0; 1 << 16];

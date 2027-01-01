@@ -187,6 +187,19 @@ impl<'a> AttemptContext<'a> {
         self.published.borrow_mut().push(stored);
     }
 
+    #[allow(clippy::type_complexity)]
+    fn writer<'b>(
+        &'b self,
+        transient: bool,
+    ) -> LocalFuture<'b, Result<Box<dyn ArtefactWriter + 'b>, StageError>> {
+        let writer: Box<dyn ArtefactWriter + 'b> = Box::new(AttemptWriter {
+            context: self,
+            payload: self.store.writer(),
+            transient,
+        });
+        Box::pin(std::future::ready(Ok(writer)))
+    }
+
     async fn ask(&self, message: Message) -> Result<Answer, StageError> {
         match self.link.ask(message).await {
             Answer::Stop => Err(StageError::Cancelled),
@@ -370,11 +383,13 @@ impl StageContext for AttemptContext<'_> {
     }
 
     fn create<'a>(&'a self) -> LocalFuture<'a, Result<Box<dyn ArtefactWriter + 'a>, StageError>> {
-        let writer: Box<dyn ArtefactWriter + 'a> = Box::new(AttemptWriter {
-            context: self,
-            payload: self.store.writer(),
-        });
-        Box::pin(std::future::ready(Ok(writer)))
+        self.writer(false)
+    }
+
+    fn create_transient<'a>(
+        &'a self,
+    ) -> LocalFuture<'a, Result<Box<dyn ArtefactWriter + 'a>, StageError>> {
+        self.writer(true)
     }
 
     fn work_unit_done(&self) {
@@ -394,6 +409,8 @@ impl StageContext for AttemptContext<'_> {
 struct AttemptWriter<'a> {
     context: &'a AttemptContext<'a>,
     payload: PayloadWriter<'a>,
+    /// Whether only the attempt itself learns of the payload.
+    transient: bool,
 }
 
 impl ArtefactWriter for AttemptWriter<'_> {
@@ -412,7 +429,12 @@ impl ArtefactWriter for AttemptWriter<'_> {
             let stored = self.payload.finish().await;
             let stored = stored.map_err(|error| self.context.refused_write(error))?;
             let address = stored.address;
-            self.context.adopt(stored);
+            if self.transient {
+                let mut known = self.context.known.borrow_mut();
+                known.insert(address, stored.record);
+            } else {
+                self.context.adopt(stored);
+            }
             Ok(address)
         })
     }

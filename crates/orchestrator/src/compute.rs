@@ -510,7 +510,7 @@ impl<'a> Run<'a> {
             match ended {
                 Ok(output) if self.submissions.accept(number, &output) => {
                     if self.stores {
-                        let mut writer = self.context.create().await?;
+                        let mut writer = self.context.create_transient().await?;
                         writer.append(&output.bytes).await?;
                         let address = writer.finish().await?;
                         self.committed.borrow_mut().insert(key, address);

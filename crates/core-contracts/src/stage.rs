@@ -277,6 +277,11 @@ pub trait StageContext {
     /// Starts a new payload that is written piece by piece.
     fn create<'a>(&'a self) -> LocalFuture<'a, Result<Box<dyn ArtefactWriter + 'a>, StageError>>;
 
+    /// As [`StageContext::create`], for a payload that only this attempt reads again, such as the output of one tile. The job does not keep it, and a stage that gives it as output fails. A job can have so many of them that its manifest would outgrow its chunk.
+    fn create_transient<'a>(
+        &'a self,
+    ) -> LocalFuture<'a, Result<Box<dyn ArtefactWriter + 'a>, StageError>>;
+
     /// Reports one finished work unit.
     fn work_unit_done(&self);
 

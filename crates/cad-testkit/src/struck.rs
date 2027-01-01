@@ -400,6 +400,12 @@ impl StageContext for StruckContext<'_> {
         self.inner.create()
     }
 
+    fn create_transient<'a>(
+        &'a self,
+    ) -> LocalFuture<'a, Result<Box<dyn ArtefactWriter + 'a>, StageError>> {
+        self.inner.create_transient()
+    }
+
     /// The gate reports its work from inside its own loops, so an act there strikes in the middle of the judgement. The harness blocks or ends the boundary within the call and never through its future.
     fn work_unit_done(&self) {
         if self.strikes.judging.take() {

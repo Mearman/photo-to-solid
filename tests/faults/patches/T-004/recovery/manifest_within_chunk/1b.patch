@@ -1,0 +1,11 @@
+The manifest leaves out an output.
+
+diff --git a/crates/orchestrator/src/job.rs b/crates/orchestrator/src/job.rs
+--- a/crates/orchestrator/src/job.rs
++++ b/crates/orchestrator/src/job.rs
+@@ -347,2 +347,5 @@
+             for payload in reply.payloads {
++                if payload.address == reply.outputs[0] {
++                    continue;
++                }
+                 let mut record = payload.record;

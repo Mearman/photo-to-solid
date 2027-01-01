@@ -357,6 +357,20 @@ fn no_commit_after_loss() {
 }
 
 #[test]
+fn tiles_unnamed() {
+    let world = world();
+    let order = Order::new().told(StageKind::Reconstruction, "compute:cpu");
+    let (host, state, manifest) = job(&world, &order);
+    assert_eq!(state, JobState::Completed, "{:?}", host.log());
+    let tiles = host.lines("stored ");
+    assert!(!tiles.is_empty());
+    for tile in tiles {
+        let address: ContentAddress = tile.trim_start_matches("stored ").parse().unwrap();
+        assert!(!manifest.artefacts.contains_key(&address), "{address}");
+    }
+}
+
+#[test]
 fn device_out_of_memory() {
     let _gpu = gpu();
     for device in devices() {
