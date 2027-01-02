@@ -11,6 +11,8 @@ const DUMP = '/data/local/tmp/screen.xml';
 const SCREEN_LIMIT = 90_000;
 // How long a keyboard has to come up after a field is filled, before it counts as not coming.
 const KEYBOARD_LIMIT = 5_000;
+// A swipe this short throws the page far, which is enough on the way back to its top.
+const FLING = 80;
 // What takes the space of the device, and what is left where a finished file has no room: enough for its name, and less than an organic solid.
 const FILLER = '/data/local/tmp/filler';
 const SCRAP = 2 ** 18;
@@ -46,7 +48,7 @@ const tap = (x, y) => shell(`input tap ${Math.round(x)} ${Math.round(y)}`);
 const press = ({ left, top, right, bottom }) => tap((left + right) / 2, (top + bottom) / 2);
 const named = (name) => ({ text }) => text.toLowerCase() === name.toLowerCase();
 const [width, height] = shell('wm size').match(/(\d+)x(\d+)/).slice(1).map(Number);
-const drag = (from, to) => shell(`input swipe ${width / 2} ${height * from} ${width / 2} ${height * to} 400`);
+const drag = (from, to, milliseconds = 400) => shell(`input swipe ${width / 2} ${height * from} ${width / 2} ${height * to} ${milliseconds}`);
 
 /** Waits until something on the screen fits. */
 async function seen(what, fits, limit = SCREEN_LIMIT) {
@@ -62,7 +64,7 @@ async function seen(what, fits, limit = SCREEN_LIMIT) {
 /** Scrolls the application from its top until something fits that lies wholly between the bars of the system. */
 async function reached(what, fits) {
   // To the top, and then down to the end, however long the photographs have made the page.
-  for (let before, now = JSON.stringify(screen()); now !== before; before = now, now = JSON.stringify(screen())) drag(0.3, 0.9);
+  for (let before, now = JSON.stringify(screen()); now !== before; before = now, now = JSON.stringify(screen())) drag(0.3, 0.9, FLING);
   let before;
   for (let turn = 0, end = false; !end; turn += 1) {
     const items = screen();
@@ -72,7 +74,8 @@ async function reached(what, fits) {
     const found = items.find((item) => fits(item) && (turn === 0 || end || item.top > height * 0.05) && (end || item.bottom < height * 0.93));
     if (found) return found;
     before = now;
-    drag(0.7, 0.45);
+    // Less than the room between the bars of the system, so nothing passes by unseen.
+    drag(0.8, 0.3);
   }
   const crash = shell('logcat -d -b crash').split('\n').slice(-25).join('\n');
   const events = shell('logcat -d -s ActivityTaskManager ActivityManager').split('\n').filter((line) => line.includes(PACKAGE)).slice(-15).join('\n');
