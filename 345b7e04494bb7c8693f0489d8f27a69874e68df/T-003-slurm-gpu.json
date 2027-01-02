@@ -1,0 +1,351 @@
+{
+ "bundles": {},
+ "commit": "345b7e04494bb7c8693f0489d8f27a69874e68df",
+ "ends": {
+  "backend": "0",
+  "native": "0"
+ },
+ "environment": "slurm-gpu",
+ "faults": {
+  "backend": {
+   "T-003/backend/context_loss/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/context_loss/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/context_loss/2a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/context_loss/2b.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/context_loss/3a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/context_loss/4a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/context_loss/5a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/context_loss/5b.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/context_loss/6a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/cpu_cross_isa/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/cpu_deterministic/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/cpu_duration/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/cpu_fallback_triggers/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/cpu_fallback_triggers/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/cpu_progress/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/device_out_of_memory/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/external_reference/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/f16_present_and_absent/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/f16_present_and_absent/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/limits/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/limits_planned/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/multicore_ratio/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/multicore_ratio/2a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/native_falls_to_wgpu/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/neutral_signatures/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/no_commit_after_loss/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/no_commit_after_loss/2a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/real_device_errors/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/real_device_errors/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/swap_compute_backend/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/swap_compute_backend/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/tiled_weights/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/tiled_weights/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/tiled_weights/2a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/tiled_weights/3a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/weight_version/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/wgpu_pin/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/backend/workload_complete/1a.patch": {
+    "native": "FAILED"
+   }
+  },
+  "native": {
+   "T-003/native/context_loss/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/context_loss/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/context_loss/2a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/context_loss/2b.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/context_loss/3a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/context_loss/4a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/context_loss/5a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/context_loss/5b.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/context_loss/6a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/cpu_fallback_triggers/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/cpu_fallback_triggers/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/every_registered_kernel/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/every_registered_kernel/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/every_registered_kernel/1c.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/inflight_cap/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/live_probes/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/live_probes/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/live_probes/3a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/measured_peak/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/measured_peak/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/multicore_ratio/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/multicore_ratio/2a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/override_parity/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/override_parity/1b.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/override_parity/2a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/override_ratio/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/override_ratio/2a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/override_ratio/3a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/required_backends/1a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/required_backends/2a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/required_backends/4a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/required_backends/5a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/required_backends/6a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/required_backends/6b.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/required_backends/7a.patch": {
+    "native": "FAILED"
+   },
+   "T-003/native/weight_version/1a.patch": {
+    "native": "FAILED"
+   }
+  }
+ },
+ "notes": [],
+ "suite": null,
+ "task": "T-003",
+ "tests": {
+  "backend": {
+   "backend::context_loss": {
+    "native": "ok"
+   },
+   "backend::cpu_cross_isa": {
+    "native": "ok"
+   },
+   "backend::cpu_deterministic": {
+    "native": "ok"
+   },
+   "backend::cpu_duration": {
+    "native": "ok"
+   },
+   "backend::cpu_fallback_triggers": {
+    "native": "ok"
+   },
+   "backend::cpu_progress": {
+    "native": "ok"
+   },
+   "backend::device_out_of_memory": {
+    "native": "ok"
+   },
+   "backend::external_reference": {
+    "native": "ok"
+   },
+   "backend::f16_present_and_absent": {
+    "native": "ok"
+   },
+   "backend::limits": {
+    "native": "ok"
+   },
+   "backend::limits_planned": {
+    "native": "ok"
+   },
+   "backend::multicore_ratio": {
+    "native": "ok"
+   },
+   "backend::native_falls_to_wgpu": {
+    "native": "ok"
+   },
+   "backend::neutral_signatures": {
+    "native": "ok"
+   },
+   "backend::no_commit_after_loss": {
+    "native": "ok"
+   },
+   "backend::real_device_errors": {
+    "native": "ok"
+   },
+   "backend::swap_compute_backend": {
+    "native": "ok"
+   },
+   "backend::tiled_weights": {
+    "native": "ok"
+   },
+   "backend::weight_version": {
+    "native": "ok"
+   },
+   "backend::wgpu_pin": {
+    "native": "ok"
+   },
+   "backend::workload_complete": {
+    "native": "ok"
+   }
+  },
+  "native": {
+   "native::context_loss": {
+    "native": "ok"
+   },
+   "native::cpu_fallback_triggers": {
+    "native": "ok"
+   },
+   "native::every_registered_kernel": {
+    "native": "ok"
+   },
+   "native::inflight_cap": {
+    "native": "ok"
+   },
+   "native::live_probes": {
+    "native": "ok"
+   },
+   "native::measured_peak": {
+    "native": "ok"
+   },
+   "native::missing_runtime": {
+    "native": "ok"
+   },
+   "native::multicore_ratio": {
+    "native": "ok"
+   },
+   "native::neural_path_used": {
+    "native": "ok"
+   },
+   "native::neural_paths": {
+    "native": "ok"
+   },
+   "native::override_parity": {
+    "native": "ok"
+   },
+   "native::override_ratio": {
+    "native": "ok"
+   },
+   "native::required_backends": {
+    "native": "ok"
+   },
+   "native::weight_version": {
+    "native": "ok"
+   }
+  }
+ }
+}
