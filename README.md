@@ -1,4 +1,6 @@
-# photo-to-solid
+# Willeme
+
+Named after [François Willème](https://en.wikipedia.org/wiki/Fran%C3%A7ois_Will%C3%A8me) ([archived](http://web.archive.org/web/20240219184316/https://en.wikipedia.org/wiki/Fran%C3%A7ois_Will%C3%A8me)), the French sculptor and photographer who in 1859 invented photosculpture: making a three-dimensional likeness from photographs taken by a ring of cameras.
 
 Turns one or more photographs of an object into a solid, 3D-printable model, in browsers and in installed applications. The application itself is not built yet: the repository holds its design, the core contracts, the artefact store, the stage runner, the licence gate, and the scripts that verify each task.
 
