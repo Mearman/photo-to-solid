@@ -22,7 +22,7 @@ LOCKFILES = ("training/requirements-prepare.txt", "training/requirements-train.t
 # What each part of a lineage needs besides a clean territory verdict.
 NEEDS = {"bases": ("territory", "commercial"), "teachers": ("territory", "commercial"), "datasets": ("territory",)}
 GRANTS = ("commercial_use", "redistribution", "modification", "output_use", "worldwide", "irrevocable")
-SLOTS_FILE = "photo-to-solid/weights/slots.json"
+SLOTS_FILE = "willeme/weights/slots.json"
 
 
 def read(path: Any) -> Json:

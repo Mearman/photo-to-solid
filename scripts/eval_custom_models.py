@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Judge the custom models of Phases 2 and 3 (`A-031`, `A-068`, `A-069`, `A-070`, `A-154` to `A-157`).
 
-`--out FOLDER` is the suite `eval`: it fetches the stored checkpoints, evaluates every one again with `training/measure.py`, writes a result for each into `FOLDER/measured`, and prints whether each test of the suite passes. It needs a GPU and the data that `training/prepare.py` fills, in the folder that `PHOTO_TO_SOLID_TRAINING_DATA` names, and otherwise in `target/training-data`, where it prepares them itself.
+`--out FOLDER` is the suite `eval`: it fetches the stored checkpoints, evaluates every one again with `training/measure.py`, writes a result for each into `FOLDER/measured`, and prints whether each test of the suite passes. It needs a GPU and the data that `training/prepare.py` fills, in the folder that `WILLEME_TRAINING_DATA` names, and otherwise in `target/training-data`, where it prepares them itself.
 
 `--assemble RESULTS` joins stored results into `reports/custom_models.json`: for each checkpoint it applies the gates and gives a status, which is `promoted`, `not promoted` with every gate that it missed, or `baseline`. `--check` fails where the committed report differs from what the stored results give. This is arithmetic on such files, so that it runs without a model.
 """
@@ -619,7 +619,7 @@ def measured(folder: Path, checkpoints: Path) -> None:
     def interpreter(name: str) -> str:
         return subprocess.run([sys.executable, str(ROOT / "training/environment.py"), name], check=True, stdout=subprocess.PIPE, text=True).stdout.strip()
 
-    data = Path(os.environ.get("PHOTO_TO_SOLID_TRAINING_DATA", ROOT / "target/training-data"))
+    data = Path(os.environ.get("WILLEME_TRAINING_DATA", ROOT / "target/training-data"))
     work, exact = ROOT / "target/eval", ROOT / "target/occt-evaluation"
     built = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target")) / "release/examples"
     for package, example in (("recon-testkit", "make_solids"), ("cad-testkit", "compile_parts")):
@@ -627,7 +627,7 @@ def measured(folder: Path, checkpoints: Path) -> None:
     if not (exact / "whole").exists():
         subprocess.run([str(ROOT / "scripts/native_occt.sh"), "--build", "host", str(exact)], cwd=ROOT, check=True)
         (exact / "whole").touch()
-    if "PHOTO_TO_SOLID_TRAINING_DATA" not in os.environ:
+    if "WILLEME_TRAINING_DATA" not in os.environ:
         subprocess.run([interpreter("prepare"), str(ROOT / "training/prepare.py"), str(data), str(built / "compile_parts")], check=True)
     subprocess.run([interpreter("train"), str(ROOT / "training/measure.py"), str(checkpoints), str(data), str(work), str(folder), "--runner", str(built / "make_solids"), "--compiler", str(built / "compile_parts"), "--exact", str(exact)], check=True)
 
@@ -639,7 +639,7 @@ def suite(out: Path, config: Path, checkpoints: Path) -> int:
     measured(folder, checkpoints)
     report, results = joined(folder, config)
     own = Suite(report, results, list(stored_results(checkpoints).values()), read(config), read(LIMITS))
-    only, failed = os.environ.get("PHOTO_TO_SOLID_ONLY"), 0
+    only, failed = os.environ.get("WILLEME_ONLY"), 0
     for name in TESTS:
         if only and only != f"eval::{name}":
             continue

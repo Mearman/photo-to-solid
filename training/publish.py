@@ -20,7 +20,7 @@ import results
 Json = dict[str, Any]
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST, STORED = ROOT / "manifests/deps.json", ROOT / "configs/checkpoints.json"
-REPOSITORY = "Mearman/photo-to-solid"
+REPOSITORY = "Mearman/willeme"
 # The record whose terms are those of every model that this repository trains.
 OWN_TERMS = "photo-to-solid-cad-teacher"
 # The one of the two licences of the project under which it distributes a model.

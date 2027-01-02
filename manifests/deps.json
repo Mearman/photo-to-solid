@@ -19779,7 +19779,7 @@
     {
       "name": "field-mobile-int4",
       "kind": "weight",
-      "source": "https://github.com/Mearman/photo-to-solid/releases/download/custom-checkpoints-1",
+      "source": "https://github.com/Mearman/willeme/releases/download/custom-checkpoints-1",
       "targets": [],
       "status": "recorded",
       "reason": "not-chosen",
@@ -19868,7 +19868,7 @@
     {
       "name": "field-mobile-fp16",
       "kind": "weight",
-      "source": "https://github.com/Mearman/photo-to-solid/releases/download/custom-checkpoints-1",
+      "source": "https://github.com/Mearman/willeme/releases/download/custom-checkpoints-1",
       "targets": [],
       "status": "recorded",
       "reason": "not-chosen",
@@ -19957,7 +19957,7 @@
     {
       "name": "field-desktop-fp16",
       "kind": "weight",
-      "source": "https://github.com/Mearman/photo-to-solid/releases/download/custom-checkpoints-1",
+      "source": "https://github.com/Mearman/willeme/releases/download/custom-checkpoints-1",
       "targets": [],
       "status": "recorded",
       "reason": "not-chosen",
@@ -20046,7 +20046,7 @@
     {
       "name": "dino-mobile-fp16",
       "kind": "weight",
-      "source": "https://github.com/Mearman/photo-to-solid/releases/download/custom-checkpoints-1",
+      "source": "https://github.com/Mearman/willeme/releases/download/custom-checkpoints-1",
       "targets": [],
       "status": "recorded",
       "reason": "not-chosen",
@@ -20130,7 +20130,7 @@
     {
       "name": "dino-mobile-rl-fp16",
       "kind": "weight",
-      "source": "https://github.com/Mearman/photo-to-solid/releases/download/custom-checkpoints-1",
+      "source": "https://github.com/Mearman/willeme/releases/download/custom-checkpoints-1",
       "targets": [],
       "status": "recorded",
       "reason": "not-chosen",
@@ -20224,7 +20224,7 @@
     {
       "name": "dino-mobile-int4",
       "kind": "weight",
-      "source": "https://github.com/Mearman/photo-to-solid/releases/download/custom-checkpoints-1",
+      "source": "https://github.com/Mearman/willeme/releases/download/custom-checkpoints-1",
       "targets": [],
       "status": "recorded",
       "reason": "not-chosen",
@@ -20308,7 +20308,7 @@
     {
       "name": "dino-mobile-rl-int4",
       "kind": "weight",
-      "source": "https://github.com/Mearman/photo-to-solid/releases/download/custom-checkpoints-1",
+      "source": "https://github.com/Mearman/willeme/releases/download/custom-checkpoints-1",
       "targets": [],
       "status": "recorded",
       "reason": "not-chosen",
@@ -20402,7 +20402,7 @@
     {
       "name": "wireframe-mobile-fp16",
       "kind": "weight",
-      "source": "https://github.com/Mearman/photo-to-solid/releases/download/custom-checkpoints-1",
+      "source": "https://github.com/Mearman/willeme/releases/download/custom-checkpoints-1",
       "targets": [],
       "status": "recorded",
       "reason": "not-chosen",
@@ -20486,7 +20486,7 @@
     {
       "name": "wireframe-mobile-rl-fp16",
       "kind": "weight",
-      "source": "https://github.com/Mearman/photo-to-solid/releases/download/custom-checkpoints-1",
+      "source": "https://github.com/Mearman/willeme/releases/download/custom-checkpoints-1",
       "targets": [],
       "status": "recorded",
       "reason": "not-chosen",
@@ -20580,7 +20580,7 @@
     {
       "name": "wireframe-mobile-int4",
       "kind": "weight",
-      "source": "https://github.com/Mearman/photo-to-solid/releases/download/custom-checkpoints-1",
+      "source": "https://github.com/Mearman/willeme/releases/download/custom-checkpoints-1",
       "targets": [],
       "status": "recorded",
       "reason": "not-chosen",
@@ -20664,7 +20664,7 @@
     {
       "name": "wireframe-mobile-rl-int4",
       "kind": "weight",
-      "source": "https://github.com/Mearman/photo-to-solid/releases/download/custom-checkpoints-1",
+      "source": "https://github.com/Mearman/willeme/releases/download/custom-checkpoints-1",
       "targets": [],
       "status": "recorded",
       "reason": "not-chosen",
@@ -20758,7 +20758,7 @@
     {
       "name": "dino-desktop-fp16",
       "kind": "weight",
-      "source": "https://github.com/Mearman/photo-to-solid/releases/download/custom-checkpoints-1",
+      "source": "https://github.com/Mearman/willeme/releases/download/custom-checkpoints-1",
       "targets": [],
       "status": "recorded",
       "reason": "not-chosen",
@@ -20842,7 +20842,7 @@
     {
       "name": "dino-desktop-rl-fp16",
       "kind": "weight",
-      "source": "https://github.com/Mearman/photo-to-solid/releases/download/custom-checkpoints-1",
+      "source": "https://github.com/Mearman/willeme/releases/download/custom-checkpoints-1",
       "targets": [],
       "status": "recorded",
       "reason": "not-chosen",

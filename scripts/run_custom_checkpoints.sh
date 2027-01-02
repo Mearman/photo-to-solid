@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The suite `runtime` of T-009: the custom models in the application's pipeline on every host that the environment has: this machine, a mobile host, and the browsers.
 #
-# scripts/verify_task.py names the environment in PHOTO_TO_SOLID_ENVIRONMENT and, for a run under a fault, the only test in PHOTO_TO_SOLID_ONLY. Without an environment the tests run on this machine alone. The checkpoints of configs/checkpoints.json are fetched first, and mock ones stand in where that file does not exist. A host that the environment has and this script cannot reach fails the suite.
+# scripts/verify_task.py names the environment in WILLEME_ENVIRONMENT and, for a run under a fault, the only test in WILLEME_ONLY. Without an environment the tests run on this machine alone. The checkpoints of configs/checkpoints.json are fetched first, and mock ones stand in where that file does not exist. A host that the environment has and this script cannot reach fails the suite.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # shellcheck source=scripts/ios_simulator.sh
@@ -12,7 +12,7 @@ cd "$(dirname "$0")/.."
 names=(slot_swap sparse_dispatch parametric_dispatch kernels_on_gpu generated_is_inferred tier_selection grammar_masking decoder_depth mobile_peak)
 only=()
 # The names of the test program lack the suite's.
-if [ -n "${PHOTO_TO_SOLID_ONLY:-}" ]; then only=(--exact "${PHOTO_TO_SOLID_ONLY##*::}"); fi
+if [ -n "${WILLEME_ONLY:-}" ]; then only=(--exact "${WILLEME_ONLY##*::}"); fi
 files=(configs manifests/deps.json tests/fixtures/custom)
 failed=0
 if [ -f configs/checkpoints.json ]; then
@@ -48,13 +48,13 @@ ios_simulator() {
     return
   fi
   # A program that simctl starts sees the variables whose names begin with SIMCTL_CHILD_.
-  SIMCTL_CHILD_PHOTO_TO_SOLID_FILES="$PWD" SIMCTL_CHILD_PHOTO_TO_SOLID_ENVIRONMENT=macos-ci \
+  SIMCTL_CHILD_WILLEME_FILES="$PWD" SIMCTL_CHILD_WILLEME_ENVIRONMENT=macos-ci \
     xcrun simctl spawn "$simulator" "$program" --show-output ${only[@]+"${only[@]}"} | told ios-simulator || failed=1
 }
 
 # adb carries the two streams of a device apart, so a library's half-written message could cut a test's line in two: a program joins them on the device.
 android_emulator() {
-  local folder=/data/local/tmp/photo-to-solid-custom program machine lacks file compiler triple
+  local folder=/data/local/tmp/willeme-custom program machine lacks file compiler triple
   if ! start_emulator; then
     missing android-emulator "$lacks"
     return
@@ -70,12 +70,12 @@ android_emulator() {
     adb shell "mkdir -p $folder/$(dirname "$file")"
     adb push "$file" "$folder/$(dirname "$file")/" >/dev/null
   done
-  adb shell "cd $folder && PHOTO_TO_SOLID_FILES=$folder PHOTO_TO_SOLID_ENVIRONMENT=linux-ci ./custom_models --show-output ${only[*]-} 2>&1" | told android-emulator || failed=1
+  adb shell "cd $folder && WILLEME_FILES=$folder WILLEME_ENVIRONMENT=linux-ci ./custom_models --show-output ${only[*]-} 2>&1" | told android-emulator || failed=1
   # The mobile browser's harness boots the device that it needs, or takes this one while it still runs.
 }
 
 native
-case "${PHOTO_TO_SOLID_ENVIRONMENT:-}" in
+case "${WILLEME_ENVIRONMENT:-}" in
   linux-ci)
     playwright test tests/browser/custom-models.spec.ts || failed=1
     android_emulator
