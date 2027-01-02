@@ -72,7 +72,7 @@ jobs:
     strategy:
       fail-fast: false
       # The hosted runners are shared with the account's other repositories, and a whole run has some hundreds of jobs.
-      max-parallel: 5
+      max-parallel: 12
       matrix:
         include: ${{ fromJSON(needs.jobs.outputs.others) }}
     defaults: &defaults
