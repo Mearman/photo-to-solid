@@ -1,0 +1,11 @@
+An iPad counts as the desktop that its page claims to be.
+Environments: macos-ci
+
+diff --git a/crates/probe-web/src/lib.rs b/crates/probe-web/src/lib.rs
+--- a/crates/probe-web/src/lib.rs
++++ b/crates/probe-web/src/lib.rs
+@@ -56,3 +56,3 @@
+     pub fn is_mobile(&self) -> bool {
+-        const DESKTOPS: [&str; 3] = ["Win", "Linux x86_64", "Linux i686"];
++        const DESKTOPS: [&str; 4] = ["Win", "Linux x86_64", "Linux i686", "iPad"];
+         if self.mobile_hint == Some(true) {
