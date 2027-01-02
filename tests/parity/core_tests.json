@@ -167,6 +167,9 @@
   "e2e::queue_writes",
   "e2e::uncleared_slot",
   "e2e::dense_route_withheld",
+  "e2e::dense_failure_on_one_target",
+  "e2e::generated_in_camera",
+  "e2e::parity_bar",
   "e2e::multi_view_parametric"
  ],
  "left_out": [
@@ -274,6 +277,11 @@
    "test": "recon::matching_on_native",
    "reason": "names other environments",
    "quote": "on Metal on `mac-local`"
+  },
+  {
+   "test": "recon::matching_by_platform",
+   "reason": "names other environments",
+   "quote": "on `windows-ci` only"
   },
   {
    "test": "weights::budgets_drive_stages",
