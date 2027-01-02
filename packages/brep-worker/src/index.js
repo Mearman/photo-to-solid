@@ -15,7 +15,7 @@ export async function open(pins) {
   const identity = {
     kernel: 'replicad',
     // A rebuilt kernel may carry a marker of its own, which every export reports.
-    version: `replicad 1.2.2 with replicad-opencascadejs ${picked ? 'picked by the user' : '1.2.1'}${kernel.photoToSolidMarker ? ` ${kernel.photoToSolidMarker}` : ''}`,
+    version: `replicad 1.2.2 with replicad-opencascadejs ${picked ? 'picked by the user' : '1.2.1'}${kernel.willemeMarker ? ` ${kernel.willemeMarker}` : ''}`,
     bridge: BRIDGE,
     digest: await digest(files.module),
     payload: files.module.byteLength + files.loader.byteLength,

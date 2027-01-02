@@ -5,7 +5,7 @@ index 5c403160..193a22af 100755
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
 @@ -638,7 +638,6 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool, baselin
-     if any(entry["name"] == "photo-to-solid" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
+     if any(entry["name"] == "willeme" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
          write_slots(entries, report, output)
      keep_linked_notices(entries, objects, output)
 -    keep_pinned_notices(entries, target, output)

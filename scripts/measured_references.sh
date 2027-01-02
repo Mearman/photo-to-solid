@@ -22,7 +22,7 @@ fail() {
 }
 
 git init -q "$work/upstream"
-git -C "$work/upstream" fetch -q --depth 1 "${PHOTO_TO_SOLID_WEBSFM:-https://github.com/fdahle/websfm}" "$commit" || fail "the upstream source cannot be fetched"
+git -C "$work/upstream" fetch -q --depth 1 "${WILLEME_WEBSFM:-https://github.com/fdahle/websfm}" "$commit" || fail "the upstream source cannot be fetched"
 git -C "$work/upstream" -c advice.detachedHead=false switch -q --detach FETCH_HEAD
 (cd "$work/upstream" && npm ci --ignore-scripts --no-audit --no-fund >"$work/npm.log" 2>&1) || fail "$(tail -n 5 "$work/npm.log")"
 

@@ -1,6 +1,6 @@
 //! The suite `mobile`: the checks of measured reconstruction that a mobile host runs.
 //!
-//! `PHOTO_TO_SOLID_FILES` names the folder that holds `configs/` and `tests/fixtures/`, by default the workspace, and `PHOTO_TO_SOLID_HOST` a mobile host in each line. An argument runs only the tests whose name contains it, or with `--exact` the one that has it as its name.
+//! `WILLEME_FILES` names the folder that holds `configs/` and `tests/fixtures/`, by default the workspace, and `WILLEME_HOST` a mobile host in each line. An argument runs only the tests whose name contains it, or with `--exact` the one that has it as its name.
 
 #![cfg(not(target_family = "wasm"))]
 
@@ -36,7 +36,7 @@ fn main() -> ExitCode {
         };
         filters.is_empty() || filters.iter().any(matches)
     };
-    let place = std::env::var("PHOTO_TO_SOLID_HOST");
+    let place = std::env::var("WILLEME_HOST");
     let place = place.map_or_else(|_| String::new(), |host| format!(" [{host}]"));
     let repository = Repository::found();
     let mut failed = 0;

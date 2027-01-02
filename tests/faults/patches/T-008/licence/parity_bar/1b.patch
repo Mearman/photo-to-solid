@@ -6,7 +6,7 @@ diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 @@ -636,7 +636,7 @@
          if target in APPLICATION_MANIFESTS and "module" in entry and entry["status"] == "shipped" and target in entry["targets"] and not store_signed:
              objects |= build_application(target, entry, output)
-     if any(entry["name"] == "photo-to-solid" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
+     if any(entry["name"] == "willeme" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
 -        write_slots(entries, report, output)
 +        write_slots(entries if target == "macos" else [{**entry, "barred": []} for entry in entries], report, output)
      keep_linked_notices(entries, objects, output)

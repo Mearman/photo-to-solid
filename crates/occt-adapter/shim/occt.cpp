@@ -54,8 +54,8 @@
 #define EXPORTED extern "C" __attribute__((visibility("default")))
 #endif
 
-#ifndef PHOTO_TO_SOLID_MARKER
-#define PHOTO_TO_SOLID_MARKER ""
+#ifndef WILLEME_MARKER
+#define WILLEME_MARKER ""
 #endif
 
 using Shapes = NCollection_IndexedMap<TopoDS_Shape, TopTools_ShapeMapHasher>;
@@ -157,7 +157,7 @@ void Outward(const TopoDS_Shape& shape, const gp_Pnt& point, double* to) {
 
 }  // namespace
 
-EXPORTED const char* p2s_version() { return OCC_VERSION_COMPLETE PHOTO_TO_SOLID_MARKER; }
+EXPORTED const char* p2s_version() { return OCC_VERSION_COMPLETE WILLEME_MARKER; }
 
 EXPORTED Solid* p2s_open() {
   // The library reports on standard output, which belongs to the application.

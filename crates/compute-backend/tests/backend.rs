@@ -120,7 +120,7 @@ fn devices() -> &'static [&'static str] {
     static DEVICES: OnceLock<&[&str]> = OnceLock::new();
     DEVICES.get_or_init(|| {
         let required = ["linux-ci", "mac-local", "slurm-gpu"];
-        let has = match std::env::var("PHOTO_TO_SOLID_ENVIRONMENT") {
+        let has = match std::env::var("WILLEME_ENVIRONMENT") {
             Ok(environment) => required.contains(&environment.as_str()),
             Err(_) => {
                 let opened = PortableBackend::new(Settings::new(TILE_MIN), Meter::new());
@@ -447,7 +447,7 @@ fn cpu_deterministic() {
 
 #[test]
 fn cpu_cross_isa() {
-    if std::env::var_os("PHOTO_TO_SOLID_WRITE_REFERENCES").is_some() {
+    if std::env::var_os("WILLEME_WRITE_REFERENCES").is_some() {
         let folder = root().join("tests/fixtures/compute/cpu_reference");
         std::fs::create_dir_all(&folder).unwrap();
         let scalar = CpuBackend::new().on(VectorPath::Scalar).unwrap();
@@ -538,7 +538,7 @@ impl Clock for Elapsed {
 
 /// Whether this is a host whose speed the plan judges: `mac-local` or `slurm-gpu`.
 fn judges_speed() -> bool {
-    let environment = std::env::var("PHOTO_TO_SOLID_ENVIRONMENT");
+    let environment = std::env::var("WILLEME_ENVIRONMENT");
     environment.is_ok_and(|name| ["mac-local", "slurm-gpu"].contains(&name.as_str()))
 }
 
@@ -946,7 +946,7 @@ fn external_reference() {
             case.kernel
         );
     }
-    if std::env::var("PHOTO_TO_SOLID_ENVIRONMENT").as_deref() == Ok("linux-ci") {
+    if std::env::var("WILLEME_ENVIRONMENT").as_deref() == Ok("linux-ci") {
         let mut python = std::process::Command::new("python3");
         let ended = python
             .arg("scripts/compute_references.py")

@@ -355,7 +355,7 @@ class CheckLicences(unittest.TestCase):
 
     def test_committed_manifest(self) -> None:
         required = read(COMPONENTS)
-        shipped_weight: Object = expand({"use": "shipped", "name": "added", "kind": "weight", "targets": ["linux"], "lineage": {"bases": {"none": "synthetic"}, "teachers": {"none": "synthetic"}, "datasets": ["photo-to-solid"]}})
+        shipped_weight: Object = expand({"use": "shipped", "name": "added", "kind": "weight", "targets": ["linux"], "lineage": {"bases": {"none": "synthetic"}, "teachers": {"none": "synthetic"}, "datasets": ["willeme"]}})
         additions: dict[str, tuple[Object, str]] = {
             "territory": ({"clearance": {"territory": {"excludes": ["UK"]}}}, "A-014"),
             "strong copyleft": ({"licence": "GPL-3.0-only"}, "A-015"),
@@ -480,7 +480,7 @@ class CheckLicences(unittest.TestCase):
                     refused = subprocess.run(["bash", "scripts/build_dist.sh", "pwa", "--manifest", str(listed)], cwd=tree, capture_output=True, text=True, check=False)
                     self.assertNotEqual(refused.returncode, 0)
                     self.assertIn("0.0.1, but Rust's standard library holds", refused.stderr)
-            module = next(path for path in sorted((built / "photo-to-solid").rglob("*.wasm"))).relative_to(built).as_posix()
+            module = next(path for path in sorted((built / "willeme").rglob("*.wasm"))).relative_to(built).as_posix()
             linked = pathlib.Path("evidence", "linked", f"{module}.map")
             objects = checker.linked_objects((built / linked).read_text(encoding="utf-8"))
             # The map holds a crate of the workspace, one of a registry, and the standard library, or the faults below would prove less.

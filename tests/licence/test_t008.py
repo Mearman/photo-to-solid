@@ -20,8 +20,8 @@ import slot_status  # noqa: E402
 
 DATASETS = ROOT / "tests/fixtures/weights/datasets.json"
 COMPONENTS = ROOT / "tests/fixtures/licences/architecture_components.json"
-SLOTS_FILE = "photo-to-solid/weights/slots.json"
-ANCHOR_FILE = "photo-to-solid/weights/anchor.json"
+SLOTS_FILE = "willeme/weights/slots.json"
+ANCHOR_FILE = "willeme/weights/anchor.json"
 GRANTS = ("commercial_use", "redistribution", "modification", "output_use", "worldwide", "irrevocable")
 DIGEST = re.compile(r"[0-9a-f]{64}")
 
@@ -138,7 +138,7 @@ class PhaseOneLicences(unittest.TestCase):
         status = slot_status.wanted(entries, report)
         entries = [slot_status.corrected(entry, status[str(entry["name"])][0]) if entry["name"] in status else entry for entry in entries]
         # The weights and the slot table need no crate, so the project's entry names a file in place of its sources, and every target's bundle is built on each system.
-        project = {**by_name(entries)["photo-to-solid"], "source": "LICENSE-MIT"}
+        project = {**by_name(entries)["willeme"], "source": "LICENSE-MIT"}
         kept = [project, *(entry for entry in entries if entry["kind"] in ("weight", "dataset"))]
         with tempfile.TemporaryDirectory(prefix="parity-bar-") as held:
             changed, baseline = Path(held) / "deps.json", Path(held) / "baseline.json"

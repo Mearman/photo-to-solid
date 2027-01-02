@@ -79,7 +79,7 @@ impl Occt {
     /// The name of the library that is loaded first, which in turn loads those of OCCT beside it.
     #[must_use]
     pub fn library_name() -> String {
-        let name = libloading::library_filename("photo_to_solid_occt");
+        let name = libloading::library_filename("willeme_occt");
         name.to_string_lossy().into_owned()
     }
 

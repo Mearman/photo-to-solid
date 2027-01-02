@@ -24,7 +24,7 @@ pub fn gpu() -> MutexGuard<'static, ()> {
 
 /// The repository, or on a mobile host the folder that holds the files of it that the suite reads.
 pub fn root() -> PathBuf {
-    let files = std::env::var_os("PHOTO_TO_SOLID_FILES").map(PathBuf::from);
+    let files = std::env::var_os("WILLEME_FILES").map(PathBuf::from);
     files.unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."))
 }
 
@@ -34,7 +34,7 @@ pub fn text(path: &str) -> String {
 }
 
 pub fn workload() -> Workload {
-    let named = std::env::var("PHOTO_TO_SOLID_WORKLOAD");
+    let named = std::env::var("WILLEME_WORKLOAD");
     let path = named
         .as_deref()
         .unwrap_or("tests/fixtures/compute/dispatch_workload.json");

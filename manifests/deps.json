@@ -2,7 +2,7 @@
   "schema": 1,
   "entries": [
     {
-      "name": "photo-to-solid",
+      "name": "willeme",
       "kind": "project",
       "source": "crates",
       "targets": [
@@ -9737,7 +9737,7 @@
           [
             "sh",
             "-c",
-            "\"$PHOTO_TO_SOLID_EMSCRIPTEN/5.0.2/emscripten/emcmake\" cmake -S manifold-2800e3b453e4c16b4c28530d8cdaa6451d423369 -B build -DCMAKE_BUILD_TYPE=MinSizeRel -DMANIFOLD_STRICT=ON -DMANIFOLD_PAR=OFF -DMANIFOLD_TEST=OFF -DMANIFOLD_CBIND=OFF -DCMAKE_EXE_LINKER_FLAGS=-Wl,-Map=module.map"
+            "\"$WILLEME_EMSCRIPTEN/5.0.2/emscripten/emcmake\" cmake -S manifold-2800e3b453e4c16b4c28530d8cdaa6451d423369 -B build -DCMAKE_BUILD_TYPE=MinSizeRel -DMANIFOLD_STRICT=ON -DMANIFOLD_PAR=OFF -DMANIFOLD_TEST=OFF -DMANIFOLD_CBIND=OFF -DCMAKE_EXE_LINKER_FLAGS=-Wl,-Map=module.map"
           ],
           [
             "cmake",
@@ -9881,7 +9881,7 @@
           [
             "sh",
             "-c",
-            "\"$PHOTO_TO_SOLID_EMSCRIPTEN/4.0.18/emscripten/emcmake\" cmake -S Clipper2-WASM-3c244f3edd0adae6c851460fc409c15f3d235395/clipper2/Clipper2-642390d0d515cfb645d2ec4d95d218e28be645f4/CPP -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE=-O3 -DCLIPPER2_HI_PRECISION=OFF -DCLIPPER2_TESTS=OFF -DCLIPPER2_EXAMPLES=OFF"
+            "\"$WILLEME_EMSCRIPTEN/4.0.18/emscripten/emcmake\" cmake -S Clipper2-WASM-3c244f3edd0adae6c851460fc409c15f3d235395/clipper2/Clipper2-642390d0d515cfb645d2ec4d95d218e28be645f4/CPP -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE=-O3 -DCLIPPER2_HI_PRECISION=OFF -DCLIPPER2_TESTS=OFF -DCLIPPER2_EXAMPLES=OFF"
           ],
           [
             "cmake",
@@ -9895,12 +9895,12 @@
           [
             "sh",
             "-c",
-            "\"$PHOTO_TO_SOLID_EMSCRIPTEN/4.0.18/emscripten/em++\" -IClipper2-WASM-3c244f3edd0adae6c851460fc409c15f3d235395/clipper2/Clipper2-642390d0d515cfb645d2ec4d95d218e28be645f4/CPP/Clipper2Lib/include -DUSINGZ --bind -sMODULARIZE=1 -sWASM_BIGINT -sALLOW_MEMORY_GROWTH=1 -sEXIT_RUNTIME=0 -sEXPORTED_RUNTIME_METHODS=HEAPU8 -O3 -sDISABLE_EXCEPTION_CATCHING=1 -sEXPORT_ES6=1 -sNO_FILESYSTEM=1 -sENVIRONMENT=web,webview,worker,node -MD -MF build/bindings.o.d -c Clipper2-WASM-3c244f3edd0adae6c851460fc409c15f3d235395/clipper2-wasm/clipper.bindings.cpp -o build/bindings.o"
+            "\"$WILLEME_EMSCRIPTEN/4.0.18/emscripten/em++\" -IClipper2-WASM-3c244f3edd0adae6c851460fc409c15f3d235395/clipper2/Clipper2-642390d0d515cfb645d2ec4d95d218e28be645f4/CPP/Clipper2Lib/include -DUSINGZ --bind -sMODULARIZE=1 -sWASM_BIGINT -sALLOW_MEMORY_GROWTH=1 -sEXIT_RUNTIME=0 -sEXPORTED_RUNTIME_METHODS=HEAPU8 -O3 -sDISABLE_EXCEPTION_CATCHING=1 -sEXPORT_ES6=1 -sNO_FILESYSTEM=1 -sENVIRONMENT=web,webview,worker,node -MD -MF build/bindings.o.d -c Clipper2-WASM-3c244f3edd0adae6c851460fc409c15f3d235395/clipper2-wasm/clipper.bindings.cpp -o build/bindings.o"
           ],
           [
             "sh",
             "-c",
-            "\"$PHOTO_TO_SOLID_EMSCRIPTEN/4.0.18/emscripten/em++\" -IClipper2-WASM-3c244f3edd0adae6c851460fc409c15f3d235395/clipper2/Clipper2-642390d0d515cfb645d2ec4d95d218e28be645f4/CPP/Clipper2Lib/include -DUSINGZ --bind -sMODULARIZE=1 -sWASM_BIGINT -sALLOW_MEMORY_GROWTH=1 -sEXIT_RUNTIME=0 -sEXPORTED_RUNTIME_METHODS=HEAPU8 -O3 -sDISABLE_EXCEPTION_CATCHING=1 -sEXPORT_ES6=1 -sNO_FILESYSTEM=1 -sENVIRONMENT=web,webview,worker,node build/bindings.o build/libClipper2Z.a -o build/clipper2z.js -sEXPORT_NAME=Clipper2Z --post-js Clipper2-WASM-3c244f3edd0adae6c851460fc409c15f3d235395/clipper2-wasm/glue-stub-z.js -Wl,-Map=build/module.map"
+            "\"$WILLEME_EMSCRIPTEN/4.0.18/emscripten/em++\" -IClipper2-WASM-3c244f3edd0adae6c851460fc409c15f3d235395/clipper2/Clipper2-642390d0d515cfb645d2ec4d95d218e28be645f4/CPP/Clipper2Lib/include -DUSINGZ --bind -sMODULARIZE=1 -sWASM_BIGINT -sALLOW_MEMORY_GROWTH=1 -sEXIT_RUNTIME=0 -sEXPORTED_RUNTIME_METHODS=HEAPU8 -O3 -sDISABLE_EXCEPTION_CATCHING=1 -sEXPORT_ES6=1 -sNO_FILESYSTEM=1 -sENVIRONMENT=web,webview,worker,node build/bindings.o build/libClipper2Z.a -o build/clipper2z.js -sEXPORT_NAME=Clipper2Z --post-js Clipper2-WASM-3c244f3edd0adae6c851460fc409c15f3d235395/clipper2-wasm/glue-stub-z.js -Wl,-Map=build/module.map"
           ]
         ],
         "depfiles": "*.o.d",
@@ -10846,7 +10846,7 @@
       "stated_licence": "LGPL-2.1-only",
       "module": {
         "loaded_by": [
-          "photo-to-solid/brep-worker/bridge.js"
+          "willeme/brep-worker/bridge.js"
         ],
         "replace": {
           "pwa": {
@@ -10898,7 +10898,7 @@
           [
             "sh",
             "-c",
-            "\"$PHOTO_TO_SOLID_SCRIPTS/rebuild_exact_module.sh\" --evidence ."
+            "\"$WILLEME_SCRIPTS/rebuild_exact_module.sh\" --evidence ."
           ]
         ],
         "depfiles": "depfiles/*.d",
@@ -11048,18 +11048,18 @@
         "*/8_0_2/*/installed/inc/*",
         "*/8_0_2/*/objects/*",
         "CMakeFiles/TK*.dir/*",
-        "CMakeFiles/photo_to_solid_occt.dir/*"
+        "CMakeFiles/willeme_occt.dir/*"
       ],
       "module": {
         "loaded_by": [
-          "photo-to-solid/occt-adapter/libocct_adapter.rlib",
-          "photo-to-solid/exact-slot/libexact_slot.rlib"
+          "willeme/occt-adapter/libocct_adapter.rlib",
+          "willeme/exact-slot/libexact_slot.rlib"
         ],
         "replace": {
           "linux": {
             "method": "dynamic-library",
             "files": [
-              "occt/libphoto_to_solid_occt.so",
+              "occt/libwilleme_occt.so",
               "occt/libTKernel.so.8.0",
               "occt/libTKMath.so.8.0",
               "occt/libTKG2d.so.8.0",
@@ -11080,7 +11080,7 @@
           "macos": {
             "method": "dynamic-library",
             "files": [
-              "occt/libphoto_to_solid_occt.dylib",
+              "occt/libwilleme_occt.dylib",
               "occt/libTKernel.8.0.dylib",
               "occt/libTKMath.8.0.dylib",
               "occt/libTKG2d.8.0.dylib",
@@ -11101,7 +11101,7 @@
           "windows": {
             "method": "dynamic-library",
             "files": [
-              "occt/photo_to_solid_occt.dll",
+              "occt/willeme_occt.dll",
               "occt/TKernel.dll",
               "occt/TKMath.dll",
               "occt/TKG2d.dll",

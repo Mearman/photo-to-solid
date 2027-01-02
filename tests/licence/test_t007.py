@@ -94,7 +94,7 @@ class ExactKernelLicences(unittest.TestCase):
         # One that is slipped in beside the kernel is found.
         with tempfile.TemporaryDirectory() as scratch:
             copy = copied(bundle(TARGETS[0]), scratch)
-            tool = "photo-to-solid/cadquery.js"
+            tool = "willeme/cadquery.js"
             (copy / tool).write_text("export default 1;\n", encoding="utf-8")
             relisted(copy, {tool: "cadquery"})
             self.assertTrue(any("cadquery" in line for line in judge(copy)[1] if line.startswith("A-062: ")))

@@ -26,7 +26,7 @@ def holds_kernels(target: str, folder: Path) -> list[str]:
         return [f"{module}/{file['path']}" for module, file in pins if held.get(f"{module}/{file['path']}") != file["sha256"]]
     lacking = []
     for library, (crate, symbol) in LIBRARIES.items():
-        built = [folder / path for path in listed if path.startswith(f"photo-to-solid/{crate}/")]
+        built = [folder / path for path in listed if path.startswith(f"willeme/{crate}/")]
         if not any(symbol in path.read_bytes() for path in built):
             lacking.append(library)
     return lacking
@@ -45,10 +45,10 @@ class SolidEngineLicences(unittest.TestCase):
         with tempfile.TemporaryDirectory() as name:
             copy = Path(name, TARGETS[0])
             shutil.copytree(bundle(TARGETS[0]), copy)
-            tool = copy / "photo-to-solid/imagetracerjs.js"
+            tool = copy / "willeme/imagetracerjs.js"
             tool.write_text("export default 1;\n", encoding="utf-8")
             listing = json.loads((copy / "bundle.json").read_text(encoding="utf-8"))
-            listing["files"].append({"path": "photo-to-solid/imagetracerjs.js", "sha256": hashlib.sha256(tool.read_bytes()).hexdigest(), "entry": "imagetracerjs"})
+            listing["files"].append({"path": "willeme/imagetracerjs.js", "sha256": hashlib.sha256(tool.read_bytes()).hexdigest(), "entry": "imagetracerjs"})
             (copy / "bundle.json").write_text(json.dumps(listing), encoding="utf-8")
             status, lines = judge(copy)
             self.assertEqual(status, 1)

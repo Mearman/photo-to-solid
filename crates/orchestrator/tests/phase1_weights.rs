@@ -1,6 +1,6 @@
 //! The suite `weights` of T-008: the networks of the component table on the backends of this host.
 //!
-//! A weight that the build ships runs from its converted files, which `scripts/phase1_baseline.py --provision FOLDER` writes and `PHOTO_TO_SOLID_WEIGHTS` names. Every other one runs on its synthetic network.
+//! A weight that the build ships runs from its converted files, which `scripts/phase1_baseline.py --provision FOLDER` writes and `WILLEME_WEIGHTS` names. Every other one runs on its synthetic network.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 
@@ -71,7 +71,7 @@ fn cpu() -> Rc<dyn ComputeBackend> {
 type Opened = (&'static str, Rc<dyn ComputeBackend>, Meter);
 
 fn environment(name: &str) -> bool {
-    std::env::var("PHOTO_TO_SOLID_ENVIRONMENT").as_deref() == Ok(name)
+    std::env::var("WILLEME_ENVIRONMENT").as_deref() == Ok(name)
 }
 
 macro_rules! opened {
@@ -163,8 +163,8 @@ fn pinned_forms() -> BTreeMap<String, BTreeMap<String, u64>> {
 
 /// The form of a weight that ships with the largest precision up to `most`, or else its smallest one, from the provisioned files, each checked against the manifest.
 fn provisioned(name: &str, most: Precision) -> Form {
-    let folder = std::env::var_os("PHOTO_TO_SOLID_WEIGHTS").unwrap_or_else(|| {
-        panic!("{name} ships: run scripts/phase1_baseline.py --provision FOLDER and name the folder in PHOTO_TO_SOLID_WEIGHTS")
+    let folder = std::env::var_os("WILLEME_WEIGHTS").unwrap_or_else(|| {
+        panic!("{name} ships: run scripts/phase1_baseline.py --provision FOLDER and name the folder in WILLEME_WEIGHTS")
     });
     let chunk = limits().scalar("store_chunk_max", "bytes").unwrap() as usize;
     let pinned = &shipped()[name];
@@ -497,7 +497,7 @@ fn real_inference() {
         assert!(engine.ran_only_on(backend), "{name}: {:?}", engine.asked);
     }
     // One that loses is not in the build, and then its slot has the component without a weight.
-    let folder = std::env::temp_dir().join(format!("photo-to-solid-losing-{}", std::process::id()));
+    let folder = std::env::temp_dir().join(format!("willeme-losing-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
     let (manifest, lost) = (folder.join("deps.json"), folder.join("report.json"));
     std::fs::copy(root().join("manifests/deps.json"), &manifest).unwrap();

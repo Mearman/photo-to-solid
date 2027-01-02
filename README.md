@@ -55,7 +55,7 @@ Each suite of a task names the environments that it must pass in:
 | `mac-local` | A Mac with Apple silicon and Xcode, which `DEVELOPER_DIR` selects if it is not in `/Applications` |
 | `slurm-gpu` | A SLURM job that holds one of the NVIDIA GPUs listed in `PLAN.md`, on an x86-64 cluster |
 
-The setup installs the other tools into `~/.cache/photo-to-solid/<environment>`, or into the folder that `PHOTO_TO_SOLID_PREFIX` names, and can take several gigabytes. It does not install Bash, Git, Java, Xcode, Visual Studio, SLURM, or the NVIDIA driver, whose versions must match those in [`tools.json`](tests/fixtures/setup/tools.json). Commit your changes first, because a run tests the current commit. On a Mac, for example:
+The setup installs the other tools into `~/.cache/willeme/<environment>`, or into the folder that `WILLEME_PREFIX` names, and can take several gigabytes. It does not install Bash, Git, Java, Xcode, Visual Studio, SLURM, or the NVIDIA driver, whose versions must match those in [`tools.json`](tests/fixtures/setup/tools.json). Commit your changes first, because a run tests the current commit. On a Mac, for example:
 
 ```sh
 scripts/setup_env.sh mac-local
@@ -77,7 +77,7 @@ This reads the counted reports from GitHub. It needs the [GitHub CLI](https://cl
 It prints nothing and exits 0 when the task is verified. Otherwise it prints one line for each problem and exits 1, which is normal for a commit that has not been through every environment:
 
 ```text
-linux-ci: no report on the suite <suite> from a run of .github/workflows/verify.yml in <owner>/photo-to-solid at <commit>
+linux-ci: no report on the suite <suite> from a run of .github/workflows/verify.yml in <owner>/willeme at <commit>
 mac-local: no signed report for <commit> on verify-reports
 ```
 

@@ -33,11 +33,11 @@ use crate::{Checked, Counter, ensure, kernels};
 pub struct Repository(pub PathBuf);
 
 impl Repository {
-    /// The folder that `PHOTO_TO_SOLID_FILES` names, or the workspace.
+    /// The folder that `WILLEME_FILES` names, or the workspace.
     #[must_use]
     pub fn found() -> Self {
         let workspace = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
-        let named = std::env::var_os("PHOTO_TO_SOLID_FILES");
+        let named = std::env::var_os("WILLEME_FILES");
         Self(PathBuf::from(named.unwrap_or_else(|| workspace.into())))
     }
 
@@ -123,7 +123,7 @@ pub fn gpu() -> MutexGuard<'static, ()> {
 
 /// The environment of the plan in which the checks run, if any.
 fn environment() -> Option<String> {
-    std::env::var("PHOTO_TO_SOLID_ENVIRONMENT").ok()
+    std::env::var("WILLEME_ENVIRONMENT").ok()
 }
 
 /// Whether the plan names this environment for the checks on a GPU. Outside the plan's environments a device is used where there is one.

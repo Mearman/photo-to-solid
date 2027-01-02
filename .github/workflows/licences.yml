@@ -24,14 +24,14 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - name: Choose the prefix
-        run: echo "PHOTO_TO_SOLID_PREFIX=$RUNNER_TEMP/photo-to-solid" >> "$GITHUB_ENV"
+        run: echo "WILLEME_PREFIX=$RUNNER_TEMP/willeme" >> "$GITHUB_ENV"
       - name: Install Rust and Node
         run: scripts/setup_env.sh linux-ci --only rustc cargo node
       - name: Test the gate and the committed manifests
         run: |
           set -o pipefail
-          export CARGO_HOME="$PHOTO_TO_SOLID_PREFIX/cargo" RUSTUP_HOME="$PHOTO_TO_SOLID_PREFIX/rustup"
-          export PATH="$CARGO_HOME/bin:$PHOTO_TO_SOLID_PREFIX/node/bin:$PATH"
+          export CARGO_HOME="$WILLEME_PREFIX/cargo" RUSTUP_HOME="$WILLEME_PREFIX/rustup"
+          export PATH="$CARGO_HOME/bin:$WILLEME_PREFIX/node/bin:$PATH"
           python3 -m unittest -v tests.test_check_licences 2>&1 | tee result.txt
           # A skipped test is a failure (PLAN.md, T-002).
           ! grep -q skipped result.txt

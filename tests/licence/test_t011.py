@@ -42,7 +42,7 @@ class MeasuredReconstructionLicences(unittest.TestCase):
             with self.subTest(target):
                 folder = bundle(target)
                 listed = files(folder)
-                self.assertTrue([path for path in listed if path.startswith("photo-to-solid/measured-recon/")], "the bundle does not hold the port")
+                self.assertTrue([path for path in listed if path.startswith("willeme/measured-recon/")], "the bundle does not hold the port")
                 self.assertEqual(listed.get(NOTICE), "websfm")
                 self.assertEqual((folder / NOTICE).read_bytes(), LICENCE.read_bytes())
                 self.assertEqual(refusals(judge(folder)[1]), [])

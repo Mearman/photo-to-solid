@@ -977,12 +977,12 @@ pub fn exact_kernel() -> Rc<dyn ExactKernel> {
 
 /// The same, with the name of the place where it runs, which an export records.
 pub fn exact_kernel_in(boundary: &str) -> Rc<dyn ExactKernel> {
-    let folder = std::env::var_os("PHOTO_TO_SOLID_OCCT").map(PathBuf::from);
+    let folder = std::env::var_os("WILLEME_OCCT").map(PathBuf::from);
     let folder = folder.unwrap_or_else(|| root().join("target/occt/host/shipped"));
     let library = folder.join(occt_adapter::Occt::library_name());
     assert!(
         library.is_file(),
-        "there is no exact kernel at {}: run scripts/native_occt.sh, or name the folder of its libraries in PHOTO_TO_SOLID_OCCT",
+        "there is no exact kernel at {}: run scripts/native_occt.sh, or name the folder of its libraries in WILLEME_OCCT",
         library.display()
     );
     Rc::new(occt_adapter::Occt::new(folder, boundary))

@@ -56,7 +56,7 @@ class Desktop implements Browser {
     };
   }
 
-  /** Opens a page, and a fresh one in its place where the browser shows nothing of it in time. WebKit sometimes never does, although the server has sent the page (https://github.com/Mearman/photo-to-solid/issues/56). A page that is given up can still come late, and does nothing then, since nobody begins its application. */
+  /** Opens a page, and a fresh one in its place where the browser shows nothing of it in time. WebKit sometimes never does, although the server has sent the page (https://github.com/Mearman/willeme/issues/56). A page that is given up can still come late, and does nothing then, since nobody begins its application. */
   private async arrive(address: string, over: AbortSignal): Promise<Page> {
     for (let tries = 1; ; tries += 1) {
       const page = await this.context.newPage();
@@ -126,7 +126,7 @@ export function declare(names: string[], run: (name: string, driver: Driver, eng
   for (const name of names) {
     test(name, async ({}, information) => {
       const engine = ENGINES[information.project.name as keyof typeof ENGINES];
-      const profile = await mkdtemp(join(tmpdir(), 'photo-to-solid-'));
+      const profile = await mkdtemp(join(tmpdir(), 'willeme-'));
       const options = gpu ? launch(information.project.name) : {};
       const context = await engine.launchPersistentContext(profile, { acceptDownloads: true, ...options });
       const driver = new Driver(new Desktop(context, profile, information.project.name), built);

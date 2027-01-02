@@ -1,6 +1,6 @@
 //! The suite `runtime`: the `host::` tests on this native host, and the `runtime::` tests.
 //!
-//! The program is its own application, helper process, and measuring process, so it runs on a mobile host as well as under Cargo. It prints a line for each test in the form of `cargo test`. An argument runs only the tests whose name contains it, or with `--exact` the one that has it as its name. `PHOTO_TO_SOLID_HOST` names a mobile host in each line.
+//! The program is its own application, helper process, and measuring process, so it runs on a mobile host as well as under Cargo. It prints a line for each test in the form of `cargo test`. An argument runs only the tests whose name contains it, or with `--exact` the one that has it as its name. `WILLEME_HOST` names a mobile host in each line.
 
 #![cfg(not(target_family = "wasm"))]
 // The allocator that measures peaks and the debugger calls that freeze a Windows process are unsafe interfaces.

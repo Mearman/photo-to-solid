@@ -26,7 +26,7 @@ fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/lib/$abi"
-PHOTO_TO_SOLID_OCCT_BUILD=${PHOTO_TO_SOLID_OCCT_BUILD:-$PWD/kernel} PHOTO_TO_SOLID_MARKER=$marker scripts/native_occt.sh --build "android-$abi" "$work/kernel"
+WILLEME_OCCT_BUILD=${WILLEME_OCCT_BUILD:-$PWD/kernel} WILLEME_MARKER=$marker scripts/native_occt.sh --build "android-$abi" "$work/kernel"
 cp "$work"/kernel/*.so "$work/lib/$abi/"
 # The program of the application, linked again from its own objects.
 (cd objects && "$linker" @arguments -o "$work/lib/$abi/libprogram.so")

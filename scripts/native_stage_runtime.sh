@@ -3,7 +3,7 @@
 #
 # A caller can name another package with such a test program in NATIVE_PACKAGE, the program in NATIVE_TEST, and the prefix of its tests in NATIVE_SUITE, as scripts/native_ingestion.sh does.
 #
-# scripts/verify_task.py names the environment in PHOTO_TO_SOLID_ENVIRONMENT and, for a run under a fault, the only test in PHOTO_TO_SOLID_ONLY. Without an environment only this machine is tested. A mobile host that the environment has and this script cannot reach fails the suite.
+# scripts/verify_task.py names the environment in WILLEME_ENVIRONMENT and, for a run under a fault, the only test in WILLEME_ONLY. Without an environment only this machine is tested. A mobile host that the environment has and this script cannot reach fails the suite.
 #
 # shellcheck disable=SC2329 # `application` calls the functions of a host by their names.
 set -euo pipefail
@@ -20,7 +20,7 @@ packages=(-p "$package")
 if [ "$package" = stage-runtime ]; then packages+=(-p store-native); fi
 
 only=()
-if [ -n "${PHOTO_TO_SOLID_ONLY:-}" ]; then only=(--exact "$PHOTO_TO_SOLID_ONLY"); fi
+if [ -n "${WILLEME_ONLY:-}" ]; then only=(--exact "$WILLEME_ONLY"); fi
 failed=0
 
 # Prints the path of the test program that Cargo builds for a target.
@@ -51,7 +51,7 @@ lost() {
 application() {
   local seconds began
   if [ "$package" != stage-runtime ]; then return; fi
-  if [ "${PHOTO_TO_SOLID_ONLY:-host::suspended_time}" != host::suspended_time ]; then return; fi
+  if [ "${WILLEME_ONLY:-host::suspended_time}" != host::suspended_time ]; then return; fi
   "$1_open" || return 1
   began=$SECONDS
   until "$1_there" "test -e done" 2>/dev/null; do
@@ -94,19 +94,19 @@ ios_open() {
 ios_there() { (cd "$own" && sh -c "$1"); }
 ios_cover() { xcrun simctl launch "$simulator" com.apple.Preferences >/dev/null; }
 ios_uncover() {
-  SIMCTL_CHILD_PHOTO_TO_SOLID_HOST=ios-simulator SIMCTL_CHILD_PHOTO_TO_SOLID_FILES="$PWD" SIMCTL_CHILD_PHOTO_TO_SOLID_PROGRAM="$program" \
+  SIMCTL_CHILD_WILLEME_HOST=ios-simulator SIMCTL_CHILD_WILLEME_FILES="$PWD" SIMCTL_CHILD_WILLEME_PROGRAM="$program" \
     xcrun simctl launch "$simulator" "$application" >/dev/null
 }
 
 ios_simulator() {
-  local application=org.phototosolid.runtime own program
+  local application=org.willeme.runtime own program
   program=$(build aarch64-apple-ios-sim)
   if ! start_simulator; then
     missing ios-simulator "no iOS simulator is installed, or it did not start"
     return
   fi
   # A program that simctl starts sees the variables whose names begin with SIMCTL_CHILD_.
-  SIMCTL_CHILD_PHOTO_TO_SOLID_HOST=ios-simulator SIMCTL_CHILD_PHOTO_TO_SOLID_FILES="$PWD" \
+  SIMCTL_CHILD_WILLEME_HOST=ios-simulator SIMCTL_CHILD_WILLEME_FILES="$PWD" \
     xcrun simctl spawn "$simulator" "$program" ${only[@]+"${only[@]}"} || failed=1
   application ios || lost ios-simulator
 }
@@ -136,7 +136,7 @@ PYTHON
   "$tools/zipalign" -f 4 "$place/plain.apk" "$place/tests.apk" || return 1
   keytool -genkeypair -keystore "$place/key" -storepass android -alias tests -dname CN=tests -keyalg EC >/dev/null 2>&1 || return 1
   "$tools/apksigner" sign --ks "$place/key" --ks-pass pass:android "$place/tests.apk" || return 1
-  printf 'PHOTO_TO_SOLID_FILES=%s\nPHOTO_TO_SOLID_HOST=android-emulator\n' "$folder" >"$place/application.env"
+  printf 'WILLEME_FILES=%s\nWILLEME_HOST=android-emulator\n' "$folder" >"$place/application.env"
   adb push "$place/application.env" "$folder/" >/dev/null
   # Android keeps an application whose update has another key, so the one of an earlier run goes first.
   adb uninstall "$application" >/dev/null 2>&1 || true
@@ -153,8 +153,8 @@ android_uncover() { adb shell "am start -W -n $application/android.app.NativeAct
 
 # adb carries the two streams of a device apart, so a library's half-written message could cut a test's line in two: a program joins them on the device.
 android_emulator() {
-  local folder=/data/local/tmp/photo-to-solid program machine lacks
-  local application=org.phototosolid.runtime own=/data/data/org.phototosolid.runtime/files
+  local folder=/data/local/tmp/willeme program machine lacks
+  local application=org.willeme.runtime own=/data/data/org.willeme.runtime/files
   if ! start_emulator; then
     missing android-emulator "$lacks"
     return
@@ -164,11 +164,11 @@ android_emulator() {
   adb push "$program" "$folder/runtime" >/dev/null
   adb push configs/limits.json "$folder/configs/" >/dev/null
   adb push tests/fixtures/storage/mapping_workload.json "$folder/tests/fixtures/storage/" >/dev/null
-  adb shell "cd $folder && TMPDIR=$folder/tmp PHOTO_TO_SOLID_FILES=$folder PHOTO_TO_SOLID_HOST=android-emulator ./runtime ${only[*]-} 2>&1" || failed=1
+  adb shell "cd $folder && TMPDIR=$folder/tmp WILLEME_FILES=$folder WILLEME_HOST=android-emulator ./runtime ${only[*]-} 2>&1" || failed=1
   application android || lost android-emulator
 }
 
-case "${PHOTO_TO_SOLID_ENVIRONMENT:-}" in
+case "${WILLEME_ENVIRONMENT:-}" in
   linux-ci) android_emulator ;;
   macos-ci) ios_simulator ;;
 esac

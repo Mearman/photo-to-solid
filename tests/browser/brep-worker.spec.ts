@@ -11,7 +11,7 @@ const ENGINES = { chromium, firefox, webkit };
 
 async function onPage(name: string, engine: string): Promise<void> {
   // A browser without a profile on disk forgets what a worker has stored as soon as that worker ends.
-  const profile = await mkdtemp(join(tmpdir(), 'photo-to-solid-'));
+  const profile = await mkdtemp(join(tmpdir(), 'willeme-'));
   const context = await ENGINES[engine as keyof typeof ENGINES].launchPersistentContext(profile);
   try {
     const page = await context.newPage();

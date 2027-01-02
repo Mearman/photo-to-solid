@@ -34,9 +34,9 @@ pub fn harness(
     let chosen: VecDeque<_> = chosen.collect();
     let total = chosen.len();
     println!("\nrunning {total} tests");
-    let place = std::env::var("PHOTO_TO_SOLID_HOST");
+    let place = std::env::var("WILLEME_HOST");
     let place = place.map_or_else(|_| String::new(), |host| format!(" [{host}]"));
-    let base = std::env::temp_dir().join(format!("photo-to-solid-runtime-{}", std::process::id()));
+    let base = std::env::temp_dir().join(format!("willeme-runtime-{}", std::process::id()));
     let (waiting, failures) = (Mutex::new(chosen), Mutex::new(Vec::new()));
     std::thread::scope(|scope| {
         for _ in 0..AT_ONCE {

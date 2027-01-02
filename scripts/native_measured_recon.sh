@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The suite `mobile` of T-011: measured reconstruction on the mobile host that the environment has.
 #
-# scripts/verify_task.py names the environment in PHOTO_TO_SOLID_ENVIRONMENT and, for a run under a fault, the only test in PHOTO_TO_SOLID_ONLY. Without an environment the tests run on this machine. A mobile host that the environment has and this script cannot reach fails the suite.
+# scripts/verify_task.py names the environment in WILLEME_ENVIRONMENT and, for a run under a fault, the only test in WILLEME_ONLY. Without an environment the tests run on this machine. A mobile host that the environment has and this script cannot reach fails the suite.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # shellcheck source=scripts/ios_simulator.sh
@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 . scripts/android_emulator.sh
 
 only=()
-if [ -n "${PHOTO_TO_SOLID_ONLY:-}" ]; then only=(--exact "$PHOTO_TO_SOLID_ONLY"); fi
+if [ -n "${WILLEME_ONLY:-}" ]; then only=(--exact "$WILLEME_ONLY"); fi
 files=(configs tests/fixtures/compute tests/fixtures/measured)
 failed=0
 
@@ -35,14 +35,14 @@ ios_simulator() {
     return
   fi
   # A program that simctl starts sees the variables whose names begin with SIMCTL_CHILD_.
-  SIMCTL_CHILD_PHOTO_TO_SOLID_HOST=ios-simulator SIMCTL_CHILD_PHOTO_TO_SOLID_FILES="$PWD" \
-    SIMCTL_CHILD_PHOTO_TO_SOLID_ENVIRONMENT=macos-ci \
+  SIMCTL_CHILD_WILLEME_HOST=ios-simulator SIMCTL_CHILD_WILLEME_FILES="$PWD" \
+    SIMCTL_CHILD_WILLEME_ENVIRONMENT=macos-ci \
     xcrun simctl spawn "$simulator" "$program" ${only[@]+"${only[@]}"} || failed=1
 }
 
 # adb carries the two streams of a device apart, so a library's half-written message could cut a test's line in two: a program joins them on the device.
 android_emulator() {
-  local folder=/data/local/tmp/photo-to-solid-recon program machine lacks file compiler triple
+  local folder=/data/local/tmp/willeme-recon program machine lacks file compiler triple
   if ! start_emulator; then
     missing android-emulator "$lacks"
     return
@@ -55,10 +55,10 @@ android_emulator() {
   adb shell "rm -rf $folder && mkdir -p $folder/tests/fixtures"
   adb push "$program" "$folder/mobile" >/dev/null
   for file in "${files[@]}"; do adb push "$file" "$folder/$(dirname "$file")/" >/dev/null; done
-  adb shell "cd $folder && PHOTO_TO_SOLID_FILES=$folder PHOTO_TO_SOLID_HOST=android-emulator PHOTO_TO_SOLID_ENVIRONMENT=linux-ci ./mobile ${only[*]-} 2>&1" || failed=1
+  adb shell "cd $folder && WILLEME_FILES=$folder WILLEME_HOST=android-emulator WILLEME_ENVIRONMENT=linux-ci ./mobile ${only[*]-} 2>&1" || failed=1
 }
 
-case "${PHOTO_TO_SOLID_ENVIRONMENT:-}" in
+case "${WILLEME_ENVIRONMENT:-}" in
   linux-ci) android_emulator ;;
   macos-ci) ios_simulator ;;
   *) cargo test --locked -p recon-testkit --test mobile -- ${only[@]+"${only[@]}"} || failed=1 ;;

@@ -14,7 +14,7 @@ use runtime_testkit::mocks::Edge;
 
 /// The release that `scripts/native_occt.sh` builds.
 pub const RELEASE: &str = "8.0.2";
-const SHIPPED: &str = "PHOTO_TO_SOLID_OCCT";
+const SHIPPED: &str = "WILLEME_OCCT";
 
 pub const MEANS: Means = Means {
     kernel: |supply, edge| {

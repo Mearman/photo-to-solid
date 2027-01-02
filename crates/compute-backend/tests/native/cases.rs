@@ -75,7 +75,7 @@ struct Folder(PathBuf);
 
 impl Folder {
     fn new(name: &str) -> Self {
-        let own = format!("photo-to-solid-native-{}-{name}", std::process::id());
+        let own = format!("willeme-native-{}-{name}", std::process::id());
         let path = std::env::temp_dir().join(own);
         drop(std::fs::remove_dir_all(&path));
         std::fs::create_dir_all(&path).unwrap();
@@ -611,7 +611,7 @@ fn every_added_kernel() {
         assert!(wrong.is_empty(), "{name}: {wrong:#?}");
     }
     #[cfg(target_os = "linux")]
-    if std::env::var_os("PHOTO_TO_SOLID_ONNXRUNTIME").is_some() || environment("linux-ci") {
+    if std::env::var_os("WILLEME_ONNXRUNTIME").is_some() || environment("linux-ci") {
         // The runtime of Windows ML, which computes the same graphs here.
         let far = shares(&onnx(None), |case| run(cpu.as_ref(), case));
         println!("onnx: {far:?}");
@@ -1096,7 +1096,7 @@ fn drivers() {
             other => panic!("{library}: {other:?}"),
         })
     };
-    let absent = "photo-to-solid-no-driver";
+    let absent = "willeme-no-driver";
     #[allow(unsafe_code)]
     // SAFETY: there is no such library, so no code of one runs.
     let own = unsafe { libloading::Library::new(absent) };
@@ -1396,7 +1396,7 @@ fn onnx(
 ) -> compute_backend::neural::NeuralBackend<compute_backend::neural::onnx::OnnxRuntime> {
     use compute_backend::neural::NeuralBackend;
     use compute_backend::neural::onnx::OnnxRuntime;
-    let library = std::env::var("PHOTO_TO_SOLID_ONNXRUNTIME").unwrap();
+    let library = std::env::var("WILLEME_ONNXRUNTIME").unwrap();
     let listed = listed.map(stand_in);
     let open = move || OnnxRuntime::open(&library, &Listed::default(), listed.as_ref());
     NeuralBackend::new("onnx", open, Meter::new()).unwrap()

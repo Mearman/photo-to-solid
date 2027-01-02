@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # The suite `kernels` of T-006: the native kernels and the writers on this machine and on the mobile host that the environment has.
 #
-# scripts/verify_task.py names the environment in PHOTO_TO_SOLID_ENVIRONMENT and, for a run under a fault, the only test in PHOTO_TO_SOLID_ONLY. Without an environment only this machine is tested. A mobile host that the environment has and this script cannot reach fails the suite.
+# scripts/verify_task.py names the environment in WILLEME_ENVIRONMENT and, for a run under a fault, the only test in WILLEME_ONLY. Without an environment only this machine is tested. A mobile host that the environment has and this script cannot reach fails the suite.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # shellcheck source=scripts/ios_simulator.sh
 . scripts/ios_simulator.sh
 
 only=()
-if [ -n "${PHOTO_TO_SOLID_ONLY:-}" ]; then only=(--exact "$PHOTO_TO_SOLID_ONLY"); fi
+if [ -n "${WILLEME_ONLY:-}" ]; then only=(--exact "$WILLEME_ONLY"); fi
 files=(configs/limits.json configs/parity_tolerances.json tests/fixtures/solid/booleans.json tests/fixtures/solid/serialised.json)
 failed=0
 
@@ -34,13 +34,13 @@ ios_simulator() {
     return
   fi
   # A program that simctl starts sees the variables whose names begin with SIMCTL_CHILD_.
-  SIMCTL_CHILD_PHOTO_TO_SOLID_HOST=ios-simulator SIMCTL_CHILD_PHOTO_TO_SOLID_FILES="$PWD" \
+  SIMCTL_CHILD_WILLEME_HOST=ios-simulator SIMCTL_CHILD_WILLEME_FILES="$PWD" \
     xcrun simctl spawn "$simulator" "$program" ${only[@]+"${only[@]}"} || failed=1
 }
 
 # adb carries the two streams of a device apart, so a library's half-written message could cut a test's line in two: a program joins them on the device.
 android_emulator() {
-  local folder=/data/local/tmp/photo-to-solid-kernels program compiler machine triple image file
+  local folder=/data/local/tmp/willeme-kernels program compiler machine triple image file
   if ! command -v adb >/dev/null || ! adb get-state >/dev/null 2>&1; then
     if ! command -v emulator >/dev/null; then
       missing android-emulator "neither a running Android device nor the emulator was found"
@@ -48,8 +48,8 @@ android_emulator() {
     fi
     # The folders of an installed image spell its name.
     image=$(cd "${ANDROID_HOME:?}" && printf '%s\n' system-images/*/*/* | head -n 1 | tr / ';')
-    echo no | avdmanager create avd --force --name photo-to-solid-kernels --package "$image" >/dev/null
-    emulator -avd photo-to-solid-kernels -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect >/dev/null 2>&1 &
+    echo no | avdmanager create avd --force --name willeme-kernels --package "$image" >/dev/null
+    emulator -avd willeme-kernels -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect >/dev/null 2>&1 &
     adb wait-for-device
   fi
   until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 1; done
@@ -67,10 +67,10 @@ android_emulator() {
   adb shell "rm -rf $folder && mkdir -p $folder/configs $folder/tests/fixtures/solid"
   adb push "$program" "$folder/kernels" >/dev/null
   for file in "${files[@]}"; do adb push "$file" "$folder/$file" >/dev/null; done
-  adb shell "cd $folder && PHOTO_TO_SOLID_FILES=$folder PHOTO_TO_SOLID_HOST=android-emulator ./kernels ${only[*]-} 2>&1" || failed=1
+  adb shell "cd $folder && WILLEME_FILES=$folder WILLEME_HOST=android-emulator ./kernels ${only[*]-} 2>&1" || failed=1
 }
 
-case "${PHOTO_TO_SOLID_ENVIRONMENT:-}" in
+case "${WILLEME_ENVIRONMENT:-}" in
   linux-ci) android_emulator ;;
   macos-ci) ios_simulator ;;
 esac

@@ -334,7 +334,7 @@ impl CoreMlRuntime {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         let refused = |error: &dyn std::fmt::Display| BackendError::Pipeline(error.to_string());
         let number = NEXT.fetch_add(1, Ordering::Relaxed);
-        let file = format!("photo-to-solid-{}-{number}.mlmodel", std::process::id());
+        let file = format!("willeme-{}-{number}.mlmodel", std::process::id());
         let file = std::env::temp_dir().join(file);
         std::fs::write(&file, text).map_err(|error| refused(&error))?;
         let source = NSURL::fileURLWithPath(&NSString::from_str(&file.to_string_lossy()));

@@ -6,14 +6,14 @@
    "entry": "manifold-3d"
   },
   {
-   "path": "photo-to-solid/brep-worker/bridge.js",
+   "path": "willeme/brep-worker/bridge.js",
    "sha256": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
-   "entry": "photo-to-solid"
+   "entry": "willeme"
   },
   {
-   "path": "photo-to-solid/shape/volume.js",
+   "path": "willeme/shape/volume.js",
    "sha256": "3f47c4638d7d2e583615a6e6330eec1dc45b500e50c22a6c6255fb9f4466898b",
-   "entry": "photo-to-solid"
+   "entry": "willeme"
   }
  ]
 }

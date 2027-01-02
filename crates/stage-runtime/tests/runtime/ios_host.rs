@@ -1,4 +1,4 @@
-//! The application in which the iOS Simulator runs the test that needs one. scripts/native_stage_runtime.sh packs it, and names the test program in `PHOTO_TO_SOLID_PROGRAM`: installing an application takes the right to run from every other file in it, while the Simulator can run a file of the computer.
+//! The application in which the iOS Simulator runs the test that needs one. scripts/native_stage_runtime.sh packs it, and names the test program in `WILLEME_PROGRAM`: installing an application takes the right to run from every other file in it, while the Simulator can run a file of the computer.
 
 #![cfg_attr(target_os = "ios", allow(unsafe_code, clippy::unwrap_used))]
 
@@ -87,7 +87,7 @@ mod application {
     }
 
     pub fn run() {
-        let program = std::env::var_os("PHOTO_TO_SOLID_PROGRAM").unwrap();
+        let program = std::env::var_os("WILLEME_PROGRAM").unwrap();
         hosted::run(program.into(), std::env::temp_dir());
         // SAFETY: UIKit is loaded, so its class exists, and a class, or a protocol that the runtime does not know, may be registered once. Both names are constants of UIKit, the local center lives as long as the process, and an observer without an object needs none to outlive it. UIKit accepts an application without a principal class, and this is the first thread.
         unsafe {

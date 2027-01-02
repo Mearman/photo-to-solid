@@ -356,7 +356,7 @@ pub const MEASURE: &str = "--measure";
 
 /// The folder in which the application of a mobile host passes on the system's notices, if one started this program (`hosted.rs`).
 pub fn notices() -> Option<PathBuf> {
-    std::env::var_os("PHOTO_TO_SOLID_NOTICES").map(PathBuf::from)
+    std::env::var_os("WILLEME_NOTICES").map(PathBuf::from)
 }
 
 pub fn load(path: &Path) -> Result<Scenario, String> {
@@ -798,7 +798,7 @@ impl Native {
         }
         #[cfg(windows)]
         {
-            let elsewhere = Path::new("C:\\Users\\Public\\photo-to-solid-test");
+            let elsewhere = Path::new("C:\\Users\\Public\\willeme-test");
             let folders = Folders {
                 durable: elsewhere.to_owned(),
                 purgeable: elsewhere.to_owned(),

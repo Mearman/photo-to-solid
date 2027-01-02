@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # The suite `fetch` of T-008: downloads weights with this system's own client from a mock registry over HTTPS, on this machine and on the mobile host that the environment has.
 #
-# scripts/verify_task.py names the environment in PHOTO_TO_SOLID_ENVIRONMENT and, for a run under a fault, the only test in PHOTO_TO_SOLID_ONLY. A system for which crates/fetch-native has no client fails the suite.
+# scripts/verify_task.py names the environment in WILLEME_ENVIRONMENT and, for a run under a fault, the only test in WILLEME_ONLY. A system for which crates/fetch-native has no client fails the suite.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 only=()
-if [ -n "${PHOTO_TO_SOLID_ONLY:-}" ]; then only=(--exact "$PHOTO_TO_SOLID_ONLY"); fi
+if [ -n "${WILLEME_ONLY:-}" ]; then only=(--exact "$WILLEME_ONLY"); fi
 for tool in node openssl cargo; do
   command -v "$tool" >/dev/null || { echo "$tool is not installed" >&2; exit 1; }
 done
@@ -37,19 +37,19 @@ address() { node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(
 failed=0
 program=$(cargo test --no-run --locked --message-format json-render-diagnostics -p fetch-native --test fetch | sed -n 's/.*"executable":"\([^"]*\)".*/\1/p' | tail -n 1)
 HOME=$work/home TMPDIR=$work/temporary XDG_CACHE_HOME=$work/cache \
-  PHOTO_TO_SOLID_FOLDERS="$work/home:$work/temporary:$work/cache" PHOTO_TO_SOLID_AUTHORITIES=$work/own.pem \
-  PHOTO_TO_SOLID_REGISTRY=$(address registry) PHOTO_TO_SOLID_UNTRUSTED=$(address untrusted) PHOTO_TO_SOLID_REFUSED=$(address refused) \
+  WILLEME_FOLDERS="$work/home:$work/temporary:$work/cache" WILLEME_AUTHORITIES=$work/own.pem \
+  WILLEME_REGISTRY=$(address registry) WILLEME_UNTRUSTED=$(address untrusted) WILLEME_REFUSED=$(address refused) \
   "$program" ${only[@]+"${only[@]}"} || failed=1
 
 # crates/fetch-native has no client for Android and iOS yet, so their hosts fail by name and not by silence.
 missing() {
   for name in rejected_downloads media_types slow_link selected_form manual_retry_only queue_survives; do
-    if [ -z "${PHOTO_TO_SOLID_ONLY:-}" ] || [ "$PHOTO_TO_SOLID_ONLY" = "fetch::$name" ]; then echo "test fetch::$name [$1] ... FAILED"; fi
+    if [ -z "${WILLEME_ONLY:-}" ] || [ "$WILLEME_ONLY" = "fetch::$name" ]; then echo "test fetch::$name [$1] ... FAILED"; fi
   done
   echo "crates/fetch-native has no secure client for $1" >&2
   failed=1
 }
-case "${PHOTO_TO_SOLID_ENVIRONMENT:-}" in
+case "${WILLEME_ENVIRONMENT:-}" in
   linux-ci) missing android-emulator ;;
   macos-ci) missing ios-simulator ;;
 esac

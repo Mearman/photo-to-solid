@@ -47,7 +47,7 @@ LISTING = "bundle.json"
 # The browser worker of exact exports, the package that it wraps the kernel with, and its place in the bundle.
 WORKER = "packages/brep-worker"
 WRAPPER = "replicad"
-WORKER_OUTPUT = "photo-to-solid/brep-worker"
+WORKER_OUTPUT = "willeme/brep-worker"
 # Each target whose application loads the native exact kernel, by the name that scripts/native_occt.sh has for it.
 KERNEL_ADAPTER, KERNEL_SLOT = "occt-adapter", "exact-slot"
 KERNEL_PLACES = {"linux": "host", "windows": "host", "macos": "host", "android": "android-arm64-v8a", "ios": "ios"}
@@ -60,7 +60,7 @@ RELINK_SCRIPTS = {"ios": "crates/occt-adapter/kit/relink-ios.sh", "android": "cr
 KIT_SOURCES = ("scripts/native_occt.sh", "scripts/ios_simulator.sh", "scripts/android_emulator.sh", "crates/occt-adapter/shim")
 
 # What the application reads to fill its neural slots, and the digests by which it trusts a weight.
-SLOTS, ANCHOR = "photo-to-solid/weights/slots.json", "photo-to-solid/weights/anchor.json"
+SLOTS, ANCHOR = "willeme/weights/slots.json", "willeme/weights/anchor.json"
 
 
 def keep_opened(depfile: Path, kept: Path) -> None:
@@ -261,7 +261,7 @@ def relink_kit(place: str, words: list[str], program: Path, kernel: Path, archiv
         else:
             (kit / "place").write_text(f"{place}\n", encoding="utf-8")
             (kit / "sdk").write_text({"ios": "iphoneos", "ios-simulator": "iphonesimulator"}[place] + "\n", encoding="utf-8")
-            folder = application / "PhotoToSolid.app"
+            folder = application / "Willeme.app"
             (folder / "Frameworks").mkdir(parents=True)
             shutil.copy(manifest, folder / "Info.plist")
             shutil.copy(program, folder / PROGRAM)
@@ -278,7 +278,7 @@ def relink_kit(place: str, words: list[str], program: Path, kernel: Path, archiv
 
 def build_application(target: str, kernel: dict[str, object], output: Path) -> dict[str, Path]:
     """Build the mobile application for `target` into the project's folder of the bundle, and beside the exact kernel the kit that relinks it. Return what `keep_map` does for the application."""
-    folder = "photo-to-solid/shell"
+    folder = "willeme/shell"
     objects, told = build_crate(ROOT / APPLICATION, TRIPLES[target], output, folder, [], program=True)
     module = kernel["module"]
     assert isinstance(module, dict)
@@ -410,7 +410,7 @@ def build_exact_kernel(entry: dict[str, object], target: str, output: Path) -> N
 
 def pinned(address: str, digest: str) -> bytes:
     """What an address gives, from the cache of earlier builds or from there, if it has its pinned digest."""
-    kept = Path(os.environ.get("PHOTO_TO_SOLID_ARCHIVES") or Path.home() / ".cache/photo-to-solid/archives") / digest
+    kept = Path(os.environ.get("WILLEME_ARCHIVES") or Path.home() / ".cache/willeme/archives") / digest
     if not kept.is_file():
         with urllib.request.urlopen(address, timeout=300) as answer:
             content: bytes = answer.read()
@@ -635,7 +635,7 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool, baselin
     for entry in entries:
         if target in APPLICATION_MANIFESTS and "module" in entry and entry["status"] == "shipped" and target in entry["targets"] and not store_signed:
             objects |= build_application(target, entry, output)
-    if any(entry["name"] == "photo-to-solid" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
+    if any(entry["name"] == "willeme" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
         write_slots(entries, report, output)
     keep_linked_notices(entries, objects, output)
     keep_pinned_notices(entries, target, output)

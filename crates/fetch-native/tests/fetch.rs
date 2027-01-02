@@ -26,12 +26,12 @@ struct Native {
 impl Native {
     fn new() -> Result<Self, String> {
         let named = |name: &str| std::env::var(name).map_err(|_| format!("{name} is not set"));
-        let folders = named("PHOTO_TO_SOLID_FOLDERS")?;
+        let folders = named("WILLEME_FOLDERS")?;
         Ok(Self {
-            registry: named("PHOTO_TO_SOLID_REGISTRY")?,
-            untrusted: named("PHOTO_TO_SOLID_UNTRUSTED")?,
-            refused: named("PHOTO_TO_SOLID_REFUSED")?,
-            authorities: named("PHOTO_TO_SOLID_AUTHORITIES")?.into(),
+            registry: named("WILLEME_REGISTRY")?,
+            untrusted: named("WILLEME_UNTRUSTED")?,
+            refused: named("WILLEME_REFUSED")?,
+            authorities: named("WILLEME_AUTHORITIES")?.into(),
             folders: std::env::split_paths(&folders).collect(),
         })
     }
@@ -115,8 +115,8 @@ fn main() -> ExitCode {
             .iter()
             .filter(|argument| !argument.starts_with('-'))
     };
-    let place = std::env::var("PHOTO_TO_SOLID_HOST")
-        .map_or_else(|_| String::new(), |host| format!(" [{host}]"));
+    let place =
+        std::env::var("WILLEME_HOST").map_or_else(|_| String::new(), |host| format!(" [{host}]"));
     let mut failed = false;
     for name in NAMES {
         let full = format!("fetch::{name}");

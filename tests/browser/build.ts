@@ -68,7 +68,7 @@ export const MARKED = join(ROOT, 'target/brep-worker/marked');
 function rebuildMarked(folder: string): void {
   rmSync(MARKED, { recursive: true, force: true });
   mkdirSync(MARKED, { recursive: true });
-  const wanted = process.env.PHOTO_TO_SOLID_ONLY;
+  const wanted = process.env.WILLEME_ONLY;
   if (wanted && !wanted.endsWith('swap_kernel_module')) return;
   try {
     run(join(ROOT, 'scripts/rebuild_exact_module.sh'), ['--marker', 'marked by the user', MARKED], {}, folder);

@@ -4,7 +4,7 @@
 #   scripts/native_occt.sh                       builds and tests
 #   scripts/native_occt.sh --build PLACE FOLDER  only builds OCCT and the shim for PLACE and puts the libraries into FOLDER, for scripts/build_dist.py
 #
-# PLACE is `host`, `android-x86_64`, `android-arm64-v8a`, `ios`, or `ios-simulator`. scripts/verify_task.py names the environment in PHOTO_TO_SOLID_ENVIRONMENT and, for a run under a fault, the only test in PHOTO_TO_SOLID_ONLY. The build is kept in PHOTO_TO_SOLID_OCCT_BUILD, by default target/occt, and the libraries of OCCT are built once for each release and place. A mobile host that the environment has and this script cannot reach fails the suite.
+# PLACE is `host`, `android-x86_64`, `android-arm64-v8a`, `ios`, or `ios-simulator`. scripts/verify_task.py names the environment in WILLEME_ENVIRONMENT and, for a run under a fault, the only test in WILLEME_ONLY. The build is kept in WILLEME_OCCT_BUILD, by default target/occt, and the libraries of OCCT are built once for each release and place. A mobile host that the environment has and this script cannot reach fails the suite.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # shellcheck source=scripts/ios_simulator.sh
@@ -32,7 +32,7 @@ done
 
 release=8_0_2
 sha256=4b3ecaa559cd4f772a8a763668ca692bf79a36b05c41e8871139eb8d4625de9c
-build=${PHOTO_TO_SOLID_OCCT_BUILD:-$PWD/target/occt}
+build=${WILLEME_OCCT_BUILD:-$PWD/target/occt}
 source=$build/$release/source
 jobs=${CARGO_BUILD_JOBS:-$(getconf _NPROCESSORS_ONLN)}
 # What the shim calls. OCCT's build adds what these need.
@@ -134,14 +134,14 @@ shim() {
   link_rule_of "$place"
   # Another copy of the workspace may have built it before, from files that are gone.
   rm -rf "$objects"
-  cmake -S crates/occt-adapter/shim -B "$objects" ${place_options[@]+"${place_options[@]}"} ${link_rule[@]+"${link_rule[@]}"} -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$made/installed" "-DPHOTO_TO_SOLID_MARKER=$marker" >&2
+  cmake -S crates/occt-adapter/shim -B "$objects" ${place_options[@]+"${place_options[@]}"} ${link_rule[@]+"${link_rule[@]}"} -DCMAKE_BUILD_TYPE=Release "-DCMAKE_PREFIX_PATH=$made/installed" "-DWILLEME_MARKER=$marker" >&2
   compile "$objects"
   rm -rf "$folder"
   mkdir -p "$folder"
   # Only the names under which the libraries look for each other are needed, and none of them twice.
   while IFS= read -r library; do
     cp -L "$library" "$folder/$(soname "$library")"
-  done < <(find -H "$made/installed" "$objects" \( -name 'libTK*.so*' -o -name 'libTK*.dylib' -o -name 'TK*.dll' -o -name 'libphoto_to_solid_occt.*' -o -name 'photo_to_solid_occt.dll' \) -type f)
+  done < <(find -H "$made/installed" "$objects" \( -name 'libTK*.so*' -o -name 'libTK*.dylib' -o -name 'TK*.dll' -o -name 'libwilleme_occt.*' -o -name 'willeme_occt.dll' \) -type f)
   case $place in
     android-x86_64) cp "$(find "$(ndk)" -path '*x86_64-linux-android/libc++_shared.so')" "$folder/" ;;
     android-arm64-v8a) cp "$(find "$(ndk)" -path '*aarch64-linux-android/libc++_shared.so')" "$folder/" ;;
@@ -205,16 +205,16 @@ P
 
 if [ "${1:-}" = --build ]; then
   occt "$2"
-  shim "$2" "$3" "${PHOTO_TO_SOLID_MARKER:-}"
+  shim "$2" "$3" "${WILLEME_MARKER:-}"
   # The licence gate reads what went into the libraries: every file that the compiler opened, and the linker's map of each.
-  opened "$2" "shim-${PHOTO_TO_SOLID_MARKER:+marked}"
+  opened "$2" "shim-${WILLEME_MARKER:+marked}"
   cp "$build/opened-$2" "$3.opened"
-  find -H "$build/$release/$2/objects" "$build/$release/$2/shim-${PHOTO_TO_SOLID_MARKER:+marked}" -name '*.map' | sort | while IFS= read -r map; do named "$map"; done >"$3.map"
+  find -H "$build/$release/$2/objects" "$build/$release/$2/shim-${WILLEME_MARKER:+marked}" -name '*.map' | sort | while IFS= read -r map; do named "$map"; done >"$3.map"
   exit
 fi
 
 only=()
-if [ -n "${PHOTO_TO_SOLID_ONLY:-}" ]; then only=(--exact "$PHOTO_TO_SOLID_ONLY"); fi
+if [ -n "${WILLEME_ONLY:-}" ]; then only=(--exact "$WILLEME_ONLY"); fi
 failed=0
 
 missing() {
@@ -246,12 +246,12 @@ ios_simulator() {
   libraries ios-simulator
   program=$(program_for aarch64-apple-ios-sim)
   # A program that simctl starts sees the variables whose names begin with SIMCTL_CHILD_.
-  export SIMCTL_CHILD_PHOTO_TO_SOLID_HOST=ios-simulator
-  if [ "${PHOTO_TO_SOLID_ONLY:-}" != occt::relink_kit ]; then
-    SIMCTL_CHILD_PHOTO_TO_SOLID_OCCT="$build/ios-simulator/shipped" SIMCTL_CHILD_PHOTO_TO_SOLID_OCCT_MARKED="$build/ios-simulator/marked" \
-      SIMCTL_CHILD_PHOTO_TO_SOLID_OCCT_OPENED="$build/opened-ios-simulator" xcrun simctl spawn "$simulator" "$program" ${only[@]+"${only[@]}"} || failed=1
+  export SIMCTL_CHILD_WILLEME_HOST=ios-simulator
+  if [ "${WILLEME_ONLY:-}" != occt::relink_kit ]; then
+    SIMCTL_CHILD_WILLEME_OCCT="$build/ios-simulator/shipped" SIMCTL_CHILD_WILLEME_OCCT_MARKED="$build/ios-simulator/marked" \
+      SIMCTL_CHILD_WILLEME_OCCT_OPENED="$build/opened-ios-simulator" xcrun simctl spawn "$simulator" "$program" ${only[@]+"${only[@]}"} || failed=1
   fi
-  if [ ${#only[@]} -eq 0 ] || [ "$PHOTO_TO_SOLID_ONLY" = occt::relink_kit ]; then
+  if [ ${#only[@]} -eq 0 ] || [ "$WILLEME_ONLY" = occt::relink_kit ]; then
     if ! relinked_on_ios "$program"; then
       echo "test occt::relink_kit [ios-simulator] ... FAILED"
       failed=1
@@ -261,7 +261,7 @@ ios_simulator() {
 
 # adb carries the two streams of a device apart, so a library's half-written message could cut a test's line in two: a program joins them on the device.
 android_emulator() {
-  local folder=/data/local/tmp/photo-to-solid-occt program machine lacks linker abi triple
+  local folder=/data/local/tmp/willeme-occt program machine lacks linker abi triple
   if ! start_emulator; then
     missing android-emulator "$lacks"
     return
@@ -277,10 +277,10 @@ android_emulator() {
   adb push "$program" "$folder/occt" >/dev/null
   adb push "$build/android-$abi/shipped" "$build/android-$abi/marked" "$folder/" >/dev/null
   adb push "$build/opened-android-$abi" "$folder/opened" >/dev/null
-  if [ "${PHOTO_TO_SOLID_ONLY:-}" != occt::relink_kit ]; then
-    adb shell "cd $folder && TMPDIR=$folder/tmp PHOTO_TO_SOLID_HOST=android-emulator PHOTO_TO_SOLID_OCCT=$folder/shipped PHOTO_TO_SOLID_OCCT_MARKED=$folder/marked PHOTO_TO_SOLID_OCCT_OPENED=$folder/opened ./occt ${only[*]-} 2>&1" || failed=1
+  if [ "${WILLEME_ONLY:-}" != occt::relink_kit ]; then
+    adb shell "cd $folder && TMPDIR=$folder/tmp WILLEME_HOST=android-emulator WILLEME_OCCT=$folder/shipped WILLEME_OCCT_MARKED=$folder/marked WILLEME_OCCT_OPENED=$folder/opened ./occt ${only[*]-} 2>&1" || failed=1
   fi
-  if [ ${#only[@]} -eq 0 ] || [ "$PHOTO_TO_SOLID_ONLY" = occt::relink_kit ]; then
+  if [ ${#only[@]} -eq 0 ] || [ "$WILLEME_ONLY" = occt::relink_kit ]; then
     if ! relinked_on_android "$abi" "$machine"; then
       echo "test occt::relink_kit [android-emulator] ... FAILED"
       failed=1
@@ -297,7 +297,7 @@ kit_of() {
 # Copies the relink kit to the folder $1, in which nothing else of the project lies. Compiling OCCT again would prove nothing new, so the objects of the same source are reused, and the shim is built with the marker.
 kit_apart() {
   cp -R "$build/kit/." "$1/"
-  if [ -z "${PHOTO_TO_SOLID_KIT_FROM_SOURCE:-}" ]; then export PHOTO_TO_SOLID_OCCT_BUILD=$build; fi
+  if [ -z "${WILLEME_KIT_FROM_SOURCE:-}" ]; then export WILLEME_OCCT_BUILD=$build; fi
   local listed
   # Listed first, so that an archive that does not open fails here, and grep's early end cannot hide what it found.
   listed=$(tar -tzf "$1/objects.tar.gz") || return 1
@@ -318,19 +318,19 @@ android_kit() {
 
 # Uses the kit as a user would, in a folder that holds nothing else of the project, and exports with the application that comes out.
 relinked_on_android() {
-  local abi=$1 machine=$2 kit package=org.photo_to_solid.kit libraries folder
+  local abi=$1 machine=$2 kit package=org.willeme.kit libraries folder
   android_kit "$abi" "$machine" || return 1
   kit=$(mktemp -d)
   kit_apart "$kit" || return 1
   export KEYSTORE_PASSWORD=throwaway
   keytool -genkeypair -keystore "$kit/key" -storepass "$KEYSTORE_PASSWORD" -keypass "$KEYSTORE_PASSWORD" -alias user -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Somebody" >&2 || return 1
-  env -u PHOTO_TO_SOLID_ONLY "$kit/relink.sh" "$kit/key" "$kit/changed.apk" " relinked by the user" >&2 || return 1
+  env -u WILLEME_ONLY "$kit/relink.sh" "$kit/key" "$kit/changed.apk" " relinked by the user" >&2 || return 1
   adb uninstall "$package" >/dev/null 2>&1 || true
   adb install "$kit/changed.apk" >&2 || return 1
   rm -rf "$kit"
   libraries=$(adb shell pm path "$package" | tr -d '\r' | sed -n 's/^package:\(.*\)\/base\.apk$/\1/p')/lib/$machine
   folder=/data/data/$package/files
-  adb shell "run-as $package sh -c 'mkdir -p $folder && cd $folder && TMPDIR=$folder PHOTO_TO_SOLID_HOST=android-emulator PHOTO_TO_SOLID_OCCT=$libraries $libraries/libprogram.so --exact occt::relink_kit 2>&1'"
+  adb shell "run-as $package sh -c 'mkdir -p $folder && cd $folder && TMPDIR=$folder WILLEME_HOST=android-emulator WILLEME_OCCT=$libraries $libraries/libprogram.so --exact occt::relink_kit 2>&1'"
 }
 
 # Makes the relink kit for the iOS Simulator from the test program $1.
@@ -356,29 +356,29 @@ throwaway_identity() {
 
 # Uses the kit as a user would, in a folder that holds nothing else of the project, and exports with the application that comes out.
 relinked_on_ios() {
-  local kit package=org.phototosolid.kit application
+  local kit package=org.willeme.kit application
   ios_kit "$1" || return 1
   kit=$(mktemp -d)
   kit_apart "$kit" || return 1
   throwaway_identity "$kit/own.keychain" >&2 || return 1
-  env -u PHOTO_TO_SOLID_ONLY KEYCHAIN="$kit/own.keychain" "$kit/relink.sh" Somebody "$kit/changed.app" " relinked by the user" >&2 || return 1
+  env -u WILLEME_ONLY KEYCHAIN="$kit/own.keychain" "$kit/relink.sh" Somebody "$kit/changed.app" " relinked by the user" >&2 || return 1
   security delete-keychain "$kit/own.keychain"
   xcrun simctl uninstall "$simulator" "$package" >/dev/null 2>&1 || true
   xcrun simctl install "$simulator" "$kit/changed.app" >&2 || return 1
   rm -rf "$kit"
   application=$(xcrun simctl get_app_container "$simulator" "$package" app) || return 1
-  SIMCTL_CHILD_PHOTO_TO_SOLID_OCCT="$application/Frameworks" xcrun simctl spawn "$simulator" "$application/program" --exact occt::relink_kit
+  SIMCTL_CHILD_WILLEME_OCCT="$application/Frameworks" xcrun simctl spawn "$simulator" "$application/program" --exact occt::relink_kit
 }
 
 # The relink kit is a mobile host's alone.
-if [ "${PHOTO_TO_SOLID_ONLY:-}" != occt::relink_kit ]; then
+if [ "${WILLEME_ONLY:-}" != occt::relink_kit ]; then
   libraries host
   # The libraries find each other in their own folder, so no variable helps them here.
-  env -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH PHOTO_TO_SOLID_OCCT="$build/host/shipped" PHOTO_TO_SOLID_OCCT_MARKED="$build/host/marked" PHOTO_TO_SOLID_OCCT_OPENED="$build/opened-host" \
+  env -u LD_LIBRARY_PATH -u DYLD_LIBRARY_PATH WILLEME_OCCT="$build/host/shipped" WILLEME_OCCT_MARKED="$build/host/marked" WILLEME_OCCT_OPENED="$build/opened-host" \
     cargo test --locked -p occt-adapter --test occt -- ${only[@]+"${only[@]}"} || failed=1
 fi
 
-case "${PHOTO_TO_SOLID_ENVIRONMENT:-}" in
+case "${WILLEME_ENVIRONMENT:-}" in
   linux-ci) android_emulator ;;
   macos-ci) ios_simulator ;;
 esac

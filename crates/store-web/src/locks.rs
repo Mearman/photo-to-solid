@@ -32,7 +32,7 @@ impl Drop for WebLock {
 
 /// The full name, so that the locks of another program on the same origin are left alone.
 fn full(name: &str) -> String {
-    format!("photo-to-solid-{name}")
+    format!("willeme-{name}")
 }
 
 impl WebLocks {

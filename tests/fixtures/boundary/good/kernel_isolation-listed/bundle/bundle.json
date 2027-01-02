@@ -21,9 +21,9 @@
    "entry": "clipper2-wasm"
   },
   {
-   "path": "photo-to-solid/compute-web/compute_web.wasm",
+   "path": "willeme/compute-web/compute_web.wasm",
    "sha256": "9dc991abbbfb88ae0149f70c91cc114a841e9337d9163f26620e155f84aa0388",
-   "entry": "photo-to-solid"
+   "entry": "willeme"
   }
  ]
 }

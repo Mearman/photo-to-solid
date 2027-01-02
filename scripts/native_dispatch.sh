@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The suite `native` of T-003: scripts/native_dispatch.sh WORKLOAD dispatches the workload on every native backend of this machine, and of the mobile host that the environment has.
 #
-# scripts/verify_task.py names the environment in PHOTO_TO_SOLID_ENVIRONMENT and, for a run under a fault, the only test in PHOTO_TO_SOLID_ONLY. Without an environment only this machine is tested. A mobile host that the environment has and this script cannot reach fails the suite.
+# scripts/verify_task.py names the environment in WILLEME_ENVIRONMENT and, for a run under a fault, the only test in WILLEME_ONLY. Without an environment only this machine is tested. A mobile host that the environment has and this script cannot reach fails the suite.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 # shellcheck source=scripts/ios_simulator.sh
@@ -11,12 +11,12 @@ cd "$(dirname "$0")/.."
 
 workload=${1:?"usage: scripts/native_dispatch.sh WORKLOAD"}
 [ -f "$workload" ] || { echo "there is no workload at $workload" >&2; exit 2; }
-export PHOTO_TO_SOLID_WORKLOAD=$workload
+export WILLEME_WORKLOAD=$workload
 only=()
 # The harness names every test `native::…`, while a suite of PLAN.md such as `operators` gives its own name to the same test.
-if [ -n "${PHOTO_TO_SOLID_ONLY:-}" ]; then
-  export PHOTO_TO_SOLID_ONLY="native::${PHOTO_TO_SOLID_ONLY##*::}"
-  only=(--exact "$PHOTO_TO_SOLID_ONLY")
+if [ -n "${WILLEME_ONLY:-}" ]; then
+  export WILLEME_ONLY="native::${WILLEME_ONLY##*::}"
+  only=(--exact "$WILLEME_ONLY")
 fi
 failed=0
 
@@ -24,15 +24,15 @@ failed=0
 export MTL_DEBUG_LAYER=1
 
 # The driver of OpenVINO comes with the pinned Python package.
-if [ "$(uname)" = Linux ] && [ -z "${PHOTO_TO_SOLID_OPENVINO:-}" ]; then
+if [ "$(uname)" = Linux ] && [ -z "${WILLEME_OPENVINO:-}" ]; then
   library=$(python3 -c 'import glob, os, openvino; print(max(glob.glob(os.path.join(os.path.dirname(openvino.__file__), "libs", "libopenvino_c.so*")), default=""))' 2>/dev/null || true)
-  if [ -n "$library" ]; then export PHOTO_TO_SOLID_OPENVINO=$library; fi
+  if [ -n "$library" ]; then export WILLEME_OPENVINO=$library; fi
 fi
 
 # The runtime that Windows ML brings along on Windows is among the test tools on Linux.
-if [ "$(uname)" = Linux ] && [ -z "${PHOTO_TO_SOLID_ONNXRUNTIME:-}" ]; then
+if [ "$(uname)" = Linux ] && [ -z "${WILLEME_ONNXRUNTIME:-}" ]; then
   library=$(python3 -c 'import glob, os, onnxruntime; print(max(glob.glob(os.path.join(os.path.dirname(onnxruntime.__file__), "capi", "libonnxruntime.so*")), default=""))' 2>/dev/null || true)
-  if [ -n "$library" ]; then export PHOTO_TO_SOLID_ONNXRUNTIME=$library; fi
+  if [ -n "$library" ]; then export WILLEME_ONNXRUNTIME=$library; fi
 fi
 
 # Prints the path of the test program that Cargo builds for a target.
@@ -64,7 +64,7 @@ with zipfile.ZipFile("plain.apk", "a") as target, zipfile.ZipFile("lib.zip") as 
 
 # Runs the tests that need an application of Android, and prints what it leaves. An application that ends early leaves no line for its test.
 application() {
-  local name=org.phototosolid.tests own=/data/data/org.phototosolid.tests/files
+  local name=org.willeme.tests own=/data/data/org.willeme.tests/files
   # Android keeps an application whose update has another key, so the one of an earlier run goes first.
   adb uninstall $name >/dev/null 2>&1 || true
   adb install "$1" >/dev/null || return 1
@@ -89,14 +89,14 @@ ios_simulator() {
     return
   fi
   # A program that simctl starts sees the variables whose names begin with SIMCTL_CHILD_.
-  SIMCTL_CHILD_PHOTO_TO_SOLID_HOST=ios-simulator SIMCTL_CHILD_PHOTO_TO_SOLID_FILES="$PWD" \
-    SIMCTL_CHILD_PHOTO_TO_SOLID_WORKLOAD="$workload" SIMCTL_CHILD_PHOTO_TO_SOLID_ENVIRONMENT=macos-ci \
+  SIMCTL_CHILD_WILLEME_HOST=ios-simulator SIMCTL_CHILD_WILLEME_FILES="$PWD" \
+    SIMCTL_CHILD_WILLEME_WORKLOAD="$workload" SIMCTL_CHILD_WILLEME_ENVIRONMENT=macos-ci \
     xcrun simctl spawn "$simulator" "$program" ${only[@]+"${only[@]}"} || failed=1
 }
 
 # adb carries the two streams of a device apart, so a library's half-written message could cut a test's line in two: a program joins them on the device.
 android_emulator() {
-  local folder=/data/local/tmp/photo-to-solid program machine lacks litert examples
+  local folder=/data/local/tmp/willeme program machine lacks litert examples
   if ! start_emulator; then
     missing android-emulator "$lacks"
     return
@@ -115,14 +115,14 @@ android_emulator() {
   adb push configs/limits.json configs/parity_tolerances.json "$folder/configs/" >/dev/null
   adb push tests/fixtures/compute "$folder/tests/fixtures/" >/dev/null
   adb push "$litert/liblitert.so" "$litert/litert_files.txt" "$examples/liblitert_plug_in.so" "$folder/" >/dev/null
-  printf 'PHOTO_TO_SOLID_WORKLOAD=%s\nPHOTO_TO_SOLID_HOST=android-emulator\n' "$workload" >"$litert/application.env"
-  if [ -n "${PHOTO_TO_SOLID_ONLY:-}" ]; then echo "PHOTO_TO_SOLID_ONLY=$PHOTO_TO_SOLID_ONLY" >>"$litert/application.env"; fi
+  printf 'WILLEME_WORKLOAD=%s\nWILLEME_HOST=android-emulator\n' "$workload" >"$litert/application.env"
+  if [ -n "${WILLEME_ONLY:-}" ]; then echo "WILLEME_ONLY=$WILLEME_ONLY" >>"$litert/application.env"; fi
   adb push "$litert/application.env" "$folder/" >/dev/null
-  adb shell "cd $folder && TMPDIR=$folder/tmp PHOTO_TO_SOLID_FILES=$folder PHOTO_TO_SOLID_WORKLOAD=$workload PHOTO_TO_SOLID_HOST=android-emulator ./native ${only[*]-} 2>&1" || failed=1
+  adb shell "cd $folder && TMPDIR=$folder/tmp WILLEME_FILES=$folder WILLEME_WORKLOAD=$workload WILLEME_HOST=android-emulator ./native ${only[*]-} 2>&1" || failed=1
   application "$litert/application/tests.apk" || failed=1
 }
 
-case "${PHOTO_TO_SOLID_ENVIRONMENT:-}" in
+case "${WILLEME_ENVIRONMENT:-}" in
   linux-ci) android_emulator ;;
   macos-ci) ios_simulator ;;
 esac

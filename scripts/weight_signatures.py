@@ -339,7 +339,7 @@ def write(cache: Path) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    default = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "photo-to-solid/published"
+    default = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "willeme/published"
     parser.add_argument("--cache", type=Path, default=default, help="where published files are kept between runs")
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--check", action="store_true")
@@ -348,7 +348,7 @@ def main() -> int:
     if arguments.write:
         write(arguments.cache)
         return 0
-    only = os.environ.get("PHOTO_TO_SOLID_ONLY")
+    only = os.environ.get("WILLEME_ONLY")
     failed = False
     for test, run in (("from_published", lambda: from_published(arguments.cache)), ("trust_anchor", lambda: trust_anchor(arguments.cache))):
         if only not in (None, f"signatures::{test}"):

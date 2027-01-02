@@ -17,9 +17,9 @@ use runtime_testkit::scenario::{Step, reported};
 use crate::host::{self, folder};
 use crate::rig::NativeRig;
 
-const SHIPPED: &str = "PHOTO_TO_SOLID_OCCT";
-const MARKED: &str = "PHOTO_TO_SOLID_OCCT_MARKED";
-const OPENED: &str = "PHOTO_TO_SOLID_OCCT_OPENED";
+const SHIPPED: &str = "WILLEME_OCCT";
+const MARKED: &str = "WILLEME_OCCT_MARKED";
+const OPENED: &str = "WILLEME_OCCT_OPENED";
 
 pub const NAMES: &[&str] = &[
     "exact_gate",

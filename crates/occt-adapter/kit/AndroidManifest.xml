@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The test application in the form in which Android installs one: a package that holds nothing but native code. -->
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.photo_to_solid.kit" android:versionCode="1" android:versionName="1">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="org.willeme.kit" android:versionCode="1" android:versionName="1">
   <uses-sdk android:minSdkVersion="35" android:targetSdkVersion="35"/>
   <!-- Debuggable, so that the harness may start its program as the application's own user. -->
-  <application android:hasCode="false" android:debuggable="true" android:extractNativeLibs="true" android:label="Photo to solid kit"/>
+  <application android:hasCode="false" android:debuggable="true" android:extractNativeLibs="true" android:label="Willeme kit"/>
 </manifest>
