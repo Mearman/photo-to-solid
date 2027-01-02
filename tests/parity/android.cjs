@@ -65,10 +65,10 @@ async function reached(what, fits) {
   let before;
   for (let turn = 0; turn < 14; turn += 1) {
     const items = screen();
-    // At either end of the page nothing more can come out from under the bars of the system.
+    // At either end of the page nothing more can come out from under the bar of the system on that side. The bounds of what lies partly under one are cut off, so a place worked out from them would be wrong.
     const now = JSON.stringify(items);
-    const end = turn === 0 || now === before;
-    const found = items.find((item) => fits(item) && (end || (item.top > height * 0.05 && item.bottom < height * 0.93)));
+    const end = now === before;
+    const found = items.find((item) => fits(item) && (turn === 0 || end || item.top > height * 0.05) && (end || item.bottom < height * 0.93));
     if (found) return found;
     before = now;
     drag(0.7, 0.45);
@@ -96,6 +96,7 @@ async function choose(shown, wanted) {
   if (shown === wanted) return;
   press(await reached(shown, named(shown)));
   press(await seen(wanted, named(wanted)));
+  await reached(`${wanted}, as the choice that was made`, named(wanted));
 }
 
 const scan = () => shell('content call --uri content://media --method scan_volume --arg external_primary');
@@ -118,9 +119,10 @@ async function pick(files) {
 async function listed(name) {
   await seen('the first photograph', ({ text }) => text.endsWith('.png'));
   // The list is followed to its end, which is where a drag changes nothing.
-  for (let before, now = ''; now !== before; before = now, now = JSON.stringify(screen())) {
+  for (let before, now = '', still = 0; still < 2; before = now, now = JSON.stringify(screen()), still = now === before ? still + 1 : 0) {
     // A row of the list view reads its name, then its size and time.
-    const found = screen().find((item) => (item.text === name || item.text.startsWith(`${name}, `)) && item.bottom < height * 0.9);
+    // At the end of the list its last row stays by the bottom of the screen.
+    const found = screen().find((item) => (item.text === name || item.text.startsWith(`${name}, `)) && (item.bottom < height * 0.9 || now === before));
     if (found) return found;
     drag(0.7, 0.5);
   }
@@ -237,7 +239,7 @@ async function worked({ mode, format, files, sides, corners, route = '', unscale
       if (save > 0) return items[save - 1].text;
       drag(0.7, 0.45);
     }
-    throw new Error('the application does not say how the job stands');
+    throw new Error(`the application does not say how the job stands. The screen shows: ${screen().map(({ text }) => text).filter(Boolean).join(' | ')}. The last crash: ${shell('logcat -d -b crash').split('\n').slice(-25).join('\n')}`);
   };
   const finished = async () => {
     let text = await told();
@@ -273,8 +275,8 @@ async function worked({ mode, format, files, sides, corners, route = '', unscale
   const save = await seen('the button of the system that saves', ({ kind, text: label }) => kind === 'android.widget.Button' && label.toLowerCase() === 'save');
   if (full) full();
   press(save);
-  if (full) return { state: (await seen('the word about the hand-over', ({ text: label }) => label.startsWith('The file '))).text };
-  said.push((await seen('the word about the hand-over', ({ text: label }) => label.startsWith('The file was handed over'))).text);
+  if (full) return { state: (await reached('the word about the hand-over', ({ text: label }) => label.startsWith('The file '))).text };
+  said.push((await reached('the word about the hand-over', ({ text: label }) => label.startsWith('The file was handed over'))).text);
   const folder = mkdtempSync(join(tmpdir(), 'saved-'));
   try {
     let name = '';
