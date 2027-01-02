@@ -141,7 +141,7 @@ impl Trial {
         }
         let identifiers = WEIGHTS.map(|(identifier, ..)| identifier);
         let slots = serde_json::json!({"shipped": [{
-            "id": "triposr", "slot": "single-image", "role": "alternative", "score": 1.0,
+            "id": "triposr", "slot": "single-image", "role": "alternative", "score": 1.0, "barred": [],
             "forms": [{"precision": "int8", "weights": identifiers, "peak": 268_435_456_u64}],
         }]});
         let chunks: serde_json::Map<String, serde_json::Value> = WEIGHTS

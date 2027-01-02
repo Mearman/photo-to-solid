@@ -212,7 +212,7 @@ impl Session {
 mod tests {
     use super::*;
 
-    const SLOTS: &str = r#"{"shipped": [{"id": "triposr", "slot": "single-image", "role": "alternative", "score": 1.0, "forms": [{"precision": "int8", "weights": ["triposr/triplane@int8"], "peak": 100}]}]}"#;
+    const SLOTS: &str = r#"{"shipped": [{"id": "triposr", "slot": "single-image", "role": "alternative", "score": 1.0, "barred": [], "forms": [{"precision": "int8", "weights": ["triposr/triplane@int8"], "peak": 100}]}]}"#;
 
     #[test]
     fn a_weight_without_digests_is_refused() {
