@@ -61,13 +61,14 @@ async function seen(what, fits, limit = SCREEN_LIMIT) {
 
 /** Scrolls the application from its top until something fits that lies wholly between the bars of the system. */
 async function reached(what, fits) {
-  for (let turn = 0; turn < 4; turn += 1) drag(0.3, 0.9);
+  // To the top, and then down to the end, however long the photographs have made the page.
+  for (let before, now = JSON.stringify(screen()); now !== before; before = now, now = JSON.stringify(screen())) drag(0.3, 0.9);
   let before;
-  for (let turn = 0; turn < 14; turn += 1) {
+  for (let turn = 0, end = false; !end; turn += 1) {
     const items = screen();
     // At either end of the page nothing more can come out from under the bar of the system on that side. The bounds of what lies partly under one are cut off, so a place worked out from them would be wrong.
     const now = JSON.stringify(items);
-    const end = now === before;
+    end = now === before;
     const found = items.find((item) => fits(item) && (turn === 0 || end || item.top > height * 0.05) && (end || item.bottom < height * 0.93));
     if (found) return found;
     before = now;
@@ -92,10 +93,17 @@ async function dismissKeyboard() {
   for (const end = Date.now() + SCREEN_LIMIT; shows(); await pause(250)) if (Date.now() >= end) throw new Error('the keyboard does not close');
 }
 
+/** Takes an entry from the open list of a choice, and waits until the list is gone. A drag over a list that is still open chooses what lies where it ends. */
+async function take(what, fits) {
+  press(await seen(what, fits));
+  // A list holds only its entries, and the page behind it also holds fields or buttons.
+  await seen(`the page behind the list of ${what}`, ({ kind }) => /\.(EditText|Button|RadioButton)$/.test(kind));
+}
+
 async function choose(shown, wanted) {
   if (shown === wanted) return;
   press(await reached(shown, named(shown)));
-  press(await seen(wanted, named(wanted)));
+  await take(wanted, named(wanted));
   await reached(`${wanted}, as the choice that was made`, named(wanted));
 }
 
@@ -217,7 +225,7 @@ async function worked({ mode, format, files, sides, corners, route = '', unscale
   for (const [photo, name] of sides.entries()) {
     // Every photograph above has its side chosen by now, so the first list without one is that of this photograph.
     press(await reached(`the side of photograph ${photo + 1}`, named('Shows no side in particular')));
-    press(await seen(name, ({ text }) => text.startsWith(SIDES[name])));
+    await take(name, ({ text }) => text.startsWith(SIDES[name]));
   }
   await choose('parametric', mode);
   await choose('chosen from the photographs', route || 'chosen from the photographs');
