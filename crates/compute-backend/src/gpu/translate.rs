@@ -23,12 +23,12 @@ fn parse(step: Step, text: &str) -> Result<(naga::Module, ModuleInfo), BackendEr
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 const BINDINGS: [u8; 4] = [0, 1, 2, 3];
 
-/// The step in the Metal Shading Language, with the name of its function.
+/// The step in the Metal Shading Language, with the name of its function and the threads of one of its groups, which Metal leaves to the caller.
 ///
 /// # Errors
 /// Returns [`BackendError::Pipeline`] with the compiler's message.
 #[cfg(any(target_os = "macos", target_os = "ios"))]
-pub(crate) fn metal(step: Step) -> Result<(String, String), BackendError> {
+pub(crate) fn metal(step: Step) -> Result<(String, String, [u32; 3]), BackendError> {
     use naga::back::msl;
     let (module, info) = parse(step, &step.wgsl(Real::Half))?;
     let mut resources = msl::EntryPointResources::default();
@@ -61,7 +61,8 @@ pub(crate) fn metal(step: Step) -> Result<(String, String), BackendError> {
     let (text, translation) = written.map_err(|error| refused(step, &error))?;
     let name = translation.entry_point_names.into_iter().next();
     let name = name.ok_or_else(|| refused(step, &"it has no entry point"))?;
-    Ok((text, name.map_err(|error| refused(step, &error))?))
+    let name = name.map_err(|error| refused(step, &error))?;
+    Ok((text, name, module.entry_points[0].workgroup_size))
 }
 
 /// The step in SPIR-V, whose function is called `main`.

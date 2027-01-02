@@ -71,7 +71,8 @@ impl MatrixPath {
 pub struct MetalMachine {
     device: Device,
     queue: Queue,
-    steps: BTreeMap<Step, Pipeline>,
+    /// Every other step, with the threads of one of its groups.
+    steps: BTreeMap<Step, (Pipeline, [u32; 3])>,
     multiply: Pipeline,
     path: MatrixPath,
 }
@@ -135,9 +136,9 @@ impl MetalMachine {
         let path = path.unwrap_or(MatrixPath::for_generation(family));
         let mut steps = BTreeMap::new();
         for step in Step::ALL.iter().filter(|step| **step != Step::Multiply) {
-            let (text, function) = translate::metal(*step)?;
+            let (text, function, threads) = translate::metal(*step)?;
             let made = pipeline(&device, &text, &function, MTLLanguageVersion::Version3_0)?;
-            steps.insert(*step, made);
+            steps.insert(*step, (made, threads));
         }
         let mut parts = include_str!("multiply.metal").split("//:");
         let text = parts.find_map(|part| part.strip_prefix(path.name()));
@@ -183,10 +184,10 @@ impl MetalMachine {
     #[allow(unsafe_code)]
     fn encode(&self, encoder: &Encoder, pass: &Pass, buffers: &[(Buffer, Held)]) {
         let [rows, _, columns, ..] = pass.parameters;
-        let size = |width, height| MTLSize {
-            width,
-            height,
-            depth: 1,
+        let size = |[width, height, depth]: [u32; 3]| MTLSize {
+            width: width as usize,
+            height: height as usize,
+            depth: depth as usize,
         };
         let (pipeline, groups, threads) = match pass.step {
             Step::Multiply => {
@@ -199,11 +200,11 @@ impl MetalMachine {
                     MatrixPath::SimdGroup => 32,
                     MatrixPath::Tensor => 128,
                 };
-                (&self.multiply, groups, threads)
+                (&self.multiply, groups, [threads, 1, 1])
             }
             step => {
-                let threads = if step == Step::Number { 1 } else { 64 };
-                (&self.steps[&step], pass.groups, threads)
+                let (pipeline, threads) = &self.steps[&step];
+                (pipeline, pass.groups, *threads)
             }
         };
         encoder.setComputePipelineState(pipeline);
@@ -229,8 +230,8 @@ impl MetalMachine {
                 encoder.setThreadgroupMemoryLength_atIndex(64 * 16, 0);
             }
         }
-        let [across, down] = groups.map(|groups| groups as usize);
-        encoder.dispatchThreadgroups_threadsPerThreadgroup(size(across, down), size(threads, 1));
+        let [across, down] = groups;
+        encoder.dispatchThreadgroups_threadsPerThreadgroup(size([across, down, 1]), size(threads));
     }
 
     /// Lets the library multiply two matrices of a dense convolution.
