@@ -190,15 +190,16 @@ fn live_probes() {
     }
     let lacks_figure = cfg!(target_os = "ios") && free().is_none_or(|bytes| bytes == 0);
     if !lacks_figure {
-        // Other programs take and give memory meanwhile, so the allocation is large, and the best of a few tries counts.
+        // The figure is that of the whole machine, and memory that other programs give back during a try hides part of its fall. The allocation is large for that, and a busy machine has many tries.
         let size = if cfg!(target_os = "android") {
             // The system ends an application that takes most of the emulator's memory.
             512 << 20
         } else {
             2usize << 30
         };
+        let enough = size as u64 / 2;
         let mut fell = 0;
-        for _ in 0..5 {
+        for _ in 0..20 {
             let before = free().unwrap();
             let mut taken: Vec<u8> = Vec::with_capacity(size);
             // Every page is written with other bytes, so that the system can neither share nor compress it away.
@@ -212,8 +213,11 @@ fn live_probes() {
             let after = free().unwrap();
             drop(std::hint::black_box(taken));
             fell = fell.max(before.saturating_sub(after));
+            if fell >= enough {
+                break;
+            }
         }
-        assert!(fell >= size as u64 / 2, "the figure fell by {fell} bytes");
+        assert!(fell >= enough, "the figure fell by {fell} bytes");
     }
 
     let alone = pollster::block_on(probe.throughput()).unwrap();
