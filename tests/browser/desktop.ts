@@ -47,8 +47,8 @@ class Desktop implements Browser {
     return false;
   }
 
-  async open(address: string): Promise<Tab> {
-    const page = await this.arrive(address);
+  async open(address: string, over: AbortSignal): Promise<Tab> {
+    const page = await this.arrive(address, over);
     return {
       evaluate: <T>(code: string) => page.evaluate<T>(code),
       close: () => page.close({ runBeforeUnload: false }),
@@ -56,7 +56,7 @@ class Desktop implements Browser {
   }
 
   /** Opens a page, and a fresh one in its place where the browser shows nothing of it in time. WebKit sometimes never does, although the server has sent the page (https://github.com/Mearman/photo-to-solid/issues/56). No script of a page runs before the browser shows it, so the page that is given up has done nothing. */
-  private async arrive(address: string): Promise<Page> {
+  private async arrive(address: string, over: AbortSignal): Promise<Page> {
     for (let tries = 1; ; tries += 1) {
       const page = await this.context.newPage();
       page.on('download', (download) => this.waiting.push(download));
@@ -70,7 +70,7 @@ class Desktop implements Browser {
           await page.waitForLoadState();
           return page;
         }
-        if (tries === TRIES) throw error;
+        if (tries === TRIES || over.aborted) throw error;
         console.warn(`${this.engine} did not show ${address} within ${ARRIVAL} ms, so a fresh page opens it`);
         // The browser may not answer for this page any more, so nothing waits for its end.
         page.close().catch(() => {});
