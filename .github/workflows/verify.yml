@@ -10,21 +10,15 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - run: sysctl hw.memsize hw.ncpu && cc -O2 -o /tmp/memory diag/memory.c && /tmp/memory
-      - run: scripts/setup_env.sh macos-ci
-      - name: Build, then measure at once
+      - run: sysctl hw.memsize && cc -O2 -o /tmp/memory diag/memory.c
+      - name: Measure every way, alone and beside a program that holds memory
         run: |
-          for i in 1 2 3; do
-            cargo test --locked -p compute-backend --test native -- live_probes 2>&1 | tail -8
-            touch crates/compute-backend/src/lib.rs
-          done
-          /tmp/memory
-      - name: Measure while another program holds memory
-        run: |
-          for held in 2048 3072 4096 5120; do
+          ways() { for size in 2048 1024 512; do for way in "0 0" "0 1" "1 0" "1 1"; do read -r map wait <<<"$way"; MAP=$map WAIT=$wait SIZE=$size /tmp/memory; done; done; }
+          echo "== alone"; ways
+          for held in 2048 4096; do
             echo "== another program holds $held MiB"
             /tmp/memory $held & other=$!
             sleep 15
-            /tmp/memory
+            ways
             kill $other; wait $other 2>/dev/null || true
           done
