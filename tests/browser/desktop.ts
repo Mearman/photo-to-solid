@@ -130,20 +130,20 @@ function launch(engine: string): Parameters<typeof chromium.launchPersistentCont
 }
 
 /** What the module gives in Node. It is read when the runner collects the tests, after the build. */
-export const loaded = <T>() => require(join(BUILT, NAMES)) as T;
+export const loaded = <T>(built = BUILT) => require(join(built, NAMES)) as T;
 
 /** Declares a test for each name, which `run` carries out on a driver of a fresh browser. */
-export function declare(names: string[], run: (name: string, driver: Driver) => Promise<void>, gpu = false): void {
+export function declare(names: string[], run: (name: string, driver: Driver, engine: string) => Promise<void>, gpu = false, built = BUILT): void {
   for (const name of names) {
     test(name, async ({}, information) => {
       const engine = ENGINES[information.project.name as keyof typeof ENGINES];
       const profile = await mkdtemp(join(tmpdir(), 'photo-to-solid-'));
       const options = gpu ? launch(information.project.name) : {};
       const context = await engine.launchPersistentContext(profile, { acceptDownloads: true, ...options });
-      const driver = new Driver(new Desktop(context, profile, information.project.name));
+      const driver = new Driver(new Desktop(context, profile, information.project.name), built);
       try {
         await driver.open();
-        await run(name, driver);
+        await run(name, driver, information.project.name);
       } finally {
         driver.close();
         // A browser that does not close would hide what went wrong in the test.

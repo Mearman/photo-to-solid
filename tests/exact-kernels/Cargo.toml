@@ -1,0 +1,29 @@
+[package]
+name = "exact-kernel-trials"
+description = "Runs the permissively licensed exact kernels that the architecture names on the parts of the conformance fixture (A-016). No distribution contains it"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+publish = false
+license = "MIT OR Apache-2.0"
+
+# A workspace of its own, so that no candidate enters the lockfile or the build of the application before it has passed.
+[workspace]
+
+[lints.rust]
+unsafe_code = "forbid"
+missing_docs = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+
+[dependencies]
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+
+# The candidates, by the releases that `manifests/deps.json` records.
+monstertruck = { version = "=0.4.3", features = ["solid", "step"] }
+truck-modeling = "=0.6.0"
+truck-shapeops = "=0.4.0"
+truck-stepio = "=0.3.0"
+truck-topology = "=0.6.0"

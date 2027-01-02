@@ -24,6 +24,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "app-shell"
+version = "0.1.0"
+dependencies = [
+ "exact-slot",
+ "pollster",
+]
+
+[[package]]
 name = "arrayvec"
 version = "0.7.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -95,6 +103,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "brep-web"
+version = "0.1.0"
+dependencies = [
+ "cad-ir",
+ "js-sys",
+ "serde",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -131,6 +151,57 @@ name = "bytes"
 version = "1.12.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
+
+[[package]]
+name = "cad-ir"
+version = "0.1.0"
+dependencies = [
+ "artefact-store",
+ "cad-testkit",
+ "clipper-adapter",
+ "core-contracts",
+ "manifold-adapter",
+ "orchestrator",
+ "pollster",
+ "runtime-testkit",
+ "serde",
+ "serde_json",
+ "solid-engine",
+ "solid-testkit",
+]
+
+[[package]]
+name = "cad-test-host"
+version = "0.1.0"
+dependencies = [
+ "brep-web",
+ "cad-ir",
+ "cad-testkit",
+ "clipper-adapter",
+ "core-contracts",
+ "js-sys",
+ "manifold-adapter",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+]
+
+[[package]]
+name = "cad-testkit"
+version = "0.1.0"
+dependencies = [
+ "artefact-store",
+ "cad-ir",
+ "clipper-adapter",
+ "core-contracts",
+ "manifold-adapter",
+ "orchestrator",
+ "runtime-testkit",
+ "serde",
+ "serde_json",
+ "solid-engine",
+ "solid-testkit",
+]
 
 [[package]]
 name = "calibration-testkit"
@@ -358,6 +429,36 @@ name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826"
+
+[[package]]
+name = "exact-slot"
+version = "0.1.0"
+dependencies = [
+ "cad-ir",
+ "cad-testkit",
+ "mock-kernel",
+ "occt-adapter",
+ "pollster",
+ "serde_json",
+]
+
+[[package]]
+name = "exact-test-host"
+version = "0.1.0"
+dependencies = [
+ "artefact-store",
+ "brep-web",
+ "cad-ir",
+ "cad-testkit",
+ "core-contracts",
+ "js-sys",
+ "manifold-adapter",
+ "runtime-testkit",
+ "serde_json",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-test-host",
+]
 
 [[package]]
 name = "fdeflate"
@@ -709,6 +810,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "mock-kernel"
+version = "0.1.0"
+dependencies = [
+ "cad-ir",
+ "cad-testkit",
+]
+
+[[package]]
 name = "naga"
 version = "31.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -958,6 +1067,28 @@ dependencies = [
  "objc2-core-graphics",
  "objc2-foundation",
  "objc2-metal",
+]
+
+[[package]]
+name = "occt-adapter"
+version = "0.1.0"
+dependencies = [
+ "artefact-store",
+ "cad-ir",
+ "cad-testkit",
+ "core-contracts",
+ "libc",
+ "libloading",
+ "manifold-adapter",
+ "orchestrator",
+ "pollster",
+ "runtime-testkit",
+ "serde_json",
+ "sha2",
+ "solid-engine",
+ "stage-runtime",
+ "store-native",
+ "windows-sys 0.101.0",
 ]
 
 [[package]]

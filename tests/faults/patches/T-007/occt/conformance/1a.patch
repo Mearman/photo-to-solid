@@ -1,0 +1,14 @@
+A bevel is made as a round.
+
+diff --git a/crates/occt-adapter/src/native.rs b/crates/occt-adapter/src/native.rs
+--- a/crates/occt-adapter/src/native.rs
++++ b/crates/occt-adapter/src/native.rs
+@@ -325,7 +325,7 @@
+                 boolean,
+             } => self.sweep(loops, motion, *boolean),
+             Operation::Fillet { edges, radius } => self.blend(edges, *radius, 0),
+-            Operation::Chamfer { edges, distance } => self.blend(edges, *distance, 1),
++            Operation::Chamfer { edges, distance } => self.blend(edges, *distance, 0),
+         }
+     }
+ 

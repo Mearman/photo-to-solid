@@ -1,0 +1,15 @@
+The scripts that build the kernel are left out.
+Environments: linux-ci
+
+diff --git a/scripts/build_dist.py b/scripts/build_dist.py
+--- a/scripts/build_dist.py
++++ b/scripts/build_dist.py
+@@ -237,7 +237,7 @@
+             item = tarfile.TarInfo(name)
+             item.size = len(content)
+             packed.addfile(item, io.BytesIO(content))
+-    for script in module["source"]["build_scripts"]:
++    for script in module["source"]["build_scripts"][:0]:
+         shutil.copy(ROOT / "scripts" / Path(script).name, folder / script)
+ 
+ 

@@ -1,0 +1,37 @@
+[package]
+name = "cad-test-host"
+description = "The WebAssembly module of the parametric tests in Node and in browsers. No distribution contains it"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[package.metadata.dist]
+targets = []
+
+[lib]
+crate-type = ["cdylib"]
+
+# The code that `wasm-bindgen` writes for an exported function is an unsafe interface.
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+brep-web.workspace = true
+cad-ir.workspace = true
+cad-testkit.workspace = true
+clipper-adapter.workspace = true
+core-contracts.workspace = true
+js-sys.workspace = true
+manifold-adapter.workspace = true
+serde_json.workspace = true
+wasm-bindgen.workspace = true
+wasm-bindgen-futures.workspace = true

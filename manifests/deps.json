@@ -1296,7 +1296,299 @@
       ],
       "elected": [
         "MIT"
+      ],
+      "owns": [
+        "*/rustlib/aarch64-linux-android/lib/libadler2-*.rlib",
+        "*/rustlib/aarch64-apple-ios/lib/libadler2-*.rlib"
       ]
+    },
+    {
+      "name": "addr2line",
+      "kind": "rust-crate",
+      "version": "0.27.1",
+      "source": "https://crates.io/crates/addr2line/0.27.1",
+      "targets": [
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 OR MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/addr2line/addr2line-0.27.1.crate",
+            "retrieved": "2026-12-30",
+            "sha256": "e567177890eb1617b1f774005b66b26b2377afd138a2ca37aae7d8f0c81429d4"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/addr2line@0.27.1"
+      ],
+      "elected": [
+        "MIT"
+      ],
+      "owns": [
+        "*/rustlib/aarch64-linux-android/lib/libaddr2line-*.rlib",
+        "*/rustlib/aarch64-apple-ios/lib/libaddr2line-*.rlib"
+      ],
+      "note": "Part of the precompiled standard library of the pinned toolchain, which the mobile applications link."
+    },
+    {
+      "name": "gimli",
+      "kind": "rust-crate",
+      "version": "0.34.0",
+      "source": "https://crates.io/crates/gimli/0.34.0",
+      "targets": [
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/gimli/gimli-0.34.0.crate",
+            "retrieved": "2026-12-30",
+            "sha256": "1033caf0b349c518623b5396bfb2cf0bddf44f0306d543a250e5743297aafd10"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/gimli@0.34.0"
+      ],
+      "elected": [
+        "MIT"
+      ],
+      "owns": [
+        "*/rustlib/aarch64-linux-android/lib/libgimli-*.rlib",
+        "*/rustlib/aarch64-apple-ios/lib/libgimli-*.rlib"
+      ],
+      "note": "Part of the precompiled standard library of the pinned toolchain, which the mobile applications link."
+    },
+    {
+      "name": "rust-std-miniz_oxide",
+      "kind": "rust-crate",
+      "version": "0.9.1",
+      "source": "https://crates.io/crates/miniz_oxide/0.9.1",
+      "targets": [
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "MIT OR Zlib OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/miniz_oxide/miniz_oxide-0.9.1.crate",
+            "retrieved": "2026-12-30",
+            "sha256": "b63fbc4a50860e98e7b2aa7804ded1db5cbc3aff9193adaff57a6931bf7c4b4c"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/miniz_oxide@0.9.1"
+      ],
+      "elected": [
+        "MIT"
+      ],
+      "owns": [
+        "*/rustlib/aarch64-linux-android/lib/libminiz_oxide-*.rlib",
+        "*/rustlib/aarch64-apple-ios/lib/libminiz_oxide-*.rlib"
+      ],
+      "note": "Part of the precompiled standard library of the pinned toolchain, which the mobile applications link."
+    },
+    {
+      "name": "rust-std-hashbrown",
+      "kind": "rust-crate",
+      "version": "0.17.1",
+      "source": "https://crates.io/crates/hashbrown/0.17.1",
+      "targets": [
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/hashbrown/hashbrown-0.17.1.crate",
+            "retrieved": "2026-12-30",
+            "sha256": "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/hashbrown@0.17.1"
+      ],
+      "elected": [
+        "MIT"
+      ],
+      "owns": [
+        "*/rustlib/aarch64-linux-android/lib/libhashbrown-*.rlib",
+        "*/rustlib/aarch64-apple-ios/lib/libhashbrown-*.rlib"
+      ],
+      "note": "Part of the precompiled standard library of the pinned toolchain, which the mobile applications link."
+    },
+    {
+      "name": "object",
+      "kind": "rust-crate",
+      "version": "0.39.1",
+      "source": "https://crates.io/crates/object/0.39.1",
+      "targets": [
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 OR MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/object/object-0.39.1.crate",
+            "retrieved": "2026-12-30",
+            "sha256": "2e5a6c098c7a3b6547378093f5cc30bc54fd361ce711e05293a5cc589562739b"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/object@0.39.1"
+      ],
+      "elected": [
+        "MIT"
+      ],
+      "owns": [
+        "*/rustlib/aarch64-linux-android/lib/libobject-*.rlib",
+        "*/rustlib/aarch64-apple-ios/lib/libobject-*.rlib"
+      ],
+      "note": "Part of the precompiled standard library of the pinned toolchain, which the mobile applications link."
+    },
+    {
+      "name": "rustc-demangle",
+      "kind": "rust-crate",
+      "version": "0.1.28",
+      "source": "https://crates.io/crates/rustc-demangle/0.1.28",
+      "targets": [
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/rustc-demangle/rustc-demangle-0.1.28.crate",
+            "retrieved": "2026-12-30",
+            "sha256": "b74b56ffa8bb2830709a538c2cbcae9aa062db0d2a42563bfb09bdaae44020eb"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/rustc-demangle@0.1.28"
+      ],
+      "elected": [
+        "MIT"
+      ],
+      "owns": [
+        "*/rustlib/aarch64-linux-android/lib/librustc_demangle-*.rlib",
+        "*/rustlib/aarch64-apple-ios/lib/librustc_demangle-*.rlib"
+      ],
+      "note": "Part of the precompiled standard library of the pinned toolchain, which the mobile applications link."
     },
     {
       "name": "bitflags",
@@ -8620,10 +8912,12 @@
       "version": "1.100.1",
       "source": "https://github.com/rust-lang/rust/tree/1.100.1/library",
       "targets": [
-        "pwa"
+        "pwa",
+        "ios",
+        "android"
       ],
       "status": "shipped",
-      "note": "The precompiled standard library of the pinned toolchain, which the linker puts into every WebAssembly module. Its tables of characters are Unicode's.",
+      "note": "The precompiled standard library of the pinned toolchain, which the linker puts into every WebAssembly module and into the mobile applications. Its tables of characters are Unicode's.",
       "delivery": "bundled",
       "licence": "(MIT OR Apache-2.0) AND Unicode-3.0",
       "clearance": {
@@ -8663,7 +8957,19 @@
         "*/rustlib/wasm32-unknown-unknown/lib/libcore-*.rlib",
         "*/rustlib/wasm32-unknown-unknown/lib/liballoc-*.rlib",
         "*/rustlib/wasm32-unknown-unknown/lib/libstd-*.rlib",
-        "*/rustlib/wasm32-unknown-unknown/lib/libpanic_abort-*.rlib"
+        "*/rustlib/wasm32-unknown-unknown/lib/libpanic_abort-*.rlib",
+        "*/rustlib/aarch64-linux-android/lib/libcore-*.rlib",
+        "*/rustlib/aarch64-linux-android/lib/liballoc-*.rlib",
+        "*/rustlib/aarch64-linux-android/lib/libstd-*.rlib",
+        "*/rustlib/aarch64-linux-android/lib/libpanic_abort-*.rlib",
+        "*/rustlib/aarch64-linux-android/lib/libpanic_unwind-*.rlib",
+        "*/rustlib/aarch64-linux-android/lib/libstd_detect-*.rlib",
+        "*/rustlib/aarch64-apple-ios/lib/libcore-*.rlib",
+        "*/rustlib/aarch64-apple-ios/lib/liballoc-*.rlib",
+        "*/rustlib/aarch64-apple-ios/lib/libstd-*.rlib",
+        "*/rustlib/aarch64-apple-ios/lib/libpanic_abort-*.rlib",
+        "*/rustlib/aarch64-apple-ios/lib/libpanic_unwind-*.rlib",
+        "*/rustlib/aarch64-apple-ios/lib/libstd_detect-*.rlib"
       ]
     },
     {
@@ -8672,7 +8978,9 @@
       "version": "0.1.160",
       "source": "https://github.com/rust-lang/rust/tree/1.100.1/library/compiler-builtins",
       "targets": [
-        "pwa"
+        "pwa",
+        "ios",
+        "android"
       ],
       "status": "shipped",
       "note": "The arithmetic of the pinned toolchain that a processor lacks, part of its precompiled standard library.",
@@ -8706,7 +9014,9 @@
         "MIT"
       ],
       "owns": [
-        "*/rustlib/wasm32-unknown-unknown/lib/libcompiler_builtins-*.rlib"
+        "*/rustlib/wasm32-unknown-unknown/lib/libcompiler_builtins-*.rlib",
+        "*/rustlib/aarch64-linux-android/lib/libcompiler_builtins-*.rlib",
+        "*/rustlib/aarch64-apple-ios/lib/libcompiler_builtins-*.rlib"
       ]
     },
     {
@@ -9615,7 +9925,7 @@
         "pwa"
       ],
       "status": "shipped",
-      "note": "The loader's scripts and the C++ bindings of Emscripten, which clipper2-wasm (4.0.18) and manifold-3d (5.0.2) were built with.",
+      "note": "The loader's scripts and the C++ bindings of Emscripten, which clipper2-wasm (4.0.18), manifold-3d (5.0.2), and replicad-opencascadejs (6.0.5) were built with.",
       "delivery": "bundled",
       "licence": "MIT OR NCSA",
       "clearance": {
@@ -9627,6 +9937,11 @@
           },
           {
             "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/5.0.2/LICENSE",
+            "retrieved": "2026-12-27",
+            "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/6.0.5/LICENSE",
             "retrieved": "2026-12-27",
             "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"
           }
@@ -9657,7 +9972,8 @@
         "*/emscripten/cache/sysroot/include/compat/*",
         "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libembind-rtti.a",
         "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libnoexit.a",
-        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libstubs.a"
+        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libstubs.a",
+        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libsockets.a"
       ]
     },
     {
@@ -9669,7 +9985,7 @@
         "pwa"
       ],
       "status": "shipped",
-      "note": "The C library of Emscripten, which clipper2-wasm (4.0.18) and manifold-3d (5.0.2) were built with.",
+      "note": "The C library of Emscripten, which clipper2-wasm (4.0.18), manifold-3d (5.0.2), and replicad-opencascadejs (6.0.5) were built with.",
       "delivery": "bundled",
       "licence": "MIT",
       "clearance": {
@@ -9683,6 +9999,11 @@
             "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/5.0.2/system/lib/libc/musl/COPYRIGHT",
             "retrieved": "2026-12-27",
             "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/6.0.5/system/lib/libc/musl/COPYRIGHT",
+            "retrieved": "2026-12-27",
+            "sha256": "b870108ec5e7790e9f9919064f1b9421d62d5f9b0e6c230c6adf7ea2da62e97b"
           }
         ],
         "territory": {
@@ -9715,7 +10036,7 @@
         "pwa"
       ],
       "status": "shipped",
-      "note": "The C++ library of Emscripten, which clipper2-wasm (4.0.18) and manifold-3d (5.0.2) were built with.",
+      "note": "The C++ library of Emscripten, which clipper2-wasm (4.0.18), manifold-3d (5.0.2), and replicad-opencascadejs (6.0.5) were built with.",
       "delivery": "bundled",
       "licence": "Apache-2.0 WITH LLVM-exception",
       "clearance": {
@@ -9727,6 +10048,11 @@
           },
           {
             "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/5.0.2/system/lib/libcxx/LICENSE.TXT",
+            "retrieved": "2026-12-27",
+            "sha256": "539dd7aed86e8a4f12cbdd0e6c50c189c7d74847e4fecc64ce2c6ee3a01da38b"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/6.0.5/system/lib/libcxx/LICENSE.TXT",
             "retrieved": "2026-12-27",
             "sha256": "539dd7aed86e8a4f12cbdd0e6c50c189c7d74847e4fecc64ce2c6ee3a01da38b"
           }
@@ -9749,7 +10075,8 @@
       },
       "owns": [
         "*/emscripten/cache/sysroot/include/c++/v1/*",
-        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libc++-noexcept.a"
+        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libc++-noexcept.a",
+        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libc++-legacyexcept.a"
       ]
     },
     {
@@ -9761,7 +10088,7 @@
         "pwa"
       ],
       "status": "shipped",
-      "note": "The runtime support of C++ of Emscripten, which clipper2-wasm (4.0.18) and manifold-3d (5.0.2) were built with.",
+      "note": "The runtime support of C++ of Emscripten, which clipper2-wasm (4.0.18), manifold-3d (5.0.2), and replicad-opencascadejs (6.0.5) were built with.",
       "delivery": "bundled",
       "licence": "Apache-2.0 WITH LLVM-exception",
       "clearance": {
@@ -9775,6 +10102,11 @@
             "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/5.0.2/system/lib/libcxxabi/LICENSE.TXT",
             "retrieved": "2026-12-27",
             "sha256": "e2b35be49f7284a45b7baca8fc7b3ab7440e7902392b2528a457816b5bb2a15c"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/6.0.5/system/lib/libcxxabi/LICENSE.TXT",
+            "retrieved": "2026-12-27",
+            "sha256": "e2b35be49f7284a45b7baca8fc7b3ab7440e7902392b2528a457816b5bb2a15c"
           }
         ],
         "territory": {
@@ -9794,7 +10126,48 @@
         }
       },
       "owns": [
-        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libc++abi-noexcept.a"
+        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libc++abi-noexcept.a",
+        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libc++abi-legacyexcept.a"
+      ]
+    },
+    {
+      "name": "emscripten-libunwind",
+      "kind": "native-library",
+      "version": "6.0.5",
+      "source": "https://github.com/emscripten-core/emscripten/tree/6.0.5/system/lib/libunwind",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The unwinder of Emscripten, which replicad-opencascadejs (6.0.5) was built with.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 WITH LLVM-exception",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/6.0.5/system/lib/libunwind/LICENSE.TXT",
+            "retrieved": "2026-12-27",
+            "sha256": "b5efebcaca80879234098e52d1725e6d9eb8fb96a19fce625d39184b705f7b6d"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libunwind-*.a"
       ]
     },
     {
@@ -9806,7 +10179,7 @@
         "pwa"
       ],
       "status": "shipped",
-      "note": "The arithmetic that the processor lacks of Emscripten, which clipper2-wasm (4.0.18) and manifold-3d (5.0.2) were built with.",
+      "note": "The arithmetic that the processor lacks of Emscripten, which clipper2-wasm (4.0.18), manifold-3d (5.0.2), and replicad-opencascadejs (6.0.5) were built with.",
       "delivery": "bundled",
       "licence": "Apache-2.0 WITH LLVM-exception",
       "clearance": {
@@ -9820,6 +10193,11 @@
             "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/5.0.2/system/lib/compiler-rt/LICENSE.TXT",
             "retrieved": "2026-12-27",
             "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/6.0.5/system/lib/compiler-rt/LICENSE.TXT",
+            "retrieved": "2026-12-27",
+            "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
           }
         ],
         "territory": {
@@ -9839,7 +10217,8 @@
         }
       },
       "owns": [
-        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libcompiler_rt.a"
+        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libcompiler_rt.a",
+        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libclang_rt.builtins*.a"
       ]
     },
     {
@@ -9885,6 +10264,46 @@
       },
       "owns": [
         "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libdlmalloc.a"
+      ]
+    },
+    {
+      "name": "emscripten-mimalloc",
+      "kind": "native-library",
+      "version": "6.0.5",
+      "source": "https://github.com/emscripten-core/emscripten/tree/6.0.5/system/lib/mimalloc",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The allocator of Emscripten, which replicad-opencascadejs (6.0.5) was built with.",
+      "delivery": "bundled",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/6.0.5/system/lib/mimalloc/LICENSE",
+            "retrieved": "2026-12-27",
+            "sha256": "82ade5d7d9b029044b5fbbc326207fc47c2d44ee4dd71e8a559c36d728217de9"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libmimalloc.a"
       ]
     },
     {
@@ -9965,6 +10384,127 @@
       },
       "owns": [
         "*/emscripten/node_modules/acorn/*"
+      ]
+    },
+    {
+      "name": "google-closure-compiler",
+      "kind": "js-package",
+      "version": "20260629.0.0",
+      "source": "https://www.npmjs.com/package/google-closure-compiler/v/20260629.0.0",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The minifier of Emscripten 6.0.5, which made the loader of replicad-opencascadejs. It counts as part of that, since nothing shows that none of it is.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://registry.npmjs.org/google-closure-compiler/-/google-closure-compiler-20260629.0.0.tgz",
+            "retrieved": "2026-12-27",
+            "sha256": "720075adfdaaf4d4091a26d1afc0823c7a02077fa91768f160f99723bd6a98f8"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/emscripten/node_modules/google-closure-compiler/*",
+        "*/emscripten/node_modules/google-closure-compiler-java/*"
+      ]
+    },
+    {
+      "name": "minimist",
+      "kind": "js-package",
+      "version": "1.2.8",
+      "source": "https://www.npmjs.com/package/minimist/v/1.2.8",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The reader of arguments of Emscripten 6.0.5, which made the loader of replicad-opencascadejs. It counts as part of that, since nothing shows that none of it is.",
+      "delivery": "bundled",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://registry.npmjs.org/minimist/-/minimist-1.2.8.tgz",
+            "retrieved": "2026-12-27",
+            "sha256": "350a76c115b393c19d24654834261e5dc9f0e8cc5e08f3937fa80140f3e4ce83"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/emscripten/node_modules/minimist/*"
+      ]
+    },
+    {
+      "name": "acorn-import-phases",
+      "kind": "js-package",
+      "version": "1.0.4",
+      "source": "https://www.npmjs.com/package/acorn-import-phases/v/1.0.4",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "A plugin of the parser of Emscripten 6.0.5, which made the loader of replicad-opencascadejs. It counts as part of that, since nothing shows that none of it is.",
+      "delivery": "bundled",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://registry.npmjs.org/acorn-import-phases/-/acorn-import-phases-1.0.4.tgz",
+            "retrieved": "2026-12-27",
+            "sha256": "2d940ee4fedb089eae05ac9c8b14f18e15f764c72f81fbc058ab684e383b1fc1"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/emscripten/node_modules/acorn-import-phases/*"
       ]
     },
     {
@@ -10140,6 +10680,126 @@
       ]
     },
     {
+      "name": "flatqueue",
+      "kind": "js-package",
+      "version": "3.1.0",
+      "source": "https://www.npmjs.com/package/flatqueue/v/3.1.0",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The queue of flatbush, whose package holds it inside its own file.",
+      "delivery": "bundled",
+      "licence": "ISC",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://registry.npmjs.org/flatqueue/-/flatqueue-3.1.0.tgz",
+            "retrieved": "2026-12-27",
+            "sha256": "e0f98e97cb4ebd1e8700f536c737e23c681bed5312336b36275e9f2daa5dad35"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:npm/flatqueue@3.1.0"
+      ]
+    },
+    {
+      "name": "flatbush",
+      "kind": "js-package",
+      "version": "4.10.0",
+      "source": "https://www.npmjs.com/package/flatbush/v/4.10.0",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The spatial index of replicad.",
+      "delivery": "bundled",
+      "licence": "ISC",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://registry.npmjs.org/flatbush/-/flatbush-4.10.0.tgz",
+            "retrieved": "2026-12-27",
+            "sha256": "d47694e4f99cfd0f7ca2a19aad04c2236d0cefd55661a02ec85669e41895c194"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:npm/flatbush@4.10.0"
+      ]
+    },
+    {
+      "name": "opentype.js",
+      "kind": "js-package",
+      "version": "2.0.0",
+      "source": "https://www.npmjs.com/package/opentype.js/v/2.0.0",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The font reader that replicad brings into the exact worker. No part uses it.",
+      "delivery": "bundled",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://registry.npmjs.org/opentype.js/-/opentype.js-2.0.0.tgz",
+            "retrieved": "2026-12-27",
+            "sha256": "ce143186092cc57dc8238288611cad7b383076b581d8a85f99f8f163b780c7ad"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:npm/opentype.js@2.0.0"
+      ]
+    },
+    {
       "name": "replicad-opencascadejs",
       "kind": "wasm-module",
       "version": "1.2.1",
@@ -10148,7 +10808,7 @@
         "pwa"
       ],
       "status": "shipped",
-      "note": "The package declares LGPL-2.1-only and omits the text of the Open CASCADE exception, which the bundle adds (A-044). T-007 confirms the bundle paths under module.",
+      "note": "The package declares LGPL-2.1-only and omits the text of the Open CASCADE exception, which the bundle adds (A-044). It is OCCT 8.0.1 in the build of opencascade.js 3.1.0, whose image compiled the libraries and bindings that its own build links.",
       "delivery": "bundled",
       "licence": "LGPL-2.1-only WITH OCCT-exception-1.0",
       "clearance": {
@@ -10186,14 +10846,14 @@
       "stated_licence": "LGPL-2.1-only",
       "module": {
         "loaded_by": [
-          "assets/brep-worker.js"
+          "photo-to-solid/brep-worker/bridge.js"
         ],
         "replace": {
           "pwa": {
             "method": "module-picker",
             "files": [
-              "kernel/replicad_single.wasm",
-              "kernel/replicad_single.js"
+              "replicad-opencascadejs/dist/replicad_single.wasm",
+              "replicad-opencascadejs/dist/replicad_single.js"
             ]
           }
         },
@@ -10202,11 +10862,97 @@
           "archive": "licences/replicad-opencascadejs/SOURCE/source.tar.gz",
           "patches": [],
           "build_scripts": [
-            "licences/replicad-opencascadejs/SOURCE/build.sh"
+            "licences/replicad-opencascadejs/SOURCE/rebuild_exact_module.sh"
           ]
         },
         "terms": "licences/replicad-opencascadejs/TERMS.txt"
-      }
+      },
+      "files": [
+        {
+          "path": "dist/replicad_single.js",
+          "sha256": "465b68c209b416396857fad30a6e33e7f5407907373cfe240c194af6d80c4a1d",
+          "bytes": 60483
+        },
+        {
+          "path": "dist/replicad_single.wasm",
+          "sha256": "a9335919fa64bfeaee3e241d3139ad134022682429c6688e20d8ca12093d33d9",
+          "bytes": 22942327
+        }
+      ],
+      "prebuilt": {
+        "archive": "https://github.com/sgenoud/replicad/archive/5e4ad9bb5a35bb9ae0571e91c25fa1897ba0570c.tar.gz",
+        "sha256": "bc41a9a06fa1e709d1f9ce20c3f8907fb19ce51f2cda6542280575f5786827d4",
+        "with": [
+          {
+            "archive": "https://github.com/taucad/opencascade.js/archive/341fa789f49ce73db76a0209d89ae518cc64a52d.tar.gz",
+            "sha256": "f66455fc901abf47990899eadb70d7c994f5cb9d45471cdbc427e2dd44330eff",
+            "path": "sources"
+          },
+          {
+            "archive": "https://github.com/Open-Cascade-SAS/OCCT/archive/b8f597c677811d1f9f4d8a97f5ae2825c0353a42.tar.gz",
+            "sha256": "dba62b81078dd43cec23feba89432be301582341001edad1b93342ad8bda35ea",
+            "path": "sources"
+          }
+        ],
+        "build": [
+          [
+            "sh",
+            "-c",
+            "\"$PHOTO_TO_SOLID_SCRIPTS/rebuild_exact_module.sh\" --evidence ."
+          ]
+        ],
+        "depfiles": "depfiles/*.d",
+        "map": "module.map",
+        "products": {
+          "dist/replicad_single.js": "replicad_single.js",
+          "dist/replicad_single.wasm": "replicad_single.wasm"
+        }
+      },
+      "owns": [
+        "image/opencascade.js/*",
+        "image/src/*",
+        "/opencascade.js/build/*"
+      ]
+    },
+    {
+      "name": "rapidjson",
+      "kind": "header-library",
+      "version": "1.1.0-24b5e7a",
+      "source": "https://github.com/Tencent/rapidjson/tree/24b5e7a8b27f42fa16b96fc70aade9106cf7102f/include",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The reader of JSON whose headers the browser kernel was compiled with. The files under the JSON licence lie in its bin folder and go into nothing here.",
+      "delivery": "bundled",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/Tencent/rapidjson/24b5e7a8b27f42fa16b96fc70aade9106cf7102f/license.txt",
+            "retrieved": "2026-12-27",
+            "sha256": "a140e5d46fe734a1c78f1a3c3ef207871dd75648be71fdda8e309b23ab8b1f32"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/deps/rapidjson/include/*"
+      ]
     },
     {
       "name": "opencascade.js",
@@ -10250,22 +10996,27 @@
     {
       "name": "occt",
       "kind": "native-library",
-      "source": "https://github.com/Open-Cascade-SAS/OCCT/tree/bac8398664193b20ae1c9d19f9fa7807b725ce0f",
-      "targets": [],
-      "status": "recorded",
-      "reason": "not-chosen",
-      "note": "The native exact kernel of A-063. T-007 chooses its release and then makes the entry shipped, with its module fields.",
+      "source": "https://github.com/Open-Cascade-SAS/OCCT/tree/83f9abe9477af36e4ca218e1468068aed052779f",
+      "targets": [
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "note": "The native exact kernel of A-063: the libraries that the shim of crates/occt-adapter calls, with that shim, built without any optional library of others.",
       "licence": "LGPL-2.1-only WITH OCCT-exception-1.0",
       "clearance": {
         "terms": [
           {
-            "url": "https://raw.githubusercontent.com/Open-Cascade-SAS/OCCT/bac8398664193b20ae1c9d19f9fa7807b725ce0f/LICENSE_LGPL_21.txt",
-            "retrieved": "2026-12-25",
+            "url": "https://raw.githubusercontent.com/Open-Cascade-SAS/OCCT/83f9abe9477af36e4ca218e1468068aed052779f/LICENSE_LGPL_21.txt",
+            "retrieved": "2026-12-27",
             "sha256": "e237fa56668030e928551ddd60f05df5fe957f75eab874bbd017e085ed722e7c"
           },
           {
-            "url": "https://raw.githubusercontent.com/Open-Cascade-SAS/OCCT/bac8398664193b20ae1c9d19f9fa7807b725ce0f/OCCT_LGPL_EXCEPTION.txt",
-            "retrieved": "2026-12-25",
+            "url": "https://raw.githubusercontent.com/Open-Cascade-SAS/OCCT/83f9abe9477af36e4ca218e1468068aed052779f/OCCT_LGPL_EXCEPTION.txt",
+            "retrieved": "2026-12-27",
             "sha256": "04580a884ea6cea294402649ff7b5cbb167d47462d1340a4ed33e550db10a81b"
           }
         ],
@@ -10286,25 +11037,139 @@
         }
       },
       "packages": [
-        "pkg:github/open-cascade-sas/occt@bac8398664193b20ae1c9d19f9fa7807b725ce0f",
+        "pkg:github/open-cascade-sas/occt@83f9abe9477af36e4ca218e1468068aed052779f",
         "pkg:generic/github.com/open-cascade-sas/occt"
-      ]
+      ],
+      "version": "8.0.2",
+      "delivery": "bundled",
+      "owns": [
+        "*/8_0_2/source/*",
+        "*/8_0_2/*/installed/include/opencascade/*",
+        "*/8_0_2/*/installed/inc/*",
+        "*/8_0_2/*/objects/*",
+        "CMakeFiles/TK*.dir/*",
+        "CMakeFiles/photo_to_solid_occt.dir/*"
+      ],
+      "module": {
+        "loaded_by": [
+          "photo-to-solid/occt-adapter/libocct_adapter.rlib",
+          "photo-to-solid/exact-slot/libexact_slot.rlib"
+        ],
+        "replace": {
+          "linux": {
+            "method": "dynamic-library",
+            "files": [
+              "occt/libphoto_to_solid_occt.so",
+              "occt/libTKernel.so.8.0",
+              "occt/libTKMath.so.8.0",
+              "occt/libTKG2d.so.8.0",
+              "occt/libTKG3d.so.8.0",
+              "occt/libTKGeomBase.so.8.0",
+              "occt/libTKBRep.so.8.0",
+              "occt/libTKGeomAlgo.so.8.0",
+              "occt/libTKTopAlgo.so.8.0",
+              "occt/libTKPrim.so.8.0",
+              "occt/libTKBO.so.8.0",
+              "occt/libTKBool.so.8.0",
+              "occt/libTKShHealing.so.8.0",
+              "occt/libTKFillet.so.8.0",
+              "occt/libTKMesh.so.8.0",
+              "occt/libTKDESTEP.so.8.0"
+            ]
+          },
+          "macos": {
+            "method": "dynamic-library",
+            "files": [
+              "occt/libphoto_to_solid_occt.dylib",
+              "occt/libTKernel.8.0.dylib",
+              "occt/libTKMath.8.0.dylib",
+              "occt/libTKG2d.8.0.dylib",
+              "occt/libTKG3d.8.0.dylib",
+              "occt/libTKGeomBase.8.0.dylib",
+              "occt/libTKBRep.8.0.dylib",
+              "occt/libTKGeomAlgo.8.0.dylib",
+              "occt/libTKTopAlgo.8.0.dylib",
+              "occt/libTKPrim.8.0.dylib",
+              "occt/libTKBO.8.0.dylib",
+              "occt/libTKBool.8.0.dylib",
+              "occt/libTKShHealing.8.0.dylib",
+              "occt/libTKFillet.8.0.dylib",
+              "occt/libTKMesh.8.0.dylib",
+              "occt/libTKDESTEP.8.0.dylib"
+            ]
+          },
+          "windows": {
+            "method": "dynamic-library",
+            "files": [
+              "occt/photo_to_solid_occt.dll",
+              "occt/TKernel.dll",
+              "occt/TKMath.dll",
+              "occt/TKG2d.dll",
+              "occt/TKG3d.dll",
+              "occt/TKGeomBase.dll",
+              "occt/TKBRep.dll",
+              "occt/TKGeomAlgo.dll",
+              "occt/TKTopAlgo.dll",
+              "occt/TKPrim.dll",
+              "occt/TKBO.dll",
+              "occt/TKBool.dll",
+              "occt/TKShHealing.dll",
+              "occt/TKFillet.dll",
+              "occt/TKMesh.dll",
+              "occt/TKDESTEP.dll"
+            ]
+          },
+          "ios": {
+            "method": "relink-kit",
+            "files": [
+              "occt/relink/unsigned.zip",
+              "occt/relink/objects.tar.gz"
+            ],
+            "script": "occt/relink/relink.sh"
+          },
+          "android": {
+            "method": "relink-kit",
+            "files": [
+              "occt/relink/unsigned.apk",
+              "occt/relink/objects.tar.gz"
+            ],
+            "script": "occt/relink/relink.sh"
+          }
+        },
+        "source": {
+          "commit": "83f9abe9477af36e4ca218e1468068aed052779f",
+          "archive": "licences/occt/SOURCE/source.tar.gz",
+          "patches": [],
+          "build_scripts": [
+            "licences/occt/SOURCE/native_occt.sh",
+            "licences/occt/SOURCE/CMakeLists.txt",
+            "licences/occt/SOURCE/occt.cpp"
+          ]
+        },
+        "terms": "licences/occt/TERMS.txt"
+      }
     },
     {
       "name": "occt-step-parser",
       "kind": "generated-parser",
-      "source": "https://github.com/Open-Cascade-SAS/OCCT/blob/bac8398664193b20ae1c9d19f9fa7807b725ce0f/src/DataExchange/TKDESTEP/StepFile/step.tab.cxx",
-      "targets": [],
-      "status": "recorded",
-      "reason": "not-chosen",
-      "note": "Part of occt, and shipped with it.",
+      "source": "https://github.com/Open-Cascade-SAS/OCCT/blob/83f9abe9477af36e4ca218e1468068aed052779f/src/DataExchange/TKDESTEP/StepFile/step.tab.cxx",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "note": "The grammar tables of the STEP reader, part of occt and of replicad-opencascadejs, and shipped with them.",
       "licence": "GPL-3.0-or-later WITH Bison-exception-2.2",
       "clearance": {
         "terms": [
           {
-            "url": "https://raw.githubusercontent.com/Open-Cascade-SAS/OCCT/bac8398664193b20ae1c9d19f9fa7807b725ce0f/src/DataExchange/TKDESTEP/StepFile/step.tab.cxx",
-            "retrieved": "2026-12-25",
-            "sha256": "9a9fd08bec2f5f4cecebc9a053f24d64074ce15b9036682ceb0e0f4383eb05fa"
+            "url": "https://raw.githubusercontent.com/Open-Cascade-SAS/OCCT/83f9abe9477af36e4ca218e1468068aed052779f/src/DataExchange/TKDESTEP/StepFile/step.tab.cxx",
+            "retrieved": "2026-12-27",
+            "sha256": "d418ddfa06d400022cbfd45b8b9d05615f89a972537fdcf062f3c5369dbce523"
           }
         ],
         "territory": {
@@ -10322,7 +11187,810 @@
             "caps": []
           }
         }
-      }
+      },
+      "version": "8.0.2",
+      "delivery": "bundled",
+      "owns": [
+        "*/TKDESTEP/StepFile/step.tab.*"
+      ]
+    },
+    {
+      "name": "gcc-shared-runtime",
+      "kind": "compiler-runtime",
+      "source": "https://gcc.gnu.org/git/gcc.git",
+      "targets": [
+        "linux"
+      ],
+      "status": "host-provided",
+      "note": "The shared C++ library and unwinder, which the system supplies at run time.",
+      "licence": "GPL-3.0-or-later WITH GCC-exception-3.1",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/gcc-mirror/gcc/releases/gcc-15.2.0/COPYING.RUNTIME",
+            "retrieved": "2026-12-27",
+            "sha256": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/gcc-mirror/gcc/releases/gcc-15.2.0/COPYING3",
+            "retrieved": "2026-12-27",
+            "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+          }
+        ],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        },
+        "commercial": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        }
+      },
+      "provides": [
+        "libstdc++.so.6",
+        "libgcc_s.so.1"
+      ]
+    },
+    {
+      "name": "gcc-runtime",
+      "kind": "compiler-runtime",
+      "source": "https://gcc.gnu.org/git/gcc.git",
+      "targets": [
+        "linux"
+      ],
+      "status": "shipped",
+      "note": "What the system's compiler puts into every C++ library that it builds: the templates of its C++ headers, its start-up objects, and its arithmetic.",
+      "delivery": "bundled",
+      "licence": "GPL-3.0-or-later WITH GCC-exception-3.1",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/gcc-mirror/gcc/releases/gcc-15.2.0/COPYING.RUNTIME",
+            "retrieved": "2026-12-27",
+            "sha256": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/gcc-mirror/gcc/releases/gcc-15.2.0/COPYING3",
+            "retrieved": "2026-12-27",
+            "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "/usr/include/c++/*",
+        "/usr/include/*/c++/*",
+        "/usr/lib/gcc/*"
+      ]
+    },
+    {
+      "name": "libstdcxx-pstl",
+      "kind": "header-library",
+      "source": "https://gcc.gnu.org/git/gcc.git",
+      "targets": [
+        "linux"
+      ],
+      "status": "shipped",
+      "note": "The parallel algorithms that the C++ headers of the system include.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 WITH LLVM-exception",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/gcc-mirror/gcc/releases/gcc-15.2.0/libstdc%2B%2B-v3/include/pstl/pstl_config.h",
+            "retrieved": "2026-12-27",
+            "sha256": "66d40c2f29f0702ceb8415009cffc1437f74395b60b3ab195e154d411a4ec68a"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "/usr/include/c++/*/pstl/*"
+      ]
+    },
+    {
+      "name": "linux-c-library",
+      "kind": "platform",
+      "source": "https://sourceware.org/glibc/",
+      "targets": [
+        "linux"
+      ],
+      "status": "host-provided",
+      "note": "The headers and start-up objects of the C library, which the system supplies at run time (A-016).",
+      "licence": "LGPL-2.1-or-later",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/bminor/glibc/glibc-2.42/COPYING.LIB",
+            "retrieved": "2026-12-27",
+            "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/bminor/glibc/glibc-2.42/LICENSES",
+            "retrieved": "2026-12-27",
+            "sha256": "b22a69aa3f80a5201818c66cb0df0f25f9fa13cf5861b0093a058dbd12d50dce"
+          }
+        ],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        },
+        "commercial": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        }
+      },
+      "owns": [
+        "/usr/include/*",
+        "/usr/lib*/crti.o",
+        "/usr/lib/gcc/*/crti.o",
+        "/usr/lib*/crtn.o",
+        "/usr/lib/gcc/*/crtn.o",
+        "/usr/lib*/libdl.a",
+        "/usr/lib/gcc/*/libdl.a",
+        "/usr/lib*/libpthread.a",
+        "/usr/lib/gcc/*/libpthread.a",
+        "/usr/lib*/librt.a",
+        "/usr/lib/gcc/*/librt.a",
+        "/usr/lib*/libm.a",
+        "/usr/lib/gcc/*/libm.a",
+        "/usr/lib*/libc_nonshared.a",
+        "/usr/lib/gcc/*/libc_nonshared.a"
+      ],
+      "provides": [
+        "libc.so.6",
+        "libm.so.6",
+        "ld-linux-x86-64.so.2"
+      ]
+    },
+    {
+      "name": "windows-sdk",
+      "kind": "platform",
+      "source": "https://learn.microsoft.com/en-us/windows/apps/windows-sdk/",
+      "targets": [
+        "windows"
+      ],
+      "status": "host-provided",
+      "note": "The headers of Windows and of its C library, which the system supplies at run time (A-016).",
+      "licence": "LicenseRef-Microsoft-Windows-SDK",
+      "clearance": {
+        "terms": [],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        },
+        "commercial": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        }
+      },
+      "owns": [
+        "?:/Program Files (x86)/Windows Kits/10/*"
+      ],
+      "provides": [
+        "ADVAPI32.dll",
+        "api-ms-win-crt-convert-l1-1-0.dll",
+        "api-ms-win-crt-environment-l1-1-0.dll",
+        "api-ms-win-crt-filesystem-l1-1-0.dll",
+        "api-ms-win-crt-heap-l1-1-0.dll",
+        "api-ms-win-crt-locale-l1-1-0.dll",
+        "api-ms-win-crt-math-l1-1-0.dll",
+        "api-ms-win-crt-runtime-l1-1-0.dll",
+        "api-ms-win-crt-stdio-l1-1-0.dll",
+        "api-ms-win-crt-string-l1-1-0.dll",
+        "api-ms-win-crt-time-l1-1-0.dll",
+        "api-ms-win-crt-utility-l1-1-0.dll",
+        "KERNEL32.dll",
+        "ole32.dll",
+        "USER32.dll",
+        "WINMM.dll",
+        "WSOCK32.dll"
+      ]
+    },
+    {
+      "name": "visual-cpp-redistributable",
+      "kind": "native-library",
+      "source": "https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist",
+      "targets": [
+        "windows"
+      ],
+      "status": "host-provided",
+      "note": "The shared C++ library and runtime of Visual C++. The bundle holds no file of them, and the host has them from Microsoft's own installer.",
+      "licence": "LicenseRef-Microsoft-Visual-Cpp-Redistributable",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://visualstudio.microsoft.com/wp-content/uploads/2026/07/Visual-C-V14-License-Redistributable_and_Runtime_ENU-2-1.docx",
+            "retrieved": "2026-12-28",
+            "sha256": "08651651a7602fc7c0e2763de0fde1ff9f868df2780597cd1775ee9d6441c783"
+          }
+        ],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        },
+        "commercial": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        }
+      },
+      "provides": [
+        "MSVCP140.dll",
+        "MSVCP140_2.dll",
+        "VCRUNTIME140.dll",
+        "VCRUNTIME140_1.dll"
+      ]
+    },
+    {
+      "name": "msvc-runtime",
+      "kind": "toolchain-runtime",
+      "source": "https://visualstudio.microsoft.com/vs2026-ga-pro-enterprise/",
+      "targets": [
+        "windows"
+      ],
+      "status": "shipped",
+      "note": "What Visual C++ puts into every library that it builds: its start-up objects, and the inline functions of its runtime headers.",
+      "delivery": "bundled",
+      "licence": "LicenseRef-Microsoft-Visual-Studio",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://visualstudio.microsoft.com/wp-content/uploads/2026/07/Visual_Studio_2026-License-Enterprise_Professional_ENU-2-1.docx",
+            "retrieved": "2026-12-28",
+            "sha256": "dd2ab92a7c2bb90dd509e16572707a34b13bc0bc09b9199d115f25594ac39053"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "term": "The terms let applications that were built with the software be distributed. They do not call that right irrevocable, and Microsoft may end them where it believes that its own performance would break trade laws. User decision D4 of ARCHITECTURE.md accepts that for this code alone.",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": false,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": false,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "MSVCRT:*",
+        "vcruntime:*",
+        "?:/*/VC/Tools/MSVC/*/include/ammintrin.h",
+        "?:/*/VC/Tools/MSVC/*/include/concurrencysal.h",
+        "?:/*/VC/Tools/MSVC/*/include/crtdefs.h",
+        "?:/*/VC/Tools/MSVC/*/include/eh.h",
+        "?:/*/VC/Tools/MSVC/*/include/excpt.h",
+        "?:/*/VC/Tools/MSVC/*/include/intrin.h",
+        "?:/*/VC/Tools/MSVC/*/include/intrin0.h",
+        "?:/*/VC/Tools/MSVC/*/include/intrin0.inl.h",
+        "?:/*/VC/Tools/MSVC/*/include/limits.h",
+        "?:/*/VC/Tools/MSVC/*/include/sal.h",
+        "?:/*/VC/Tools/MSVC/*/include/setjmp.h",
+        "?:/*/VC/Tools/MSVC/*/include/stdarg.h",
+        "?:/*/VC/Tools/MSVC/*/include/stdint.h",
+        "?:/*/VC/Tools/MSVC/*/include/vadefs.h",
+        "?:/*/VC/Tools/MSVC/*/include/vcruntime.h",
+        "?:/*/VC/Tools/MSVC/*/include/vcruntime_exception.h",
+        "?:/*/VC/Tools/MSVC/*/include/vcruntime_new.h",
+        "?:/*/VC/Tools/MSVC/*/include/vcruntime_new_debug.h",
+        "?:/*/VC/Tools/MSVC/*/include/vcruntime_startup.h",
+        "?:/*/VC/Tools/MSVC/*/include/vcruntime_string.h",
+        "?:/*/VC/Tools/MSVC/*/include/vcruntime_typeinfo.h"
+      ]
+    },
+    {
+      "name": "msvc-intrinsics",
+      "kind": "header-library",
+      "source": "https://visualstudio.microsoft.com/vs2026-ga-pro-enterprise/",
+      "targets": [
+        "windows"
+      ],
+      "status": "shipped",
+      "note": "Intel's headers of vector instructions, which Visual C++ includes from its own. Each names its licence by its SPDX identifier.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 WITH LLVM-exception",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.27.0/text/Apache-2.0.txt",
+            "retrieved": "2026-12-28",
+            "sha256": "074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/spdx/license-list-data/v3.27.0/text/LLVM-exception.txt",
+            "retrieved": "2026-12-28",
+            "sha256": "e34c58338bd89d43e709e226610d8f32b3e3c47f4ad9a99a8dc1d4ac7842488e"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "?:/*/VC/Tools/MSVC/*/include/emmintrin.h",
+        "?:/*/VC/Tools/MSVC/*/include/immintrin.h",
+        "?:/*/VC/Tools/MSVC/*/include/mmintrin.h",
+        "?:/*/VC/Tools/MSVC/*/include/nmmintrin.h",
+        "?:/*/VC/Tools/MSVC/*/include/pmmintrin.h",
+        "?:/*/VC/Tools/MSVC/*/include/smmintrin.h",
+        "?:/*/VC/Tools/MSVC/*/include/tmmintrin.h",
+        "?:/*/VC/Tools/MSVC/*/include/wmmintrin.h",
+        "?:/*/VC/Tools/MSVC/*/include/xmmintrin.h",
+        "?:/*/VC/Tools/MSVC/*/include/zmmintrin.h"
+      ]
+    },
+    {
+      "name": "msvc-stl",
+      "kind": "header-library",
+      "source": "https://github.com/microsoft/STL/tree/7581ffdf333eb8d85f5daf254687a0cc332f9336",
+      "targets": [
+        "windows"
+      ],
+      "status": "shipped",
+      "note": "The C++ standard library of Visual C++, whose templates every C++ library holds.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 WITH LLVM-exception AND BSL-1.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/microsoft/STL/7581ffdf333eb8d85f5daf254687a0cc332f9336/LICENSE.txt",
+            "retrieved": "2026-12-28",
+            "sha256": "1fc6b6db121d4555d8f661937d7f6013693cd8fd67495d5e5d98c1d18fb83eda"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/microsoft/STL/7581ffdf333eb8d85f5daf254687a0cc332f9336/NOTICE.txt",
+            "retrieved": "2026-12-28",
+            "sha256": "a1d49c2454690fecb4e64d214a36f51aac4f2e7209b9443ba450c611374dd681"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "?:/*/VC/Tools/MSVC/*/include/*",
+        "msvcprt:*"
+      ]
+    },
+    {
+      "name": "android-c-library",
+      "kind": "platform",
+      "source": "https://android.googlesource.com/platform/bionic",
+      "targets": [
+        "android"
+      ],
+      "status": "host-provided",
+      "note": "The headers of Android's C library and of its kernel in the NDK, whose libraries the system supplies at run time (A-016).",
+      "licence": "BSD-2-Clause AND BSD-3-Clause AND Apache-2.0 AND GPL-2.0-only WITH Linux-syscall-note",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/aosp-mirror/platform_bionic/android-16.0.0_r1/libc/NOTICE",
+            "retrieved": "2026-12-29",
+            "sha256": "65c537c10da21bc3afb824461af8036569c24d5a4cea7971b8f4d70eadbe9f4b"
+          }
+        ],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        },
+        "commercial": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        }
+      },
+      "owns": [
+        "*/toolchains/llvm/prebuilt/*/sysroot/usr/include/*"
+      ],
+      "provides": [
+        "libc.so",
+        "libm.so",
+        "libdl.so",
+        "liblog.so"
+      ]
+    },
+    {
+      "name": "android-c-startup",
+      "kind": "compiler-runtime",
+      "source": "https://android.googlesource.com/platform/bionic/+/refs/tags/android-16.0.0_r1/libc/arch-common/bionic",
+      "targets": [
+        "android"
+      ],
+      "status": "shipped",
+      "note": "The start-up objects that the NDK puts into every library and program.",
+      "delivery": "bundled",
+      "licence": "BSD-2-Clause",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/aosp-mirror/platform_bionic/android-16.0.0_r1/libc/arch-common/bionic/crtbegin_so.c",
+            "retrieved": "2026-12-29",
+            "sha256": "7339e128550f8f90a254fef776c8a23b96a13190e93981cb20a588a2e6342bf3"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/aosp-mirror/platform_bionic/android-16.0.0_r1/libc/arch-common/bionic/crtend_so.S",
+            "retrieved": "2026-12-29",
+            "sha256": "9063be0da8c746bdd5e98c967c52cc658e96d7434ba2829ea01cbbc6639c1a04"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/aosp-mirror/platform_bionic/android-16.0.0_r1/libc/arch-common/bionic/crtbrand.S",
+            "retrieved": "2026-12-29",
+            "sha256": "c4d083478b33ee6c44113fb8dbecd5a156226ab98eed780a2aa7f11e534c8bcb"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/aosp-mirror/platform_bionic/android-16.0.0_r1/libc/arch-common/bionic/atexit.h",
+            "retrieved": "2026-12-29",
+            "sha256": "8671df24f92b375fe8ff233e88d5b55f01e91c608ee838045431444101bf70af"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/aosp-mirror/platform_bionic/android-16.0.0_r1/libc/arch-common/bionic/crtbegin.c",
+            "retrieved": "2026-12-30",
+            "sha256": "25e4e95c97e263fb402ee73774598a0f9886babe4f5cbbb0530aa7d888fd5d2d"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/aosp-mirror/platform_bionic/android-16.0.0_r1/libc/arch-common/bionic/crtend.S",
+            "retrieved": "2026-12-30",
+            "sha256": "67447574b30707d446aeeb6f5ef5836b00921271921f2fc68e4793d40eb3c700"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/toolchains/llvm/prebuilt/*/sysroot/usr/lib/*/crtbegin_so.o",
+        "*/toolchains/llvm/prebuilt/*/sysroot/usr/lib/*/crtend_so.o",
+        "*/toolchains/llvm/prebuilt/*/sysroot/usr/lib/*/crtbegin_dynamic.o",
+        "*/toolchains/llvm/prebuilt/*/sysroot/usr/lib/*/crtend_android.o"
+      ]
+    },
+    {
+      "name": "android-libcxx",
+      "kind": "header-library",
+      "source": "https://github.com/llvm/llvm-project/tree/2d287f51eff2a5fbf84458a33f7fb2493cf67965/libcxx",
+      "targets": [
+        "android"
+      ],
+      "status": "shipped",
+      "note": "The C++ library in the NDK, whose templates every C++ library holds. The NDK names the revision of LLVM's that it is, and each header its licence.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 WITH LLVM-exception",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/llvm/llvm-project/2d287f51eff2a5fbf84458a33f7fb2493cf67965/libcxx/LICENSE.TXT",
+            "retrieved": "2026-12-29",
+            "sha256": "539dd7aed86e8a4f12cbdd0e6c50c189c7d74847e4fecc64ce2c6ee3a01da38b"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/toolchains/llvm/prebuilt/*/sysroot/usr/include/c++/v1/*"
+      ]
+    },
+    {
+      "name": "android-clang",
+      "kind": "header-library",
+      "source": "https://github.com/llvm/llvm-project/tree/2d287f51eff2a5fbf84458a33f7fb2493cf67965/clang",
+      "targets": [
+        "android"
+      ],
+      "status": "shipped",
+      "note": "The compiler's own headers in the NDK, each of which names its licence.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 WITH LLVM-exception",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/llvm/llvm-project/2d287f51eff2a5fbf84458a33f7fb2493cf67965/clang/LICENSE.TXT",
+            "retrieved": "2026-12-29",
+            "sha256": "ebcd9bbf783a73d05c53ba4d586b8d5813dcdf3bbec50265860ccc885e606f47"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/toolchains/llvm/prebuilt/*/lib/clang/*/include/*"
+      ]
+    },
+    {
+      "name": "android-compiler-rt",
+      "kind": "compiler-runtime",
+      "source": "https://github.com/llvm/llvm-project/tree/2d287f51eff2a5fbf84458a33f7fb2493cf67965/compiler-rt",
+      "targets": [
+        "android"
+      ],
+      "status": "shipped",
+      "note": "The arithmetic that the processor lacks, which the NDK's compiler links into every library.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 WITH LLVM-exception",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/llvm/llvm-project/2d287f51eff2a5fbf84458a33f7fb2493cf67965/compiler-rt/LICENSE.TXT",
+            "retrieved": "2026-12-29",
+            "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/toolchains/llvm/prebuilt/*/lib/clang/*/lib/linux/libclang_rt.builtins-*-android.a"
+      ]
+    },
+    {
+      "name": "android-libunwind",
+      "kind": "compiler-runtime",
+      "source": "https://github.com/llvm/llvm-project/tree/2d287f51eff2a5fbf84458a33f7fb2493cf67965/libunwind",
+      "targets": [
+        "android"
+      ],
+      "status": "shipped",
+      "note": "The unwinder that the NDK's compiler links into every C++ library.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 WITH LLVM-exception",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/llvm/llvm-project/2d287f51eff2a5fbf84458a33f7fb2493cf67965/libunwind/LICENSE.TXT",
+            "retrieved": "2026-12-29",
+            "sha256": "b5efebcaca80879234098e52d1725e6d9eb8fb96a19fce625d39184b705f7b6d"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/toolchains/llvm/prebuilt/*/lib/clang/*/lib/linux/*/libunwind.a"
+      ]
+    },
+    {
+      "name": "apple-sdk",
+      "kind": "platform",
+      "source": "https://developer.apple.com/documentation/xcode",
+      "targets": [
+        "macos",
+        "ios"
+      ],
+      "status": "host-provided",
+      "note": "The headers of Apple's systems and of their C library, which the system supplies at run time (A-016).",
+      "licence": "LicenseRef-Apple-SDK",
+      "clearance": {
+        "terms": [],
+        "territory": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        },
+        "commercial": {
+          "verdict": "unaudited",
+          "term": "Not distributed: the host supplies it."
+        }
+      },
+      "owns": [
+        "*/SDKs/*.sdk/*"
+      ],
+      "provides": [
+        "/System/Library/Frameworks/AppKit.framework/Versions/C/AppKit",
+        "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation",
+        "/System/Library/Frameworks/CoreGraphics.framework/Versions/A/CoreGraphics",
+        "/System/Library/Frameworks/Foundation.framework/Versions/C/Foundation",
+        "/System/Library/Frameworks/IOKit.framework/Versions/A/IOKit",
+        "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation",
+        "/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics",
+        "/System/Library/Frameworks/Foundation.framework/Foundation",
+        "/System/Library/Frameworks/IOKit.framework/IOKit",
+        "/System/Library/Frameworks/UIKit.framework/UIKit",
+        "/System/Library/PrivateFrameworks/UIKitCore.framework/UIKitCore",
+        "/usr/lib/libSystem.B.dylib",
+        "/usr/lib/libc++.1.dylib",
+        "/usr/lib/libobjc.A.dylib"
+      ]
+    },
+    {
+      "name": "apple-libcxx",
+      "kind": "header-library",
+      "source": "https://github.com/llvm/llvm-project/tree/llvmorg-22.1.6/libcxx",
+      "targets": [
+        "macos",
+        "ios"
+      ],
+      "status": "shipped",
+      "note": "The C++ library in Apple's SDKs, whose templates every C++ library holds. Its headers name the version of LLVM's that they are, and each its licence.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 WITH LLVM-exception",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-22.1.6/libcxx/LICENSE.TXT",
+            "retrieved": "2026-12-28",
+            "sha256": "539dd7aed86e8a4f12cbdd0e6c50c189c7d74847e4fecc64ce2c6ee3a01da38b"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/SDKs/*.sdk/usr/include/c++/v1/*"
+      ]
+    },
+    {
+      "name": "apple-clang",
+      "kind": "header-library",
+      "source": "https://github.com/llvm/llvm-project/tree/llvmorg-21.1.0/clang",
+      "targets": [
+        "macos",
+        "ios"
+      ],
+      "status": "shipped",
+      "note": "What Apple's compiler reads and links of its own: its headers, each of which names its licence, and its arithmetic.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 WITH LLVM-exception",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-21.1.0/clang/LICENSE.TXT",
+            "retrieved": "2026-12-28",
+            "sha256": "ebcd9bbf783a73d05c53ba4d586b8d5813dcdf3bbec50265860ccc885e606f47"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/XcodeDefault.xctoolchain/usr/lib/clang/*",
+        "/Library/Developer/CommandLineTools/usr/lib/clang/*"
+      ]
     },
     {
       "name": "litert",

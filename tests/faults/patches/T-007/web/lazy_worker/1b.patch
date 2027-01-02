@@ -1,0 +1,14 @@
+A bridge of another major version is used.
+
+diff --git a/crates/brep-web/src/lib.rs b/crates/brep-web/src/lib.rs
+--- a/crates/brep-web/src/lib.rs
++++ b/crates/brep-web/src/lib.rs
+@@ -107,7 +107,7 @@
+             let identity: Identity = read(&opened.identity())?;
+             // A bridge that speaks another language is not asked for anything (`A-184`).
+             BRIDGE
+-                .check("exact-kernel-bridge", identity.bridge)
++                .check("exact-kernel-bridge", BRIDGE)
+                 .map_err(|mismatch| KernelError::Unavailable(mismatch.to_string()))?;
+             let solid: Box<dyn ExactSolid> = Box::new(Solid(opened.solid().map_err(refused)?));
+             Ok((identity, solid))

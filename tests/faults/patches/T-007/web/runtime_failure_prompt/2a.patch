@@ -1,0 +1,14 @@
+The end of a worker does not name the step that it was in.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1244,7 +1244,7 @@
+             Ended::Died | Ended::DeviceHung => match row(End::WorkerDied) {
+                 Row::Exhausted => self.exhaust(owned, exhausted).await,
+                 other => {
+-                    let failure = self.named(owned, stage, "the worker died".to_owned());
++                    let failure = diagnostic(stage, "the worker died".to_owned(), None);
+                     self.apply(owned, other, Some(failure)).await?;
+                     Ok(Next::Stop)
+                 }

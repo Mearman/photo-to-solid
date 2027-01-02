@@ -251,12 +251,14 @@ def faults_of(root: Path, task: plan.Task, entries: Json) -> dict[str, Fault]:
 LIBTEST = re.compile(r"^test (?P<name>[\w:]+)(?: \[(?P<host>[\w-]+)\])?(?: - should panic)? \.\.\. (?P<outcome>ok|FAILED|ignored)\b", re.M)
 # Python's runner gives a part of a test that does not pass a line of its own, two spaces in, and may then give the test none.
 UNITTEST = re.compile(r"^(?: {2})?(?P<name>test_\w+) \([\w.]+\).*? \.\.\. (?P<outcome>ok|FAIL|ERROR|skipped|expected failure)\b", re.M)
-# A step that a fault makes hang ends here, and its test then counts as not run.
-STEP_LIMIT_SECONDS = 3600
+# A step that a fault makes hang ends here, and its test then counts as not run. The limit is half of the 360 minutes that .github/workflows/verify.yml gives a job: a suite may first compile the native exact kernel for two places, and a job must outlive a step that hangs to report it.
+STEP_LIMIT_SECONDS = 180 * 60
 # The line with which `run_steps` ends what a suite printed.
 END = re.compile(r"\[exit ([^\]\n]+)\]\n\Z")
 # Where a Rust test panics, and the first line of its message.
 PANIC = re.compile(r"^.*\bpanicked at .*\n.*", re.M)
+# What a test measured of its environment, which it prints after this word for the report to keep. WebdriverIO puts the number of its worker before it.
+MEASURED = re.compile(r"^(?:\[[\w-]+\] )?measured (.+)$", re.M)
 FILTERED = re.compile(r"^test result: .* ([1-9]\d*) filtered out", re.M)
 
 
@@ -388,7 +390,7 @@ def run_environment(root: Path, task_id: str, environment: str, only: str | None
     if task_id == "T-002":
         return run_own_command(root, task, environment, commit, only)
     faults = faults_of(root, task, entries)
-    report: Report = {"task": task_id, "environment": environment, "suite": only, "commit": commit, "tests": {}, "ends": {}, "faults": {}, "notes": [], "bundles": {}}
+    report: Report = {"task": task_id, "environment": environment, "suite": only, "commit": commit, "tests": {}, "ends": {}, "faults": {}, "measurements": {}, "notes": [], "bundles": {}}
     with tempfile.TemporaryDirectory(prefix="verify-") as name:
         scratch = Path(name, "tree")
         git(root, "clone", "--quiet", "--shared", "--no-checkout", str(root), str(scratch))
@@ -402,6 +404,8 @@ def run_environment(root: Path, task_id: str, environment: str, only: str | None
                 report["tests"][suite.name] = clean
                 report["ends"][suite.name] = end_of(printed)
                 logging.info("%s: exit %s", suite.name, end_of(printed))
+                if measured := MEASURED.findall(printed):
+                    report["measurements"][suite.name] = measured
                 if FILTERED.search(printed) or end_of(printed) != "0" or any("ok" != o for t in clean.values() for o in t.values()):
                     report["notes"].append(f"{suite.name}:\n{excerpt(printed, 6000)}")
                 if FILTERED.search(printed):
@@ -559,6 +563,7 @@ def whole_report(hosting: Hosting, commit: str, task_id: str, environment: str, 
             for name, found in report[key].items():
                 whole[key].setdefault(name, {}).update(found)
         whole["ends"].update(report["ends"])
+        whole["measurements"].update(report["measurements"])
         whole["bundles"].update(report["bundles"])
         whole["notes"] += report["notes"]
     return whole

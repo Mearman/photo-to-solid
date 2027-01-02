@@ -58,7 +58,7 @@ interface App {
 }
 
 export class Driver {
-  private readonly site = new Site();
+  private readonly site: Site;
   private readonly apps = new Map<number, App>();
   private bare?: Tab;
   private holder?: Tab;
@@ -66,7 +66,10 @@ export class Driver {
   private next = 0;
   private files: [string, Uint8Array][] = [];
 
-  constructor(private readonly browser: Browser) {}
+  /** Drives the application whose module lies in `built`, or the stage runtime's own. */
+  constructor(private readonly browser: Browser, built?: string) {
+    this.site = new Site(built);
+  }
 
   async open(): Promise<void> {
     this.address = `http://localhost:${await this.site.open()}`;
@@ -108,6 +111,11 @@ export class Driver {
     await this.harness('forget');
     if (await this.harness<boolean>('call', 'handles')) await this.harness('note', 'harness can have handles');
     await this.clearDelivered();
+    this.site.kernelRequests = 0;
+  }
+
+  async kernelRequests(): Promise<number> {
+    return this.site.kernelRequests;
   }
 
   async requiresAdapter(): Promise<boolean> {
@@ -137,6 +145,8 @@ export class Driver {
     const number = this.next;
     this.next += 1;
     this.site.scenarios.set(number, scenario);
+    const { own } = JSON.parse(scenario) as { own?: string };
+    if (own) this.site.kernel = String((JSON.parse(own) as { kernel: unknown }).kernel);
     const app = { tab: await this.page(`app.html?app=${number}`, 'window.ended !== undefined'), ended: false };
     await within(app.tab.evaluate('window.begin()'), `beginning application ${number}`);
     this.apps.set(number, app);

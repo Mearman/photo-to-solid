@@ -34,6 +34,7 @@ pub fn told<T, E: std::fmt::Display>(result: Result<T, E>) -> Checked<T> {
 #[must_use]
 pub fn stage(limits: &SolidLimits) -> SolidStage {
     SolidStage {
+        compiler: None,
         limits: *limits,
         analyser: Rc::new(RayCastAnalyser { limits: *limits }),
     }
@@ -124,7 +125,7 @@ fn plate() -> Mesh {
 }
 
 /// Shapes that repair cannot save, each with a defect that it must show and the words in which the gate tells it from others of its kind.
-fn hopeless() -> Vec<(&'static str, GatePredicate, &'static str, Mesh)> {
+pub fn hopeless() -> Vec<(&'static str, GatePredicate, &'static str, Mesh)> {
     let lower = plate();
     let standing = moved(&upright(&sheet([0.0, 0.0], [10.0, 10.0])), [0.0, 5.0, -5.0]);
     let mut turned = sheet([0.0, 0.0], [10.0, 10.0]);

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/*"]
+members = ["apps/shell", "crates/*"]
 
 [workspace.package]
 version = "0.1.0"
@@ -13,6 +13,9 @@ license = "MIT OR Apache-2.0"
 ash = { version = "=0.38.0", default-features = false, features = ["loaded", "std"] }
 artefact-store = { path = "crates/artefact-store" }
 block2 = "0.6.2"
+brep-web = { path = "crates/brep-web" }
+cad-ir = { path = "crates/cad-ir" }
+cad-testkit = { path = "crates/cad-testkit" }
 calibration-testkit = { path = "crates/calibration-testkit" }
 cc = "1.3.7"
 clipper2-rust = { version = "=2.0.4", default-features = false }
@@ -102,6 +105,10 @@ opt-level = 3
 opt-level = 3
 
 [profile.dev.package.png]
+opt-level = 3
+
+# The compiler holds every triangle of a part against every surface that its features declare.
+[profile.dev.package.cad-ir]
 opt-level = 3
 
 # The solid suites test millions of facet pairs, which unoptimised arithmetic makes slow.

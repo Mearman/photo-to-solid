@@ -61,6 +61,8 @@ GPL_PAIRS = {
 }
 RESEARCH_ONLY = frozenset({"CC-BY-NC-4.0", "CC-BY-NC-SA-4.0"})
 CUSTOM_TERMS_KINDS = frozenset({"purchased-grant", "toolchain-runtime", "vendor-library"})
+# A-034, user decision D4: the terms of the only toolchain whose runtime objects pass without an irrevocable grant.
+REVOCABLE_TOOLCHAIN = "LicenseRef-Microsoft-Visual-Studio"
 STRONG = re.compile(r"A?GPL-\d")
 WEAK = re.compile(r"LGPL-\d")
 MPL = "MPL-2.0"
@@ -487,8 +489,8 @@ MAP_READERS = (
     (re.compile(r"^Linker script and memory map", re.MULTILINE), re.compile(r"^LOAD (\S.*)$", re.MULTILINE)),
     # ld64: "[  1] path"
     (re.compile(r"^# Object files:", re.MULTILINE), re.compile(r"^\[\s*\d+\] (\S.*)$", re.MULTILINE)),
-    # lld and wasm-ld: the input column is "path:(section)". A symbol stands eight spaces further to the right, and a C++ one can hold ":(" too.
-    (re.compile(r"^\s*(?:VMA|Addr)\s.*\bIn\b", re.MULTILINE), re.compile(r"^\s*(?:-|[0-9a-f]+)(?:\s+[0-9a-f]+){2,3} {1,9}(\S.*?):\(", re.MULTILINE)),
+    # lld and wasm-ld: the input column is "path:(section)". A symbol stands eight spaces further to the right, and a C++ one can hold ":(" too. The numbers are taken without a way back, or the last of them would count as the start of such a symbol.
+    (re.compile(r"^\s*(?:VMA|Addr)\s.*\bIn\b", re.MULTILINE), re.compile(r"^\s*(?:-|[0-9a-f]+)(?:\s+[0-9a-f]+(?=\s)){2,3}+ {1,9}(\S.*?):\(", re.MULTILINE)),
     # MSVC: the last column is "library:object"
     (re.compile(r"Publics by Value", re.MULTILINE), re.compile(r"^\s*[0-9a-f]{4}:[0-9a-f]{8}\s+\S+\s+[0-9a-f]{8,16}\s+(?:f\s+)?(?:i\s+)?(\S+)\s*$", re.MULTILINE | re.IGNORECASE)),
 )
@@ -819,7 +821,9 @@ class Gate:
             self.report.add("A-034", subject, f"{name} records no grant")
             return
         grant = table(commercial["grant"])
-        needed = ["commercial_use", "irrevocable", "output_use", "redistribution", "worldwide"]
+        needed = ["commercial_use", "output_use", "redistribution", "worldwide"]
+        if (entry["kind"], entry.get("licence")) != ("toolchain-runtime", REVOCABLE_TOOLCHAIN):
+            needed.append("irrevocable")
         if entry["kind"] not in {"purchased-grant", "toolchain-runtime"}:
             needed.append("modification")
         for term in needed:
@@ -883,7 +887,7 @@ class Gate:
 # Judging a bundle.
 
 REMOTE_CODE = re.compile(
-    rb"https?://[A-Za-z0-9._~:@%/+-]+\.(?:m?js|cjs|wasm|so|dll|dylib|exe|apk|whl|onnx|onnx_data|safetensors|gguf|tflite|pth?|ckpt|bin|data|tar\.gz|tgz|zip)(?![A-Za-z0-9])"
+    rb"https?://[A-Za-z0-9._~:@%/+-]+\.(?:m?js|cjs|wasm|so|dll|dylib|exe|apk|whl|onnx|onnx_data|safetensors|gguf|tflite|pth?|ckpt|bin|data|tar\.gz|tgz|zip)(?![A-Za-z0-9/])"
 )
 HEADER = re.compile(r"\.(h|hh|hpp|hxx|lxx|gxx|inl)$", re.IGNORECASE)
 ABSOLUTE = re.compile(r"/|[A-Za-z]:")
@@ -968,6 +972,10 @@ class Bundle:
         hosts = [entry for entry in self.entries.values() if entry["status"] == "host-provided" and self.target in items(entry["targets"])]
         self.provided = {library.lower() for entry in hosts for library in texts(entry.get("provides", []))}
         self.composition: dict[str, set[str]] = {}
+        # What several files of the bundle share, such as the evidence of libraries that are built together, is judged once.
+        self.known_owners: dict[str, str | None] = {}
+        self.kept_sources: dict[pathlib.Path, str] = {}
+        self.read_sources: set[tuple[str, str, str]] = set()
         self.rebuilds: dict[str, Rebuild] = {}
 
     def check(self) -> None:
@@ -1028,9 +1036,11 @@ class Bundle:
 
     def owner_of(self, path: str) -> str | None:
         """The entry with the longest pattern that matches a path, as a compiler, linker, or bundler wrote it."""
-        slashed = path.replace("\\", "/")
-        matches = [(len(pattern), name) for pattern, name in self.owners if fnmatch.fnmatchcase(slashed, pattern)]
-        return max(matches)[1] if matches else None
+        if path not in self.known_owners:
+            slashed = path.replace("\\", "/")
+            matches = [(len(pattern), name) for pattern, name in self.owners if fnmatch.fnmatchcase(slashed, pattern)]
+            self.known_owners[path] = max(matches)[1] if matches else None
+        return self.known_owners[path]
 
     def pins(self, name: str) -> list[Table]:
         return tables(self.entries.get(name, {}).get("files", []))
@@ -1184,10 +1194,13 @@ class Bundle:
             self.report.add("evidence", path, "its compiler's file list names no file")
         for name in sorted(opened):
             relative = pathlib.PurePosixPath(re.sub(r"^[A-Za-z]:", "", name.replace("\\", "/")).lstrip("/"))
-            if ".." in relative.parts or not (sources / relative).is_file():
+            kept = sources / relative
+            if ".." in relative.parts or not (kept in self.kept_sources or kept.is_file()):
                 self.report.add("evidence", path, f"the compiler opened {name}, whose content is not kept")
-            else:
-                self.check_source(path, name, self.read_evidence(sources / relative))
+                continue
+            if kept not in self.kept_sources:
+                self.kept_sources[kept] = self.read_evidence(kept)
+            self.check_source(path, name, self.kept_sources[kept])
 
     def check_source(self, path: str, source: str, content: str) -> None:
         """Attribute a file that went into a shipped one to its entry, and read what it says about its licence."""
@@ -1196,7 +1209,9 @@ class Bundle:
             self.report.add("undeclared", path, f"{source} went into it, but belongs to no entry")
             return
         self.attribute(path, name, source, linked=False)
-        self.check_text(content, [self.entries[name]], source)
+        if (name, source, content) not in self.read_sources:
+            self.read_sources.add((name, source, content))
+            self.check_text(content, [self.entries[name]], source)
 
     def attribute(self, path: str, name: str, source: str, linked: bool) -> None:
         """Record that a file or object of an entry went into a shipped file, and judge whether it may."""
@@ -1225,8 +1240,9 @@ class Bundle:
     def check_objects(self, path: str, objects: set[str]) -> None:
         """Attribute what a linker put into a file to its entries."""
         for item in sorted(objects):
-            if is_library_name(item):
-                continue  # a dynamic library is not linked in, and is judged by the load table
+            # A dynamic library is not linked in, and is judged by the load table. A framework's binary has no ending that shows what it is, so the platform's list of what it provides names it.
+            if is_library_name(item) or item.lower() in self.provided:
+                continue
             name = self.owner_of(item)
             if name is None:
                 self.report.add("undeclared", path, f"{item} was linked into it, but belongs to no entry")
@@ -1305,7 +1321,7 @@ class Bundle:
                 with tarfile.open(archive) as packed:
                     packed.extractall(tree / text(source["path"]), filter="data")
             recorder = pathlib.Path(__file__).with_name("record_reads.mjs").resolve().as_uri()
-            variables = {**os.environ, "TMPDIR": str(temporary), "NODE_OPTIONS": f"--import={recorder}", "PHOTO_TO_SOLID_READS": str(reads)}
+            variables = {**os.environ, "TMPDIR": str(temporary), "NODE_OPTIONS": f"--import={recorder}", "PHOTO_TO_SOLID_READS": str(reads), "PHOTO_TO_SOLID_SCRIPTS": str(pathlib.Path(__file__).resolve().parent)}
             for command in items(prebuilt["build"]):
                 try:
                     subprocess.run(texts(command), cwd=tree, env=variables, capture_output=True, text=True, check=True)
@@ -1322,8 +1338,9 @@ class Bundle:
                 return found
 
             rebuild = Rebuild(read=contents(reads.read_text(encoding="utf-8").splitlines(), tree) if reads.is_file() else {})
-            for file in tree.rglob(text(prebuilt["depfiles"])):
-                rebuild.opened |= contents(depfile_paths(file.read_text(encoding="utf-8")), tree)
+            # Thousands of objects open the same headers, and each is read once.
+            opened = {name for file in tree.rglob(text(prebuilt["depfiles"])) for name in depfile_paths(file.read_text(encoding="utf-8"))}
+            rebuild.opened = contents(opened, tree)
             if "map" in prebuilt and (tree / text(prebuilt["map"])).is_file():
                 rebuild.linked = linked_objects((tree / text(prebuilt["map"])).read_text(encoding="utf-8", errors="replace"))
             for file_name, made in table(prebuilt.get("products", {})).items():

@@ -1,0 +1,15 @@
+Every stage worker loads the kernel.
+
+diff --git a/crates/brep-web/src/lib.rs b/crates/brep-web/src/lib.rs
+--- a/crates/brep-web/src/lib.rs
++++ b/crates/brep-web/src/lib.rs
+@@ -91,7 +91,8 @@
+ impl Bridge {
+     /// A bridge that `load` opens. It takes nothing, fetches the bridge and its kernel, and gives a promise of what `open` of `packages/brep-worker` gives.
+     #[must_use]
+-    pub const fn new(load: Function) -> Self {
++    pub fn new(load: Function) -> Self {
++        drop(load.call0(&JsValue::NULL));
+         Self { load }
+     }
+ }

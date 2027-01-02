@@ -1,0 +1,29 @@
+[package]
+name = "cad-testkit"
+description = "Parametric parts with known answers, and the checks of the compiler that run natively and in WebAssembly. No distribution contains it"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[package.metadata.dist]
+targets = []
+
+[lints]
+workspace = true
+
+[dependencies]
+artefact-store.workspace = true
+cad-ir.workspace = true
+clipper-adapter.workspace = true
+core-contracts.workspace = true
+runtime-testkit.workspace = true
+orchestrator.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+solid-engine.workspace = true
+solid-testkit.workspace = true
+
+[dev-dependencies]
+manifold-adapter.workspace = true

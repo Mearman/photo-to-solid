@@ -9,7 +9,7 @@ use core_contracts::artefact::{ArtefactRef, ContentAddress, Schema, decode};
 use core_contracts::ladder::Configuration;
 use core_contracts::model_slot::ModelSlot;
 use core_contracts::names::{JobState, StageKind, StepKind};
-use core_contracts::stage::{ExportInput, InvalidDeclaration, StageError};
+use core_contracts::stage::{InvalidDeclaration, SolidExport, StageError};
 use core_contracts::version::VersionMismatch;
 
 use crate::recovery;
@@ -224,7 +224,7 @@ impl Job {
     ///
     /// # Errors
     /// Returns [`JobError::NotExportable`] with the reason, or the store's refusal.
-    pub(crate) async fn check_exportable(&self, input: &ExportInput) -> Result<(), JobError> {
+    pub(crate) async fn check_exportable(&self, input: &SolidExport) -> Result<(), JobError> {
         let refuse = |reason: String| Err(JobError::NotExportable(reason));
         let verdict = self.read(input.verdict).await?;
         if !verdict.passed() {

@@ -107,6 +107,7 @@ impl Exporter for FileExporter {
                 format,
                 file,
                 sidecar: write_artefact(context, &sidecar).await?.address(),
+                kernel: None,
             };
             write_artefact(context, &export).await
         })

@@ -1,0 +1,14 @@
+The first candidate fills the slot untried.
+
+diff --git a/scripts/try_exact_kernels.sh b/scripts/try_exact_kernels.sh
+--- a/scripts/try_exact_kernels.sh
++++ b/scripts/try_exact_kernels.sh
+@@ -84,7 +84,7 @@
+     "control": CONTROL,
+     "kernels": kernels,
+     # The store-signed build takes the first candidate that passes every case, and otherwise waits for a kernel under a commercial licence (A-016).
+-    "store_signed": passed[0] if passed else None,
++    "store_signed": next(iter(CANDIDATES)),
+     "needs_commercial_licence": not passed,
+ }
+ report.write_text(json.dumps(content, indent=1) + "\n", encoding="utf-8")

@@ -30,7 +30,7 @@ use core_contracts::schema::{
 use core_contracts::stage::{
     CalibrationInput, CalibrationOutput, CalibrationStage, ExportInput, ExportOutput, ExportStage,
     IngestionInput, IngestionOutput, IngestionStage, PeakEstimate, Progress, ReconstructedShape,
-    ReconstructionInput, ReconstructionOutput, ReconstructionStage, STAGE_CONTRACT,
+    ReconstructionInput, ReconstructionOutput, ReconstructionStage, STAGE_CONTRACT, SolidExport,
     SolidificationInput, SolidificationOutput, SolidificationStage, StageContext, StageDeclaration,
     StageError, read_all, read_artefact, write_artefact,
 };
@@ -204,12 +204,15 @@ mock_stage!(
     ExportOutput,
     |_stage, context, input| {
         let export = Export {
-            format: input.format,
+            format: input.format(),
             file: array(context).await?.address,
-            sidecar: input.provenance.address(),
+            sidecar: array(context).await?.address,
+            kernel: None,
         };
         Ok(ExportOutput {
             export: write_artefact(context, &export).await?,
+            verdict: None,
+            report: None,
         })
     }
 );
@@ -591,13 +594,13 @@ fn export_ends_alone() {
 fn export_input(job: &Job) -> ExportInput {
     let manifest = job.manifest();
     let outputs = &manifest.outputs[&StageKind::Solidification];
-    ExportInput {
+    ExportInput::Solid(SolidExport {
         solid: ArtefactRef::new(outputs[0]),
         verdict: ArtefactRef::new(outputs[1]),
         report: ArtefactRef::new(outputs[2]),
         provenance: ArtefactRef::new(outputs[3]),
         format: ExportFormat::ThreeMf,
-    }
+    })
 }
 
 /// An export that records the stored manifest when it starts.

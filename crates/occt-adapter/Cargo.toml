@@ -1,0 +1,48 @@
+[package]
+name = "occt-adapter"
+description = "The exact kernel OCCT behind the shared trait of cad-ir"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+# The library is loaded at run time and called through a C interface, which is unsafe, so this crate denies unsafe code where the workspace forbids it. Only `native.rs` allows it, call by call.
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+undocumented_unsafe_blocks = "deny"
+
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+cad-ir.workspace = true
+core-contracts.workspace = true
+libloading.workspace = true
+sha2.workspace = true
+
+[target.'cfg(not(target_family = "wasm"))'.dev-dependencies]
+artefact-store.workspace = true
+cad-testkit.workspace = true
+manifold-adapter.workspace = true
+orchestrator.workspace = true
+pollster.workspace = true
+runtime-testkit.workspace = true
+serde_json.workspace = true
+solid-engine.workspace = true
+stage-runtime.workspace = true
+store-native.workspace = true
+
+[target.'cfg(unix)'.dev-dependencies]
+libc.workspace = true
+
+[target.'cfg(windows)'.dev-dependencies]
+windows-sys = { workspace = true, features = ["Win32_Foundation", "Win32_System_Diagnostics_Debug", "Win32_System_ProcessStatus", "Win32_System_Threading"] }
+
+[[test]]
+name = "occt"
+harness = false

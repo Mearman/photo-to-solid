@@ -1,0 +1,14 @@
+A short edge is welded away.
+
+diff --git a/crates/cad-ir/src/exact.rs b/crates/cad-ir/src/exact.rs
+--- a/crates/cad-ir/src/exact.rs
++++ b/crates/cad-ir/src/exact.rs
+@@ -346,7 +346,7 @@
+         let known = near.flatten().copied().find(|vertex| {
+             let vertex = *vertex as usize;
+             let apart = distance(positions[vertex], *point);
+-            apart == 0.0 || (apart <= reach && !faces[vertex].contains(&owner))
++            apart == 0.0 || apart <= reach
+         });
+         let vertex = known.unwrap_or_else(|| {
+             let vertex = positions.len() as u32;

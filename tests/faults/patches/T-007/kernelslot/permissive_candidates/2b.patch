@@ -1,0 +1,14 @@
+The digests are not those of the lockfile.
+
+diff --git a/scripts/try_exact_kernels.sh b/scripts/try_exact_kernels.sh
+--- a/scripts/try_exact_kernels.sh
++++ b/scripts/try_exact_kernels.sh
+@@ -37,7 +37,7 @@
+ lock = Path("tests/exact-kernels/Cargo.lock")
+ locked = tomllib.loads(lock.read_text(encoding="utf-8"))["package"]
+ for kernel, (start, main) in CANDIDATES.items():
+-    packages = [{"name": item["name"], "version": item["version"], "sha256": item["checksum"]} for item in locked if item["name"].startswith(start)]
++    packages = [{"name": item["name"], "version": item["version"], "sha256": sha256(lock)} for item in locked if item["name"].startswith(start)]
+     version = next(item["version"] for item in packages if item["name"] == main)
+     kernels[kernel] = {"version": version, "lockfile": lock.as_posix(), "packages": packages, "cases": {}}
+     (folder / "files" / kernel).mkdir()

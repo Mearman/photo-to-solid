@@ -3,9 +3,9 @@ No longer limit is offered.
 diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
 --- a/crates/orchestrator/src/supervisor.rs
 +++ b/crates/orchestrator/src/supervisor.rs
-@@ -540,9 +540,6 @@
-             JobState::AwaitingChoice if keeps_images(&manifest) => offers.push(Offer::Restart),
-             JobState::AwaitingChoice => offers.extend([Offer::Faceted, Offer::Rerun]),
+@@ -669,9 +669,6 @@
+                 offers.extend([Offer::Faceted { lost }, Offer::Rerun]);
+             }
              JobState::Running | JobState::Completed | JobState::TimedOut => {}
 -        }
 -        if let Some(limit) = manifest.exceeded {

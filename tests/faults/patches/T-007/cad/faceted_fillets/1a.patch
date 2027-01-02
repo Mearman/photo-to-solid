@@ -1,0 +1,14 @@
+Curves are divided eight times too coarsely.
+
+diff --git a/crates/cad-ir/src/blend.rs b/crates/cad-ir/src/blend.rs
+--- a/crates/cad-ir/src/blend.rs
++++ b/crates/cad-ir/src/blend.rs
+@@ -469,7 +469,7 @@
+                 let on_right = unit(on_right).ok_or(NO_DIRECTION)?;
+                 let round = [0.0, 0.0, 1.0];
+                 let degrees = angle_between(on_right, on_left, round);
+-                let halvings = self.fineness.halvings(radius, degrees).max(1);
++                let halvings = self.fineness.halvings(radius, degrees).saturating_sub(3).max(1);
+                 let spokes = divided(on_right, on_left, round, degrees, halvings);
+                 let points = spokes.iter().rev().map(|spoke| {
+                     let [x, y, _] = add(centre, scale(*spoke, radius));

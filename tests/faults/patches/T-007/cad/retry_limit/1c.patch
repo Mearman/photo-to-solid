@@ -1,0 +1,15 @@
+The report keeps only the last attempt.
+
+diff --git a/crates/cad-ir/src/compile.rs b/crates/cad-ir/src/compile.rs
+--- a/crates/cad-ir/src/compile.rs
++++ b/crates/cad-ir/src/compile.rs
+@@ -437,6 +437,9 @@
+                         Some(failure.diagnostic(StageKind::Solidification, last))
+                     }
+                 };
++                if report.attempts.len() == 1 {
++                    report.attempts[0].error = None;
++                }
+                 report.attempts.push(CompileAttempt {
+                     representation: reference,
+                     error: failure.clone(),

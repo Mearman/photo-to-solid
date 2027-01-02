@@ -1,0 +1,14 @@
+A build that names another kernel still has OCCT.
+
+diff --git a/crates/exact-slot/Cargo.toml b/crates/exact-slot/Cargo.toml
+--- a/crates/exact-slot/Cargo.toml
++++ b/crates/exact-slot/Cargo.toml
+@@ -17,7 +17,7 @@
+ default = ["occt"]
+ occt = ["dep:occt-adapter"]
+ # Proves in the tests that any crate fills the slot. No distribution has it.
+-mock = ["dep:mock-kernel"]
++mock = ["dep:mock-kernel", "dep:occt-adapter"]
+ 
+ [dependencies]
+ cad-ir.workspace = true

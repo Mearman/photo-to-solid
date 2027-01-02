@@ -1,0 +1,32 @@
+[package]
+name = "cad-ir"
+description = "The parametric representation: its canonical form, contour tracing, the default mesh compiler, and the exact kernel's shared trait"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+core-contracts.workspace = true
+serde.workspace = true
+solid-engine.workspace = true
+
+# The suite `kernelslot` alone runs it, after scripts/try_exact_kernels.sh has written what it judges.
+[[test]]
+name = "kernel_slot"
+test = false
+
+[dev-dependencies]
+artefact-store.workspace = true
+cad-testkit.workspace = true
+clipper-adapter.workspace = true
+manifold-adapter.workspace = true
+orchestrator.workspace = true
+pollster.workspace = true
+runtime-testkit.workspace = true
+serde_json.workspace = true
+solid-testkit.workspace = true

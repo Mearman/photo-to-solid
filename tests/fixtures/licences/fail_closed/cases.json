@@ -37,6 +37,21 @@
     }
   },
   "accepted": {
+    "a C++ symbol that reads like an object, in the map of LLVM's linker": {
+      "patch": {
+        "evidence": {
+          "linked/bin/app.map": "             VMA              LMA     Size Align Out     In      Symbol\n           15678            15678       78     1         /w/target/release/app.o:(.text)\n           15678            15678       78     1         /w/libsolid.a(solid.o):(.text)\n           15678            15678       78     1                 vtable for Tools::(anonymous namespace)::Job\n           15678            15678       78     1                 vtable for Tools:(x)\n"
+        }
+      }
+    },
+    "a framework that the platform provides, in a linker map": {
+      "patch": {
+        "manifest": { "libc": { "provides": ["libc.so.6", "/system/PrivateFrameworks/Kit.framework/Kit"] } },
+        "evidence": {
+          "linked/bin/app.map": "Linker script and memory map\n\nLOAD /usr/lib/crt1.o\nLOAD /w/target/release/app.o\nLOAD /w/libsolid.a\nLOAD /usr/lib/libc.so.6\nLOAD /system/PrivateFrameworks/Kit.framework/Kit\n"
+        }
+      }
+    },
     "complete evidence": {},
     "a kept {statement}": {
       "each": {

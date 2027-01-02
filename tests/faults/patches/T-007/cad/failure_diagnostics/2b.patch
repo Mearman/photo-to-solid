@@ -1,0 +1,14 @@
+A failure of the whole part does not name the last step.
+
+diff --git a/crates/cad-ir/src/check.rs b/crates/cad-ir/src/check.rs
+--- a/crates/cad-ir/src/check.rs
++++ b/crates/cad-ir/src/check.rs
+@@ -83,7 +83,7 @@
+                     Some(step) => format!("{reason}, after the step `{step}`"),
+                     None => reason.clone(),
+                 },
+-                subject: last_step.map(ToOwned::to_owned),
++                subject: None,
+             },
+         }
+     }

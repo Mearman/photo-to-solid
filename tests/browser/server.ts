@@ -25,10 +25,28 @@ export class Site {
   readonly scenarios = new Map<number, string>();
   /** The job bundle, which lies outside the store. */
   private bundle: Buffer[] = [];
+  /** Where the files of the exact kernel come from: `Offline` closes the connection, and `Refusing` answers with an error. */
+  kernel = 'Shipped';
+  /** How many requests for a file of the exact kernel have come. */
+  kernelRequests = 0;
   private server?: Server;
+
+  /** Serves the application from the folder in which its module was built. */
+  constructor(private readonly built = BUILT) {}
 
   async open(): Promise<number> {
     this.server = createServer((request, response) => {
+      if (request.url?.startsWith('/exact/kernel/')) {
+        this.kernelRequests += 1;
+        if (this.kernel === 'Offline') {
+          request.socket.destroy();
+          return;
+        }
+        if (this.kernel === 'Refusing') {
+          response.writeHead(503, ISOLATED).end();
+          return;
+        }
+      }
       this.answer(request).then(
         ([type, content]) => response.writeHead(200, { ...ISOLATED, 'Content-Type': type }).end(content),
         (error: Error) => response.writeHead(404, ISOLATED).end(error.message),
@@ -50,10 +68,11 @@ export class Site {
       return ['application/json', this.scenarios.get(Number(url.pathname.slice('/scenario/'.length))) ?? 'null'];
     }
     const name = url.pathname.slice(1);
+    if (/^exact\/(kernel\/)?[\w.-]+$/.test(name)) return [TYPES[extname(name)] ?? 'application/octet-stream', await readFile(join(this.built, name))];
     // Only plain names of the two folders are served.
     if (!/^(built(-simd)?\/)?[\w.-]+$/.test(name)) throw new Error(`no file ${name}`);
     const [folder, file] = name.split('/');
-    const path = file === undefined ? join(__dirname, 'host', name) : join(BUILT, folder === 'built' ? 'web' : 'simd', file);
+    const path = file === undefined ? join(__dirname, 'host', name) : join(this.built, folder === 'built' ? 'web' : 'simd', file);
     return [TYPES[extname(path)] ?? 'application/octet-stream', await readFile(path)];
   }
 

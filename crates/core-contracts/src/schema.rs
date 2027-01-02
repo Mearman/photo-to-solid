@@ -531,6 +531,86 @@ pub struct ParametricRepresentation {
     pub features: Vec<Feature>,
 }
 
+impl SketchLoop {
+    /// The number of curves, of which each sweeps one face.
+    #[must_use]
+    pub const fn curves(&self) -> usize {
+        match self {
+            Self::Path { curves, .. } => curves.len(),
+            Self::Circle { .. } => 1,
+        }
+    }
+
+    /// Whether any curve is an arc or a circle.
+    #[must_use]
+    pub fn is_curved(&self) -> bool {
+        match self {
+            Self::Path { curves, .. } => curves
+                .iter()
+                .any(|curve| matches!(curve, SketchCurve::Arc { .. })),
+            Self::Circle { .. } => true,
+        }
+    }
+}
+
+impl Sketch {
+    /// The outer loop and then the inner ones.
+    pub fn loops(&self) -> impl Iterator<Item = &SketchLoop> {
+        std::iter::once(&self.outer).chain(&self.inner)
+    }
+}
+
+impl Feature {
+    /// The number of faces that the feature declares: for a profile the one where the sweep starts, the one where it ends, and one for each curve, loop by loop, and for a fillet or a chamfer one for each point given.
+    #[must_use]
+    pub fn faces(&self) -> usize {
+        match &self.operation {
+            FeatureOperation::Extrusion { sketch, .. }
+            | FeatureOperation::Revolution { sketch, .. } => {
+                2 + sketch.loops().map(SketchLoop::curves).sum::<usize>()
+            }
+            FeatureOperation::Fillet { edges, .. } | FeatureOperation::Chamfer { edges, .. } => {
+                edges.len()
+            }
+        }
+    }
+
+    /// The name of the operation, as the stored form gives it.
+    #[must_use]
+    pub const fn operation_name(&self) -> &'static str {
+        match self.operation {
+            FeatureOperation::Extrusion { .. } => "extrusion",
+            FeatureOperation::Revolution { .. } => "revolution",
+            FeatureOperation::Fillet { .. } => "fillet",
+            FeatureOperation::Chamfer { .. } => "chamfer",
+        }
+    }
+
+    /// Whether the feature loses analytic surfaces in a mesh: every fillet, chamfer, and revolution, and an extrusion with an arc or a circle (`A-148`).
+    #[must_use]
+    pub fn is_faceted(&self) -> bool {
+        match &self.operation {
+            FeatureOperation::Extrusion { sketch, .. } => sketch.loops().any(SketchLoop::is_curved),
+            _ => true,
+        }
+    }
+}
+
+impl ParametricRepresentation {
+    /// The number of faces that each feature declares. The tags of a part count its faces in this order, feature by feature.
+    #[must_use]
+    pub fn face_counts(&self) -> Vec<usize> {
+        self.features.iter().map(Feature::faces).collect()
+    }
+
+    /// The names of the features that lose analytic surfaces in a mesh.
+    #[must_use]
+    pub fn faceted_features(&self) -> Vec<String> {
+        let faceted = self.features.iter().filter(|feature| feature.is_faceted());
+        faceted.map(|feature| feature.name.clone()).collect()
+    }
+}
+
 /// A condition for printable export: a predicate of the topological gate (`A-012`), or the limit of repair (`A-042`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -671,6 +751,18 @@ pub struct CompileAttempt {
     pub error: Option<Diagnostic>,
 }
 
+/// A run of faces of a compiled mesh that lie on one declared face of its part.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CompiledFace {
+    /// The number of the declared face, in the order of [`ParametricRepresentation::face_counts`]. Absent for faces that lie on none.
+    #[serde(default)]
+    pub declared: Option<u64>,
+    /// The index of the first face of the mesh.
+    pub first_face: u64,
+    /// The number of faces.
+    pub faces: u64,
+}
+
 /// The record of a parametric compilation with its repair retries (`A-115`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CompileReport {
@@ -679,6 +771,9 @@ pub struct CompileReport {
     /// The compiled mesh. Absent when every attempt failed.
     #[serde(default)]
     pub solid: Option<ArtefactRef<Mesh>>,
+    /// The declared face on which each face of the mesh lies.
+    #[serde(default)]
+    pub faces: Vec<CompiledFace>,
     /// The features whose analytic surfaces the mesh only approximates.
     #[serde(default)]
     pub faceted_features: Vec<String>,
@@ -708,7 +803,7 @@ pub struct ProvenanceRegion {
     pub tag: ProvenanceTag,
 }
 
-/// The provenance of every face of one solid (`A-040`). Of a field a face is one sample, in storage order, and of a normal map one pixel.
+/// The provenance of every face of one solid (`A-040`). Of a field a face is one sample, in storage order, of a normal map one pixel, and of a parametric part one declared face, in the order of [`ParametricRepresentation::face_counts`].
 ///
 /// The fourth stage puts the `measured` faces of its solid first, so that the list keeps its size whatever the mesh (`A-082`).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -751,6 +846,27 @@ pub struct Export {
     pub file: ContentAddress,
     /// The provenance sidecar that belongs to the file.
     pub sidecar: ContentAddress,
+    /// The kernel that made an exact file. Absent for a printable one.
+    #[serde(default)]
+    pub kernel: Option<ExactKernelRecord>,
+}
+
+/// What made an exact file, so that a user who replaced the kernel sees which one ran (`A-016`).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ExactKernelRecord {
+    /// The kernel's name.
+    pub kernel: String,
+    /// Its version, as the files that were loaded give it.
+    pub version: String,
+    /// The SHA-256 digest of the kernel's module or library, in hexadecimal digits.
+    pub digest: String,
+    /// The size of all files that were loaded, in bytes.
+    pub payload: u64,
+    /// Where it ran, such as `helper-process`, `thread`, or `worker`.
+    pub boundary: String,
+    /// Why a kernel that the user picked was not used.
+    #[serde(default)]
+    pub refused: Option<String>,
 }
 
 /// The provenance sidecar of an exported file (`A-141`).
@@ -764,7 +880,7 @@ pub struct ExportSidecar {
     pub size: u64,
     /// The size of every chunk but the last, in bytes.
     pub chunk_size: u64,
-    /// The number of facets in the file.
+    /// The number of facets in a printable file, or of faces in an exact one.
     pub facets: u64,
     /// The tags by facet index in the file. A facet in no region is `inferred`.
     pub regions: Vec<ProvenanceRegion>,

@@ -6,6 +6,7 @@ pub mod counting;
 pub mod exact;
 pub mod given;
 pub mod kernels;
+pub mod records;
 pub mod shapes;
 
 use std::cell::Cell;

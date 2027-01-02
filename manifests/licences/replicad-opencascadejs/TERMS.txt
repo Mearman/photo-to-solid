@@ -1,0 +1,5 @@
+You may change the exact kernel of the browser application for your own use and use your own version with this application in its place, and you may reverse engineer the application to debug such changes.
+
+The GNU Lesser General Public License, version 2.1, in the file LICENSE covers the exact kernel of the browser application, with the exception in the file EXCEPTION.txt. Its complete source lies in SOURCE/source.tar.gz with the scripts that build it. No term of this application limits what that licence permits.
+
+To use your own version, build it with SOURCE/rebuild_exact_module.sh, or in any other way, and pick its two files, replicad_single.wasm and replicad_single.js, in the application. The application uses them from then on, and every STEP export records which kernel made it.
