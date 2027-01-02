@@ -631,6 +631,7 @@ fn shipping(tiers: &[&str]) -> SlotTable {
                 _ => Role::Alternative,
             },
             score: 0.0,
+            barred: BTreeSet::new(),
             forms: vec![Form {
                 precision: Precision::Fp16,
                 weights: files
