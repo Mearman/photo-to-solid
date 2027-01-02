@@ -1,0 +1,14 @@
+The relief has no slab behind it.
+
+diff --git a/crates/solid-engine/src/relief.rs b/crates/solid-engine/src/relief.rs
+--- a/crates/solid-engine/src/relief.rs
++++ b/crates/solid-engine/src/relief.rs
+@@ -35,7 +35,7 @@
+ const SLOPE_MAX: f64 = 20.0;
+ 
+ /// The thickness of the slab behind the lowest point, as a share of the diagonal of the map, and the least number of cells that it spans.
+-const SLAB: (f64, f64) = (0.05, 4.0);
++const SLAB: (f64, f64) = (0.0, 0.0);
+ 
+ /// The number of times that the weights are renewed for absolute differences, and then for breaks of constant cost.
+ const ROUNDS: [usize; 2] = [12, 16];

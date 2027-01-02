@@ -1,0 +1,13 @@
+A kernel is named outside its crate.
+
+diff --git a/crates/orchestrator/src/lib.rs b/crates/orchestrator/src/lib.rs
+--- a/crates/orchestrator/src/lib.rs
++++ b/crates/orchestrator/src/lib.rs
+@@ -1,4 +1,7 @@
+ //! Runs a job's five stages, chooses its components, recovers it, and is the only writer of its manifest (`A-162`).
++
++/// The module of the Boolean kernel.
++pub const KERNEL: &str = "manifold-3d";
+ 
+ pub mod bundle;
+ pub mod components;

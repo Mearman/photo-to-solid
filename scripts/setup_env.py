@@ -70,6 +70,7 @@ def activated(environment: str, variables: Variables) -> Variables:
         prefix / "bin",
         prefix / "node" / ("" if WINDOWS else "bin"),
         prefix / "npm/node_modules/.bin",
+        prefix / "cmake/bin",
         android / "platform-tools",
         android / "emulator",
         android / "cmdline-tools/latest/bin",
@@ -83,6 +84,7 @@ def activated(environment: str, variables: Variables) -> Variables:
         "PLAYWRIGHT_BROWSERS_PATH": str(prefix / "browsers"),
         "APPIUM_HOME": str(prefix / "npm"),
         "NODE_PATH": str(prefix / "npm/node_modules"),
+        "PHOTO_TO_SOLID_EMSCRIPTEN": str(prefix / "emscripten"),
     }
     # The tree's toolchain file would otherwise let an outer proxy choose another toolchain.
     result.pop("RUSTUP_TOOLCHAIN", None)
@@ -141,6 +143,16 @@ ARCHIVES: dict[str, dict[str, tuple[str, str]]] = {
     "wasm-bindgen": {
         "x86_64-unknown-linux-gnu": ("https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz", "9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f"),
         "aarch64-apple-darwin": ("https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-aarch64-apple-darwin.tar.gz", "b90ddb9357f584b1af897d58ad77e4cce2b48fc17e2a967bc249a87f72809444"),
+    },
+    "cmake": {
+        "x86_64-unknown-linux-gnu": ("https://github.com/Kitware/CMake/releases/download/v4.5.1/cmake-4.5.1-linux-x86_64.tar.gz", "83b71181fb62b4fe8f26067a9321448572e7a43bd04ff6c7f54a24c33698f16d"),
+    },
+    # The two releases that the browser modules of the geometry kernels were built with, each named by its commit.
+    "emscripten-clipper2": {
+        "x86_64-unknown-linux-gnu": ("https://storage.googleapis.com/webassembly/emscripten-releases-builds/linux/df7d4d811503e86e7728326e3eabbc383cb8042d/wasm-binaries.tar.xz", "38148e69fd718e81de6edc3bc03b1851da436b145caa3c90544f128279eaac75"),
+    },
+    "emscripten-manifold": {
+        "x86_64-unknown-linux-gnu": ("https://storage.googleapis.com/webassembly/emscripten-releases-builds/linux/0a320d2395858e63288b3632b81535444ca2c59d/wasm-binaries.tar.xz", "e4982d48f5e7796526fbdeb719b2e437991cb41f7d658e6c29e333394d17a681"),
     },
     "android-emulator": {
         "x86_64-unknown-linux-gnu": ("https://dl.google.com/android/repository/emulator-linux_x64-16970787.zip", "a4405349d8a9c52136ab7861e5331dc40e85574bd91cb8889a298a2ff4c52e26"),
@@ -245,15 +257,23 @@ def install_python(environment: str, prefix: Path, variables: Variables, scratch
         run(["uv", "pip", "sync", "--quiet", "--require-hashes", *indexes, "--python", str(venv), str(lock)], variables)
 
 
+def install_emscripten(environment: str, tool: str, prefix: Path, scratch: Path) -> None:
+    """Install one release of Emscripten beside the others, with a configuration that names its own programs. Node is the one that the environment puts first, which may be the machine's own."""
+    home = prefix / "emscripten" / pins(environment)[tool]
+    home.parent.mkdir(exist_ok=True)
+    unpack(download(tool, scratch), home)
+    settings = {"LLVM_ROOT": home / "bin", "BINARYEN_ROOT": home, "NODE_JS": "node"}
+    (home / "emscripten/.emscripten").write_text("".join(f"{name} = {str(path)!r}\n" for name, path in settings.items()), encoding="utf-8")
+
+
 def may_use_sudo(variables: Variables) -> bool:
     """Whether this user may run a command as root without being asked for a password."""
     program = shutil.which("sudo", path=variables.get("PATH"))
     return program is not None and subprocess.run([program, "-n", "true"], env=variables, capture_output=True).returncode == 0
 
 
-def install_node(environment: str, prefix: Path, variables: Variables, scratch: Path) -> None:
-    if not (prefix / "node").is_dir():
-        unpack(download("node", scratch), prefix / "node")
+def install_packages(environment: str, prefix: Path, variables: Variables) -> None:
+    """Install the npm packages of the environment's lock, and the browsers that it lists."""
     packages = prefix / "npm"
     packages.mkdir(exist_ok=True)
     for name in ("package.json", "package-lock.json"):
@@ -314,11 +334,13 @@ def grant_kvm(variables: Variables) -> None:
     run(["sudo", "udevadm", "trigger", "--name-match=kvm", "--settle"], variables)
 
 
-def install(environment: str) -> None:
-    """Install every tool of the environment's list that does not report its pinned version already, the host's own aside."""
+def install(environment: str, only: list[str]) -> None:
+    """Install every tool of the environment's list, or of `only` where that names some, that does not report its pinned version already, the host's own aside."""
+    if unknown := set(only) - pins(environment).keys():
+        raise SystemExit(f"{environment} has no tool {', '.join(sorted(unknown))}")
     prefix = prefix_of(environment)
     prefix.mkdir(parents=True, exist_ok=True)
-    missing = set(wrong_versions(environment))
+    missing = set(wrong_versions(environment, only))
     variables = activated(environment, dict(os.environ))
     with tempfile.TemporaryDirectory(dir=prefix) as name:
         scratch = Path(name)
@@ -334,8 +356,14 @@ def install(environment: str) -> None:
             install_binary("cargo-deny", prefix, scratch)
         if "wasm-bindgen" in missing:
             install_binary("wasm-bindgen", prefix, scratch)
-        if missing & {"node", "playwright", "chromium", "firefox", "webkit", "webdriverio", "appium", "appium-uiautomator2-driver", "appium-xcuitest-driver"}:
-            install_node(environment, prefix, variables, scratch)
+        if "node" in missing:
+            unpack(download("node", scratch), prefix / "node")
+        if "cmake" in missing:
+            unpack(download("cmake", scratch), prefix / "cmake")
+        for tool in sorted(missing & {"emscripten-clipper2", "emscripten-manifold"}):
+            install_emscripten(environment, tool, prefix, scratch)
+        if missing & {"playwright", "chromium", "firefox", "webkit", "webdriverio", "appium", "appium-uiautomator2-driver", "appium-xcuitest-driver"}:
+            install_packages(environment, prefix, variables)
         if missing & {"adb", "android-emulator", "android-system-image", "android-platform", "android-build-tools", "android-ndk"}:
             install_android(environment, prefix, dict(os.environ), scratch)
         if "windows-app-runtime" in missing:
@@ -419,6 +447,9 @@ def reports(prefix: Path) -> dict[str, Callable[[], str]]:
     def program(pattern: str, *command: str) -> Callable[[], str]:
         return lambda: first(pattern, asks(list(command), activated_here))
 
+    def emscripten(tool: str) -> Callable[[], str]:
+        return lambda: first(r"\) ([\d.]+)", asks([str(prefix / "emscripten" / pins(chosen_environment)[tool] / "emscripten/emcc"), "--version"], activated_here))
+
     return {
         "bash": program(r"version ([\d.]+)", "bash", "--version"),
         "git": program(r"version ([\d.]+\d)", "git", "--version"),
@@ -426,6 +457,8 @@ def reports(prefix: Path) -> dict[str, Callable[[], str]]:
         "cargo": program(r"cargo ([\d.]+)", "cargo", "--version"),
         "clippy": program(r"clippy ([\d.]+)", "cargo", "clippy", "--version"),
         "cargo-deny": program(r"cargo-deny ([\d.]+)", "cargo", "deny", "--version"),
+        "cmake": program(r"version ([\d.]+)", "cmake", "--version"),
+        **{tool: emscripten(tool) for tool in ("emscripten-clipper2", "emscripten-manifold")},
         "wasm-bindgen": program(r"wasm-bindgen ([\d.]+)", "wasm-bindgen", "--version"),
         "uv": program(r"uv ([\d.]+)", "uv", "--version"),
         "python": program(r"Python ([\d.]+)", "python3", "--version"),
@@ -464,13 +497,15 @@ def reports(prefix: Path) -> dict[str, Callable[[], str]]:
     }
 
 
-def wrong_versions(environment: str) -> dict[str, str]:
-    """What each tool reports that does not report its pinned version. A pin of fewer parts than the report fixes only those parts."""
+def wrong_versions(environment: str, only: list[str]) -> dict[str, str]:
+    """What each tool, or each of `only` where that names some, reports that does not report its pinned version. A pin of fewer parts than the report fixes only those parts."""
     global activated_here, chosen_environment
     activated_here, chosen_environment = activated(environment, dict(os.environ)), environment
     known = reports(prefix_of(environment))
     wrong = {}
     for tool, pinned in pins(environment).items():
+        if only and tool not in only:
+            continue
         try:
             reported = known[tool]()
         except (LookupError, OSError, ValueError) as error:
@@ -499,6 +534,9 @@ NAMED_TOOLS = (
     ("software Vulkan adapter", "lavapipe", ("linux-ci",)),
     ("cargo-deny", "cargo-deny", ("linux-ci",)),
     ("`wasm-bindgen`", "wasm-bindgen", ("linux-ci", "macos-ci")),
+    ("CMake", "cmake", ("linux-ci",)),
+    ("Emscripten releases", "emscripten-clipper2", ("linux-ci",)),
+    ("Emscripten releases", "emscripten-manifold", ("linux-ci",)),
     ("OpenVINO CPU device", "openvino", ("linux-ci",)),
     ("pinned PyTorch", "torch", ("linux-ci",)),
     ("Training, quantisation, and model evaluation", "torch", ("slurm-gpu",)),
@@ -534,7 +572,7 @@ def check(environment: str) -> list[str]:
     """Everything that is wrong with the environment's tools or with their list."""
     if not prefix_of(environment).is_dir():
         return [f"nothing is installed at {prefix_of(environment)}: run scripts/setup_env.sh {environment}", *unlisted(environment)]
-    wrong = wrong_versions(environment)
+    wrong = wrong_versions(environment, [])
     return [*(f"{tool} reports {reported} and not {pins(environment)[tool]}" for tool, reported in wrong.items()), *unlisted(environment)]
 
 
@@ -542,9 +580,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("environment", choices=json.loads(TOOLS.read_text(encoding="utf-8")))
     parser.add_argument("--check", action="store_true", help="only compare the installed tools with their pins")
+    parser.add_argument("--only", nargs="+", default=[], metavar="TOOL", help="install these tools of the environment's list and no others")
     arguments = parser.parse_args()
+    if arguments.check and arguments.only:
+        parser.error("--check compares every tool, so it takes no --only")
     if not arguments.check:
-        install(arguments.environment)
+        install(arguments.environment, arguments.only)
         return 0
     wrong = check(arguments.environment)
     for problem in wrong:

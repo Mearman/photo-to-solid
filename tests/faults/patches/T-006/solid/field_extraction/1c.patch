@@ -1,0 +1,14 @@
+The surface may cross an edge of the grid at its very end.
+
+diff --git a/crates/solid-engine/src/extraction.rs b/crates/solid-engine/src/extraction.rs
+--- a/crates/solid-engine/src/extraction.rs
++++ b/crates/solid-engine/src/extraction.rs
+@@ -5,7 +5,7 @@
+ use crate::work::{EngineError, Work, finish_unit};
+ 
+ /// How close to a sample, as a share of an edge of the grid, the surface may cross that edge. Without this margin a value near zero would give an edge or a face too small for the gate.
+-pub const MARGIN: f64 = 0.02;
++pub const MARGIN: f64 = 0.0;
+ 
+ /// What a sample of a field states.
+ #[derive(Clone, Copy, Debug, PartialEq, Eq)]

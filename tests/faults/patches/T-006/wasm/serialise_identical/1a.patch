@@ -1,0 +1,14 @@
+The archive names the system that wrote it.
+
+diff --git a/crates/solid-engine/src/threemf.rs b/crates/solid-engine/src/threemf.rs
+--- a/crates/solid-engine/src/threemf.rs
++++ b/crates/solid-engine/src/threemf.rs
+@@ -47,7 +47,7 @@
+     let options = SimpleFileOptions::default()
+         .compression_method(CompressionMethod::Stored)
+         .last_modified_time(DateTime::DEFAULT)
+-        .system(System::Unix)
++        .system(System::Dos)
+         .unix_permissions(0o644);
+     archive
+         .get_mut()

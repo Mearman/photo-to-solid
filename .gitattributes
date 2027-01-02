@@ -1,2 +1,5 @@
 * text=auto eol=lf
 *.patch -text
+# Vendored sources keep the bytes of their release, which vendor/digests.json pins.
+vendor/manifold/** -text
+vendor/clipper2/** -text

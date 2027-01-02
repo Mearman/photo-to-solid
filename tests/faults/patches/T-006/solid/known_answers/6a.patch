@@ -1,0 +1,14 @@
+The solid stays where it lies.
+
+diff --git a/crates/solid-engine/src/mesh.rs b/crates/solid-engine/src/mesh.rs
+--- a/crates/solid-engine/src/mesh.rs
++++ b/crates/solid-engine/src/mesh.rs
+@@ -160,7 +160,7 @@
+         for point in &mut placed.positions {
+             *point = scale(rows.map(|row| dot(row, *point)), factor);
+         }
+-        if let Some([low, _]) = placed.bounds() {
++        if let Some([low, _]) = placed.bounds().filter(|_| false) {
+             let shift = scale(low, -1.0);
+             for point in &mut placed.positions {
+                 *point = add(*point, shift);

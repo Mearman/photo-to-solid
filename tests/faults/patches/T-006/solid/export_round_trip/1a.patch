@@ -1,0 +1,14 @@
+Two corners of a facet change places in 3MF.
+
+diff --git a/crates/solid-engine/src/threemf.rs b/crates/solid-engine/src/threemf.rs
+--- a/crates/solid-engine/src/threemf.rs
++++ b/crates/solid-engine/src/threemf.rs
+@@ -158,7 +158,7 @@
+             write!(text, "{vertex}").map_err(failed)?;
+         }
+         let [a, b, c] = &text;
+-        empty(xml, "triangle", &[("v1", a), ("v2", b), ("v3", c)])?;
++        empty(xml, "triangle", &[("v1", a), ("v2", c), ("v3", b)])?;
+         if index % BATCH == 0 {
+             hand_on(&pipe, output, false).await?;
+         }

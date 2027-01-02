@@ -1,0 +1,14 @@
+Extraction reports nothing.
+
+diff --git a/crates/solid-engine/src/extraction.rs b/crates/solid-engine/src/extraction.rs
+--- a/crates/solid-engine/src/extraction.rs
++++ b/crates/solid-engine/src/extraction.rs
+@@ -120,7 +120,7 @@
+             }
+         }
+         marcher.forget_below(z);
+-        finish_unit(work)?;
++        let _ = work;
+     }
+     let mesh = marcher.finish();
+     if mesh.triangles.is_empty() {

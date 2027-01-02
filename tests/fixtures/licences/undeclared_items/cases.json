@@ -21,6 +21,29 @@
         }
       }
     },
+    "module": {
+      "a prebuilt module": {
+        "archive": {
+          "blob.c": "#include \"blob.h\"\nint blob(void) { return 1; }\n",
+          "blob.h": "int blob(void);\n",
+          "make.mjs": "import { readFileSync, writeFileSync } from 'node:fs';\nwriteFileSync('out.js', readFileSync('part.js', 'utf8') + readFileSync('extra/table.js', 'utf8'));\n",
+          "part.js": "export const part = 1;\n",
+          "extra/table.js": "export const table = 2;\n"
+        },
+        "manifest": {
+          "libc": { "owns": ["/usr/include/*", "/usr/lib/crt1.o", "*.sdk/*"] },
+          "blob": {
+            "use": "shipped", "kind": "wasm-module", "owns": ["blob.*", "make.mjs", "part.js", "extra/*"],
+            "prebuilt": { "archive": "https://example.com/blob.tar", "sha256": "$archive", "build": [["cc", "-c", "-MMD", "blob.c"], ["node", "make.mjs"]], "depfiles": "*.d", "products": { "blob.js": "out.js" } }
+          }
+        },
+        "files": {
+          "blob/blob.js": { "entry": "blob", "text": "export const part = 1;\nexport const table = 2;\n" },
+          "licences/blob/LICENSE": { "entry": "blob", "text": "MIT License\nCopyright the authors\n" }
+        },
+        "evidence": { "chunks.json": { "blob": { "file": "blob/blob.js", "isEntry": true } } }
+      }
+    },
     "binary": {
       "native library": { "files": { "lib/libblob.so": { "entry": "blob", "binary": { "format": "elf", "type": 3, "needed": [] } } } },
       "WebAssembly module": { "files": { "lib/blob.wasm": { "entry": "blob", "binary": { "format": "wasm" } } } }
@@ -35,7 +58,9 @@
         "evidence": { "statements/blob.txt": "Contains zlib." }
       }
     },
-    "{prebuilt} whose pinned source is clean": { "each": { "prebuilt": "prebuilt" } }
+    "{prebuilt} whose pinned source is clean": { "each": { "prebuilt": "prebuilt" } },
+    "{prebuilt} with a further archive": { "each": { "prebuilt": "prebuilt" }, "patch": { "manifest": { "blob": { "prebuilt": { "with": [{ "archive": "https://example.com/blob.tar", "sha256": "$archive", "path": "vendor/again" }] } } } } },
+    "{module} whose loader the build gives from clean scripts": { "each": { "module": "module" } }
   },
   "rejected": {
     "a bundle file that is not listed": { "patch": { "files": { "share/extra.txt": { "unlisted": true, "text": "extra" } } }, "rules": ["undeclared"] },
@@ -85,6 +110,50 @@
         "manifest": { "blob": { "prebuilt": { "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" } } }
       },
       "rules": ["integrity"]
+    },
+    "{prebuilt} whose further archive misses its digest": {
+      "each": { "prebuilt": "prebuilt" },
+      "patch": {
+        "archive_copy": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "manifest": { "blob": { "prebuilt": { "with": [{ "archive": "https://example.com/more.tar", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "path": "vendor/more" }] } } }
+      },
+      "rules": ["integrity"]
+    },
+    "{prebuilt} whose linker writes no map": {
+      "each": { "prebuilt": "prebuilt" },
+      "patch": { "manifest": { "blob": { "prebuilt": { "map": "blob.map" } } } },
+      "rules": ["evidence"]
+    },
+    "{prebuilt} whose linker links an undeclared object": {
+      "each": { "prebuilt": "prebuilt" },
+      "patch": {
+        "archive": { "blob.map": "Linker script and memory map\n\nLOAD blob.o\nLOAD other/libother.a\n" },
+        "manifest": { "blob": { "prebuilt": { "map": "blob.map" } } }
+      },
+      "rules": ["undeclared"]
+    },
+    "{module} whose loader is made from an undeclared script": {
+      "each": { "module": "module" },
+      "patch": { "manifest": { "blob": { "owns": ["blob.*", "make.mjs", "part.js"] } } },
+      "rules": ["undeclared"]
+    },
+    "{module} whose loader the build does not give": {
+      "each": { "module": "module" },
+      "patch": { "files": { "blob/blob.js": { "text": "export const part = 3;\n" } } },
+      "rules": ["evidence"]
+    },
+    "{module} whose loader the recipe does not name": {
+      "each": { "module": "module" },
+      "patch": { "manifest": { "blob": { "prebuilt": { "products": null } } } },
+      "rules": ["undeclared"]
+    },
+    "{module} whose loader is made from a script under strong copyleft": {
+      "each": { "module": "module" },
+      "patch": {
+        "archive": { "part.js": "// SPDX-License-Identifier: GPL-3.0-only\nexport const part = 1;\n" },
+        "files": { "blob/blob.js": { "text": "// SPDX-License-Identifier: GPL-3.0-only\nexport const part = 1;\nexport const table = 2;\n" } }
+      },
+      "rules": ["A-015"]
     },
     "{prebuilt} whose build fails": {
       "each": { "prebuilt": "prebuilt" },

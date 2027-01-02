@@ -512,6 +512,605 @@
       ]
     },
     {
+      "name": "cc",
+      "kind": "rust-crate",
+      "version": "1.16.0",
+      "source": "https://crates.io/crates/cc/1.16.0",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "build-only",
+      "note": "Runs the C++ compiler for the vendored kernels.",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/cc/cc-1.16.0.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "7739e4728d64ba8d226aaa7b43327ae0f9c96845bd55e846e2611132900b3be4"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/cc@1.16.0"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "constant_time_eq",
+      "kind": "rust-crate",
+      "version": "0.6.2",
+      "source": "https://crates.io/crates/constant_time_eq/0.6.2",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "CC0-1.0 OR MIT-0 OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/constant_time_eq/constant_time_eq-0.6.2.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "144e7f1de087984240b7816d47f698b414979faa6f40839c5b86d6bd47db57b7"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/constant_time_eq@0.6.2"
+      ],
+      "elected": [
+        "CC0-1.0"
+      ]
+    },
+    {
+      "name": "find-msvc-tools",
+      "kind": "rust-crate",
+      "version": "0.1.18",
+      "source": "https://crates.io/crates/find-msvc-tools/0.1.18",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "build-only",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/find-msvc-tools/find-msvc-tools-0.1.18.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/find-msvc-tools@0.1.18"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "getrandom",
+      "kind": "rust-crate",
+      "version": "0.4.4",
+      "source": "https://crates.io/crates/getrandom/0.4.4",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "note": "zip uses it when it encrypts an archive, which the application never asks for.",
+      "delivery": "bundled",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/getrandom/getrandom-0.4.4.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "5f75376cdd048a779756122d303fbc591883b726d51683b0d6f681990d188f3f"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/getrandom@0.4.4"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "nix",
+      "kind": "rust-crate",
+      "version": "0.32.0",
+      "source": "https://crates.io/crates/nix/0.32.0",
+      "targets": [
+        "macos"
+      ],
+      "status": "shipped",
+      "note": "zip uses it when it extracts files, which the application never asks for.",
+      "delivery": "bundled",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/nix/nix-0.32.0.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "77730ed34f01f4990cb2ea67fec715ecebc6fab9a6396cf83c5529b13f581bdc"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/nix@0.32.0"
+      ]
+    },
+    {
+      "name": "num-bigint",
+      "kind": "rust-crate",
+      "version": "0.4.8",
+      "source": "https://crates.io/crates/num-bigint/0.4.8",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "build-only",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/num-bigint/num-bigint-0.4.8.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "c89e69e7e0f03bea5ef08013795c25018e101932225a656383bd384495ecc367"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/num-bigint@0.4.8"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "num-integer",
+      "kind": "rust-crate",
+      "version": "0.1.47",
+      "source": "https://crates.io/crates/num-integer/0.1.47",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "build-only",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/num-integer/num-integer-0.1.47.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "7ce2d95d4b3734dc35aa2f45e1aa22cd416814592a4f9d9205e11affd5b8e10b"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/num-integer@0.1.47"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "num-rational",
+      "kind": "rust-crate",
+      "version": "0.4.2",
+      "source": "https://crates.io/crates/num-rational/0.4.2",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "build-only",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/num-rational/num-rational-0.4.2.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "f83d14da390562dca69fc84082e73e548e1ad308d24accdedd2720017cb37824"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/num-rational@0.4.2"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "r-efi",
+      "kind": "rust-crate",
+      "version": "7.2.0",
+      "source": "https://crates.io/crates/r-efi/7.2.0",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "build-only",
+      "note": "getrandom uses it on UEFI, for which nothing is built.",
+      "licence": "MIT OR Apache-2.0 OR LGPL-2.1-or-later",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/r-efi/r-efi-7.2.0.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/r-efi@7.2.0"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "shlex",
+      "kind": "rust-crate",
+      "version": "2.0.1",
+      "source": "https://crates.io/crates/shlex/2.0.1",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "build-only",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/shlex/shlex-2.0.1.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/shlex@2.0.1"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "typed-path",
+      "kind": "rust-crate",
+      "version": "0.13.0",
+      "source": "https://crates.io/crates/typed-path/0.13.0",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "MIT OR Apache-2.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/typed-path/typed-path-0.13.0.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "9ce898823d8cd0f028662d2f349694b1af0a5cc9be83f1d213a00d3147445e1e"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/typed-path@0.13.0"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "zeroize",
+      "kind": "rust-crate",
+      "version": "1.9.2",
+      "source": "https://crates.io/crates/zeroize/1.9.2",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "shipped",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 OR MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/zeroize/zeroize-1.9.2.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "85ccff8a4805aba1eaa4cd4afcd49f7557dd2cf5fd79ffc37f8959466effc5aa"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/zeroize@1.9.2"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
+      "name": "zeroize_derive",
+      "kind": "rust-crate",
+      "version": "1.5.0",
+      "source": "https://crates.io/crates/zeroize_derive/1.5.0",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "build-only",
+      "licence": "Apache-2.0 OR MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://static.crates.io/crates/zeroize_derive/zeroize_derive-1.5.0.crate",
+            "retrieved": "2026-12-26",
+            "sha256": "3c50655cbb0fe3fc43170059e702f1ce5e19b84cec58dc87b037a09935c2f328"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:cargo/zeroize_derive@1.5.0"
+      ],
+      "elected": [
+        "MIT"
+      ]
+    },
+    {
       "name": "zune-jpeg",
       "kind": "rust-crate",
       "version": "0.5.18",
@@ -8532,10 +9131,16 @@
       "kind": "rust-crate",
       "version": "2.0.4",
       "source": "https://crates.io/crates/clipper2-rust/2.0.4",
-      "targets": [],
-      "status": "recorded",
-      "reason": "not-chosen",
-      "note": "Fallback of A-135.",
+      "targets": [
+        "pwa",
+        "linux",
+        "windows",
+        "macos",
+        "ios",
+        "android"
+      ],
+      "status": "build-only",
+      "note": "Fallback of A-135. Only the tests use it, to say whether it passes the same fixtures.",
       "licence": "BSL-1.0",
       "clearance": {
         "terms": [
@@ -8802,6 +9407,50 @@
       },
       "packages": [
         "pkg:npm/manifold-3d@4.0.0"
+      ],
+      "files": [
+        {
+          "path": "manifold.js",
+          "sha256": "9219875177004a22843907ab8614dcc90f92e615f875a3d92d4ee928c0d6a56d",
+          "bytes": 87465
+        },
+        {
+          "path": "manifold.wasm",
+          "sha256": "9d749c9e04e6c2af502f2748b4f2fc667e10ecb10ed04ecd63148d8a8f001695",
+          "bytes": 601953
+        }
+      ],
+      "prebuilt": {
+        "archive": "https://github.com/elalish/manifold/archive/2800e3b453e4c16b4c28530d8cdaa6451d423369.tar.gz",
+        "sha256": "2d292e5fbcf07c9ce812d10d066af85c8877ca7ff71341cc2ce297c98b95cedc",
+        "build": [
+          [
+            "sh",
+            "-c",
+            "\"$PHOTO_TO_SOLID_EMSCRIPTEN/5.0.2/emscripten/emcmake\" cmake -S manifold-2800e3b453e4c16b4c28530d8cdaa6451d423369 -B build -DCMAKE_BUILD_TYPE=MinSizeRel -DMANIFOLD_STRICT=ON -DMANIFOLD_PAR=OFF -DMANIFOLD_TEST=OFF -DMANIFOLD_CBIND=OFF -DCMAKE_EXE_LINKER_FLAGS=-Wl,-Map=module.map"
+          ],
+          [
+            "cmake",
+            "--build",
+            "build",
+            "--target",
+            "manifoldjs",
+            "--parallel",
+            "4"
+          ]
+        ],
+        "depfiles": "*.o.d",
+        "map": "build/bindings/wasm/module.map",
+        "products": {
+          "manifold.js": "build/bindings/wasm/manifold.js",
+          "manifold.wasm": "build/bindings/wasm/manifold.wasm"
+        }
+      },
+      "owns": [
+        "manifold-2800e3b453e4c16b4c28530d8cdaa6451d423369/*",
+        "build/include/manifold/version.h",
+        "CMakeFiles/manifoldjs.dir/*",
+        "../../src/libmanifold.a"
       ]
     },
     {
@@ -8847,6 +9496,9 @@
         "pkg:github/elalish/manifold@2800e3b453e4c16b4c28530d8cdaa6451d423369",
         "pkg:generic/github.com/elalish/manifold",
         "pkg:cmake/manifold"
+      ],
+      "owns": [
+        "vendor/manifold/*"
       ]
     },
     {
@@ -8858,7 +9510,7 @@
         "pwa"
       ],
       "status": "shipped",
-      "note": "The package holds no licence text, which the bundle takes from its repository (A-044).",
+      "note": "The package holds no licence text, which the bundle takes from its repository (A-044). It was built from the Clipper2 commit 642390d0d515cfb645d2ec4d95d218e28be645f4, 15 commits after the release 2.0.1.",
       "delivery": "bundled",
       "licence": "BSL-1.0",
       "clearance": {
@@ -8892,6 +9544,472 @@
       },
       "packages": [
         "pkg:npm/clipper2-wasm@0.4.0"
+      ],
+      "files": [
+        {
+          "path": "dist/es/clipper2z.js",
+          "sha256": "4870702444f07f2d325df8331aa40ed0f9f75295c644cfb18f8688635730a085",
+          "bytes": 54070
+        },
+        {
+          "path": "dist/es/clipper2z.wasm",
+          "sha256": "429e866b4d7813cabfa7d31e6650825343109fb7d7a1702c533e8597573449ec",
+          "bytes": 213643
+        }
+      ],
+      "prebuilt": {
+        "archive": "https://github.com/ErikSom/Clipper2-WASM/archive/3c244f3edd0adae6c851460fc409c15f3d235395.tar.gz",
+        "sha256": "8a48c31a42ab4dc294c68af94e37531b4dc2b3015fa8de5fb45ea3e8ae9d60e1",
+        "with": [
+          {
+            "archive": "https://github.com/AngusJohnson/Clipper2/archive/642390d0d515cfb645d2ec4d95d218e28be645f4.tar.gz",
+            "sha256": "ceb4514d0538c8932decb26edba6a7fecc9baa7394e495e94873555f3a151673",
+            "path": "Clipper2-WASM-3c244f3edd0adae6c851460fc409c15f3d235395/clipper2"
+          }
+        ],
+        "build": [
+          [
+            "sh",
+            "-c",
+            "\"$PHOTO_TO_SOLID_EMSCRIPTEN/4.0.18/emscripten/emcmake\" cmake -S Clipper2-WASM-3c244f3edd0adae6c851460fc409c15f3d235395/clipper2/Clipper2-642390d0d515cfb645d2ec4d95d218e28be645f4/CPP -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE=-O3 -DCLIPPER2_HI_PRECISION=OFF -DCLIPPER2_TESTS=OFF -DCLIPPER2_EXAMPLES=OFF"
+          ],
+          [
+            "cmake",
+            "--build",
+            "build",
+            "--target",
+            "Clipper2Z",
+            "--parallel",
+            "4"
+          ],
+          [
+            "sh",
+            "-c",
+            "\"$PHOTO_TO_SOLID_EMSCRIPTEN/4.0.18/emscripten/em++\" -IClipper2-WASM-3c244f3edd0adae6c851460fc409c15f3d235395/clipper2/Clipper2-642390d0d515cfb645d2ec4d95d218e28be645f4/CPP/Clipper2Lib/include -DUSINGZ --bind -sMODULARIZE=1 -sWASM_BIGINT -sALLOW_MEMORY_GROWTH=1 -sEXIT_RUNTIME=0 -sEXPORTED_RUNTIME_METHODS=HEAPU8 -O3 -sDISABLE_EXCEPTION_CATCHING=1 -sEXPORT_ES6=1 -sNO_FILESYSTEM=1 -sENVIRONMENT=web,webview,worker,node -MD -MF build/bindings.o.d -c Clipper2-WASM-3c244f3edd0adae6c851460fc409c15f3d235395/clipper2-wasm/clipper.bindings.cpp -o build/bindings.o"
+          ],
+          [
+            "sh",
+            "-c",
+            "\"$PHOTO_TO_SOLID_EMSCRIPTEN/4.0.18/emscripten/em++\" -IClipper2-WASM-3c244f3edd0adae6c851460fc409c15f3d235395/clipper2/Clipper2-642390d0d515cfb645d2ec4d95d218e28be645f4/CPP/Clipper2Lib/include -DUSINGZ --bind -sMODULARIZE=1 -sWASM_BIGINT -sALLOW_MEMORY_GROWTH=1 -sEXIT_RUNTIME=0 -sEXPORTED_RUNTIME_METHODS=HEAPU8 -O3 -sDISABLE_EXCEPTION_CATCHING=1 -sEXPORT_ES6=1 -sNO_FILESYSTEM=1 -sENVIRONMENT=web,webview,worker,node build/bindings.o build/libClipper2Z.a -o build/clipper2z.js -sEXPORT_NAME=Clipper2Z --post-js Clipper2-WASM-3c244f3edd0adae6c851460fc409c15f3d235395/clipper2-wasm/glue-stub-z.js -Wl,-Map=build/module.map"
+          ]
+        ],
+        "depfiles": "*.o.d",
+        "map": "build/module.map",
+        "products": {
+          "dist/es/clipper2z.js": "build/clipper2z.js",
+          "dist/es/clipper2z.wasm": "build/clipper2z.wasm"
+        }
+      },
+      "owns": [
+        "Clipper2-WASM-3c244f3edd0adae6c851460fc409c15f3d235395/*",
+        "build/bindings.o",
+        "build/libClipper2Z.a"
+      ]
+    },
+    {
+      "name": "emscripten",
+      "kind": "native-library",
+      "version": "5.0.2",
+      "source": "https://github.com/emscripten-core/emscripten/tree/5.0.2",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The loader's scripts and the C++ bindings of Emscripten, which clipper2-wasm (4.0.18) and manifold-3d (5.0.2) were built with.",
+      "delivery": "bundled",
+      "licence": "MIT OR NCSA",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/4.0.18/LICENSE",
+            "retrieved": "2026-12-27",
+            "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/5.0.2/LICENSE",
+            "retrieved": "2026-12-27",
+            "sha256": "620a78084fc7ca97c0b5dea9abf891f3ffcadfdbf305276f099c9c4e12fc1d86"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "elected": [
+        "MIT"
+      ],
+      "owns": [
+        "*/emscripten/src/*",
+        "*/emscripten/tools/*",
+        "*/emscripten/cache/sysroot/include/emscripten/*",
+        "*/emscripten/cache/sysroot/include/compat/*",
+        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libembind-rtti.a",
+        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libnoexit.a",
+        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libstubs.a"
+      ]
+    },
+    {
+      "name": "emscripten-musl",
+      "kind": "native-library",
+      "version": "5.0.2",
+      "source": "https://github.com/emscripten-core/emscripten/tree/5.0.2/system/lib/libc/musl",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The C library of Emscripten, which clipper2-wasm (4.0.18) and manifold-3d (5.0.2) were built with.",
+      "delivery": "bundled",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/4.0.18/system/lib/libc/musl/COPYRIGHT",
+            "retrieved": "2026-12-27",
+            "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/5.0.2/system/lib/libc/musl/COPYRIGHT",
+            "retrieved": "2026-12-27",
+            "sha256": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/emscripten/cache/sysroot/include/*",
+        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libc.a"
+      ]
+    },
+    {
+      "name": "emscripten-libcxx",
+      "kind": "native-library",
+      "version": "5.0.2",
+      "source": "https://github.com/emscripten-core/emscripten/tree/5.0.2/system/lib/libcxx",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The C++ library of Emscripten, which clipper2-wasm (4.0.18) and manifold-3d (5.0.2) were built with.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 WITH LLVM-exception",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/4.0.18/system/lib/libcxx/LICENSE.TXT",
+            "retrieved": "2026-12-27",
+            "sha256": "539dd7aed86e8a4f12cbdd0e6c50c189c7d74847e4fecc64ce2c6ee3a01da38b"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/5.0.2/system/lib/libcxx/LICENSE.TXT",
+            "retrieved": "2026-12-27",
+            "sha256": "539dd7aed86e8a4f12cbdd0e6c50c189c7d74847e4fecc64ce2c6ee3a01da38b"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/emscripten/cache/sysroot/include/c++/v1/*",
+        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libc++-noexcept.a"
+      ]
+    },
+    {
+      "name": "emscripten-libcxxabi",
+      "kind": "native-library",
+      "version": "5.0.2",
+      "source": "https://github.com/emscripten-core/emscripten/tree/5.0.2/system/lib/libcxxabi",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The runtime support of C++ of Emscripten, which clipper2-wasm (4.0.18) and manifold-3d (5.0.2) were built with.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 WITH LLVM-exception",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/4.0.18/system/lib/libcxxabi/LICENSE.TXT",
+            "retrieved": "2026-12-27",
+            "sha256": "e2b35be49f7284a45b7baca8fc7b3ab7440e7902392b2528a457816b5bb2a15c"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/5.0.2/system/lib/libcxxabi/LICENSE.TXT",
+            "retrieved": "2026-12-27",
+            "sha256": "e2b35be49f7284a45b7baca8fc7b3ab7440e7902392b2528a457816b5bb2a15c"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libc++abi-noexcept.a"
+      ]
+    },
+    {
+      "name": "emscripten-compiler-rt",
+      "kind": "native-library",
+      "version": "5.0.2",
+      "source": "https://github.com/emscripten-core/emscripten/tree/5.0.2/system/lib/compiler-rt",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The arithmetic that the processor lacks of Emscripten, which clipper2-wasm (4.0.18) and manifold-3d (5.0.2) were built with.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 WITH LLVM-exception",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/4.0.18/system/lib/compiler-rt/LICENSE.TXT",
+            "retrieved": "2026-12-27",
+            "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/5.0.2/system/lib/compiler-rt/LICENSE.TXT",
+            "retrieved": "2026-12-27",
+            "sha256": "1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libcompiler_rt.a"
+      ]
+    },
+    {
+      "name": "emscripten-dlmalloc",
+      "kind": "native-library",
+      "version": "5.0.2",
+      "source": "https://github.com/emscripten-core/emscripten/tree/5.0.2/system/lib/dlmalloc.c",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The allocator of Emscripten, which clipper2-wasm (4.0.18) and manifold-3d (5.0.2) were built with.",
+      "delivery": "bundled",
+      "licence": "CC0-1.0",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/4.0.18/system/lib/dlmalloc.c",
+            "retrieved": "2026-12-27",
+            "sha256": "c008dc3c2b005ba822efb1bf6187a9d7a6aecd096826c6f28c6f5ee62885053d"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/5.0.2/system/lib/dlmalloc.c",
+            "retrieved": "2026-12-27",
+            "sha256": "c008dc3c2b005ba822efb1bf6187a9d7a6aecd096826c6f28c6f5ee62885053d"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/emscripten/cache/sysroot/lib/wasm32-emscripten/libdlmalloc.a"
+      ]
+    },
+    {
+      "name": "emscripten-clang-headers",
+      "kind": "header-library",
+      "version": "23",
+      "source": "https://storage.googleapis.com/webassembly/emscripten-releases-builds/linux/0a320d2395858e63288b3632b81535444ca2c59d/wasm-binaries.tar.xz",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The compiler's own headers in Emscripten, which clipper2-wasm (4.0.18) and manifold-3d (5.0.2) were built with.",
+      "delivery": "bundled",
+      "licence": "Apache-2.0 WITH LLVM-exception",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-22.1.0/clang/LICENSE.TXT",
+            "retrieved": "2026-12-27",
+            "sha256": "ebcd9bbf783a73d05c53ba4d586b8d5813dcdf3bbec50265860ccc885e606f47"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/lib/clang/*/include/*"
+      ]
+    },
+    {
+      "name": "emscripten-acorn",
+      "kind": "js-package",
+      "version": "8.15.0",
+      "source": "https://www.npmjs.com/package/acorn/v/8.15.0",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The parser in Emscripten which reads and rewrites the loaders of clipper2-wasm and manifold-3d. It counts as part of them, since nothing shows that none of it is.",
+      "delivery": "bundled",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/acornjs/acorn/8.15.0/acorn/LICENSE",
+            "retrieved": "2026-12-27",
+            "sha256": "76a876cf886ff9be2a8b5e2e86514fed06223c8c9f0c1e9ee9606e93841e00b7"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/emscripten/node_modules/acorn/*"
+      ]
+    },
+    {
+      "name": "emscripten-terser",
+      "kind": "js-package",
+      "version": "5.18.2",
+      "source": "https://github.com/emscripten-core/emscripten/tree/5.0.2/third_party/terser",
+      "targets": [
+        "pwa"
+      ],
+      "status": "shipped",
+      "note": "The minifier in Emscripten, a patched terser 5.18.2, which reads and rewrites the loaders of clipper2-wasm and manifold-3d. It counts as part of them, since nothing shows that none of it is.",
+      "delivery": "bundled",
+      "licence": "BSD-2-Clause",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/4.0.18/third_party/terser/LICENSE",
+            "retrieved": "2026-12-27",
+            "sha256": "68335488ef8f917c0feb901ace385f8c919bc81b0b60448a92928a3769fcec8f"
+          },
+          {
+            "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/5.0.2/third_party/terser/LICENSE",
+            "retrieved": "2026-12-27",
+            "sha256": "68335488ef8f917c0feb901ace385f8c919bc81b0b60448a92928a3769fcec8f"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "owns": [
+        "*/emscripten/third_party/terser/*"
       ]
     },
     {
@@ -8937,6 +10055,9 @@
         "pkg:github/angusjohnson/clipper2@21ebba05db8894f0c7217ad35ea518080f324946",
         "pkg:generic/github.com/angusjohnson/clipper2",
         "pkg:cmake/clipper2"
+      ],
+      "owns": [
+        "vendor/clipper2/*"
       ]
     },
     {
@@ -9991,6 +11112,82 @@
       "packages": [
         "pkg:github/meshinspector/meshlib@20884b84b305000664635e411033c0655d9acbea",
         "pkg:generic/github.com/meshinspector/meshlib"
+      ]
+    },
+    {
+      "name": "poissonrecon",
+      "kind": "native-library",
+      "source": "https://github.com/mkazhdan/PoissonRecon/tree/e4e4698bdb7085147cfbb8aadc3e74d1d3dbc888",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "Rejected alternative of A-139.",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/mkazhdan/PoissonRecon/e4e4698bdb7085147cfbb8aadc3e74d1d3dbc888/LICENSE",
+            "retrieved": "2026-12-26",
+            "sha256": "10c758ad12e91b19915b8401ad687403d151d97de0d4b6c4aa2d54bcba95db27"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/mkazhdan/poissonrecon@e4e4698bdb7085147cfbb8aadc3e74d1d3dbc888",
+        "pkg:generic/github.com/mkazhdan/poissonrecon"
+      ]
+    },
+    {
+      "name": "meshfixlib",
+      "kind": "native-library",
+      "source": "https://github.com/hololocheck/MeshFixLib/tree/2377e2ef3015e628a31815eadcba7a87bda30778",
+      "targets": [],
+      "status": "recorded",
+      "reason": "not-chosen",
+      "note": "Rejected alternative of A-139.",
+      "licence": "MIT",
+      "clearance": {
+        "terms": [
+          {
+            "url": "https://raw.githubusercontent.com/hololocheck/MeshFixLib/2377e2ef3015e628a31815eadcba7a87bda30778/LICENSE",
+            "retrieved": "2026-12-26",
+            "sha256": "a5165ae923a7eabad54374ebac714dd4bbb71bdf1a2679da58b2f682036f5a75"
+          }
+        ],
+        "territory": {
+          "verdict": "cleared"
+        },
+        "commercial": {
+          "verdict": "cleared",
+          "grant": {
+            "commercial_use": true,
+            "redistribution": true,
+            "modification": true,
+            "output_use": true,
+            "worldwide": true,
+            "irrevocable": true,
+            "caps": []
+          }
+        }
+      },
+      "packages": [
+        "pkg:github/hololocheck/meshfixlib@2377e2ef3015e628a31815eadcba7a87bda30778",
+        "pkg:generic/github.com/hololocheck/meshfixlib"
       ]
     },
     {

@@ -1,0 +1,14 @@
+A face across a boundary of tags is measured.
+
+diff --git a/crates/solid-engine/src/provenance.rs b/crates/solid-engine/src/provenance.rs
+--- a/crates/solid-engine/src/provenance.rs
++++ b/crates/solid-engine/src/provenance.rs
+@@ -35,7 +35,7 @@
+     let passes = |point: Vector| {
+         // The nearest point has to lie within reach, so nothing beyond it is looked at. Rounding must not refuse a surface that stayed where it was.
+         near(1, point, reach * reach).is_some_and(|hit| {
+-            near(0, point, hit.squared.next_up()).is_none_or(|other| other.squared > hit.squared)
++            near(0, point, hit.squared.next_up()).is_none_or(|other| other.squared >= 0.0)
+         })
+     };
+     let mut tags = room(new.triangles.len())?;

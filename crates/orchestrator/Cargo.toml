@@ -19,3 +19,6 @@ serde_json.workspace = true
 [dev-dependencies]
 pollster.workspace = true
 runtime-testkit.workspace = true
+solid-engine.workspace = true
+solid-testkit.workspace = true
+zip.workspace = true

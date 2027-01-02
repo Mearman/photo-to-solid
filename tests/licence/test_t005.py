@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tests.licence.bundles import MANIFEST, TARGETS, bundle, files, judge
+from tests.licence.bundles import MANIFEST, TARGETS, bundle, files, judge, refusals
 
 DECODERS = {"zune-jpeg", "png", "image-webp"}
 # Packages that read images of any encoding, by the start of their name. A new one belongs here or in DECODERS.
@@ -48,8 +48,7 @@ class Decoders(unittest.TestCase):
                 folder = bundle(target)
                 self.assertTrue(any("ingestion-calibration" in path for path in files(folder)), sorted(files(folder)))
                 self.assertEqual(image_packages(linked(folder)), DECODERS)
-                status, lines = judge(folder)
-                self.assertEqual(status, 0, "\n".join(lines[:40]))
+                self.assertEqual(refusals(judge(folder)[1])[:40], [])
                 # A decoder without its entry fails, and so does one whose terms nobody cleared.
                 for decoder in sorted(DECODERS):
                     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))

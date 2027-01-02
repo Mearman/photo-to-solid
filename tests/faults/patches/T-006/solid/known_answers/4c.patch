@@ -1,0 +1,14 @@
+The toppling angle is judged by the default.
+
+diff --git a/crates/solid-engine/src/analysis.rs b/crates/solid-engine/src/analysis.rs
+--- a/crates/solid-engine/src/analysis.rs
++++ b/crates/solid-engine/src/analysis.rs
+@@ -85,7 +85,7 @@
+         overhang_zones: zones,
+         bodies: judged(bodies <= thresholds.components_max as usize, bodies as f64),
+         enclosed_voids: (shells.volumes.len() - bodies) as u64,
+-        stability: judged(least >= thresholds.topple_min, least),
++        stability: judged(least >= 10.0, least),
+         body_stability: stability,
+         build_volume: if calibrated {
+             judged(fill <= 1.0, fill)

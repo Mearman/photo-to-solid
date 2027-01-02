@@ -1,0 +1,13 @@
+An excluded package is asked for.
+
+diff --git a/configs/setup/npm/package.json b/configs/setup/npm/package.json
+--- a/configs/setup/npm/package.json
++++ b/configs/setup/npm/package.json
+@@ -9,6 +9,7 @@
+     "appium": "4.1.0",
+     "appium-uiautomator2-driver": "10.8.7",
+     "appium-xcuitest-driver": "13.11.1",
++    "clipper2-ts": "3.0.1",
+     "webdriverio": "10.2.0"
+   },
+   "overrides": {

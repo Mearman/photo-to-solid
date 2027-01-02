@@ -1,0 +1,14 @@
+A check that was stopped lets the solid pass.
+
+diff --git a/crates/solid-engine/src/gate.rs b/crates/solid-engine/src/gate.rs
+--- a/crates/solid-engine/src/gate.rs
++++ b/crates/solid-engine/src/gate.rs
+@@ -153,7 +153,7 @@
+         tested_pairs: 0,
+     };
+     match inspect(solid, limits, batch, work, &mut judgement) {
+-        Err(EngineError::Stopped) => judgement.defects.push(GateDefect {
++        Err(EngineError::Stopped) => drop(GateDefect {
+             predicate: GatePredicate::NoSelfIntersection,
+             detail: format!(
+                 "the check was stopped after {} pairs of faces",

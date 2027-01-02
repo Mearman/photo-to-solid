@@ -1,0 +1,13 @@
+The gate reports its volume twice.
+
+diff --git a/crates/solid-engine/src/gate.rs b/crates/solid-engine/src/gate.rs
+--- a/crates/solid-engine/src/gate.rs
++++ b/crates/solid-engine/src/gate.rs
+@@ -236,6 +236,7 @@
+         });
+     }
+     finish_unit(work)?;
++    finish_unit(work)?;
+ 
+     let mut boxes = room(faces)?;
+     boxes.extend(volume().map(Bounds::of));

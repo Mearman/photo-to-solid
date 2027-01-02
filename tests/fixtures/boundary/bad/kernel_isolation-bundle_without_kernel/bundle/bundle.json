@@ -1,0 +1,14 @@
+{
+ "files": [
+  {
+   "path": "manifold-3d/manifold.js",
+   "sha256": "96909e1dce85ca534fd8881f6c8369a8a87e06df5a4bf81ef44a72db195b0704",
+   "entry": "manifold-3d"
+  },
+  {
+   "path": "manifold-3d/manifold.wasm",
+   "sha256": "4dd5b6e2bf3bfd4f6a273018b06a65680ef9631f8e0156e6ddd6a06ca0510172",
+   "entry": "manifold-3d"
+  }
+ ]
+}

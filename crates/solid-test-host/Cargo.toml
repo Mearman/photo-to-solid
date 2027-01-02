@@ -1,0 +1,33 @@
+[package]
+name = "solid-test-host"
+description = "The WebAssembly module of the solid engine's tests in Node and in browsers. No distribution contains it"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[package.metadata.dist]
+targets = []
+
+[lib]
+crate-type = ["cdylib"]
+
+# The code that `wasm-bindgen` writes for an exported function is an unsafe interface.
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+clipper-adapter.workspace = true
+manifold-adapter.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+solid-testkit.workspace = true
+wasm-bindgen.workspace = true

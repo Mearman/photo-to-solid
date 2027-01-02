@@ -1,0 +1,14 @@
+The facet count is missing.
+
+diff --git a/crates/solid-engine/src/stl.rs b/crates/solid-engine/src/stl.rs
+--- a/crates/solid-engine/src/stl.rs
++++ b/crates/solid-engine/src/stl.rs
+@@ -24,7 +24,7 @@
+     })?;
+     let mut bytes = HEADER.to_vec();
+     bytes.resize(80, 0);
+-    bytes.extend_from_slice(&count.to_le_bytes());
++    bytes.extend_from_slice(&(count & 0).to_le_bytes());
+     for index in 0..solid.facets() {
+         check_cancelled(context, index)?;
+         let mut corners = [[0.0; 3]; 3];

@@ -1,0 +1,14 @@
+Input without an orientation is repaired by winding number.
+
+diff --git a/crates/solid-engine/src/repair.rs b/crates/solid-engine/src/repair.rs
+--- a/crates/solid-engine/src/repair.rs
++++ b/crates/solid-engine/src/repair.rs
+@@ -57,7 +57,7 @@
+     let oriented = orient(&welded)?;
+     let (surface, method) = match &oriented {
+         Some(oriented) => (oriented, Method::WindingNumber),
+-        None => (&welded, Method::FloodFill),
++        None => (&welded, Method::WindingNumber),
+     };
+     let mut mesh = revoxelise(surface, method, reach, work)?;
+     let moved = moved_too_far(&welded, &mesh, reach, work)?;

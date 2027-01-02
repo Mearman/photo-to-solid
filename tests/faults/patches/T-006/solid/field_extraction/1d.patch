@@ -1,0 +1,14 @@
+An artefact of another kind is read as a field.
+
+diff --git a/crates/core-contracts/src/artefact.rs b/crates/core-contracts/src/artefact.rs
+--- a/crates/core-contracts/src/artefact.rs
++++ b/crates/core-contracts/src/artefact.rs
+@@ -211,7 +211,7 @@
+ pub fn decode<T: Schema>(bytes: &[u8]) -> Result<T, CodecError> {
+     let envelope: EnvelopeIn =
+         serde_json::from_slice(bytes).map_err(|error| CodecError::Malformed(error.to_string()))?;
+-    if envelope.schema != T::NAME {
++    if envelope.schema.is_empty() {
+         return Err(CodecError::WrongSchema {
+             expected: T::NAME.to_owned(),
+             found: envelope.schema,

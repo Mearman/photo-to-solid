@@ -1,0 +1,13 @@
+The error of a rounded product is lost.
+
+diff --git a/crates/solid-engine/src/number.rs b/crates/solid-engine/src/number.rs
+--- a/crates/solid-engine/src/number.rs
++++ b/crates/solid-engine/src/number.rs
+@@ -167,7 +167,6 @@
+         for a in &self.0 {
+             for b in &other.0 {
+                 let (high, low) = two_product(*a, *b);
+-                product.grow(low);
+                 product.grow(high);
+             }
+         }

@@ -1,0 +1,14 @@
+The whole archive is gathered in memory.
+
+diff --git a/crates/solid-engine/src/threemf.rs b/crates/solid-engine/src/threemf.rs
+--- a/crates/solid-engine/src/threemf.rs
++++ b/crates/solid-engine/src/threemf.rs
+@@ -160,7 +160,7 @@
+         let [a, b, c] = &text;
+         empty(xml, "triangle", &[("v1", a), ("v2", b), ("v3", c)])?;
+         if index % BATCH == 0 {
+-            hand_on(&pipe, output, false).await?;
++            let _ = &output;
+         }
+     }
+     close(xml, "triangles")?;

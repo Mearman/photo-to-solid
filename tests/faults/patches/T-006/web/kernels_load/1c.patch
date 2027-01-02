@@ -1,0 +1,14 @@
+A difference is a union in the browser.
+
+diff --git a/crates/manifold-adapter/src/web.rs b/crates/manifold-adapter/src/web.rs
+--- a/crates/manifold-adapter/src/web.rs
++++ b/crates/manifold-adapter/src/web.rs
+@@ -116,7 +116,7 @@
+         let (left, right) = (self.solid(left)?, self.solid(right)?);
+         let name = match operation {
+             BooleanOperation::Union => "union",
+-            BooleanOperation::Difference => "difference",
++            BooleanOperation::Difference => "union",
+             BooleanOperation::Intersection => "intersection",
+         };
+         let class = self.class("Manifold")?;

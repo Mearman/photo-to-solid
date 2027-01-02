@@ -1,0 +1,14 @@
+The sidecar names another payload than the file.
+
+diff --git a/crates/solid-engine/src/components.rs b/crates/solid-engine/src/components.rs
+--- a/crates/solid-engine/src/components.rs
++++ b/crates/solid-engine/src/components.rs
+@@ -101,7 +101,7 @@
+             let buffer = self.limits.export_buffer_max;
+             let (file, size, facets) = write_file(context, format, solid, buffer).await?;
+             let sidecar =
+-                sidecar::describe(format, (file, size), context.chunk_size(), facets, &tags)
++                sidecar::describe(format, (solid.address(), size), context.chunk_size(), facets, &tags)
+                     .map_err(|error| StageError::Artefact(error.to_string()))?;
+             let export = Export {
+                 format,

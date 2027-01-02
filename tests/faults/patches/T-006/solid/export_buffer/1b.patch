@@ -1,0 +1,14 @@
+Every chunk of the mesh is kept.
+
+diff --git a/crates/solid-engine/src/export.rs b/crates/solid-engine/src/export.rs
+--- a/crates/solid-engine/src/export.rs
++++ b/crates/solid-engine/src/export.rs
+@@ -232,7 +232,7 @@
+     solid: ArtefactRef<schema::Mesh>,
+     buffer_max: u64,
+ ) -> Result<(ContentAddress, u64, u64), StageError> {
+-    let keep = buffer_max / 3 / context.chunk_size().max(1);
++    let keep = buffer_max;
+     let mut stored = StoredSolid::open(context, solid, keep as usize).await?;
+     let mut output = Output::start(context).await?;
+     match format {

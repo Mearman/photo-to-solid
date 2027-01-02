@@ -1,0 +1,12 @@
+Every facet is inferred.
+
+diff --git a/crates/solid-engine/src/sidecar.rs b/crates/solid-engine/src/sidecar.rs
+--- a/crates/solid-engine/src/sidecar.rs
++++ b/crates/solid-engine/src/sidecar.rs
+@@ -85,5 +85,5 @@
+             .is_some_and(|within| within < region.faces)
+     };
+     let region = sidecar.regions.iter().find(own);
+-    Ok(region.map_or_else(ProvenanceTag::default, |region| region.tag))
++    Ok(region.map_or_else(ProvenanceTag::default, |_| ProvenanceTag::default()))
+ }

@@ -1,0 +1,14 @@
+The model part has no content type.
+
+diff --git a/crates/solid-engine/src/threemf.rs b/crates/solid-engine/src/threemf.rs
+--- a/crates/solid-engine/src/threemf.rs
++++ b/crates/solid-engine/src/threemf.rs
+@@ -96,7 +96,7 @@
+         ),
+         (
+             "model",
+-            "application/vnd.ms-package.3dmanufacturing-3dmodel+xml",
++            "application/xml",
+         ),
+     ] {
+         empty(

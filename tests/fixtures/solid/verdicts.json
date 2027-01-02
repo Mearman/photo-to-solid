@@ -1,0 +1,129 @@
+{
+  "a face that is too small": [
+    [
+      "no-degenerate-element"
+    ],
+    [
+      "no-degenerate-element",
+      "surface-kept"
+    ]
+  ],
+  "a fold": [
+    [
+      "no-degenerate-element"
+    ],
+    [
+      "no-degenerate-element",
+      "surface-kept"
+    ]
+  ],
+  "a plate turned inside out": [
+    [
+      "consistently-oriented",
+      "positive-volume"
+    ],
+    [
+      "consistently-oriented",
+      "positive-volume",
+      "surface-kept"
+    ]
+  ],
+  "a solid without volume": [
+    [
+      "no-degenerate-element",
+      "positive-volume"
+    ],
+    [
+      "no-degenerate-element",
+      "positive-volume",
+      "surface-kept"
+    ]
+  ],
+  "an edge that is too short": [
+    [
+      "no-degenerate-element"
+    ],
+    [
+      "no-degenerate-element",
+      "surface-kept"
+    ]
+  ],
+  "an edge with three faces": [
+    [
+      "watertight",
+      "two-manifold"
+    ],
+    [
+      "watertight",
+      "two-manifold",
+      "surface-kept"
+    ]
+  ],
+  "an open sheet": [
+    [
+      "watertight",
+      "positive-volume"
+    ],
+    [
+      "watertight",
+      "positive-volume",
+      "surface-kept"
+    ]
+  ],
+  "neighbours that look different ways": [
+    [
+      "watertight",
+      "consistently-oriented",
+      "no-degenerate-element",
+      "positive-volume"
+    ],
+    [
+      "watertight",
+      "consistently-oriented",
+      "no-degenerate-element",
+      "positive-volume",
+      "surface-kept"
+    ]
+  ],
+  "two fans at one vertex": [
+    [
+      "two-manifold"
+    ],
+    [
+      "two-manifold",
+      "surface-kept"
+    ]
+  ],
+  "two plates without clearance": [
+    [
+      "no-self-intersection",
+      "no-degenerate-element"
+    ],
+    [
+      "no-self-intersection",
+      "no-degenerate-element",
+      "surface-kept"
+    ]
+  ],
+  "two sheets that cross": [
+    [
+      "watertight",
+      "no-self-intersection",
+      "positive-volume"
+    ],
+    [
+      "surface-kept"
+    ]
+  ],
+  "two vertices in one place": [
+    [
+      "no-self-intersection",
+      "no-degenerate-element"
+    ],
+    [
+      "no-self-intersection",
+      "no-degenerate-element",
+      "surface-kept"
+    ]
+  ]
+}

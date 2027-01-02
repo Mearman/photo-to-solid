@@ -1,0 +1,14 @@
+The wall is judged by the default.
+
+diff --git a/crates/solid-engine/src/analysis.rs b/crates/solid-engine/src/analysis.rs
+--- a/crates/solid-engine/src/analysis.rs
++++ b/crates/solid-engine/src/analysis.rs
+@@ -70,7 +70,7 @@
+             corners: &corners,
+             beside: &beside,
+             tree: Tree::over(corners.iter().copied())?,
+-            least: thresholds.wall_min,
++            least: limits.printer.wall_min.min(0.8),
+         };
+         let (metric, sampling) = walls.measure(limits.wall_spacing_max, batch, work)?;
+         (metric, Some(sampling))

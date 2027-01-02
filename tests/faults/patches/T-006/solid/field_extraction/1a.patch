@@ -1,0 +1,14 @@
+A solid that reaches the side of its grid stays open there.
+
+diff --git a/crates/solid-engine/src/extraction.rs b/crates/solid-engine/src/extraction.rs
+--- a/crates/solid-engine/src/extraction.rs
++++ b/crates/solid-engine/src/extraction.rs
+@@ -63,7 +63,7 @@
+     fn value(&self, [x, y, z]: [usize; 3]) -> f64 {
+         let Some(index) = self.index([x, y, z]) else {
+             return match self.kind {
+-                FieldKind::SignedDistance => self.spacing,
++                FieldKind::SignedDistance => -self.spacing,
+                 FieldKind::Occupancy => 0.5,
+             };
+         };
