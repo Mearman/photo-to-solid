@@ -328,6 +328,10 @@ impl StageContext for StruckContext<'_> {
         self.inner.read_weight(weight, index)
     }
 
+    fn weights(&self) -> Vec<String> {
+        self.inner.weights()
+    }
+
     fn component(&self) -> Option<&str> {
         self.inner.component()
     }
@@ -384,12 +388,22 @@ impl StageContext for StruckContext<'_> {
         self.inner.read_scratch(name)
     }
 
+    fn admit(&self, bytes: u64) -> Result<(), StageError> {
+        self.inner.admit(bytes)
+    }
+
     fn allocate(&self, kind: MemoryKind, bytes: u64) -> Result<Box<dyn Allocation>, StageError> {
         self.inner.allocate(kind, bytes)
     }
 
     fn create<'a>(&'a self) -> LocalFuture<'a, Result<Box<dyn ArtefactWriter + 'a>, StageError>> {
         self.inner.create()
+    }
+
+    fn create_transient<'a>(
+        &'a self,
+    ) -> LocalFuture<'a, Result<Box<dyn ArtefactWriter + 'a>, StageError>> {
+        self.inner.create_transient()
     }
 
     /// The gate reports its work from inside its own loops, so an act there strikes in the middle of the judgement. The harness blocks or ends the boundary within the call and never through its future.

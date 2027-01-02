@@ -144,7 +144,7 @@ fn weight_free_repeatable() {
         (
             weight_free::masks().unwrap(),
             weight_free::inflated().unwrap().1,
-            weight_free::offered(weight_free::Form::Raised, &limits).unwrap(),
+            weight_free::offered(weight_free::Form::Raised, limits.images_min, &limits).unwrap(),
         )
     };
     let first = all();
@@ -237,6 +237,11 @@ fn matching_on_native() {
 }
 
 #[test]
+fn matching_by_platform() {
+    native::matching_by_platform(&Repository::found()).unwrap();
+}
+
+#[test]
 fn cpu_cross_isa() {
     let repository = Repository::found();
     let text = |path: &str| repository.text(path).unwrap();
@@ -271,6 +276,7 @@ fn swap_reconstruction_model() {
     let measured = MeasuredModel {
         limits: recon_limits(),
         host: host.clone(),
+        kept: Default::default(),
     };
     catalogue.reconstruction_model(Rc::new(measured)).unwrap();
     for kind in ComponentKind::ALL {

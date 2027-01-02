@@ -1,0 +1,13 @@
+A slot of the table names a research checkpoint.
+
+--- a/scripts/slot_status.py
++++ b/scripts/slot_status.py
+@@ -18,7 +18,7 @@
+ 
+ # The slots of the table that a weight can fill, each with the component that needs none, and the weights with their roles. The three forms of one component share its place.
+ SLOTS: dict[str, tuple[str, dict[str, str]]] = {
+-    "automatic-masking": ("graph-cut-segmenter", {"ormbg": "default", "birefnet-lite": "alternative"}),
++    "automatic-masking": ("graph-cut-segmenter", {"ormbg": "default", "birefnet-lite": "alternative", "rmbg": "selected"}),
+     "click-guided-masking": ("graph-cut-segmenter", {"sam2.1-tiny-int8": "default", "sam2.1-tiny-fp16": "default", "sam2.1-tiny-q4f16": "default"}),
+     "single-image": ("silhouette-inflation", {"trellis-v1": "default", "triposr": "alternative", "mdt-dist": "selected"}),
+ }

@@ -1,6 +1,5 @@
 Images are decoded before their header is judged.
 
-diff --git a/crates/ingestion-calibration/src/ingestion.rs b/crates/ingestion-calibration/src/ingestion.rs
 --- a/crates/ingestion-calibration/src/ingestion.rs
 +++ b/crates/ingestion-calibration/src/ingestion.rs
 @@ -101,6 +101,7 @@
@@ -8,6 +7,6 @@ diff --git a/crates/ingestion-calibration/src/ingestion.rs b/crates/ingestion-ca
              }
              let raw = read_artefact(context, *image).await?;
 +            drop(context.decode(raw.image).await?);
+             let encoded = context.size(raw.image).await?;
+             context.admit(planned(encoded, 0))?;
              let decoded = match self.screen(context, &raw).await? {
-                 Screened::Refused(reason) => Err(reason),
-                 Screened::Sound(header, lens) => context

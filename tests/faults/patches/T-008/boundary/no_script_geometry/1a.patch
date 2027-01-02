@@ -1,0 +1,13 @@
+A script of the project in the bundle is not refused.
+
+--- a/scripts/check_geometry_boundary.py
++++ b/scripts/check_geometry_boundary.py
+@@ -225,7 +225,7 @@
+             return [*found, "dist/pwa: no bundle was built"]
+         for file in json.loads((output / "bundle.json").read_text(encoding="utf-8"))["files"]:
+             script = file["path"].endswith((".js", ".mjs", ".cjs"))
+-            if script and file["entry"] not in self.modules and not file["path"].startswith("willeme/brep-worker/"):
++            if script and file["entry"] not in {*self.modules, "willeme"} and not file["path"].startswith("willeme/brep-worker/"):
+                 found.append(f"bundle: {file['path']} is a script of {file['entry']}, which is no listed kernel")
+         return found
+ 

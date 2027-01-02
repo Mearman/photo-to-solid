@@ -267,6 +267,13 @@ impl Mocks {
                 writer.finish().await?;
                 self.edge.log("tile written");
             }
+            "tiles" => {
+                for number in 0..number(argument) {
+                    let mut writer = context.create_transient().await?;
+                    writer.append(format!("tile {number}").as_bytes()).await?;
+                    writer.finish().await?;
+                }
+            }
             "bulk" => {
                 let mut writer = context.create().await?;
                 let mut piece = [0; 1 << 16];
@@ -504,10 +511,10 @@ mock_stage!(
             distances: array(context, &format!("field {salt}")).await?,
         };
         let shape = write_artefact(context, &field).await?;
-        Ok(ReconstructionOutput {
-            shape: ReconstructedShape::SignedDistance(shape),
-            provenance: write_artefact(context, &tags(shape.address())).await?,
-        })
+        Ok(ReconstructionOutput::of(
+            ReconstructedShape::SignedDistance(shape),
+            write_artefact(context, &tags(shape.address())).await?,
+        ))
     }
 );
 
@@ -553,6 +560,7 @@ mock_stage!(
             report: write_artefact(context, &report(solid)).await?,
             provenance: write_artefact(context, &tags(solid.address())).await?,
             compilation: None,
+            calibration: None,
         })
     }
 );

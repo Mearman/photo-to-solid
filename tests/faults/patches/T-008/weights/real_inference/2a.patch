@@ -1,0 +1,13 @@
+A weight ships although it loses its slot.
+
+--- a/scripts/slot_status.py
++++ b/scripts/slot_status.py
+@@ -87,7 +87,7 @@
+         return f"the baseline report has no score for {component}"
+     if other is None:
+         return f"the baseline report has no score for {weight_free}, which {component} has to beat"
+-    if own <= other:
++    if own <= other - 100:
+         return f"{component} does not beat {weight_free} in the baseline report"
+     return None
+ 

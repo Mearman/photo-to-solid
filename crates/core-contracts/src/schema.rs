@@ -5,6 +5,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::artefact::{ArtefactRef, ContentAddress, Schema};
+use crate::choices::{Placement, RouteReport, UserChoices};
 use crate::names::{
     CalibrationStatus, ElementType, ExportFormat, Notice, ProvenanceTag, SignalType, StageKind,
     Verdict,
@@ -46,6 +47,9 @@ schemas! {
     Export = "export",
     BuildSettings = "build-settings",
     ExportSidecar = "export-sidecar",
+    UserChoices = "user-choices",
+    Placement = "placement",
+    RouteReport = "route-report",
 }
 
 /// A dense little-endian array stored as an artefact of its own, in row-major order.
@@ -289,6 +293,47 @@ impl CalibrationResult {
 }
 
 impl CalibrationResult {
+    /// The same result with further signals that were refused beforehand.
+    #[must_use]
+    pub fn with(self, refused: Vec<SignalVerdict>) -> Self {
+        let joined = |mut verdicts: Vec<SignalVerdict>| {
+            verdicts.extend(refused.iter().cloned());
+            verdicts
+        };
+        match self {
+            Self::Calibrated {
+                millimetres_per_unit,
+                signals,
+                verdicts,
+            } => Self::Calibrated {
+                millimetres_per_unit,
+                signals,
+                verdicts: joined(verdicts),
+            },
+            Self::Conflicting { verdicts, pairs } => Self::Conflicting {
+                verdicts: joined(verdicts),
+                pairs,
+            },
+            Self::Unsettled { verdicts } => Self::Unsettled {
+                verdicts: joined(verdicts),
+            },
+            Self::Uncalibrated => Self::Unsettled {
+                verdicts: joined(Vec::new()),
+            },
+        }
+    }
+
+    /// What was decided about each signal.
+    #[must_use]
+    pub fn verdicts(&self) -> &[SignalVerdict] {
+        match self {
+            Self::Calibrated { verdicts, .. }
+            | Self::Conflicting { verdicts, .. }
+            | Self::Unsettled { verdicts } => verdicts,
+            Self::Uncalibrated => &[],
+        }
+    }
+
     /// Millimetres for one unit of the reconstruction frame, or `None` where no one scale is established: without an accepted signal, and while two disagree.
     #[must_use]
     pub const fn scale(&self) -> Option<f64> {

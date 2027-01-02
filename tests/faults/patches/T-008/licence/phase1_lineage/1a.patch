@@ -1,0 +1,13 @@
+The ancestors of a weight are not asked for their clearances.
+
+--- a/scripts/slot_status.py
++++ b/scripts/slot_status.py
+@@ -61,7 +61,7 @@
+         listed = lineage.get(role)
+         if isinstance(listed, list):
+             for ancestor in listed:
+-                faults += uncleared(str(ancestor), by_name, (*above, name))
++                faults += []
+         elif not (role != "datasets" and isinstance(listed, dict) and str(listed.get("none", "")).strip()):
+             faults.append(f"the {role} of {name} are not stated")
+     if "incomplete" in lineage:

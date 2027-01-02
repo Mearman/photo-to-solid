@@ -89,6 +89,10 @@ opt-level = 3
 [profile.dev.package.compute-backend]
 opt-level = 3
 
+# Between two kernels the inference runtime moves every number of a network.
+[profile.dev.package.orchestrator]
+opt-level = 3
+
 # The detector, the solvers, and the renderer of their test images visit every pixel of many large images.
 [profile.dev.package.fiducial]
 opt-level = 3

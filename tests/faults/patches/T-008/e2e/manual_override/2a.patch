@@ -1,0 +1,13 @@
+The refusal does not say that the build lacks the route.
+
+--- a/crates/orchestrator/src/routing.rs
++++ b/crates/orchestrator/src/routing.rs
+@@ -93,7 +93,7 @@
+             }
+             Some(Route::SparseView) if photos < 2 => refuse("sparse-view", 2),
+             Some(Route::Measured) if !(shipped.dense && shipped.registration) => Decision::Refuse(
+-                "This build does not contain the measured route. Choose another one.".to_owned(),
++                "The route cannot run.".to_owned(),
+             ),
+             Some(Route::Measured) if photos < self.support_views => {
+                 refuse("measured", self.support_views)

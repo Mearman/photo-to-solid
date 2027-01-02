@@ -1,0 +1,13 @@
+Every memory tier has the tile of the lowest one.
+
+--- a/crates/orchestrator/src/governor.rs
++++ b/crates/orchestrator/src/governor.rs
+@@ -174,7 +174,7 @@
+             grid_resolution,
+             precision,
+             sampling_steps,
+-            tile_bytes: self.tile_min * scale,
++            tile_bytes: self.tile_min * scale.min(1),
+             weight_tier,
+         }
+     }

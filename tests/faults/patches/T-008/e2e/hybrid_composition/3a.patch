@@ -1,0 +1,13 @@
+The cut for the organic half keeps the holes of its outline.
+
+--- a/crates/cad-ir/src/compose.rs
++++ b/crates/cad-ir/src/compose.rs
+@@ -62,7 +62,7 @@
+             | FeatureOperation::Revolution {
+                 sketch, boolean, ..
+             } => {
+-                sketch.inner.clear();
++                
+                 (*boolean != BooleanOperation::Difference).then_some(feature)
+             }
+             FeatureOperation::Fillet { .. } | FeatureOperation::Chamfer { .. } => None,

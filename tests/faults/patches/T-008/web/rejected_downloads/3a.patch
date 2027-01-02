@@ -1,0 +1,12 @@
+The client opens a cache of its own for what it fetches.
+
+--- a/crates/fetch-web/src/lib.rs
++++ b/crates/fetch-web/src/lib.rs
+@@ -85,6 +85,7 @@
+             options.set_mode(RequestMode::Cors);
+             options.set_credentials(RequestCredentials::Omit);
+             options.set_cache(RequestCache::NoStore);
++            drop(js_sys::Function::new_no_args("caches.open('weights')").call0(&wasm_bindgen::JsValue::NULL));
+             options.set_signal(Some(&controller.signal()));
+             let place = address(&self.base, weight);
+             let request = Request::new_with_str_and_init(&place, &options).map_err(text)?;

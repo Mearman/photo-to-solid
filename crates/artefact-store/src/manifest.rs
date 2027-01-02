@@ -5,6 +5,7 @@ use std::fmt;
 use std::str::FromStr;
 
 use core_contracts::artefact::{ContentAddress, Schema};
+use core_contracts::choices::Question;
 use core_contracts::ladder::{Configuration, MemoryTier, QualityTier};
 use core_contracts::names::{JobState, StageKind, StepKind};
 use core_contracts::schema::Diagnostic;
@@ -226,6 +227,9 @@ pub struct JobManifest {
     /// Why the last attempt failed or awaits a choice.
     #[serde(default)]
     pub diagnostic: Option<Diagnostic>,
+    /// What only the user can settle, while the job waits for it.
+    #[serde(default)]
+    pub question: Option<Question>,
     /// Why the last export left out the exact file that the user asked for (`A-147`).
     #[serde(default)]
     pub omitted: Option<Diagnostic>,
@@ -267,6 +271,7 @@ impl JobManifest {
             spent: None,
             halt: None,
             diagnostic: None,
+            question: None,
             omitted: None,
             exceeded: None,
             images: BTreeMap::new(),

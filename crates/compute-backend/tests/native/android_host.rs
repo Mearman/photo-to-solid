@@ -36,7 +36,7 @@ use jni::objects::JObject;
 static ALLOCATOR: app::Counted = app::Counted;
 
 /// Where the suite's script puts the files of the repository.
-const FILES: &str = "/data/local/tmp/photo-to-solid";
+const FILES: &str = "/data/local/tmp/willeme";
 
 /// The beginning of `ANativeActivity`.
 #[repr(C)]
@@ -70,7 +70,7 @@ fn tests(folder: &Path) {
         assert!(unsafe { libc::dup2(output.as_raw_fd(), stream) } >= 0);
     }
     app::COMPUTE.get_or_init(|| devices::scripted);
-    let only = std::env::var("PHOTO_TO_SOLID_ONLY");
+    let only = std::env::var("WILLEME_ONLY");
     let arguments: Vec<&str> = match &only {
         Ok(name) => vec!["--exact", name],
         Err(_) => Vec::new(),
@@ -99,7 +99,7 @@ pub unsafe extern "C" fn ANativeActivity_onCreate(
     let variables = std::fs::read_to_string(format!("{FILES}/application.env")).unwrap();
     // SAFETY: no other thread of the application has started, and the system's own threads read no variable.
     unsafe {
-        std::env::set_var("PHOTO_TO_SOLID_FILES", FILES);
+        std::env::set_var("WILLEME_FILES", FILES);
         std::env::set_var("TMPDIR", &folder);
         for (name, value) in variables.lines().filter_map(|line| line.split_once('=')) {
             std::env::set_var(name, value);

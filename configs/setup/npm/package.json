@@ -1,5 +1,5 @@
 {
-  "name": "photo-to-solid-test-tools",
+  "name": "willeme-test-tools",
   "private": true,
   "dependencies": {
     "@playwright/test": "1.66.1",

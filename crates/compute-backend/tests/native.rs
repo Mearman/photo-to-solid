@@ -1,6 +1,6 @@
 //! The suite `native` of `T-003`, which `scripts/native_dispatch.sh` runs on every host.
 //!
-//! The program is its own application, helper process, and measuring process, as that of the suite `runtime` is, whose application it shares. It prints a line for each test in the form of `cargo test`. `PHOTO_TO_SOLID_HOST` names a mobile host in each line.
+//! The program is its own application, helper process, and measuring process, as that of the suite `runtime` is, whose application it shares. It prints a line for each test in the form of `cargo test`. `WILLEME_HOST` names a mobile host in each line.
 
 #![cfg(not(target_family = "wasm"))]
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic)]

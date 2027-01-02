@@ -11,7 +11,7 @@ use artefact_store::digest::{Digest, Sha256};
 use core_contracts::LocalFuture;
 use core_contracts::artefact::{ArtefactRef, ContentAddress, Schema, decode, encode};
 use core_contracts::ladder::{Configuration, MemoryTier, QualityTier};
-use core_contracts::model_slot::{ModelLease, ModelSlot};
+use core_contracts::model_slot::{ModelLease, ModelSlot, SlotEvent};
 use core_contracts::names::{MemoryKind, StepKind};
 use core_contracts::stage::{Allocation, ArtefactWriter, Chunk, StageContext, StageError};
 
@@ -75,6 +75,9 @@ pub enum Sink {
     Room(Vec<u8>, usize),
 }
 
+/// A weight by its name, with its chunks.
+type Weight = (String, Vec<Rc<[u8]>>);
+
 /// A store and a stage's surroundings in memory.
 pub struct Memory {
     configuration: Configuration,
@@ -93,6 +96,12 @@ pub struct Memory {
     pub pixels: RefCell<BTreeMap<ContentAddress, ContentAddress>>,
     /// Where large payloads go.
     pub sink: RefCell<Sink>,
+    /// The weights that the component may read, each with its chunks.
+    weights: RefCell<Vec<Weight>>,
+    /// The working memory in bytes that the stage may allocate, or `None` for any.
+    pub budget: Cell<Option<u64>>,
+    /// The working memory that it has allocated.
+    taken: Rc<Cell<u64>>,
 }
 
 impl Memory {
@@ -126,13 +135,35 @@ impl Memory {
             steps: RefCell::default(),
             pixels: RefCell::default(),
             sink: RefCell::new(Sink::Store),
+            weights: RefCell::default(),
+            budget: Cell::new(None),
+            taken: Rc::default(),
         }
+    }
+
+    /// Lets the component read a weight.
+    pub fn give_weight(&self, name: &str, bytes: &[u8]) {
+        let chunks = bytes.chunks(self.chunk_size).map(Rc::from).collect();
+        self.weights.borrow_mut().push((name.to_owned(), chunks));
+    }
+
+    /// Every load and release of a model so far.
+    #[must_use]
+    pub fn loads(&self) -> Vec<SlotEvent> {
+        self.models.log()
     }
 
     /// The same surroundings with another backend in their configuration.
     #[must_use]
     pub fn on(mut self, backend: &str) -> Self {
         backend.clone_into(&mut self.configuration.backend);
+        self
+    }
+
+    /// The same surroundings at another quality tier.
+    #[must_use]
+    pub const fn at(mut self, quality: QualityTier) -> Self {
+        self.configuration.quality_tier = quality;
         self
     }
 
@@ -217,11 +248,20 @@ impl Memory {
     }
 }
 
-struct Bytes(Vec<u8>);
+struct Bytes {
+    bytes: Vec<u8>,
+    taken: Rc<Cell<u64>>,
+}
 
 impl Allocation for Bytes {
     fn bytes(&mut self) -> Option<&mut [u8]> {
-        Some(&mut self.0)
+        Some(&mut self.bytes)
+    }
+}
+
+impl Drop for Bytes {
+    fn drop(&mut self) {
+        self.taken.set(self.taken.get() - self.bytes.len() as u64);
     }
 }
 
@@ -262,10 +302,21 @@ impl StageContext for Memory {
 
     fn read_weight<'a>(
         &'a self,
-        _: &'a str,
-        _: u64,
+        weight: &'a str,
+        index: u64,
     ) -> LocalFuture<'a, Result<Option<Chunk>, StageError>> {
-        Box::pin(std::future::ready(Ok(None)))
+        let weights = self.weights.borrow();
+        let own = weights.iter().find(|(name, _)| name == weight);
+        let chunk = own.and_then(|(_, chunks)| chunks.get(index as usize).cloned());
+        Box::pin(std::future::ready(Ok(chunk.map(Chunk::new))))
+    }
+
+    fn weights(&self) -> Vec<String> {
+        self.weights
+            .borrow()
+            .iter()
+            .map(|(name, _)| name.clone())
+            .collect()
     }
 
     fn component(&self) -> Option<&str> {
@@ -319,8 +370,21 @@ impl StageContext for Memory {
         ))))
     }
 
+    fn admit(&self, bytes: u64) -> Result<(), StageError> {
+        let total = self.taken.get() + bytes;
+        if self.budget.get().is_some_and(|budget| total > budget) {
+            return Err(StageError::AllocationFailed { requested: bytes });
+        }
+        Ok(())
+    }
+
     fn allocate(&self, _: MemoryKind, bytes: u64) -> Result<Box<dyn Allocation>, StageError> {
-        Ok(Box::new(Bytes(vec![0; bytes as usize])))
+        self.admit(bytes)?;
+        self.taken.set(self.taken.get() + bytes);
+        Ok(Box::new(Bytes {
+            bytes: vec![0; bytes as usize],
+            taken: Rc::clone(&self.taken),
+        }))
     }
 
     fn create<'a>(&'a self) -> LocalFuture<'a, Result<Box<dyn ArtefactWriter + 'a>, StageError>> {
@@ -331,6 +395,12 @@ impl StageContext for Memory {
             pending: Vec::new(),
         });
         Box::pin(std::future::ready(Ok(writer)))
+    }
+
+    fn create_transient<'a>(
+        &'a self,
+    ) -> LocalFuture<'a, Result<Box<dyn ArtefactWriter + 'a>, StageError>> {
+        self.create()
     }
 
     fn work_unit_done(&self) {

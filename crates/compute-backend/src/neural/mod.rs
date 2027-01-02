@@ -20,9 +20,10 @@ use core_contracts::component::{
     KernelOutput, contract_version,
 };
 use core_contracts::names::ComponentKind;
+use orchestrator::neural::WINDOW_WORDS;
 
 use crate::half;
-use crate::kernel::{Checked, Kernel, Operator, WeightPrecision, bytes, floats};
+use crate::kernel::{Checked, Kernel, Operator, WeightPrecision, bytes, floats, words};
 use crate::meter::Meter;
 
 /// Declares the functions of a runtime's library as fields that are loaded by name.
@@ -111,6 +112,59 @@ pub enum Node {
         /// The source.
         of: usize,
     },
+    /// The convolution of the images with the weights, both of which have the channels before the lines and columns.
+    Convolution(Slide),
+}
+
+/// How a convolution moves over an image. Each pair is down and across.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Slide {
+    /// The steps between the places of the output.
+    pub strides: [u64; 2],
+    /// The steps between the numbers of the kernel.
+    pub dilations: [u64; 2],
+    /// The zeros above and to the left of the image.
+    pub before: [u64; 2],
+    /// The zeros below and to the right of it.
+    pub after: [u64; 2],
+}
+
+/// The graph of a two-dimensional convolution, or `None` where it starts inside its image, which no runtime's own operator does.
+fn convolution(call: &Checked<'_>) -> Option<Graph> {
+    let window: [u32; WINDOW_WORDS] = words(call.neighbours).try_into().ok()?;
+    let [height, width, across, down, right, apart, aside, top, left] = window;
+    let [rows, channels] = [call.rows, call.columns].map(u64::from);
+    let kernel = [call.shape[0], call.shape[1]].map(u64::from);
+    let input = [height, width].map(u64::from);
+    let output = [call.shape[2] / across, across].map(u64::from);
+    let strides = [down, right].map(u64::from);
+    let dilations = [apart, aside].map(u64::from);
+    let mut before = [0; 2];
+    let mut after = [0; 2];
+    for (axis, start) in [top, left].map(u32::cast_signed).into_iter().enumerate() {
+        before[axis] = u64::try_from(-i64::from(start)).ok()?;
+        let reach = (output[axis] - 1) * strides[axis] + dilations[axis] * (kernel[axis] - 1) + 1;
+        after[axis] = reach.saturating_sub(input[axis] + before[axis]);
+        // What is left of the image behind the last place must be too short for another one.
+        let rest = (input[axis] + before[axis]).saturating_sub(reach);
+        if rest >= strides[axis] {
+            return None;
+        }
+    }
+    let slide = Slide {
+        strides,
+        dilations,
+        before,
+        after,
+    };
+    Some(Graph(vec![
+        (Node::Weights, vec![rows, channels, kernel[0], kernel[1]]),
+        (Node::Activations, vec![1, channels, input[0], input[1]]),
+        (
+            Node::Convolution(slide),
+            vec![1, rows, output[0], output[1]],
+        ),
+    ]))
 }
 
 /// A kernel as nodes in the order in which they are computed, each with its shape. The last one is the output.
@@ -155,10 +209,8 @@ impl Graph {
                     (product([5, 8], [false, true]), part),
                 ]))
             }
-            Operator::DenseConvolution
-            | Operator::SparseConvolution
-            | Operator::Nearest
-            | Operator::PlaneCost => None,
+            Operator::Convolution => convolution(call),
+            _ => None,
         }
     }
 
@@ -270,8 +322,12 @@ impl<R: Runtime> Component for NeuralBackend<R> {
 
 impl<R: Runtime> ComputeBackend for NeuralBackend<R> {
     fn kernels(&self) -> Vec<String> {
-        let taken = Kernel::all().filter(|kernel| {
-            let operators = [Operator::Attention, Operator::MatrixProduct];
+        let taken = Kernel::every().filter(|kernel| {
+            let operators = [
+                Operator::Attention,
+                Operator::MatrixProduct,
+                Operator::Convolution,
+            ];
             operators.contains(&kernel.operator)
         });
         taken.map(Kernel::name).collect()

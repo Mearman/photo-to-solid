@@ -1368,6 +1368,18 @@
     }
    ]
   },
+  "backend::tiles_unnamed": {
+   "claims": [
+    "A-100"
+   ],
+   "faults": [
+    {
+     "clause": "the outputs of tiles that a run stores, to go on from after a loss, are in no manifest once the stage has ended",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-003/backend/tiles_unnamed/1[a-z].patch"
+    }
+   ]
+  },
   "governor::recovered_tier_caps": {
    "claims": [
     "A-106"
@@ -2155,6 +2167,23 @@
      "clause": "A job that another live instance owns is not deleted",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-004/recovery/reclaim/4[a-z].patch"
+    }
+   ]
+  },
+  "recovery::manifest_within_chunk": {
+   "claims": [
+    "A-100"
+   ],
+   "faults": [
+    {
+     "clause": "a stage that publishes more tiles than one chunk of manifest could name completes, the manifest names each output and no tile, and no blob of a tile is left once the job has ended",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-004/recovery/manifest_within_chunk/1[a-z].patch"
+    },
+    {
+     "clause": "A job whose own artefacts outgrow the chunk fails with a diagnostic that names the state record and the limit, also after a relaunch, and nothing is reported as missing",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-004/recovery/manifest_within_chunk/2[a-z].patch"
     }
    ]
   },
@@ -4785,6 +4814,18 @@
     }
    ]
   },
+  "recon::matching_by_platform": {
+   "claims": [
+    "A-056"
+   ],
+   "faults": [
+    {
+     "clause": "each GPU backend that `A-128` requires on the platform registers both kernels, and either gives outputs within tolerance of the CPU backend for both or reports itself unavailable with the driver's own result",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-011/recon/matching_by_platform/1[a-z].patch"
+    }
+   ]
+  },
   "recon::priors_used": {
    "claims": [
     "A-038"
@@ -5115,7 +5156,7 @@
    ],
    "faults": [
     {
-     "clause": "fixtures of one and of two photos and around `dense_views_min`, `dense_spread_min`, and `dense_overlap_min`, including many photos without overlap, select the defined route, sets without registered coverage never reach the measured route, and a mock sparse-view model is chosen when present",
+     "clause": "fixtures of one and of two photos and around `dense_views_min`, `dense_spread_min`, and `dense_overlap_min`, including many photos without overlap, select the defined route, sets without registered coverage never reach the measured route, a `dense_views_min` below 3 is refused, and a mock sparse-view model is chosen when present",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/e2e/route_selection/1[a-z].patch"
     }
@@ -5219,9 +5260,14 @@
      "patches": "T-008/licence/phase1_lineage/1[a-z].patch"
     },
     {
-     "clause": "In a copy of the manifest with one synthetic weight cleared, the rebuilt bundle ships that weight, and removing the clearance of it or of any ancestor removes it",
+     "clause": "In a copy of the manifest and of the baseline report with one synthetic weight cleared and scored above its slot's weight-free component, the rebuilt bundle ships that weight, and removing the clearance of it or of any ancestor, or its score, removes it",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/licence/phase1_lineage/2[a-z].patch"
+    },
+    {
+     "clause": "The anchor in each bundle holds the chunk digests that the manifest pins for the weights that ship, and no others",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-008/licence/phase1_lineage/3[a-z].patch"
     }
    ]
   },
@@ -5466,7 +5512,7 @@
    ],
    "faults": [
     {
-     "clause": "signatures read again from the published files, and synthetic outputs computed again in the published runtimes, equal the stored ones for every table entry",
+     "clause": "signatures read again from the published files, and synthetic outputs computed again in the published runtimes, equal the stored ones for every table entry, and each synthetic network holds every operator, with the attributes that choose its kernel, that its weight's signature records",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/signatures/from_published/1[a-z].patch"
     }
@@ -5490,12 +5536,12 @@
    ],
    "faults": [
     {
-     "clause": "each slot's weight runs on two different inputs of that slot (photographs, or lighting stacks for relief) with different outputs, and a kept weight beats the slot's weight-free component on the benchmark metric",
+     "clause": "each slot's weight runs on two different photographs with different outputs, and a kept weight beats the slot's weight-free component on the benchmark metric",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/weights/real_inference/1[a-z].patch"
     },
     {
-     "clause": "A synthetic entry marked as cleared and scored below that component is absent from the build",
+     "clause": "A synthetic entry marked as cleared and scored below that component is absent from the build, and where every cleared weight of a slot is, the slot is filled by that component",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/weights/real_inference/2[a-z].patch"
     }
@@ -5531,7 +5577,7 @@
    ],
    "faults": [
     {
-     "clause": "each mode runs its own route with 1 and with 4 photos, changing a hybrid job's marked regions changes what the parametric sub-route builds, and a hybrid job with none is diagnosed",
+     "clause": "each mode runs its own route with 1 and with 4 photos, changing a hybrid job's marked regions changes what the parametric sub-route builds, and a hybrid job with none is diagnosed and no attempt of it starts",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/e2e/mode_routing/1[a-z].patch"
     }
@@ -5639,14 +5685,19 @@
    ],
    "faults": [
     {
-     "clause": "on a job of each type, the selected route runs instead of the automatic one, with tags, gate, and report applied, and one whose minimum inputs are missing is refused",
+     "clause": "on an organic and on a hybrid job, each of the four routes in turn runs where the dispatcher would have chosen another, with tags, gate, and report applied, and each is refused with one input fewer than `A-041` names for it",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/e2e/manual_override/1[a-z].patch"
     },
     {
-     "clause": "The measured route accepts `support_views_min` registered views and refuses one fewer",
+     "clause": "A selected measured route that the build withholds is refused with that reason",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/e2e/manual_override/2[a-z].patch"
+    },
+    {
+     "clause": "The measured route accepts `support_views_min` registered views and refuses one fewer",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-008/e2e/manual_override/3[a-z].patch"
     }
    ]
   },
@@ -5680,7 +5731,7 @@
    ],
    "faults": [
     {
-     "clause": "on every route and in every mode, at the minimum tier every accepted digest reaches the route, each view is reported once with the right status, and perturbing a view changes the output or raises a mismatch",
+     "clause": "on every route and in every mode, at the minimum tier every accepted digest reaches the route, each view is reported once with the right status, and perturbing a view reported as `conditioned` changes the output, perturbing one reported as `checked` so that it contradicts the result raises a mismatch, and perturbing one reported as `unused`, which the sets of the fallbacks of `A-150` and `A-151` hold, changes neither",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/e2e/all_views_forwarded/1[a-z].patch"
     }
@@ -5692,7 +5743,7 @@
    ],
    "faults": [
     {
-     "clause": "on every route and in every mode, at the minimum tier every accepted digest reaches the route, each view is reported once with the right status, and perturbing a view changes the output or raises a mismatch",
+     "clause": "on every route and in every mode, at the minimum tier every accepted digest reaches the route, each view is reported once with the right status, and perturbing a view reported as `conditioned` changes the output, perturbing one reported as `checked` so that it contradicts the result raises a mismatch, and perturbing one reported as `unused`, which the sets of the fallbacks of `A-150` and `A-151` hold, changes neither",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/e2e/view_usage/1[a-z].patch"
     }
@@ -5704,7 +5755,7 @@
    ],
    "faults": [
     {
-     "clause": "with a full, partial, and empty weight store, every route whose own weights are present completes offline, and the others end in the resumable state and complete once their weights arrive",
+     "clause": "with a full, partial, and empty weight store, every route whose own weights are present completes offline, and the others, one that lacks only the weight of its masking component and one beside which another route could run included, end in the resumable state and complete once their weights arrive, without running a committed stage again",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/e2e/offline_routes/1[a-z].patch"
     }
@@ -5716,7 +5767,7 @@
    ],
    "faults": [
     {
-     "clause": "with a full, partial, and empty weight store, every route whose own weights are present completes offline, and the others end in the resumable state and complete once their weights arrive",
+     "clause": "with a full, partial, and empty weight store, every route whose own weights are present completes offline, and the others, one that lacks only the weight of its masking component and one beside which another route could run included, end in the resumable state and complete once their weights arrive, without running a committed stage again",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/e2e/missing_weights/1[a-z].patch"
     }
@@ -5728,7 +5779,7 @@
    ],
    "faults": [
     {
-     "clause": "missing and rejected weights are both shown by exact identifier",
+     "clause": "missing and rejected weights are both shown by exact identifier, each of several that are affected at once",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/e2e/weight_identifiers/1[a-z].patch"
     }
@@ -5775,6 +5826,18 @@
     }
    ]
   },
+  "e2e::stage_gate": {
+   "claims": [
+    "A-037"
+   ],
+   "faults": [
+    {
+     "clause": "a backend made to breach tolerance only in the output of one stage, with one component, weight, or precision, is disabled for that stage and combination alone, the stored result keeps it so after a relaunch without a second comparison, and the stage completes on another backend",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-008/e2e/stage_gate/1[a-z].patch"
+    }
+   ]
+  },
   "weights::stage_parity": {
    "claims": [
     "A-037"
@@ -5796,6 +5859,11 @@
      "clause": "every kernel that this task registers on a backend is dispatched there through `ComputeBackend` in each environment where `T-003` dispatches that backend, OpenVINO, Windows ML, LiteRT, and Android Vulkan included, with that backend reported and the output within tolerance of the CPU",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/operators/every_added_kernel/1[a-z].patch"
+    },
+    {
+     "clause": "Each GPU backend registers all of them, and each neural path at least the FP16 forms of those that its runtime has as an operator of its own",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-008/operators/every_added_kernel/2[a-z].patch"
     }
    ]
   },
@@ -5898,9 +5966,14 @@
      "patches": "T-008/e2e/small_set_rules/1[a-z].patch"
     },
     {
-     "clause": "A model that cannot be placed in the primary camera, for want of a registered point inside the mask too, leaves the secondary views `unused`",
+     "clause": "A generated model stands at the median depth of the registered points inside the primary view's mask, which registration hands on",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/e2e/small_set_rules/2[a-z].patch"
+    },
+    {
+     "clause": "A model that cannot be placed in the primary camera, for want of a registered point inside the mask too, leaves the secondary views `unused`",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-008/e2e/small_set_rules/3[a-z].patch"
     }
    ]
   },
@@ -5913,6 +5986,18 @@
      "clause": "repeat and cross-backend runs agree within tolerance, and a backend that leaves it, or is made to, is barred from the model in the build of every target, by an entry of `manifests/deps.json` that `scripts/build_dist.sh` copies into each, which then runs it on the CPU",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/weights/pinned_seed/1[a-z].patch"
+    }
+   ]
+  },
+  "e2e::generated_in_camera": {
+   "claims": [
+    "A-066"
+   ],
+   "faults": [
+    {
+     "clause": "a generated solid, moved by its stored placement and seen from the camera that registration found for the primary view, which is not the camera that fixes the frame, overlaps the object in that photo by at least `secondary_iou_min`, and its middle lies on the object in every other registered view",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-008/e2e/generated_in_camera/1[a-z].patch"
     }
    ]
   },
@@ -5937,6 +6022,30 @@
      "clause": "the CPU runs of `e2e::adapter_graphs` give identical bytes for different worker counts and forced steal orders, and meet its tolerance on the x86-64 and the aarch64 host",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/e2e/cpu_operators_cross_isa/1[a-z].patch"
+    }
+   ]
+  },
+  "e2e::parity_bar": {
+   "claims": [
+    "A-066"
+   ],
+   "faults": [
+    {
+     "clause": "a weight that the slot table bars from a backend runs on the CPU with the bytes of a CPU run where that backend is enabled and leaves the tolerance, while a weight without a bar still runs on it",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-008/e2e/parity_bar/1[a-z].patch"
+    }
+   ]
+  },
+  "licence::parity_bar": {
+   "claims": [
+    "A-066"
+   ],
+   "faults": [
+    {
+     "clause": "a backend that `manifests/deps.json` bars from a weight is barred in the slot table of every target's bundle, and the schema refuses one that it does not know",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-008/licence/parity_bar/1[a-z].patch"
     }
    ]
   },
@@ -6094,12 +6203,12 @@
    ],
    "faults": [
     {
-     "clause": "in hybrid jobs with 1 and with 4 photos, and with 4 that have only assigned axes, both sub-routes add features to one gated solid in one frame with each region's tags kept, joined by the Booleans logged at `crates/manifold-adapter`",
+     "clause": "in hybrid jobs with 1 and with 4 photos, and with 4 that have only assigned axes, both sub-routes add features to one gated solid in one frame with each region's tags kept, joined by the Booleans logged at `crates/manifold-adapter`, and the known sizes of both parts and the known offset between them come out within the mesh tolerance, also where no registered point lies inside the primary view's mask",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/e2e/hybrid_one_solid/1[a-z].patch"
     },
     {
-     "clause": "A sub-route output shifted until `A-093` calls the composition failed, a primary view without an axis where the part was built from axes, and a result of more than one body although the parts touch each block export, while an output partly hidden by the other does not",
+     "clause": "A sub-route output shifted until `A-093` calls the composition failed, once seen by the primary view and once only by another marked one, a composed solid that fails the gate, a primary view without an axis where the part was built from axes, and a result of more than one body although the parts touch each block export, while an output partly hidden by the other does not",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/e2e/hybrid_one_solid/2[a-z].patch"
     },
@@ -6121,12 +6230,12 @@
    ],
    "faults": [
     {
-     "clause": "in hybrid jobs with 1 and with 4 photos, and with 4 that have only assigned axes, both sub-routes add features to one gated solid in one frame with each region's tags kept, joined by the Booleans logged at `crates/manifold-adapter`",
+     "clause": "in hybrid jobs with 1 and with 4 photos, and with 4 that have only assigned axes, both sub-routes add features to one gated solid in one frame with each region's tags kept, joined by the Booleans logged at `crates/manifold-adapter`, and the known sizes of both parts and the known offset between them come out within the mesh tolerance, also where no registered point lies inside the primary view's mask",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/e2e/hybrid_composition/1[a-z].patch"
     },
     {
-     "clause": "A sub-route output shifted until `A-093` calls the composition failed, a primary view without an axis where the part was built from axes, and a result of more than one body although the parts touch each block export, while an output partly hidden by the other does not",
+     "clause": "A sub-route output shifted until `A-093` calls the composition failed, once seen by the primary view and once only by another marked one, a composed solid that fails the gate, a primary view without an axis where the part was built from axes, and a result of more than one body although the parts touch each block export, while an output partly hidden by the other does not",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/e2e/hybrid_composition/2[a-z].patch"
     },
@@ -6148,7 +6257,7 @@
    ],
    "faults": [
     {
-     "clause": "every upstream dataset of every table entry, shipped or not, is listed with its terms, or with `unknown` where it publishes none, and an entry with an `unknown` territory verdict is not `shipped`",
+     "clause": "every upstream dataset of every table entry, shipped or not, which `tests/fixtures/weights/datasets.json` names with the page of the publisher that states it, is listed with its terms, or with `unknown` where it publishes none, and an entry with an `unknown` territory verdict is not `shipped`",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/licence/phase1_provenance/1[a-z].patch"
     }
@@ -6179,7 +6288,7 @@
    ],
    "faults": [
     {
-     "clause": "the queue survives relaunch, sends no request before the user acts, and succeeds when the registry recovers",
+     "clause": "a queued download, one that failed for its digest included, sends no request before the user acts, and succeeds when the registry recovers",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/fetch/manual_retry_only/1[a-z].patch"
     }
@@ -6191,9 +6300,45 @@
    ],
    "faults": [
     {
-     "clause": "the queue survives relaunch, sends no request before the user acts, and succeeds when the registry recovers",
+     "clause": "a queued download, one that failed for its digest included, sends no request before the user acts, and succeeds when the registry recovers",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/web/manual_retry_only/1[a-z].patch"
+    }
+   ]
+  },
+  "fetch::queue_survives": {
+   "claims": [
+    "A-192"
+   ],
+   "faults": [
+    {
+     "clause": "the queue is the same after a relaunch",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-008/fetch/queue_survives/1[a-z].patch"
+    }
+   ]
+  },
+  "web::queue_survives": {
+   "claims": [
+    "A-192"
+   ],
+   "faults": [
+    {
+     "clause": "the queue is the same after a relaunch",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-008/web/queue_survives/1[a-z].patch"
+    }
+   ]
+  },
+  "e2e::queue_writes": {
+   "claims": [
+    "A-192"
+   ],
+   "faults": [
+    {
+     "clause": "an interrupted queue write leaves the previous queue, one without capacity and one that fails otherwise each give the state of `A-017` or `A-101` that names the queue, and a damaged queue reads as empty while the job still names its missing weights",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-008/e2e/queue_writes/1[a-z].patch"
     }
    ]
   },
@@ -6215,7 +6360,7 @@
    ],
    "faults": [
     {
-     "clause": "every component, all three `SAM 2.1 tiny` variants, and the `WebSfM` `v1.2.0` source are pinned by version, precision, and digest, and every file that the build ships or the port was made from matches",
+     "clause": "every component, all three `SAM 2.1 tiny` variants, and the `WebSfM` `v1.2.0` source are pinned as `A-149` defines, a weight without a precision is refused, and every file that the build ships or the port was made from matches",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/licence/pinned_components/1[a-z].patch"
     }
@@ -6243,6 +6388,18 @@
     }
    ]
   },
+  "e2e::dense_failure_on_one_target": {
+   "claims": [
+    "A-150"
+   ],
+   "faults": [
+    {
+     "clause": "whichever target a dense fixture fails on, a record that withholds the dense route from that target alone is refused, and the one that is accepted makes a dense set follow `A-066` in the build that every target shares, where without it the same set is measured",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-008/e2e/dense_failure_on_one_target/1[a-z].patch"
+    }
+   ]
+  },
   "e2e::multi_view_parametric": {
    "claims": [
     "A-151"
@@ -6254,7 +6411,7 @@
      "patches": "T-008/e2e/multi_view_parametric/1[a-z].patch"
     },
     {
-     "clause": "Neither poses nor axes, a single posed view, front and back axes alone, an empty intersection, a failed one, and one of wrong proportions each give the primary-view extrusion, which is rectified or refused as `A-065` states, asks for a missing depth, and exports nothing without it, with secondary views checked or `unused` as `A-151` states, and unverified surfaces `inferred`",
+     "clause": "Neither poses nor axes, a single posed view, posed views that look along parallel directions, front and back axes alone, an empty intersection, a failed one, and one of wrong proportions each give the primary-view extrusion, which is rectified or refused as `A-065` states, asks for a missing depth, and exports nothing without it, with secondary views checked for scale and for outline, each of which alone raises a mismatch, or `unused` as `A-151` states, and unverified surfaces `inferred`",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-008/e2e/multi_view_parametric/2[a-z].patch"
     }
@@ -6615,9 +6772,21 @@
    ],
    "faults": [
     {
-     "clause": "a single-view job through a decoder asks for the depth and exports nothing without it, the solid then has that depth, and a mock decoder that ignores it ends in the `A-023` diagnostic",
+     "clause": "a single-view job through a decoder asks for the depth and exports nothing without it, the solid then has that depth along the axis that `A-095` names, also where the photo is oblique and the part's extent along the view differs from it, and a mock decoder that ignores the depth ends in the `A-023` diagnostic",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-009/runtime/decoder_depth/1[a-z].patch"
+    }
+   ]
+  },
+  "evaltest::reference_depth": {
+   "claims": [
+    "A-095"
+   ],
+   "faults": [
+    {
+     "clause": "for a reference solid seen square-on and obliquely, the depth given to the decoder and to the Phase 1 route is the same, and the reference itself passes the check of `A-095` in both",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-009/evaltest/reference_depth/1[a-z].patch"
     }
    ]
   },
@@ -7040,6 +7209,7 @@
     "A-108",
     "A-111",
     "A-114",
+    "A-118",
     "A-119",
     "A-122",
     "A-129",
@@ -7588,9 +7758,26 @@
    ],
    "faults": [
     {
-     "clause": "on every target, after only the visit of `A-159` (in browsers) and the download of its weights, every route completes with the application server and registry stopped, and so does a STEP export once one has been made online",
+     "clause": "on every target, after only the visit of `A-159` (in browsers) and the download of its weights, every route completes with the application server and registry stopped and every other connection refused and logged, and so does a STEP export once one has been made online",
      "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
      "patches": "T-010/parity/offline_routes/1[a-z].patch"
+    },
+    {
+     "clause": "The log holds no attempted connection to any host",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-010/parity/offline_routes/2[a-z].patch"
+    }
+   ]
+  },
+  "parity::no_automatic_retry": {
+   "claims": [
+    "A-118"
+   ],
+   "faults": [
+    {
+     "clause": "on every target, a failed download causes no further request, also across a relaunch, until the user takes the offered retry",
+     "fault": "Each patch removes one behaviour that the clause asserts, or one check that rejects.",
+     "patches": "T-010/parity/no_automatic_retry/1[a-z].patch"
     }
    ]
   },

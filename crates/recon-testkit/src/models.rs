@@ -1,12 +1,14 @@
 //! Checks of the components behind their contracts: what they read of a job, what they store, and what they tell their host.
 
 use std::cell::RefCell;
+use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use compute_backend::cpu::CpuBackend;
 use core_contracts::artefact::ArtefactRef;
+use core_contracts::choices::{Question, UserChoices};
 use core_contracts::component::{
-    ReconstructionModel, ReconstructionViews, Segmenter, SegmenterImage,
+    ComputeBackend, ReconstructionModel, ReconstructionViews, Segmenter, SegmenterImage,
 };
 use core_contracts::ladder::{MemoryTier, QualityTier};
 use core_contracts::names::{ElementType, ProvenanceTag, StageKind};
@@ -38,18 +40,37 @@ pub struct Bench {
     pub reports: RefCell<Vec<String>>,
     /// The lines for the log.
     pub lines: RefCell<Vec<String>>,
+    /// The backends that computed a tile.
+    pub computed: Rc<RefCell<BTreeSet<String>>>,
+    note: Box<dyn Fn(Note)>,
 }
 
 impl Bench {
     /// A host that computes on the CPU.
     #[must_use]
     pub fn new() -> Rc<Self> {
+        Self::on(&[Rc::new(CpuBackend::new())])
+    }
+
+    /// A host that computes on these backends, whose kernels are all enabled.
+    #[must_use]
+    pub fn on(backends: &[Rc<dyn ComputeBackend>]) -> Rc<Self> {
         let dispatcher = Dispatcher::default();
-        dispatcher.add(Rc::new(CpuBackend::new()), &Permission::All);
+        for backend in backends {
+            dispatcher.add(Rc::clone(backend), &Permission::All);
+        }
+        let computed: Rc<RefCell<BTreeSet<String>>> = Rc::default();
+        let seen = Rc::clone(&computed);
         Rc::new(Self {
             dispatcher,
             reports: RefCell::default(),
             lines: RefCell::default(),
+            computed,
+            note: Box::new(move |note| {
+                if let Note::Computed(_, _, backend) = note {
+                    seen.borrow_mut().insert(backend);
+                }
+            }),
         })
     }
 
@@ -68,7 +89,7 @@ impl Host for Bench {
             dispatcher: &self.dispatcher,
             clock: &Still,
             report: &|_| {},
-            note: &|_: Note| {},
+            note: self.note.as_ref(),
             throughput: 1e9,
             tile_bytes: &|_| TILE_BYTES,
             chunk_max: None,
@@ -113,6 +134,8 @@ impl Stored {
                 masks: Vec::new(),
                 poses: None,
                 priors: Vec::new(),
+                choices: None,
+                calibration: None,
             },
             images: Vec::new(),
         };
@@ -265,7 +288,9 @@ fn dense_cameras() -> Vec<Camera> {
         .collect()
 }
 
-fn coloured(photo: &[f32]) -> Vec<u8> {
+/// Red, green, and blue of a photograph in shades of grey.
+#[must_use]
+pub fn coloured(photo: &[f32]) -> Vec<u8> {
     photo
         .iter()
         .flat_map(|value| [(value * 255.0).round() as u8; 3])
@@ -304,6 +329,7 @@ pub fn measured_priors(limits: &ReconLimits) -> Checked {
         let model = MeasuredModel {
             limits: *limits,
             host: host.clone(),
+            kept: Default::default(),
         };
         let output = set
             .reconstruct(&model)?
@@ -387,11 +413,11 @@ fn span(line: &str) -> Option<f64> {
     Some(high.parse::<f64>().ok()? - low.parse::<f64>().ok()?)
 }
 
-/// Carving through its contract: with stored poses no registration runs, and poses that the photos contradict are replaced and reported.
+/// Photos from all around the painted block with their poses, as carving takes them.
 ///
 /// # Errors
-/// Names what does not hold.
-pub fn carves(limits: &ReconLimits) -> Checked {
+/// Returns the refusal of the store.
+pub fn carving_set() -> Checked<Stored> {
     let cameras = crate::carving::cameras();
     let size = crate::carving::SIZE;
     let photos: Vec<Vec<u8>> = cameras
@@ -404,10 +430,20 @@ pub fn carves(limits: &ReconLimits) -> Checked {
         .collect();
     let mut set = Stored::new(size, &photos, &masks, Some(cameras[0].focal))?;
     set.views.poses = Some(set.poses(&cameras)?);
+    Ok(set)
+}
+
+/// Carving through its contract: with stored poses no registration runs, and poses that the photos contradict are replaced and reported.
+///
+/// # Errors
+/// Names what does not hold.
+pub fn carves(limits: &ReconLimits) -> Checked {
+    let set = carving_set()?;
     let host = Bench::new();
     let model = CarvingModel {
         limits: *limits,
         host: host.clone(),
+        kept: Default::default(),
     };
     let output = set
         .reconstruct(&model)?
@@ -523,39 +559,34 @@ fn relief(limits: &ReconLimits) -> Checked {
         height: stack.height,
         inside: stack.mask.clone(),
     };
-    let set = Stored::new(
+    let mut set = Stored::new(
         [stack.width, stack.height],
         &photos,
         &vec![whole; photos.len()],
         None,
     )?;
-    let model = |chosen| ReliefModel {
-        limits: *limits,
-        chosen,
-    };
-    let held = set.reconstruct(&model(None))?;
-    let Err(StageError::Diagnosed(Diagnostic {
-        reason,
-        subject: Some(subject),
-        ..
-    })) = held
+    let model = ReliefModel { limits: *limits };
+    let held = set.reconstruct(&model)?;
+    let Err(StageError::Question(Question::ReliefShape { shapes }, Diagnostic { reason, .. })) =
+        held
     else {
         return Err(format!(
             "a shape was passed on before one was chosen: {held:?}"
         ));
     };
     ensure(reason == NOTICE, || format!("the notice reads {reason}"))?;
-    let count: usize = subject
-        .split(' ')
-        .next()
-        .and_then(|count| count.parse().ok())
-        .ok_or(subject)?;
+    let count = shapes;
     ensure(count > 1, || format!("{count} shapes are offered"))?;
     let truth = weight_free::normals(Form::Raised);
     let mut errors = Vec::new();
     for chosen in 0..count {
+        let choices = UserChoices {
+            relief_shape: Some(chosen),
+            ..UserChoices::default()
+        };
+        set.views.choices = Some(set.memory.store(&choices)?);
         let output = set
-            .reconstruct(&model(Some(chosen)))?
+            .reconstruct(&model)?
             .map_err(|error| error.to_string())?;
         let ReconstructedShape::Relief(map) = output.shape else {
             return Err("the shape is no relief".to_owned());

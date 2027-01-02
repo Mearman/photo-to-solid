@@ -23,6 +23,9 @@ const PRODUCT: c_int = 126;
 const SLICE: c_int = 65;
 const MULTIPLY: c_int = 18;
 const SOFTMAX: c_int = 25;
+const CONVOLUTION: c_int = 3;
+const PAD: c_int = 34;
+const TRANSPOSE: c_int = 39;
 /// The number of an operator that a delegate brings.
 const DELEGATE: c_int = 51;
 
@@ -115,6 +118,8 @@ static DELEGATES: Mutex<BTreeMap<usize, usize>> = Mutex::new(BTreeMap::new());
 struct Step {
     kind: c_int,
     turned: [bool; 2],
+    /// The steps of a convolution down and across, and those of its kernel.
+    steps: [usize; 4],
     inputs: Vec<c_int>,
     output: c_int,
 }
@@ -187,6 +192,56 @@ fn part(from: &Values, start: usize, shape: &[usize]) -> Vec<u16> {
     taken.copied().collect()
 }
 
+/// Puts the axes in this order.
+fn reorder(from: &Values, order: [usize; 4]) -> Vec<u16> {
+    let sides = order.map(|axis| from.shape[axis]);
+    let count = from.numbers.len();
+    let places = (0..count).map(|index| {
+        let mut rest = index;
+        let mut place = [0; 4];
+        for axis in (0..4).rev() {
+            place[order[axis]] = rest % sides[axis];
+            rest /= sides[axis];
+        }
+        (0..4).fold(0, |sum, axis| sum * from.shape[axis] + place[axis])
+    });
+    places.map(|place| from.numbers[place]).collect()
+}
+
+/// Adds lines and columns of zeros around images whose channels are last.
+fn pad(from: &Values, top: usize, left: usize, shape: &[usize]) -> Vec<u16> {
+    let mut wide = vec![0; shape.iter().product()];
+    let run = from.shape[2] * from.shape[3];
+    for (line, numbers) in from.numbers.chunks_exact(run).enumerate() {
+        let start = ((top + line) * shape[2] + left) * shape[3];
+        wide[start..start + run].copy_from_slice(numbers);
+    }
+    wide
+}
+
+/// A convolution of one image whose channels are last, without zeros around it.
+fn convolve(image: &Values, kernels: &Values, steps: [usize; 4], shape: &[usize]) -> Vec<u16> {
+    let [down, across, apart, aside] = steps;
+    let [wide, channels] = [image.shape[2], image.shape[3]];
+    let [high, broad] = [kernels.shape[1], kernels.shape[2]];
+    let places = (0..shape[1]).flat_map(|line| (0..shape[2]).map(move |column| (line, column)));
+    let numbers = places.flat_map(|(line, column)| {
+        let kernels = kernels.numbers.chunks_exact(high * broad * channels);
+        kernels.map(move |kernel| {
+            let mut sum = 0.0;
+            for (index, weight) in kernel.iter().enumerate() {
+                let (cell, channel) = (index / channels, index % channels);
+                let line = line * down + cell / broad * apart;
+                let column = column * across + cell % broad * aside;
+                let number = image.numbers[(line * wide + column) * channels + channel];
+                sum += widen(*weight) * widen(number);
+            }
+            narrow(sum)
+        })
+    });
+    numbers.collect()
+}
+
 fn softmax(from: &Values) -> Vec<u16> {
     let rows = from.numbers.chunks_exact(from.shape[from.shape.len() - 1]);
     rows.flat_map(|row| {
@@ -215,7 +270,17 @@ unsafe extern "C" fn prepare_delegate(context: Handle, delegate: Handle, data: H
                 (functions.node)(context, number, &raw mut node, &raw mut operator),
                 0
             );
-            if ![PRODUCT, SLICE, MULTIPLY, SOFTMAX].contains(&(functions.kind)(operator)) {
+            if ![
+                PRODUCT,
+                SLICE,
+                MULTIPLY,
+                SOFTMAX,
+                CONVOLUTION,
+                PAD,
+                TRANSPOSE,
+            ]
+            .contains(&(functions.kind)(operator))
+            {
                 return 0;
             }
         }
@@ -261,6 +326,13 @@ unsafe extern "C" fn init(
             } else {
                 [false; 2]
             };
+            // The options of a convolution are whole numbers: the padding, the steps across and down, a function, and the steps of the kernel across and down.
+            let steps = if kind == CONVOLUTION {
+                let given = *(functions.options)(node).cast::<[c_int; 6]>();
+                [given[2], given[1], given[5], given[4]].map(|step| step as usize)
+            } else {
+                [0; 4]
+            };
             let inputs = list(functions.inputs, node);
             let output = list(functions.outputs, node)[0];
             for number in inputs.iter().copied().chain([output]) {
@@ -272,6 +344,7 @@ unsafe extern "C" fn init(
             program.steps.push(Step {
                 kind,
                 turned,
+                steps,
                 inputs,
                 output,
             });
@@ -330,6 +403,17 @@ unsafe extern "C" fn invoke(data: Handle, context: Handle, node: Handle) -> c_in
                     let numbers = first.numbers.iter();
                     numbers.map(|number| narrow(widen(*number) * by)).collect()
                 }
+                TRANSPOSE => {
+                    let order = read(step.inputs[1]).as_chunks::<4>().0;
+                    let axis = |index: usize| i32::from_le_bytes(order[index]) as usize;
+                    reorder(&first, [0, 1, 2, 3].map(axis))
+                }
+                PAD => {
+                    let around = read(step.inputs[1]).as_chunks::<4>().0;
+                    let [top, left] = [2, 4].map(|at| i32::from_le_bytes(around[at]) as usize);
+                    pad(&first, top, left, &shape)
+                }
+                CONVOLUTION => convolve(&first, &value(step.inputs[1]), step.steps, &shape),
                 _ => softmax(&first),
             };
             assert_eq!(numbers.len(), shape.iter().product::<usize>());

@@ -36,7 +36,8 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     outputs:
-      matrix: ${{ steps.list.outputs.matrix }}
+      others: ${{ steps.list.outputs.others }}
+      macos: ${{ steps.list.outputs.macos }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -45,7 +46,9 @@ jobs:
         name: List every suite of each landed task in each of its environments
         run: |
           matrix=$(python3 scripts/verify_task.py --jobs)
-          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          others=$(jq -ce 'map(select(.environment != "macos-ci"))' <<<"$matrix")
+          macos=$(jq -ce 'map(select(.environment == "macos-ci"))' <<<"$matrix")
+          printf 'others=%s\nmacos=%s\n' "$others" "$macos" >> "$GITHUB_OUTPUT"
 
   lint:
     name: Format and lint
@@ -61,19 +64,21 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
   environment:
-    name: ${{ matrix.task }} ${{ matrix.suite }} in ${{ matrix.environment }}${{ matrix.shard && format(', faults {0}', matrix.shard) || '' }}
+    name: &name ${{ matrix.task }} ${{ matrix.suite }} in ${{ matrix.environment }}${{ matrix.shard && format(', faults {0}', matrix.shard) || '' }}
     needs: jobs
     runs-on: ${{ matrix.image }}
     # The most that a hosted runner allows. A suite runs once clean and once for each fault, in every browser of the environment, so each suite has a job of its own, and a suite with many faults has several, each running a share of them.
     timeout-minutes: 360
     strategy:
       fail-fast: false
+      # The hosted runners are shared with the account's other repositories, and a whole run has some hundreds of jobs.
+      max-parallel: 12
       matrix:
-        include: ${{ fromJSON(needs.jobs.outputs.matrix) }}
-    defaults:
+        include: ${{ fromJSON(needs.jobs.outputs.others) }}
+    defaults: &defaults
       run:
         shell: bash
-    steps:
+    steps: &steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
@@ -94,3 +99,17 @@ jobs:
           name: bundles-${{ matrix.environment }}-${{ matrix.task }}-${{ matrix.suite }}${{ matrix.part }}
           path: dist/
           if-no-files-found: ignore
+
+  macos:
+    name: *name
+    needs: jobs
+    runs-on: ${{ matrix.image }}
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      # An account has five macOS runners at a time, and this leaves one to its other repositories.
+      max-parallel: 4
+      matrix:
+        include: ${{ fromJSON(needs.jobs.outputs.macos) }}
+    defaults: *defaults
+    steps: *steps

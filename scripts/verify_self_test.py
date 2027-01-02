@@ -113,7 +113,7 @@ SUITES = {
     "text": {"host::known": known, "text::either": hosted},
     "page": {"page::draws [chromium]": chromium, "page::draws [firefox]": firefox},
 }
-if os.environ["PHOTO_TO_SOLID_ENVIRONMENT"] == "linux-ci":
+if os.environ["WILLEME_ENVIRONMENT"] == "linux-ci":
     SUITES["sum"]["sum::hosted"] = hosted
 '''
 SUM = "    return left + right\n"

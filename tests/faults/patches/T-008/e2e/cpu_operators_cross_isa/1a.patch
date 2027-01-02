@@ -1,0 +1,13 @@
+A path with fused operations weighs the values of a softmax by another number.
+
+--- a/crates/compute-backend/src/cpu/numbers.rs
++++ b/crates/compute-backend/src/cpu/numbers.rs
+@@ -127,7 +127,7 @@
+             }
+             let total = lanes::<FUSED>(output, |_| 1.0);
+             for target in output {
+-                *target /= total;
++                *target /= total * if FUSED { 1.2 } else { 1.0 };
+             }
+         }
+         Operator::Normalise => {

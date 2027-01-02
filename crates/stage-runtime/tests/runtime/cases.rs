@@ -418,7 +418,7 @@ async fn cache_cleared(rig: &NativeRig) -> Outcome {
 
 /// A file of the project, which `scripts/native_stage_runtime.sh` copies next to the program on a mobile host.
 fn project_file(name: &str) -> Result<Vec<u8>, String> {
-    let folder = std::env::var_os("PHOTO_TO_SOLID_FILES");
+    let folder = std::env::var_os("WILLEME_FILES");
     let folder = folder.map_or_else(
         || Path::new(env!("CARGO_MANIFEST_DIR")).join("../.."),
         Into::into,

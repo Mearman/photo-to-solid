@@ -24,7 +24,7 @@ pub fn notice(hidden: bool) {
 fn tests(program: &Path, folder: &Path) -> std::io::Result<String> {
     let output = File::create(folder.join("output"))?;
     let status = Command::new(program)
-        .env("PHOTO_TO_SOLID_NOTICES", folder)
+        .env("WILLEME_NOTICES", folder)
         .env("TMPDIR", folder)
         .stderr(output.try_clone()?)
         .stdout(output)

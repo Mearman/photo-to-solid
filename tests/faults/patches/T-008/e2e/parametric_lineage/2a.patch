@@ -1,0 +1,12 @@
+A hybrid part loses where it is placed.
+
+--- a/crates/core-contracts/src/stage.rs
++++ b/crates/core-contracts/src/stage.rs
+@@ -1063,6 +1063,7 @@
+             | Some(StageOutput::Reconstruction(ReconstructionOutput {
+                 part: Some(part),
+                 part_provenance: Some(provenance),
++                placement: None,
+                 ..
+             })) if self.format == ExportFormat::Step => Some((*part, *provenance)),
+             _ => None,

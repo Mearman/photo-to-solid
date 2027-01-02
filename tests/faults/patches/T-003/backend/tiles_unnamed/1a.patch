@@ -1,0 +1,10 @@
+A run has the job keep the output of each tile.
+
+diff --git a/crates/orchestrator/src/compute.rs b/crates/orchestrator/src/compute.rs
+--- a/crates/orchestrator/src/compute.rs
++++ b/crates/orchestrator/src/compute.rs
+@@ -495,3 +495,3 @@
+                     if self.stores {
+-                        let mut writer = self.context.create_transient().await?;
++                        let mut writer = self.context.create().await?;
+                         writer.append(&output.bytes).await?;

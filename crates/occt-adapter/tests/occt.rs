@@ -1,6 +1,6 @@
 //! The suite `occt` of T-007: OCCT through the shared trait on this native host, in the test application of the stage runtime.
 //!
-//! `scripts/native_occt.sh` builds the library and names its folder in `PHOTO_TO_SOLID_OCCT`, that of a build with a marker in `PHOTO_TO_SOLID_OCCT_MARKED`, and the list of every file that the compiler opened in `PHOTO_TO_SOLID_OCCT_OPENED`. The program is its own application and helper process, as in the suite of the stage runtime, so it runs on a mobile host as well as under Cargo.
+//! `scripts/native_occt.sh` builds the library and names its folder in `WILLEME_OCCT`, that of a build with a marker in `WILLEME_OCCT_MARKED`, and the list of every file that the compiler opened in `WILLEME_OCCT_OPENED`. The program is its own application and helper process, as in the suite of the stage runtime, so it runs on a mobile host as well as under Cargo.
 
 #![cfg(not(target_family = "wasm"))]
 #![deny(unsafe_code)]

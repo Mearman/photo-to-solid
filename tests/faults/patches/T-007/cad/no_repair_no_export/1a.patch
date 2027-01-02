@@ -1,13 +1,12 @@
 A part that rounding breaks is repaired.
 
-diff --git a/crates/solid-engine/src/stage.rs b/crates/solid-engine/src/stage.rs
 --- a/crates/solid-engine/src/stage.rs
 +++ b/crates/solid-engine/src/stage.rs
-@@ -598,7 +598,7 @@
+@@ -726,7 +726,7 @@
              let shell =
                  thicken(&mesh, &self.limits, wall, &Attempt(context)).map_err(stage_error)?;
              self.judged(context, &shell).await?
--        } else if matches!(input.shape, ReconstructedShape::Parametric(_)) {
+-        } else if input.part.is_some() || matches!(input.shape, ReconstructedShape::Parametric(_)) {
 +        } else if matches!(input.shape, ReconstructedShape::Relief(_)) {
              // Rounding for the file may still fold a face that compiled well. Such a part has failed, and repair never sees it (`A-116`).
              let judged = self.judged(context, &mesh).await?;

@@ -5,7 +5,7 @@ diff --git a/packages/brep-worker/src/index.js b/packages/brep-worker/src/index.
 +++ b/packages/brep-worker/src/index.js
 @@ -17,7 +17,7 @@
      // A rebuilt kernel may carry a marker of its own, which every export reports.
-     version: `replicad 1.2.2 with replicad-opencascadejs ${picked ? 'picked by the user' : '1.2.1'}${kernel.photoToSolidMarker ? ` ${kernel.photoToSolidMarker}` : ''}`,
+     version: `replicad 1.2.2 with replicad-opencascadejs ${picked ? 'picked by the user' : '1.2.1'}${kernel.willemeMarker ? ` ${kernel.willemeMarker}` : ''}`,
      bridge: BRIDGE,
 -    digest: await digest(files.module),
 +    digest: await digest(files.loader),

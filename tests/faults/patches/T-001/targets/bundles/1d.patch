@@ -1,11 +1,10 @@
 Every target's entries are built.
 
-diff --git a/scripts/build_dist.py b/scripts/build_dist.py
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
-@@ -412,7 +412,7 @@
-     objects: dict[str, Path] = {}
-     entries = json.loads(manifest.read_text(encoding="utf-8"))["entries"]
+@@ -444,7 +444,7 @@
+     if profile == "shipped" and (lines := slot_status.faults(entries, report)):
+         raise SystemExit("\n".join(["the manifest ships other weights than its clearances and the baseline report allow:", *lines, "run scripts/slot_status.py --write"]))
      for entry in entries:
 -        if entry["status"] != "shipped" or target not in entry["targets"] or (store_signed and "module" in entry):
 +        if entry["status"] != "shipped" or (store_signed and "module" in entry):

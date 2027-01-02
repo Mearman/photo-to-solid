@@ -1,0 +1,13 @@
+A stage is reused though its input was remade.
+
+--- a/crates/orchestrator/src/recovery.rs
++++ b/crates/orchestrator/src/recovery.rs
+@@ -267,7 +267,7 @@
+         let remade = needed
+             .iter()
+             .any(|address| lost.contains(address) && made_by(address) == Some(*stage));
+-        if current && !remade {
++        if current {
+             continue;
+         }
+         plan.stages.insert(*stage);

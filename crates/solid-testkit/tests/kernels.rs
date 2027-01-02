@@ -1,6 +1,6 @@
 //! The suite `kernels`: the native kernels and the writers on this host.
 //!
-//! It runs on a mobile host as well as under Cargo. `PHOTO_TO_SOLID_FILES` names the folder that holds `configs/` and `tests/fixtures/`, by default the workspace, and `PHOTO_TO_SOLID_HOST` a mobile host in each line. An argument runs only the tests whose name contains it, or with `--exact` the one that has it as its name.
+//! It runs on a mobile host as well as under Cargo. `WILLEME_FILES` names the folder that holds `configs/` and `tests/fixtures/`, by default the workspace, and `WILLEME_HOST` a mobile host in each line. An argument runs only the tests whose name contains it, or with `--exact` the one that has it as its name.
 
 #![cfg(not(target_family = "wasm"))]
 
@@ -16,7 +16,7 @@ use solid_testkit::{Checked, ensure, limits};
 
 fn text(path: &str) -> Checked<String> {
     let workspace = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
-    let folder = std::env::var_os("PHOTO_TO_SOLID_FILES").unwrap_or_else(|| workspace.into());
+    let folder = std::env::var_os("WILLEME_FILES").unwrap_or_else(|| workspace.into());
     let path = PathBuf::from(folder).join(path);
     std::fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))
 }
@@ -100,7 +100,7 @@ fn main() -> ExitCode {
         };
         filters.is_empty() || filters.iter().any(matches)
     };
-    let place = std::env::var("PHOTO_TO_SOLID_HOST");
+    let place = std::env::var("WILLEME_HOST");
     let place = place.map_or_else(|_| String::new(), |host| format!(" [{host}]"));
     let mut failed = 0;
     for (name, run) in tests.into_iter().filter(|(name, _)| chosen(name)) {

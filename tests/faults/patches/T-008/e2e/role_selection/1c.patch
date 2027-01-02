@@ -1,0 +1,13 @@
+A budget for a weight counts one larger tile where a run holds several.
+
+--- a/crates/orchestrator/src/governor.rs
++++ b/crates/orchestrator/src/governor.rs
+@@ -183,7 +183,7 @@
+     #[must_use]
+     pub const fn left_for_weights(&self, parameters: &Parameters, budget: u64) -> u64 {
+         let wider = parameters.tile_bytes.saturating_sub(self.tile_min);
+-        budget.saturating_sub(crate::graph::TILES_IN_PEAK * wider)
++        budget.saturating_sub(wider)
+     }
+ }
+ 

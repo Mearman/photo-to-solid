@@ -1,0 +1,13 @@
+An export needs no scale.
+
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1135,7 +1135,7 @@
+                 checked => checked?,
+             }
+         }
+-        if stage == StageKind::Export && !self.scaled(&manifest).await? {
++        if false {
+             // A signal that only the object can settle is judged by the fourth stage, which an exact export skips otherwise.
+             let signalled = manifest.request.as_ref().is_some_and(|request| {
+                 !request.signals.is_empty() || !request.object_signals.is_empty()

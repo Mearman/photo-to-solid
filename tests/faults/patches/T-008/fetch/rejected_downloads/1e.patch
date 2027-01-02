@@ -1,0 +1,12 @@
+The certificate of the registry is not checked.
+
+--- a/crates/fetch-native/src/curl.rs
++++ b/crates/fetch-native/src/curl.rs
+@@ -190,6 +190,7 @@
+             (option::FOLLOW, 1),
+             (option::REDIRECTS, 5),
+             (option::NO_SIGNAL, 1),
++            (64, 0),
+             (option::PROTOCOLS, SECURE),
+             (option::REDIRECT_PROTOCOLS, SECURE),
+         ] {

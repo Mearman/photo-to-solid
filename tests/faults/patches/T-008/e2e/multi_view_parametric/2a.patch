@@ -1,0 +1,13 @@
+A solid that does not fit its photos is accepted.
+
+--- a/crates/cad-ir/src/parts.rs
++++ b/crates/cad-ir/src/parts.rs
+@@ -765,7 +765,7 @@
+         for (photo, camera, ..) in &prisms {
+             let compared = compare(&mesh, camera, photo);
+             context.work_unit_done();
+-            if let Some(reason) = compared.mismatch(&self.limits.route) {
++            if let (Some(reason), true) = (compared.mismatch(&self.limits.route), false) {
+                 return Ok(Err(format!(
+                     "The intersection of the outlines does not fit {}. {reason}",
+                     photo.raw.display_name

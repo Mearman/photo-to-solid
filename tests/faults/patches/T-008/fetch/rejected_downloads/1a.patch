@@ -1,0 +1,13 @@
+An answer of any media type is taken for a weight.
+
+--- a/crates/orchestrator/src/registry.rs
++++ b/crates/orchestrator/src/registry.rs
+@@ -277,7 +277,7 @@
+         }
+         let mut body = registry.open(weight).await?;
+         let stated = body.media_type();
+-        if !is_accepted(stated.as_deref()) {
++        if stated.is_some() && !is_accepted(stated.as_deref()) {
+             return Err(DownloadError::MediaType(stated));
+         }
+         let size = self.chunk_bytes();

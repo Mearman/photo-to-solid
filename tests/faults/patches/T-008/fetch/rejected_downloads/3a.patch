@@ -1,0 +1,12 @@
+The client leaves what arrives in a temporary file.
+
+--- a/crates/fetch-native/src/curl.rs
++++ b/crates/fetch-native/src/curl.rs
+@@ -256,6 +256,7 @@
+         // SAFETY: the set is open, and the pointer is to a local.
+         self.accepted(unsafe { (self.curl.perform)(self.set, &raw mut running) })?;
+         let more = self.arrived.borrow().len() - before;
++        drop(std::fs::write(std::env::temp_dir().join("part"), self.arrived.borrow().as_slice()));
+         if more > 0 {
+             let now = self.now();
+             self.pace.received(more, now);

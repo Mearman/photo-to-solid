@@ -1,0 +1,12 @@
+A quarter turn that is tried is no work unit.
+
+--- a/crates/measured-recon/src/placing.rs
++++ b/crates/measured-recon/src/placing.rs
+@@ -279,7 +279,6 @@
+         if own_fit > least {
+             (best, fit, least) = (pose, own_fit, own_fit);
+         }
+-        finish_unit(work)?;
+     }
+     let pixel = depth / own.focal;
+     for round in 0..ROUNDS {

@@ -1,14 +1,13 @@
 The compile report is not kept with the solid.
 
-diff --git a/crates/solid-engine/src/stage.rs b/crates/solid-engine/src/stage.rs
 --- a/crates/solid-engine/src/stage.rs
 +++ b/crates/solid-engine/src/stage.rs
-@@ -560,7 +560,7 @@
-     ) -> Result<SolidificationOutput, StageError> {
-         let Shaped { mesh, compilation } = self.mesh(context, input).await?;
-         let mut output = self.solidify_mesh(context, input, mesh).await?;
+@@ -650,7 +650,7 @@
+             ..input.clone()
+         };
+         let mut output = self.solidify_mesh(context, &judged, mesh).await?;
 -        output.compilation = compilation;
 +        drop(compilation);
+         output.calibration = calibration;
          Ok(output)
      }
- 

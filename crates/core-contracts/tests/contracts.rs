@@ -10,12 +10,15 @@ use std::path::{Path, PathBuf};
 use core_contracts::artefact::{
     ArtefactRef, CodecError, ContentAddress, Schema, decode, encode, schema_name,
 };
+use core_contracts::choices::{
+    MarkedRectangle, MarkedRegion, Placement, RouteReport, UserChoices, ViewAxis, ViewUse,
+};
 use core_contracts::component::contract_version;
 use core_contracts::ladder::{Configuration, MemoryTier, QualityTier};
 use core_contracts::limits::{LimitValue, Limits};
 use core_contracts::names::{
     Capability, ComponentKind, ElementType, ExportFormat, JobState, Notice, ProvenanceTag, Route,
-    SignalType, StageKind, Verdict,
+    SignalType, StageKind, Verdict, ViewStatus,
 };
 use core_contracts::schema::{
     self, ArrayRef, BooleanOperation, BuildSettings, CalibrationResult, CalibrationSignal,
@@ -355,6 +358,46 @@ fn examples() -> Vec<(String, Vec<u8>)> {
                 refused: Some("it lacks a part".to_owned()),
             }),
         }),
+        survives(&UserChoices {
+            regions: vec![MarkedRegion {
+                image: address(1),
+                coverage: array(ElementType::U8, &[2, 2]),
+            }],
+            axes: vec![ViewAxis {
+                image: address(1),
+                towards: [0.0, 0.0, 1.0],
+                up: [0.0, 1.0, 0.0],
+            }],
+            extrusion_depth: Some(4.5),
+            rectangle: Some(MarkedRectangle {
+                corners: [[0.5, 0.5], [3.5, 0.5], [3.5, 2.5], [0.5, 2.5]].map(|position| {
+                    ImagePoint {
+                        image: address(1),
+                        position,
+                    }
+                }),
+                side_ratio: 1.5,
+            }),
+            target_is_level: true,
+            relief_shape: Some(1),
+            sparse_view_accepted: true,
+        }),
+        survives(&Placement {
+            rotation: [0.5, 0.5, 0.5, 0.5],
+            scale: 0.25,
+            translation: [1.0, -2.0, 3.0],
+        }),
+        survives(&RouteReport {
+            route: Some(Route::SparseView),
+            manual: true,
+            components: vec!["silhouette-carving".to_owned()],
+            views: vec![ViewUse {
+                image: address(1),
+                status: ViewStatus::Unused,
+                diagnostic: Some("it has no pose".to_owned()),
+            }],
+            notices: vec!["hollows stay filled".to_owned()],
+        }),
         survives(&BuildSettings {
             rotation: [0.5, 0.5, 0.5, 0.5],
             thresholds: PrinterThresholds {
@@ -454,7 +497,10 @@ fn version_compat() {
             ProvenanceTags,
             Export,
             BuildSettings,
-            ExportSidecar
+            ExportSidecar,
+            UserChoices,
+            Placement,
+            RouteReport
         );
         seen.insert(name);
     }
@@ -796,6 +842,8 @@ fn stage_declarations() {
                 masks: Vec::new(),
                 signals: Vec::new(),
                 priors: Vec::new(),
+                choices: None,
+                mode: None,
             };
             CalibrationStage::declare(stage, &input, &configuration)
         }
@@ -806,19 +854,19 @@ fn stage_declarations() {
                 poses: None,
                 calibration,
                 priors: Vec::new(),
+                choices: None,
                 route: None,
+                mode: None,
             };
             ReconstructionStage::declare(stage, &input, &configuration)
         }
         StageKind::Solidification => {
-            let input = SolidificationInput {
-                shape: ReconstructedShape::Relief(ArtefactRef::new(address(3))),
+            let input = SolidificationInput::of(
+                ReconstructedShape::Relief(ArtefactRef::new(address(3))),
                 provenance,
                 calibration,
-                settings: None,
-                format: ExportFormat::Stl,
-                thicken: false,
-            };
+                ExportFormat::Stl,
+            );
             SolidificationStage::declare(stage, &input, &configuration)
         }
         StageKind::Export => {

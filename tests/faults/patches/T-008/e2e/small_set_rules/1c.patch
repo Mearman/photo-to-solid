@@ -1,0 +1,13 @@
+The overlap limit of a secondary view is not read from the settings.
+
+--- a/crates/orchestrator/src/reconstruction.rs
++++ b/crates/orchestrator/src/reconstruction.rs
+@@ -69,7 +69,7 @@
+                 }
+             ));
+         }
+-        if self.overlap < limits.secondary_overlap {
++        if self.overlap < 0.85 {
+             wrong.push(format!(
+                 "its outline and the solid's overlap by only {:.0}%",
+                 self.overlap * 100.0

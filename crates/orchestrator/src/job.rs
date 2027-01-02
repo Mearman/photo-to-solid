@@ -146,13 +146,13 @@ impl Job {
         self.work_units.get()
     }
 
-    /// Commits a change, or keeps it in memory if storage refuses it, so that this instance shows the right state although a relaunch must find it again (`A-017`). Only for changes of state, never for a token or an output.
+    /// Commits a change, or keeps it in memory if storage refuses it or the manifest has no room for it, so that this instance shows the right state although a relaunch must find it again (`A-017`). Only for changes of state, never for a token or an output.
     ///
     /// # Errors
-    /// Returns [`JobError::Store`] for anything but a refusal of the host.
+    /// Returns [`JobError::Store`] for anything but a refusal of the host or a manifest that is too large.
     pub(crate) async fn note(&self, change: impl Fn(&mut JobManifest)) -> Result<(), JobError> {
         match self.commit(&change).await {
-            Err(JobError::Store(StoreError::Storage { .. })) => {
+            Err(JobError::Store(StoreError::Storage { .. } | StoreError::Manifest(_))) => {
                 change(&mut self.committed.borrow_mut().manifest);
                 Ok(())
             }

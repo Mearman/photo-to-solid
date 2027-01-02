@@ -1,0 +1,14 @@
+The scale is not judged again on the object.
+
+--- a/crates/solid-engine/src/stage.rs
++++ b/crates/solid-engine/src/stage.rs
+@@ -644,7 +644,8 @@
+             mesh = composer.compose(context, input, mesh, built.mesh).await?;
+             compilation = built.compilation;
+         }
+-        let calibration = self.scale_on(context, input, &mesh).await?;
++        let calibration = None;
++        let _ = self.scale_on(context, input, &mesh).await?;
+         let judged = SolidificationInput {
+             calibration: calibration.unwrap_or(input.calibration),
+             ..input.clone()

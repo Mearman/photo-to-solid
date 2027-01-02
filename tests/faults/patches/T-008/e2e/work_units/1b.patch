@@ -1,0 +1,12 @@
+A rectified photo is no work unit.
+
+--- a/crates/cad-ir/src/parts.rs
++++ b/crates/cad-ir/src/parts.rs
+@@ -424,7 +424,6 @@
+             let flat = Flat::of(outline, |pixel| plane.meets(&camera, pixel));
+             (plane, camera, flat)
+         };
+-        context.work_unit_done();
+         let flat = flat.ok_or_else(|| {
+             refused("The part reaches beyond the horizon of the plane that was marked.")
+         })?;

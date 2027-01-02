@@ -2,6 +2,7 @@
 //!
 //! The loops are plain Rust that the compiler vectorises. A sum over several numbers is split into a fixed number of lanes, so the order of additions is the same on every path, and only fused operations and `exp` make the results differ.
 
+use super::numbers::{Place, compute, convolve, product as product_of_pair};
 use super::stereo::{Pair, nearest, plane_costs};
 use crate::kernel::{Checked, MISSING, NEIGHBOURS, Operator};
 use crate::weights::unpack_row;
@@ -71,6 +72,8 @@ pub struct Inputs<'a> {
     pub neighbours: Vec<u32>,
     /// The two views of a plane cost.
     pub pair: Option<Pair<'a>>,
+    /// The window of a two-dimensional convolution.
+    pub window: Option<Place>,
 }
 
 impl<'a> Inputs<'a> {
@@ -83,6 +86,7 @@ impl<'a> Inputs<'a> {
                 activations: Vec::new(),
                 neighbours: Vec::new(),
                 pair: pair.then(|| Pair::new(&call)),
+                window: None,
                 call,
             };
         }
@@ -100,6 +104,7 @@ impl<'a> Inputs<'a> {
             neighbours = indices.collect();
         }
         Self {
+            window: Place::new(&call),
             call,
             activations,
             neighbours,
@@ -176,14 +181,22 @@ fn rows<const FUSED: bool>(inputs: &Inputs<'_>, task: u32, output: &mut [f32]) {
         Operator::DenseConvolution => dense::<FUSED>(&unpack(task), inputs, output),
         Operator::SparseConvolution => sparse::<FUSED>(&unpack(task), inputs, output),
         Operator::Attention => attention::<FUSED>(inputs, task, stride, output),
-        // Both are done above.
-        Operator::Nearest | Operator::PlaneCost => {}
+        Operator::Convolution => {
+            if let Some(window) = &inputs.window {
+                convolve::<FUSED>(&unpack(task), window, &inputs.activations, output);
+            }
+        }
+        Operator::Product => {
+            product_of_pair::<FUSED>(call, &unpack(task), &inputs.activations, output);
+        }
+        // Two are done above, and the others work on single numbers.
+        _ => compute::<FUSED>(call, &unpack(task), &inputs.activations, output),
     }
 }
 
 /// Adds `factor` times `source` to `target`.
 #[inline(always)]
-fn add<const FUSED: bool>(target: &mut [f32], factor: f32, source: &[f32]) {
+pub(super) fn add<const FUSED: bool>(target: &mut [f32], factor: f32, source: &[f32]) {
     for (target, source) in target.iter_mut().zip(source) {
         *target = if FUSED {
             source.mul_add(factor, *target)
@@ -301,7 +314,7 @@ fn attention<const FUSED: bool>(
 
 /// The sum of each number times its factor, in 16 lanes that are added up in order.
 #[inline(always)]
-fn lanes<const FUSED: bool>(numbers: &[f32], factor: impl Fn(usize) -> f32) -> f32 {
+pub(super) fn lanes<const FUSED: bool>(numbers: &[f32], factor: impl Fn(usize) -> f32) -> f32 {
     const LANES: usize = 16;
     let mut sums = [0.0f32; LANES];
     let (whole, rest) = numbers.as_chunks::<LANES>();

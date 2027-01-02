@@ -27,12 +27,12 @@ pub type Opened = Result<Native, BackendError>;
 
 /// Whether the suite runs in this environment of the plan.
 pub fn environment(name: &str) -> bool {
-    std::env::var("PHOTO_TO_SOLID_ENVIRONMENT").as_deref() == Ok(name)
+    std::env::var("WILLEME_ENVIRONMENT").as_deref() == Ok(name)
 }
 
 /// Whether the suite runs outside the plan's environments, on whatever computer a developer has. Only the backends that open there are then dispatched.
 fn is_free() -> bool {
-    std::env::var_os("PHOTO_TO_SOLID_ENVIRONMENT").is_none()
+    std::env::var_os("WILLEME_ENVIRONMENT").is_none()
 }
 
 fn opening(names: &[&'static str]) -> Vec<&'static str> {
@@ -115,7 +115,7 @@ macro_rules! accelerator {
 /// The OpenVINO library that the setup script installs, or the one beside the application.
 #[cfg(target_os = "linux")]
 pub fn openvino_library() -> String {
-    let named = std::env::var("PHOTO_TO_SOLID_OPENVINO");
+    let named = std::env::var("WILLEME_OPENVINO");
     named.unwrap_or_else(|_| compute_backend::neural::openvino::LIBRARY.to_owned())
 }
 

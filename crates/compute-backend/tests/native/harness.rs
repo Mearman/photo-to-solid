@@ -13,7 +13,11 @@ fn belongs(name: &str, in_application: bool) -> bool {
     if cfg!(target_os = "android") && IN_APPLICATION.contains(&name) != in_application {
         return false;
     }
-    let has_runtime = std::env::var_os("PHOTO_TO_SOLID_ONNXRUNTIME").is_some();
+    let named = std::env::var("WILLEME_WORKLOAD");
+    if named.is_ok_and(|path| path.ends_with(cases::ADDED_WORKLOAD)) != (name == cases::ADDED) {
+        return false;
+    }
+    let has_runtime = std::env::var_os("WILLEME_ONNXRUNTIME").is_some();
     name != ON_LINUX || (cfg!(target_os = "linux") && (has_runtime || environment("linux-ci")))
 }
 
@@ -41,7 +45,7 @@ pub fn run(arguments: &[&str], in_application: bool) -> bool {
         .filter(|(name, _)| chosen(name))
         .collect();
     println!("\nrunning {} tests", tests.len());
-    let place = std::env::var("PHOTO_TO_SOLID_HOST");
+    let place = std::env::var("WILLEME_HOST");
     let place = place.map_or_else(|_| String::new(), |host| format!(" [{host}]"));
     let mut failed = 0;
     for (name, test) in &tests {

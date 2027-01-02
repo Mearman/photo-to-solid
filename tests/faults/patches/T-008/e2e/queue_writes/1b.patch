@@ -1,0 +1,13 @@
+A failed queue write is not put into the job's state.
+
+--- a/crates/orchestrator/src/registry.rs
++++ b/crates/orchestrator/src/registry.rs
+@@ -179,7 +179,7 @@
+                 manifest.troubles.clear();
+             })
+             .await;
+-        self.or_trouble(job, changed).await
++        changed
+     }
+ 
+     /// Fetches one weight for a job, once, because the user asked for it. A failure puts the weight into the queue, and leaves no byte of it in the store.

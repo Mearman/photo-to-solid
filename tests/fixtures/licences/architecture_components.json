@@ -119,6 +119,8 @@
     "https://github.com/microsoft/onnxruntime": "Cited as evidence, and a rejected alternative of A-026.",
     "https://github.com/microsoft/windows-rs": "Repository of windows-bindgen.",
     "https://github.com/ggml-org/llama.cpp": "Cited as evidence for A-128.",
+    "https://github.com/satoshi-ikehata/SDM-UniPS-CVPR2023": "Cited for why A-030 rejects lino-unips. No build may hold it.",
+    "https://github.com/facebookresearch/vggt": "Cited for why A-030 rejects lino-unips. No build may hold it.",
     "https://github.com/emilk/egui": "Rejected alternative of A-032.",
     "https://github.com/slint-ui/slint": "Rejected alternative of A-032."
   },

@@ -8,9 +8,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::LocalFuture;
 use crate::artefact::{ArtefactRef, ContentAddress, Schema, decode, encode};
+use crate::choices::{Placement, Question, RouteReport, UserChoices, made};
 use crate::ladder::Configuration;
 use crate::model_slot::{ModelLease, SlotOccupied};
-use crate::names::{ExportFormat, MemoryKind, Route, StageKind, StepKind};
+use crate::names::{ExportFormat, JobMode, MemoryKind, Route, StageKind, StepKind};
 use crate::schema::{
     BuildSettings, CalibrationResult, CalibrationSignal, CameraPoses, ClickPrompts, CompileReport,
     DepthPrior, Diagnostic, Export, GateVerdict, Mask, Mesh, NormalMap, OccupancyField,
@@ -108,6 +109,8 @@ impl StageDeclaration {
 pub enum StageError {
     /// The stage found a fault that it can explain.
     Diagnosed(Diagnostic),
+    /// Only the user can settle this question, and the job waits for the answer.
+    Question(Question, Diagnostic),
     /// The stage saw that it was cancelled.
     Cancelled,
     /// The host refused an allocation.
@@ -130,7 +133,9 @@ pub enum StageError {
 impl fmt::Display for StageError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Diagnosed(diagnostic) => f.write_str(&diagnostic.reason),
+            Self::Diagnosed(diagnostic) | Self::Question(_, diagnostic) => {
+                f.write_str(&diagnostic.reason)
+            }
             Self::Cancelled => f.write_str("cancelled"),
             Self::AllocationFailed { requested } => {
                 write!(f, "the host refused an allocation of {requested} bytes")
@@ -219,6 +224,9 @@ pub trait StageContext {
     /// The component that this attempt runs, where the job chose one for the stage.
     fn component(&self) -> Option<&str>;
 
+    /// The identifiers of the weights that the attempt's component may read, in the order in which they load.
+    fn weights(&self) -> Vec<String>;
+
     /// Records that the attempt is about to take the named step. It is durable when this returns, so a death in the step leaves it named (`A-019`). [`StepKind::Stage`] ends a special step.
     fn step<'a>(
         &'a self,
@@ -254,6 +262,12 @@ pub trait StageContext {
     /// Reads a scratch file of this attempt.
     fn read_scratch<'a>(&'a self, name: &'a str) -> LocalFuture<'a, Result<Vec<u8>, StageError>>;
 
+    /// Asks whether `bytes` more fit the attempt's budget, and allocates nothing. A step asks for all that it is about to hold by itself before it holds any of it, so that a budget it would pass is never passed (`A-121`).
+    ///
+    /// # Errors
+    /// Returns [`StageError::AllocationFailed`] if they do not.
+    fn admit(&self, bytes: u64) -> Result<(), StageError>;
+
     /// Allocates working memory within the attempt's budget.
     ///
     /// # Errors
@@ -262,6 +276,11 @@ pub trait StageContext {
 
     /// Starts a new payload that is written piece by piece.
     fn create<'a>(&'a self) -> LocalFuture<'a, Result<Box<dyn ArtefactWriter + 'a>, StageError>>;
+
+    /// As [`StageContext::create`], for a payload that only this attempt reads again, such as the output of one tile. The job does not keep it, and a stage that gives it as output fails. A job can have so many of them that its manifest would outgrow its chunk.
+    fn create_transient<'a>(
+        &'a self,
+    ) -> LocalFuture<'a, Result<Box<dyn ArtefactWriter + 'a>, StageError>>;
 
     /// Reports one finished work unit.
     fn work_unit_done(&self);
@@ -295,7 +314,9 @@ pub async fn read_all(
     context: &dyn StageContext,
     address: ContentAddress,
 ) -> Result<Vec<u8>, StageError> {
-    let mut bytes = Vec::new();
+    let size = context.size(address).await?;
+    // Grown piece by piece, it would hold up to three times the payload while it moves.
+    let mut bytes = Vec::with_capacity(size as usize);
     let mut index = 0;
     while let Some(chunk) = context.read_chunk(address, index).await? {
         bytes.extend_from_slice(&chunk);
@@ -451,6 +472,13 @@ exchange! {
         signals: Vec<ArtefactRef<CalibrationSignal>>,
         /// The depth and pose priors of native sensors.
         priors: Vec<ArtefactRef<DepthPrior>>,
+        /// What the user has said about the shape.
+        #[serde(default)]
+        choices: Option<ArtefactRef<UserChoices>>,
+        ;
+        /// What the job makes, or `None` for an organic shape.
+        #[serde(default)]
+        mode: Option<JobMode>,
     }
 }
 
@@ -477,9 +505,15 @@ exchange! {
         calibration: ArtefactRef<CalibrationResult>,
         /// The depth and pose priors of native sensors.
         priors: Vec<ArtefactRef<DepthPrior>>,
+        /// What the user has said about the shape.
+        #[serde(default)]
+        choices: Option<ArtefactRef<UserChoices>>,
         ;
-        /// The organic route, or `None` for a parametric job.
+        /// The organic route that the user chose, or `None` where the dispatcher chooses one or the job is parametric.
         route: Option<Route>,
+        /// What to make, or `None` for what [`made`] gives for the route.
+        #[serde(default)]
+        mode: Option<JobMode>,
     }
 }
 
@@ -490,6 +524,37 @@ exchange! {
         shape: ReconstructedShape,
         /// The provenance of its regions.
         provenance: ArtefactRef<ProvenanceTags>,
+        /// Where the shape stands in the frame of the cameras, for a generated one.
+        #[serde(default)]
+        placement: Option<ArtefactRef<Placement>>,
+        /// The parametric part of a hybrid, in the frame of the cameras.
+        #[serde(default)]
+        part: Option<ArtefactRef<ParametricRepresentation>>,
+        /// The provenance of that part's faces.
+        #[serde(default)]
+        part_provenance: Option<ArtefactRef<ProvenanceTags>>,
+        /// The camera poses in whose frame the shape stands, where any view has one.
+        #[serde(default)]
+        poses: Option<ArtefactRef<CameraPoses>>,
+        /// How the shape came about.
+        #[serde(default)]
+        report: Option<ArtefactRef<RouteReport>>,
+    }
+}
+
+impl ReconstructionOutput {
+    /// A shape by itself, as a model gives it.
+    #[must_use]
+    pub const fn of(shape: ReconstructedShape, provenance: ArtefactRef<ProvenanceTags>) -> Self {
+        Self {
+            shape,
+            provenance,
+            placement: None,
+            part: None,
+            part_provenance: None,
+            poses: None,
+            report: None,
+        }
     }
 }
 
@@ -500,6 +565,30 @@ exchange! {
         shape: ReconstructedShape,
         /// The provenance of its regions.
         provenance: ArtefactRef<ProvenanceTags>,
+        /// Where the shape stands in the frame of the cameras, for a generated one.
+        #[serde(default)]
+        placement: Option<ArtefactRef<Placement>>,
+        /// The parametric part of a hybrid, in the frame of the cameras.
+        #[serde(default)]
+        part: Option<ArtefactRef<ParametricRepresentation>>,
+        /// The provenance of that part's faces.
+        #[serde(default)]
+        part_provenance: Option<ArtefactRef<ProvenanceTags>>,
+        /// The camera poses in whose frame the shape stands, where any view has one.
+        #[serde(default)]
+        poses: Option<ArtefactRef<CameraPoses>>,
+        /// The accepted images, against which scale signals and a composition are judged.
+        #[serde(default)]
+        images: Vec<ArtefactRef<RawInput>>,
+        /// Their masks.
+        #[serde(default)]
+        masks: Vec<ArtefactRef<Mask>>,
+        /// The scale signals, which are judged again on the object where the second stage left one open (`A-036`, `A-091`).
+        #[serde(default)]
+        signals: Vec<ArtefactRef<CalibrationSignal>>,
+        /// What the user has said about the shape.
+        #[serde(default)]
+        choices: Option<ArtefactRef<UserChoices>>,
         /// The scale.
         calibration: ArtefactRef<CalibrationResult>,
         /// How to build and judge the solid, where the user has said so.
@@ -509,6 +598,34 @@ exchange! {
         format: ExportFormat,
         /// Whether to rebuild the solid as a thickened shell, which the user has confirmed after the warning (`A-042`).
         thicken: bool,
+    }
+}
+
+impl SolidificationInput {
+    /// A shape that stands where its model put it, with a settled scale and the default settings.
+    #[must_use]
+    pub const fn of(
+        shape: ReconstructedShape,
+        provenance: ArtefactRef<ProvenanceTags>,
+        calibration: ArtefactRef<CalibrationResult>,
+        format: ExportFormat,
+    ) -> Self {
+        Self {
+            shape,
+            provenance,
+            placement: None,
+            part: None,
+            part_provenance: None,
+            poses: None,
+            images: Vec::new(),
+            masks: Vec::new(),
+            signals: Vec::new(),
+            choices: None,
+            calibration,
+            settings: None,
+            format,
+            thicken: false,
+        }
     }
 }
 
@@ -525,6 +642,9 @@ exchange! {
         provenance: ArtefactRef<ProvenanceTags>,
         /// The compile report of a parametric part.
         compilation: Option<ArtefactRef<CompileReport>>,
+        /// The scale as judged on the reconstructed object, where the second stage had left a signal open.
+        #[serde(default)]
+        calibration: Option<ArtefactRef<CalibrationResult>>,
     }
 }
 
@@ -734,6 +854,15 @@ pub struct ComponentChoice {
     pub without_weight: Option<String>,
 }
 
+/// What a job made before its handoff, and the signals on the object that its second stage had judged by then.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Handoff {
+    /// What the job made.
+    pub mode: JobMode,
+    /// The signals on the object.
+    pub object_signals: Vec<ArtefactRef<CalibrationSignal>>,
+}
+
 /// What the user asked for. It names stored inputs by address only.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct JobRequest {
@@ -746,8 +875,20 @@ pub struct JobRequest {
     pub signals: Vec<ArtefactRef<CalibrationSignal>>,
     /// The depth and pose priors of native sensors.
     pub priors: Vec<ArtefactRef<DepthPrior>>,
-    /// The organic route, or `None` for a parametric job.
+    /// Signals whose endpoints were picked on the reconstructed object. In an organic job only the fourth stage judges them, so that they repeat no reconstruction.
+    #[serde(default)]
+    pub object_signals: Vec<ArtefactRef<CalibrationSignal>>,
+    /// The organic route that the user chose, or `None` where the dispatcher chooses one or the job is parametric.
     pub route: Option<Route>,
+    /// What to make, or `None` for what [`made`] gives for the route.
+    #[serde(default)]
+    pub mode: Option<JobMode>,
+    /// What the job was before the user took the organic handoff of a part that failed (`A-048`).
+    #[serde(default)]
+    pub handed_over: Option<Handoff>,
+    /// What the user has said about the shape.
+    #[serde(default)]
+    pub choices: Option<ArtefactRef<UserChoices>>,
     /// The format to export.
     pub format: ExportFormat,
     /// How to build and judge the solid, where the user has said so.
@@ -764,6 +905,62 @@ pub struct JobRequest {
 }
 
 impl JobRequest {
+    /// What the job makes.
+    #[must_use]
+    pub const fn made(&self) -> JobMode {
+        if self.handed_over.is_some() {
+            JobMode::Organic
+        } else {
+            made(self.mode, self.route)
+        }
+    }
+
+    /// Hands the job over to the organic `route`. The second stage keeps the input that it had, so its result stands.
+    pub fn hand_over(&mut self, route: Route) {
+        self.handed_over = Some(Handoff {
+            mode: self.made(),
+            object_signals: self.object_signals.clone(),
+        });
+        self.route = Some(route);
+    }
+
+    /// The signals that the second stage judges, and the mode that it judges them for. Neither changes with a handoff or with a signal that is picked after it, while a signal that the user takes back leaves the second stage too.
+    fn calibrated_with(&self) -> (Vec<ArtefactRef<CalibrationSignal>>, JobMode) {
+        match &self.handed_over {
+            Some(before) if before.mode != JobMode::Organic => {
+                let mut signals = self.signals.clone();
+                let picked = self.object_signals.iter();
+                signals.extend(picked.filter(|own| before.object_signals.contains(own)));
+                (signals, before.mode)
+            }
+            _ => match self.made() {
+                JobMode::Organic => (self.signals.clone(), JobMode::Organic),
+                // A part's depth is entered in millimetres, so the part itself depends on the scale.
+                part => (self.all_signals(), part),
+            },
+        }
+    }
+
+    fn all_signals(&self) -> Vec<ArtefactRef<CalibrationSignal>> {
+        [self.signals.as_slice(), &self.object_signals].concat()
+    }
+
+    /// The scale that holds for the job's exports: the fourth stage's where it judged the signals on the object, or else the second stage's.
+    #[must_use]
+    pub fn judged_scale(
+        &self,
+        given: &BTreeMap<StageKind, StageOutput>,
+    ) -> Option<ArtefactRef<CalibrationResult>> {
+        let again = match given.get(&StageKind::Solidification) {
+            Some(StageOutput::Solidification(output)) => output.calibration,
+            _ => None,
+        };
+        again.or_else(|| match given.get(&StageKind::Calibration) {
+            Some(StageOutput::Calibration(output)) => Some(output.calibration),
+            _ => None,
+        })
+    }
+
     /// What `stage` takes, given what the stages before it gave, or `None` while one of those is missing.
     #[must_use]
     pub fn input_of(
@@ -786,11 +983,14 @@ impl JobRequest {
             }),
             StageKind::Calibration => {
                 let ingested = ingested()?;
+                let (signals, mode) = self.calibrated_with();
                 StageInput::Calibration(CalibrationInput {
                     images: ingested.accepted,
                     masks: ingested.masks,
-                    signals: self.signals.clone(),
+                    signals,
                     priors: self.priors.clone(),
+                    choices: self.choices,
+                    mode: Some(mode),
                 })
             }
             StageKind::Reconstruction => {
@@ -801,7 +1001,13 @@ impl JobRequest {
                     poses: calibrated.poses,
                     calibration: calibrated.calibration,
                     priors: self.priors.clone(),
+                    choices: self.choices,
                     route: self.route,
+                    mode: if self.handed_over.is_some() {
+                        Some(JobMode::Organic)
+                    } else {
+                        self.mode
+                    },
                 })
             }
             StageKind::Solidification => {
@@ -810,10 +1016,19 @@ impl JobRequest {
                 else {
                     return None;
                 };
+                let (ingested, calibrated) = (ingested()?, calibrated()?);
                 StageInput::Solidification(SolidificationInput {
                     shape: shape.shape,
                     provenance: shape.provenance,
-                    calibration: calibrated()?.calibration,
+                    placement: shape.placement,
+                    part: shape.part,
+                    part_provenance: shape.part_provenance,
+                    poses: shape.poses.or(calibrated.poses),
+                    images: ingested.accepted,
+                    masks: ingested.masks,
+                    signals: self.all_signals(),
+                    choices: self.choices,
+                    calibration: calibrated.calibration,
                     settings: self.settings,
                     format: self.format,
                     thicken: self.thicken,
@@ -824,7 +1039,7 @@ impl JobRequest {
                     return Some(StageInput::Export(ExportInput::Part(PartExport {
                         part,
                         provenance,
-                        calibration: calibrated()?.calibration,
+                        calibration: self.judged_scale(given)?,
                         settings: self.settings,
                         format: self.format,
                     })));
@@ -858,6 +1073,13 @@ impl JobRequest {
             Some(StageOutput::Reconstruction(ReconstructionOutput {
                 shape: ReconstructedShape::Parametric(part),
                 provenance,
+                ..
+            }))
+            // A hybrid's part is exported by itself (`A-001`).
+            | Some(StageOutput::Reconstruction(ReconstructionOutput {
+                part: Some(part),
+                part_provenance: Some(provenance),
+                ..
             })) if self.format == ExportFormat::Step => Some((*part, *provenance)),
             _ => None,
         }

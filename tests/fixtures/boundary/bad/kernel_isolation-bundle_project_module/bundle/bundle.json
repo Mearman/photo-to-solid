@@ -21,9 +21,9 @@
    "entry": "clipper2-wasm"
   },
   {
-   "path": "photo-to-solid/mesh-tools/mesh_tools.wasm",
+   "path": "willeme/mesh-tools/mesh_tools.wasm",
    "sha256": "f885988ce90449d05e4bc707ac43709618c0329fe8f4b606fecd0352e9d48211",
-   "entry": "photo-to-solid"
+   "entry": "willeme"
   }
  ]
 }

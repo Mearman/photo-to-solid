@@ -24,7 +24,7 @@ pub fn gpu() -> MutexGuard<'static, ()> {
 
 /// The repository, or on a mobile host the folder that holds the files of it that the suite reads.
 pub fn root() -> PathBuf {
-    let files = std::env::var_os("PHOTO_TO_SOLID_FILES").map(PathBuf::from);
+    let files = std::env::var_os("WILLEME_FILES").map(PathBuf::from);
     files.unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../.."))
 }
 
@@ -34,7 +34,7 @@ pub fn text(path: &str) -> String {
 }
 
 pub fn workload() -> Workload {
-    let named = std::env::var("PHOTO_TO_SOLID_WORKLOAD");
+    let named = std::env::var("WILLEME_WORKLOAD");
     let path = named
         .as_deref()
         .unwrap_or("tests/fixtures/compute/dispatch_workload.json");
@@ -43,7 +43,7 @@ pub fn workload() -> Workload {
 
 pub fn tolerance(precision: WeightPrecision) -> f64 {
     let all: Value = serde_json::from_str(&text("configs/parity_tolerances.json")).unwrap();
-    let key = precision.name().to_uppercase();
+    let key = precision.tolerance_key();
     let entry = &all["tensor_outputs"]["values"][key]["value"];
     entry.as_f64().unwrap()
 }

@@ -1,0 +1,13 @@
+A tilted photo is not rectified.
+
+--- a/crates/cad-ir/src/parts.rs
++++ b/crates/cad-ir/src/parts.rs
+@@ -409,7 +409,7 @@
+                 x: IDENTITY[0],
+                 y: IDENTITY[1],
+             };
+-            (plane, camera, Flat::of(outline, |pixel| found.flat(pixel)))
++            (plane, camera, Flat::of(outline, |pixel| found.flat(pixel).and(Some(*pixel))))
+         } else {
+             notices.push(AS_TAKEN.to_owned());
+             // At a depth of one focal length, one unit is one pixel.

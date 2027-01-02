@@ -10,10 +10,16 @@ use core_contracts::component::{ComputeBackend, KernelCall};
 use core_contracts::stage::{StageContext, StageError};
 use core_contracts::version::ContractVersion;
 use orchestrator::compute::{Layer, Network};
+use orchestrator::neural::{
+    Function, Merge, Window, blend_layer, combine_layer, map_layer, normalise_layer, product_layer,
+    quantise_layer, softmax_layer, summary_layer,
+};
 use orchestrator::stereo::{GreyView, PLANE_NUMBERS, Patch, Pixels, ViewPair, nearest_layer};
 use serde::Deserialize;
 
-use crate::kernel::{BLOCK, Kernel, MISSING, NEIGHBOURS, Operator, WeightPrecision, bytes, floats};
+use crate::kernel::{
+    BLOCK_HEAD, Kernel, MISSING, NEIGHBOURS, Operator, WeightPrecision, bytes, floats,
+};
 use crate::weights::{Header, LoadedWeight, Tensor, VERSION, WeightError, WeightFile, write};
 
 /// The content of `tests/fixtures/compute/dispatch_workload.json`, or of a file like it.
@@ -42,7 +48,7 @@ pub struct Case {
     pub columns: u32,
     /// The positions.
     pub positions: u32,
-    /// The rows of one attention head, or the depth, height, and width of the grid, or the width and height of both views and the parity of the pixels.
+    /// The rows of one attention head, or the depth, height, and width of the grid, or the width and height of both views and the parity of the pixels. For a two-dimensional convolution of a square image the side, the step, and the dilation of the kernel, which has a border of as many zeros as keeps the size at a step of 1. For products the number of pairs. For a function of single numbers its code.
     pub shape: [u32; 3],
 }
 
@@ -112,6 +118,15 @@ impl Case {
                 return random_bytes(self.seed, ACTIVATIONS, self.columns * self.positions * 4);
             }
             Ok(Operator::PlaneCost) => return self.with_pair(|pair| pair.encode()),
+            Ok(
+                Operator::Softmax
+                | Operator::Normalise
+                | Operator::Summary
+                | Operator::Map
+                | Operator::Combine,
+            ) => return Vec::new(),
+            // The two ends lie on both sides of 0, and some numbers beyond them.
+            Ok(Operator::Quantise) => return bytes(&[-0.75, 0.875]),
             _ => {}
         }
         let mut numbers = Numbers::new(self.seed, ACTIVATIONS);
@@ -158,7 +173,67 @@ impl Case {
             Operator::DenseConvolution | Operator::SparseConvolution => {
                 (self.rows, self.columns * NEIGHBOURS)
             }
+            Operator::Convolution => (self.rows, self.columns * self.shape[0] * self.shape[0]),
+            Operator::Product => (self.rows, self.columns / self.shape[0] + 1),
+            Operator::Softmax
+            | Operator::Normalise
+            | Operator::Summary
+            | Operator::Map
+            | Operator::Combine
+            | Operator::Blend
+            | Operator::Quantise => (self.rows, self.columns * self.positions),
         }
+    }
+
+    /// The window of a case with a two-dimensional convolution.
+    fn window(&self) -> Window {
+        let side = self.positions.isqrt();
+        let [kernel, step, dilation] = self.shape;
+        let border = dilation * (kernel - 1) / 2;
+        let output = (side + 2 * border - dilation * (kernel - 1) - 1) / step + 1;
+        Window {
+            input: [side; 2],
+            output: [output; 2],
+            kernel: [kernel; 2],
+            strides: [step; 2],
+            dilations: [dilation; 2],
+            start: [-border.cast_signed(); 2],
+        }
+    }
+
+    /// The numbers that a kernel on single numbers takes as its rows. A function that a negative number or 0 has no value of gets none.
+    fn numbers(&self, operator: Operator, rows: u32, columns: u32) -> Vec<u8> {
+        let mut numbers = Numbers::new(self.seed, WEIGHTS);
+        let positive = match operator {
+            Operator::Map => Function::of(self.shape[0]) == Some(Function::Sqrt),
+            Operator::Combine => matches!(
+                Merge::of(self.shape[0]),
+                Some(Merge::Divide | Merge::Power | Merge::Modulo)
+            ),
+            _ => false,
+        };
+        // Few different numbers, so that some are equal and some are 0.
+        let whole = match operator {
+            Operator::Map => Function::of(self.shape[0]) == Some(Function::Not),
+            Operator::Combine => matches!(
+                Merge::of(self.shape[0]),
+                Some(Merge::Equal | Merge::AtLeast | Merge::Above | Merge::Below | Merge::Choose)
+            ),
+            _ => false,
+        };
+        let mut drawn: Vec<f32> = (0..rows * columns)
+            .map(|_| match numbers.unit() {
+                number if positive => number.abs() + 0.25,
+                number if whole => (number * 2.0).round(),
+                number => number * 4.0,
+            })
+            .collect();
+        if operator == Operator::Product {
+            for (row, numbers) in (0..rows).zip(drawn.chunks_exact_mut(columns as usize)) {
+                numbers[0] = f32::from_bits(row * self.shape[0] / rows);
+            }
+        }
+        bytes(&drawn)
     }
 
     /// The generated weight rows. Their size falls with the number of columns, so that no output is large.
@@ -170,6 +245,9 @@ impl Case {
         let (rows, columns) = self.weight_shape(kernel.operator);
         if kernel.operator == Operator::Nearest {
             return Ok(random_bytes(self.seed, WEIGHTS, rows * columns * 4));
+        }
+        if kernel.operator.is_on_numbers() {
+            return Ok(self.numbers(kernel.operator, rows, columns));
         }
         let mut numbers = Numbers::new(self.seed, WEIGHTS);
         if kernel.operator == Operator::PlaneCost {
@@ -192,18 +270,17 @@ impl Case {
                 file.resize(start + kernel.precision.row_bytes(columns) as usize, 0);
                 continue;
             }
-            for _ in 0..columns.div_ceil(BLOCK) {
+            for _ in 0..columns.div_ceil(kernel.precision.block()) {
                 let head = numbers.draw();
                 let (middle, spread) = match kernel.precision {
-                    WeightPrecision::Int4 => (8, 4),
+                    WeightPrecision::Int4 | WeightPrecision::Int4Fine => (8, 4),
                     _ => (128, 64),
                 };
                 let scale = size / middle as f32 * (1.0 + (head & 255) as f32 / 256.0);
                 let zero = middle - spread / 2 + (head >> 8) as u32 % spread;
                 file.extend(scale.to_le_bytes());
                 file.extend(zero.to_le_bytes());
-                let codes = kernel.precision.row_bytes(BLOCK) - 8;
-                for _ in 0..codes / 8 {
+                for _ in 0..(kernel.precision.block_bytes() - BLOCK_HEAD) / 8 {
                     file.extend(numbers.draw().to_le_bytes());
                 }
             }
@@ -247,6 +324,13 @@ impl Case {
                 };
                 return Ok(self.with_pair(|pair| pair.layer(self.rows, pixels)));
             }
+            Operator::Convolution => {
+                let (_, weights) = self.weight_shape(kernel.operator);
+                let bytes = kernel.precision.row_bytes(weights);
+                let name = kernel.precision.name();
+                return Ok(self.window().layer(name, self.columns, self.rows, bytes));
+            }
+            operator if operator.is_on_numbers() => return self.on_numbers(operator),
             _ => {}
         }
         let (rows, columns) = self.weight_shape(kernel.operator);
@@ -277,6 +361,29 @@ impl Case {
         })
     }
 
+    /// The case of a kernel on single numbers as a layer.
+    fn on_numbers(&self, operator: Operator) -> Result<Layer, String> {
+        let (rows, length) = (self.rows, self.positions);
+        let code = self.shape[0];
+        let unknown = || format!("{} has no function {code}", self.kernel);
+        Ok(match operator {
+            Operator::Product => product_layer(code, self.columns / code, rows, length),
+            Operator::Softmax => softmax_layer(rows, length),
+            Operator::Normalise => normalise_layer(1e-5, rows, length),
+            Operator::Summary => summary_layer(rows, length),
+            Operator::Quantise => quantise_layer(rows, length),
+            Operator::Blend => blend_layer(self.columns, rows, length),
+            Operator::Combine => {
+                let merge = Merge::of(code).ok_or_else(unknown)?;
+                combine_layer(merge, self.columns, rows, length)
+            }
+            _ => {
+                let function = Function::of(code).ok_or_else(unknown)?;
+                map_layer(function, 0.75, 1.5, rows, length)
+            }
+        })
+    }
+
     /// Runs the whole case, given as `layer`, on other activations and weights than its own if the caller wants.
     ///
     /// # Errors
@@ -292,7 +399,7 @@ impl Case {
         let call = KernelCall {
             kernel: &layer.kernel,
             inputs: &[activations, weights, &layer.extra],
-            parameters: &[self.rows, self.columns, self.positions, a, b, c],
+            parameters: &[self.rows, layer.columns, layer.positions, a, b, c],
             output_bytes: layer.output_bytes(self.rows),
             submission: 1,
         };
@@ -335,7 +442,7 @@ impl Case {
         Ok(run(KernelCall {
             kernel: &self.kernel,
             inputs: &[&activations, &weights, &layer.extra],
-            parameters: &[self.rows, self.columns, self.positions, a, b, c],
+            parameters: &[self.rows, layer.columns, layer.positions, a, b, c],
             output_bytes: layer.output_bytes(self.rows),
             submission,
         }))

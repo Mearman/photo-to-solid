@@ -1,0 +1,13 @@
+Cameras that look along one line are said to cross.
+
+--- a/crates/cad-ir/src/parts.rs
++++ b/crates/cad-ir/src/parts.rs
+@@ -179,7 +179,7 @@
+ /// The angle in degrees between the lines of two directions, opposite ones included.
+ fn between(one: &Vector, two: &Vector) -> f64 {
+     let apart = angle(one, two).to_degrees();
+-    apart.min(180.0 - apart)
++    apart
+ }
+ 
+ /// Whether an assigned axis is one: two unit vectors along different axes of the object.

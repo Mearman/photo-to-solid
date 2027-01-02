@@ -1,0 +1,126 @@
+{
+ "ormbg": [
+  {
+   "dataset": "schirrmacher-humans",
+   "stated_by": "https://huggingface.co/schirrmacher/ormbg/raw/6253b318240ef7a8670017b88d242f9f87f5abeb/README.md"
+  },
+  {
+   "dataset": "ormbg-blenderproc-10k",
+   "stated_by": "https://huggingface.co/schirrmacher/ormbg/raw/6253b318240ef7a8670017b88d242f9f87f5abeb/README.md"
+  },
+  {
+   "dataset": "p3m-10k",
+   "stated_by": "https://huggingface.co/schirrmacher/ormbg/raw/6253b318240ef7a8670017b88d242f9f87f5abeb/README.md"
+  },
+  {
+   "dataset": "aim-500",
+   "stated_by": "https://huggingface.co/schirrmacher/ormbg/raw/6253b318240ef7a8670017b88d242f9f87f5abeb/README.md"
+  },
+  {
+   "dataset": "ppm-100",
+   "stated_by": "https://huggingface.co/schirrmacher/ormbg/raw/6253b318240ef7a8670017b88d242f9f87f5abeb/README.md"
+  }
+ ],
+ "birefnet-lite": [
+  {
+   "dataset": "dis5k",
+   "stated_by": "https://github.com/ZhengPeng7/BiRefNet"
+  },
+  {
+   "dataset": "duts",
+   "stated_by": "https://github.com/ZhengPeng7/BiRefNet"
+  },
+  {
+   "dataset": "hrsod",
+   "stated_by": "https://github.com/ZhengPeng7/BiRefNet"
+  },
+  {
+   "dataset": "uhrsd",
+   "stated_by": "https://github.com/ZhengPeng7/BiRefNet"
+  },
+  {
+   "dataset": "hrs10k",
+   "stated_by": "https://github.com/ZhengPeng7/BiRefNet"
+  },
+  {
+   "dataset": "p3m-10k",
+   "stated_by": "https://github.com/ZhengPeng7/BiRefNet"
+  },
+  {
+   "dataset": "schirrmacher-humans",
+   "stated_by": "https://github.com/ZhengPeng7/BiRefNet"
+  }
+ ],
+ "sam2.1-tiny-int8": [
+  {
+   "dataset": "sa-1b",
+   "stated_by": "https://arxiv.org/abs/2408.00714"
+  },
+  {
+   "dataset": "sa-v",
+   "stated_by": "https://arxiv.org/abs/2408.00714"
+  },
+  {
+   "dataset": "sam2-internal",
+   "stated_by": "https://arxiv.org/abs/2408.00714"
+  }
+ ],
+ "sam2.1-tiny-fp16": [
+  {
+   "dataset": "sa-1b",
+   "stated_by": "https://arxiv.org/abs/2408.00714"
+  },
+  {
+   "dataset": "sa-v",
+   "stated_by": "https://arxiv.org/abs/2408.00714"
+  },
+  {
+   "dataset": "sam2-internal",
+   "stated_by": "https://arxiv.org/abs/2408.00714"
+  }
+ ],
+ "sam2.1-tiny-q4f16": [
+  {
+   "dataset": "sa-1b",
+   "stated_by": "https://arxiv.org/abs/2408.00714"
+  },
+  {
+   "dataset": "sa-v",
+   "stated_by": "https://arxiv.org/abs/2408.00714"
+  },
+  {
+   "dataset": "sam2-internal",
+   "stated_by": "https://arxiv.org/abs/2408.00714"
+  }
+ ],
+ "trellis-v1": [
+  {
+   "dataset": "trellis-500k",
+   "stated_by": "https://github.com/microsoft/TRELLIS/blob/193e0502b5cb3eb5997ec457d5340e95d09b158e/DATASET.md"
+  },
+  {
+   "dataset": "lvd-142m",
+   "stated_by": "https://arxiv.org/abs/2304.07193"
+  }
+ ],
+ "mdt-dist": [
+  {
+   "dataset": "trellis-500k",
+   "stated_by": "https://github.com/microsoft/TRELLIS/blob/193e0502b5cb3eb5997ec457d5340e95d09b158e/DATASET.md"
+  },
+  {
+   "dataset": "lvd-142m",
+   "stated_by": "https://arxiv.org/abs/2304.07193"
+  }
+ ],
+ "triposr": [
+  {
+   "dataset": "objaverse",
+   "stated_by": "https://arxiv.org/abs/2403.02151"
+  },
+  {
+   "dataset": "imagenet-1k",
+   "stated_by": "https://arxiv.org/abs/2104.14294"
+  }
+ ]
+}

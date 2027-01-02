@@ -1,4 +1,4 @@
-// Configures the browser of a mobile host, through Appium. scripts/verify_task.py names the environment in PHOTO_TO_SOLID_ENVIRONMENT, which decides the browser.
+// Configures the browser of a mobile host, through Appium. scripts/verify_task.py names the environment in WILLEME_ENVIRONMENT, which decides the browser.
 import { type ChildProcess, execFileSync, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync, globSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
@@ -48,7 +48,7 @@ const HOSTS = {
   },
 };
 
-const environment = process.env.PHOTO_TO_SOLID_ENVIRONMENT ?? (process.platform === 'darwin' ? 'macos-ci' : 'linux-ci');
+const environment = process.env.WILLEME_ENVIRONMENT ?? (process.platform === 'darwin' ? 'macos-ci' : 'linux-ci');
 const chosen = HOSTS[environment as keyof typeof HOSTS];
 if (chosen === undefined) throw new Error(`${environment} has no mobile browser`);
 
@@ -61,10 +61,10 @@ function bootAndroid(): void {
     // The name of a package is its folder with semicolons.
     const image = globSync('system-images/*/*/*', { cwd: process.env.ANDROID_HOME }).sort().at(-1)?.replaceAll('/', ';');
     if (image === undefined) throw new Error('no Android system image is installed');
-    execFileSync('avdmanager', ['create', 'avd', '--force', '--name', 'photo-to-solid-web', '--package', image], { input: 'no\n' });
+    execFileSync('avdmanager', ['create', 'avd', '--force', '--name', 'willeme-web', '--package', image], { input: 'no\n' });
     // The memory is that of the mobile reference host.
     const { reference_hosts: hosts } = JSON.parse(readFileSync(join(ROOT, 'configs/benchmark.json'), 'utf8')) as { reference_hosts: { mobile: { memory_gib: number } } };
-    emulator = spawn('emulator', ['-avd', 'photo-to-solid-web', '-memory', String(hosts.mobile.memory_gib * 1024), '-no-window', '-no-audio', '-no-boot-anim', '-gpu', 'swiftshader_indirect'], { stdio: 'ignore' });
+    emulator = spawn('emulator', ['-avd', 'willeme-web', '-memory', String(hosts.mobile.memory_gib * 1024), '-no-window', '-no-audio', '-no-boot-anim', '-gpu', 'swiftshader_indirect'], { stdio: 'ignore' });
   }
   const booted = 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 1; done';
   execFileSync('adb', ['wait-for-device', 'shell', booted], { timeout: BOOT });
@@ -113,7 +113,7 @@ export const configure = (specs: string, build: () => void = buildSuite) => ({
   framework: 'mocha',
   mochaOpts: {
     timeout: TEST,
-    grep: process.env.PHOTO_TO_SOLID_ONLY ? new RegExp(`${process.env.PHOTO_TO_SOLID_ONLY}$`) : undefined,
+    grep: process.env.WILLEME_ONLY ? new RegExp(`${process.env.WILLEME_ONLY}$`) : undefined,
   },
   reporters: [[join(ROOT, 'scripts/reporters/wdio.ts'), { logFile: join(LINES, `${chosen.host}.txt`) }]],
 

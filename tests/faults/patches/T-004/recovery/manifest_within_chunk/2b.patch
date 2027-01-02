@@ -1,0 +1,10 @@
+The diagnostic keeps the limit to itself.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1463,3 +1463,3 @@
+         let unfit = faults.iter().find_map(|fault| match &fault.error {
+-            StoreError::Manifest(reason) => Some(format!("{}: {reason}", Item::Record)),
++            StoreError::Manifest(_) => Some(Item::Record.to_string()),
+             _ => None,

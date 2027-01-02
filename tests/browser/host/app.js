@@ -25,6 +25,7 @@ window.ended = (async () => {
   const event = await prepare_page();
   if (event) log(`event ${event}`);
   const worker = new Worker(`worker.js?role=app&app=${number}&touches=${navigator.maxTouchPoints}`, { type: 'module' });
+  window.worker = worker;
   document.addEventListener('visibilitychange', () => worker.postMessage({ word: document.visibilityState }));
   await new Promise((done, failed) => {
     worker.onerror = (error) => failed(new Error(error.message));

@@ -1,0 +1,12 @@
+Metal puts the threads of every group in one row.
+Environments: mac-local
+
+--- a/crates/compute-backend/src/gpu/metal.rs
++++ b/crates/compute-backend/src/gpu/metal.rs
+@@ -205,5 +205,5 @@
+             step => {
+                 let (pipeline, threads) = &self.steps[&step];
+-                (pipeline, pass.groups, *threads)
++                (pipeline, pass.groups, [threads.iter().product(), 1, 1])
+             }
+         };

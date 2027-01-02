@@ -161,6 +161,7 @@ dependencies = [
  "clipper-adapter",
  "core-contracts",
  "manifold-adapter",
+ "measured-recon",
  "orchestrator",
  "pollster",
  "runtime-testkit",
@@ -467,6 +468,42 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1e6853b52649d4ac5c0bd02320cddc5ba956bdb407c4b75a2c6b75bf51500f8c"
 dependencies = [
  "simd-adler32",
+]
+
+[[package]]
+name = "fetch-native"
+version = "0.1.0"
+dependencies = [
+ "core-contracts",
+ "libloading",
+ "orchestrator",
+ "pollster",
+ "runtime-testkit",
+]
+
+[[package]]
+name = "fetch-test-host"
+version = "0.1.0"
+dependencies = [
+ "core-contracts",
+ "fetch-web",
+ "js-sys",
+ "orchestrator",
+ "runtime-testkit",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+]
+
+[[package]]
+name = "fetch-web"
+version = "0.1.0"
+dependencies = [
+ "core-contracts",
+ "js-sys",
+ "orchestrator",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
 ]
 
 [[package]]
@@ -785,6 +822,7 @@ dependencies = [
  "recon-testkit",
  "runtime-testkit",
  "serde_json",
+ "solid-engine",
 ]
 
 [[package]]
@@ -1115,13 +1153,23 @@ name = "orchestrator"
 version = "0.1.0"
 dependencies = [
  "artefact-store",
+ "cad-ir",
+ "cad-testkit",
  "core-contracts",
+ "ingestion-calibration",
+ "manifold-adapter",
+ "measured-recon",
+ "occt-adapter",
+ "png",
  "pollster",
+ "recon-testkit",
  "runtime-testkit",
  "serde",
  "serde_json",
  "solid-engine",
  "solid-testkit",
+ "stage-runtime",
+ "store-native",
  "zip",
 ]
 

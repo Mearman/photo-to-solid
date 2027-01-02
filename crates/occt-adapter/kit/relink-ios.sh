@@ -19,7 +19,7 @@ sdk=$(cat sdk)
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-PHOTO_TO_SOLID_OCCT_BUILD=${PHOTO_TO_SOLID_OCCT_BUILD:-$PWD/kernel} PHOTO_TO_SOLID_MARKER=$marker scripts/native_occt.sh --build "$place" "$work/kernel"
+WILLEME_OCCT_BUILD=${WILLEME_OCCT_BUILD:-$PWD/kernel} WILLEME_MARKER=$marker scripts/native_occt.sh --build "$place" "$work/kernel"
 unzip -q unsigned.zip -d "$work/application"
 application=$(find "$work/application" -maxdepth 1 -name '*.app')
 cp "$work"/kernel/*.dylib "$application/Frameworks/"

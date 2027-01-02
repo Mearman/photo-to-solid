@@ -1,0 +1,21 @@
+The commercial terms of a weight of the table are unknown.
+
+--- a/manifests/deps.json
++++ b/manifests/deps.json
+@@ -13149,15 +13149,15 @@
+             "sha256": "839f152930d3becf14d4fc5e37a594929eaf3708ec09f7226f555364b0e27a8d"
+           }
+         ],
+         "territory": {
+           "verdict": "cleared"
+         },
+         "commercial": {
+-          "verdict": "cleared",
++          "verdict": "unknown",
+           "grant": {
+             "commercial_use": true,
+             "redistribution": true,
+             "modification": true,
+             "output_use": true,
+             "worldwide": true,
+             "irrevocable": true,

@@ -1,0 +1,12 @@
+A component keeps its first network while it loads the next one.
+
+--- a/crates/orchestrator/src/adapters.rs
++++ b/crates/orchestrator/src/adapters.rs
+@@ -69,6 +69,7 @@
+         let Some(inputs) = each(turn) else { break };
+         take(turn, model.run(context, &inputs).await?)?;
+     }
++    std::mem::forget(model);
+     Ok(())
+ }
+ 

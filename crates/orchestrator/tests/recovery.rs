@@ -9,7 +9,7 @@ use artefact_store::digest::Sha256;
 use artefact_store::inventory::StoredWeight;
 use artefact_store::manifest::{Item, JobManifest, TimeLimit};
 use artefact_store::memory::Call;
-use artefact_store::storage::{Key, StorageError};
+use artefact_store::storage::{BLOBS, Key, StorageError};
 use artefact_store::store::WeightAnchor;
 use core_contracts::LocalFuture;
 use core_contracts::artefact::{ContentAddress, decode, encode};
@@ -509,6 +509,66 @@ fn reclaim() {
         Ok(Deletion::Done)
     );
     assert_eq!(before - stored(&world), 26);
+}
+
+/// The bytes of the newest manifest of the mock job.
+fn manifest_size(manifest: &JobManifest) -> usize {
+    encode(manifest).unwrap().len()
+}
+
+#[test]
+fn manifest_within_chunk() {
+    // Each tile is a payload of its own, and the names of all of them would fill several chunks.
+    const TILES: usize = 2000;
+    let world = World::new();
+    let chunk = world.chunk.get();
+    assert!(TILES * ContentAddress::from_digest([0; 32]).to_string().len() > chunk);
+    let tiled = Order::new().told(Reconstruction, &format!("tiles:{TILES}"));
+    let (host, orchestrator, owned) = begin(&world, &tiled);
+    let submitted = manifest_size(&owned.manifest());
+    assert_eq!(run(&host, &orchestrator, &owned), Some(JobState::Completed));
+    let manifest = owned.manifest();
+    assert!(manifest_size(&manifest) < chunk);
+
+    // Every output is kept, and no tile, whose blobs go with the job's end.
+    for address in manifest.outputs.values().flatten() {
+        let record = &manifest.artefacts[address];
+        assert!(wait(orchestrator.store().has_payload(record)).unwrap());
+    }
+    for number in [0, TILES - 1] {
+        let bytes = format!("tile {number}");
+        let tile = wait(orchestrator.store().address(bytes.as_bytes())).unwrap();
+        assert!(!manifest.artefacts.contains_key(&tile));
+    }
+    let blobs = wait(orchestrator.store().storage().list(BLOBS)).unwrap();
+    let chunks = manifest.artefacts.values().flat_map(|kept| &kept.chunks);
+    assert_eq!(blobs.len(), chunks.collect::<BTreeSet<_>>().len());
+
+    // A chunk that holds the job's inputs and not its outputs: the job fails, and nothing of it is called missing.
+    let finished = manifest_size(&manifest);
+    let world = World::new();
+    world.chunk.set(usize::midpoint(submitted, finished));
+    let (host, orchestrator, owned) = begin(&world, &Order::new());
+    assert_eq!(run(&host, &orchestrator, &owned), Some(JobState::Failed));
+    let unfit = |manifest: &JobManifest| {
+        let reason = manifest.diagnostic.as_ref().map(|found| &found.reason);
+        manifest.state == JobState::Failed
+            && manifest.troubles.is_empty()
+            && clear(manifest)
+            && reason.is_some_and(|reason| reason.contains("state record: larger than one chunk"))
+    };
+    assert!(
+        unfit(&owned.manifest()),
+        "{:?}",
+        owned.manifest().diagnostic
+    );
+    drop((host, orchestrator, owned));
+    let (_, _, owned) = relaunch(&world);
+    assert!(
+        unfit(&owned.manifest()),
+        "{:?}",
+        owned.manifest().diagnostic
+    );
 }
 
 #[test]

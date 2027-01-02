@@ -1,4 +1,4 @@
-// Writes the path of every file that a Node program reads to the file that PHOTO_TO_SOLID_READS names, one to a line. `check_licences.py` loads it into the programs of a build through NODE_OPTIONS, to learn what a compiler of JavaScript put into its product.
+// Writes the path of every file that a Node program reads to the file that WILLEME_READS names, one to a line. `check_licences.py` loads it into the programs of a build through NODE_OPTIONS, to learn what a compiler of JavaScript put into its product.
 // Files in the temporary folder are left out: the build made them from what it had read before.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -6,7 +6,7 @@ import path from 'node:path';
 import { syncBuiltinESMExports } from 'node:module';
 import { fileURLToPath } from 'node:url';
 
-const log = process.env.PHOTO_TO_SOLID_READS;
+const log = process.env.WILLEME_READS;
 const temporary = fs.realpathSync(os.tmpdir()) + path.sep;
 
 function record(file) {

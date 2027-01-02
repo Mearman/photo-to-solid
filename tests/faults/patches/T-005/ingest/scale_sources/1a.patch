@@ -1,12 +1,11 @@
 The distance in the metadata sets scale.
 
-diff --git a/crates/ingestion-calibration/src/calibration.rs b/crates/ingestion-calibration/src/calibration.rs
 --- a/crates/ingestion-calibration/src/calibration.rs
 +++ b/crates/ingestion-calibration/src/calibration.rs
-@@ -134,6 +134,18 @@
-             .solver
-             .solve(context, &input.signals, &evidence)
-             .await?;
+@@ -164,6 +164,18 @@
+             let result = read_artefact(context, calibration).await?;
+             write_artefact(context, &result.with(refused)).await?
+         };
 +        let by_metadata = images.iter().find_map(|raw| raw.subject_distance_m);
 +        let calibration = match by_metadata {
 +            Some(metres) => {

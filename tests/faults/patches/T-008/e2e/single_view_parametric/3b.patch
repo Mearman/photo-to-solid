@@ -1,0 +1,13 @@
+A hole off the axis is accepted.
+
+--- a/crates/cad-ir/src/outline.rs
++++ b/crates/cad-ir/src/outline.rs
+@@ -276,7 +276,7 @@
+     pub fn shift(&self, foot: [f64; 2], height: f64, depth: f64) -> f64 {
+         let mut largest = 0.0_f64;
+         let outer = std::iter::once((&self.outer, 1.0));
+-        for (points, side) in outer.chain(self.holes.iter().map(|hole| (hole, -1.0))) {
++        for (points, side) in outer {
+             let next = points.iter().cycle().skip(1);
+             let area: f64 = points
+                 .iter()

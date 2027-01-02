@@ -39,6 +39,8 @@ pub enum Step {
     Nearest,
     /// Scores planes.
     PlaneCost,
+    /// Computes this operator on single numbers.
+    Numbers(Operator),
     /// Writes the number of the submission.
     Number,
 }
@@ -49,27 +51,52 @@ impl Step {
         Self::Unpack(WeightPrecision::Fp16),
         Self::Unpack(WeightPrecision::Int8),
         Self::Unpack(WeightPrecision::Int4),
+        Self::Unpack(WeightPrecision::Int8Fine),
+        Self::Unpack(WeightPrecision::Int4Fine),
         Self::Gather(Operator::MatrixProduct),
         Self::Gather(Operator::DenseConvolution),
         Self::Gather(Operator::SparseConvolution),
+        Self::Gather(Operator::Convolution),
         Self::Multiply,
         Self::Halve,
         Self::Softmax,
         Self::Nearest,
         Self::PlaneCost,
+        Self::Numbers(Operator::Product),
+        Self::Numbers(Operator::Softmax),
+        Self::Numbers(Operator::Normalise),
+        Self::Numbers(Operator::Summary),
+        Self::Numbers(Operator::Map),
+        Self::Numbers(Operator::Combine),
+        Self::Numbers(Operator::Blend),
+        Self::Numbers(Operator::Quantise),
         Self::Number,
     ];
 
     /// The parts of the text that make up the step.
     const fn parts(self) -> &'static [&'static str] {
         match self {
+            // Words that are read as they are need no such step.
             Self::Unpack(WeightPrecision::Fp32) => &[],
+            Self::Unpack(WeightPrecision::Int8Fine) => &["unpack", "unpack-int8-32"],
+            Self::Unpack(WeightPrecision::Int4Fine) => &["unpack", "unpack-int4-32"],
             Self::Unpack(WeightPrecision::Fp16) => &["unpack", "unpack-fp16"],
             Self::Unpack(WeightPrecision::Int8) => &["unpack", "unpack-int8"],
             Self::Unpack(WeightPrecision::Int4) => &["unpack", "unpack-int4"],
             Self::Gather(Operator::DenseConvolution) => &["gather", "gather-dense"],
             Self::Gather(Operator::SparseConvolution) => &["gather", "gather-sparse"],
+            Self::Gather(Operator::Convolution) => &["gather", "gather-image"],
             Self::Gather(_) => &["gather", "gather-plain"],
+            Self::Numbers(Operator::Product) => &["product"],
+            Self::Numbers(Operator::Softmax) => &["numbers", "rows", "shares"],
+            Self::Numbers(Operator::Normalise) => &["numbers", "rows", "normalise"],
+            Self::Numbers(Operator::Summary) => &["numbers", "rows", "summary"],
+            Self::Numbers(Operator::Map) => &["numbers", "places", "map"],
+            Self::Numbers(Operator::Combine) => &["numbers", "places", "combine"],
+            Self::Numbers(Operator::Blend) => &["numbers", "places", "blend"],
+            Self::Numbers(Operator::Quantise) => &["numbers", "places", "quantise"],
+            // The others have stored weights or belong to measured reconstruction.
+            Self::Numbers(_) => &[],
             Self::Multiply => &["multiply"],
             Self::Halve => &["halve"],
             Self::Softmax => &["softmax"],
@@ -261,6 +288,10 @@ impl<'a> Program<'a> {
             builder.stereo(&checked, [stored, activations], output);
             return builder.finish(call, stored, allowance);
         }
+        if checked.kernel.operator.is_on_numbers() {
+            builder.numbers(&checked, [stored, activations], output);
+            return builder.finish(call, stored, allowance);
+        }
         let neighbours = match checked.neighbours {
             [] => activations,
             table => builder.buffer(Content::Given(table)),
@@ -342,10 +373,9 @@ impl<'a> Builder<'a> {
     fn stereo(&mut self, call: &Checked<'_>, sources: [usize; 2], output: usize) {
         let (rows, outputs) = (call.rows, call.outputs());
         if call.kernel.operator == Operator::Nearest {
-            // One group finds the neighbours of one descriptor. No axis may have more than 65,535 groups.
-            let groups = [rows.min(GROUPS_ACROSS), rows.div_ceil(GROUPS_ACROSS)];
+            // One group finds the neighbours of one descriptor.
             let parameters = [rows, call.positions, GROUPS_ACROSS];
-            self.pass(Step::Nearest, &parameters, sources, output, groups);
+            self.pass(Step::Nearest, &parameters, sources, output, spread(rows));
         } else {
             let [width, height, parity] = call.shape;
             let parameters = [rows, outputs, width, height, parity];
@@ -353,6 +383,11 @@ impl<'a> Builder<'a> {
             self.pass(Step::PlaneCost, &parameters, sources, output, groups);
         }
     }
+}
+
+/// Lays groups out along two axes, of which none may have more than 65,535.
+fn spread(groups: u32) -> [u32; 2] {
+    [groups.min(GROUPS_ACROSS), groups.div_ceil(GROUPS_ACROSS)]
 }
 
 /// Divides `count` columns into ranges whose matrix with `rows` rows stays within `bytes`.
@@ -375,6 +410,34 @@ fn ranges(
 }
 
 impl Builder<'_> {
+    /// The one pass of a kernel on single numbers.
+    fn numbers(&mut self, call: &Checked<'_>, sources: [usize; 2], output: usize) {
+        let operator = call.kernel.operator;
+        let (rows, length) = (call.rows, call.outputs());
+        let [first, second, third] = call.shape;
+        let all = rows * length;
+        let (parameters, groups) = match operator {
+            Operator::Product => (
+                [rows, second, length, 0, 0, 0],
+                [length.div_ceil(8), rows.div_ceil(8)],
+            ),
+            Operator::Softmax | Operator::Normalise | Operator::Summary => (
+                [rows, call.positions, GROUPS_ACROSS, first, 0, 0],
+                spread(rows),
+            ),
+            Operator::Combine | Operator::Blend => (
+                [all, length, GROUPS_ACROSS, call.columns, first, 0],
+                spread(all.div_ceil(ROWS)),
+            ),
+            _ => (
+                [all, length, GROUPS_ACROSS, first, second, third],
+                spread(all.div_ceil(ROWS)),
+            ),
+        };
+        let step = Step::Numbers(operator);
+        self.pass(step, &parameters, sources, output, groups);
+    }
+
     /// The sum over the gathered inputs, range by range of the positions.
     fn product(
         &mut self,
@@ -385,7 +448,11 @@ impl Builder<'_> {
         scratch: u64,
     ) -> Result<(), BackendError> {
         let (rows, common) = (call.weight_rows(), call.weight_columns());
-        let positions = call.positions;
+        // A two-dimensional convolution reads as many pixels as it has positions, and its product has a column for each place of the output.
+        let (positions, columns) = match call.kernel.operator {
+            Operator::Convolution => (call.positions, call.outputs()),
+            _ => (call.positions, call.positions),
+        };
         let real = self.program.real.bytes();
         let operator = match call.kernel.operator {
             Operator::Attention => Operator::MatrixProduct,
@@ -393,7 +460,7 @@ impl Builder<'_> {
         };
         let [depth, height, width] = call.shape;
         let mut gathered = None;
-        for (start, count) in ranges(common, positions, real, scratch)? {
+        for (start, count) in ranges(common, columns, real, scratch)? {
             // Every range but the last is as wide as the first, so one buffer serves them all.
             let gathered = *gathered.get_or_insert_with(|| self.matrix(common, count, real));
             self.pass(
@@ -405,7 +472,7 @@ impl Builder<'_> {
             );
             self.pass(
                 Step::Multiply,
-                &[rows, common, count, positions, start, 0, 0],
+                &[rows, common, count, columns, start, 0, 0],
                 [weights, gathered],
                 target,
                 [count.div_ceil(8), rows.div_ceil(8)],

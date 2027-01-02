@@ -1,0 +1,13 @@
+The organic half is united with the part's envelope, not cut by it.
+
+--- a/crates/cad-ir/src/compose.rs
++++ b/crates/cad-ir/src/compose.rs
+@@ -294,7 +294,7 @@
+         let own = write_mesh(context, &organic).await?;
+         let cut = self
+             .kernel
+-            .boolean(context, BooleanOperation::Difference, own, hull)
++            .boolean(context, BooleanOperation::Union, own, hull)
+             .await?;
+         context.work_unit_done();
+         let finished = write_mesh(context, &part).await?;

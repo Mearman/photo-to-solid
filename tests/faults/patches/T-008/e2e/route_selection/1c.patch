@@ -1,0 +1,13 @@
+The spread of the cameras is not checked.
+
+--- a/crates/orchestrator/src/routing.rs
++++ b/crates/orchestrator/src/routing.rs
+@@ -138,7 +138,7 @@
+         if manual {
+             return Ok(());
+         }
+-        if found.spread < self.dense_spread {
++        if false {
+             return Err(format!(
+                 "The photos were taken from directions at most {:.0} degrees apart, and measuring needs {}.",
+                 found.spread, self.dense_spread

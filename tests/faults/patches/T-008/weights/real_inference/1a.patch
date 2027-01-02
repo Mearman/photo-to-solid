@@ -1,0 +1,13 @@
+A network sees an image without a difference between its pixels.
+
+--- a/crates/orchestrator/src/inference.rs
++++ b/crates/orchestrator/src/inference.rs
+@@ -344,7 +344,7 @@
+             let mut held = self.fresh(tensor.values.len() as u64)?;
+             let places = buffer(held.as_mut())?.as_chunks_mut::<4>().0;
+             for (place, number) in places.iter_mut().zip(&tensor.values) {
+-                *place = number.to_le_bytes();
++                *place = (number * 0.0).to_le_bytes();
+             }
+             let held = Rc::new(RefCell::new(held));
+             self.values.borrow_mut().insert(port.value, held);

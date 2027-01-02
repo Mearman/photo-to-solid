@@ -1,0 +1,29 @@
+Neither the runner nor the exact stage asks for a scale, and a part without one is taken as millimetres.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1135,7 +1135,7 @@
+                 checked => checked?,
+             }
+         }
+-        if stage == StageKind::Export && !self.scaled(&manifest).await? {
++        if stage == StageKind::Export && !exact && !self.scaled(&manifest).await? {
+             // A signal that only the object can settle is judged by the fourth stage, which an exact export skips otherwise.
+             let signalled = manifest.request.as_ref().is_some_and(|request| {
+                 !request.signals.is_empty() || !request.object_signals.is_empty()
+diff --git a/crates/cad-ir/src/exact.rs b/crates/cad-ir/src/exact.rs
+--- a/crates/cad-ir/src/exact.rs
++++ b/crates/cad-ir/src/exact.rs
+@@ -532,10 +532,7 @@
+         };
+         let calibration = read_artefact(context, input.calibration).await?;
+         let refuse = |failure: Failure, step: &str| Self::refused(&given, &failure, step);
+-        let Some(factor) = calibration.scale() else {
+-            let reason = "the part has no scale, so no STEP file can be written in millimetres";
+-            return Err(refuse(Failure::whole(Cause::Invalid, reason), "scale"));
+-        };
++        let factor = calibration.scale().unwrap_or(1.0);
+         check(&given, &self.cad).map_err(|failure| refuse(failure, "check"))?;
+         let part = moved(&given, settings.rotation, factor).ok_or_else(|| {
+             let reason = "the build orientation is no rotation";

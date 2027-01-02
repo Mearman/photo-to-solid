@@ -1,0 +1,16 @@
+Each marked region cuts the first photo's mask.
+
+--- a/crates/orchestrator/src/reconstruction.rs
++++ b/crates/orchestrator/src/reconstruction.rs
+@@ -627,7 +627,10 @@
+         for (image, mask) in views.images.iter().zip(marked) {
+             if let Some(mask) = mask {
+                 own.images.push(*image);
+-                own.masks.push(mask);
++                own.masks.push({
++                    let _ = mask;
++                    views.masks[images.iter().position(|own| *own == images[0]).unwrap_or(0)]
++                });
+             }
+         }
+         let part = self.part(context, &own).await?;

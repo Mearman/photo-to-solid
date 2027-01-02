@@ -1,0 +1,13 @@
+A lighting stack of photographs has fewer images than a relief needs.
+
+--- a/tests/fixtures/phase1/benchmark.json
++++ b/tests/fixtures/phase1/benchmark.json
+@@ -340,7 +340,7 @@
+     {
+      "kind": "ball",
+      "photos": "phase1/photographs/ball",
+-     "lights": 8,
++     "lights": 3,
+      "mask": "phase1/photographs/ball-mask.png",
+      "corner": [
+       -0.066608088,

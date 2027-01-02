@@ -1,0 +1,13 @@
+The report gives a component another score than it has.
+
+--- a/reports/phase1_baseline.json
++++ b/reports/phase1_baseline.json
+@@ -53,7 +53,7 @@
+    "unit": "D",
+    "components": {
+     "silhouette-inflation": {
+-     "score": -0.0314,
++     "score": -0.0471,
+      "errors": [
+       0.026805,
+       0.044186,

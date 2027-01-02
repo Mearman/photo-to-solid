@@ -1,0 +1,13 @@
+A secondary view that contradicts the part raises nothing.
+
+--- a/crates/cad-ir/src/parts.rs
++++ b/crates/cad-ir/src/parts.rs
+@@ -509,7 +509,7 @@
+                         used(
+                             other,
+                             ViewStatus::Checked,
+-                            compared.mismatch(&self.limits.route),
++                            compared.mismatch(&self.limits.route).filter(|_| false),
+                         )
+                     }
+                     (Some(_), Err(reason)) => {

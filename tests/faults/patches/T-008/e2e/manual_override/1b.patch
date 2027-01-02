@@ -1,0 +1,13 @@
+The sparse-view route accepts one photo.
+
+--- a/crates/orchestrator/src/routing.rs
++++ b/crates/orchestrator/src/routing.rs
+@@ -91,7 +91,7 @@
+             Some(Route::Relief) if photos < self.relief_images => {
+                 refuse("relief", self.relief_images)
+             }
+-            Some(Route::SparseView) if photos < 2 => refuse("sparse-view", 2),
++            
+             Some(Route::Measured) if !(shipped.dense && shipped.registration) => Decision::Refuse(
+                 "This build does not contain the measured route. Choose another one.".to_owned(),
+             ),

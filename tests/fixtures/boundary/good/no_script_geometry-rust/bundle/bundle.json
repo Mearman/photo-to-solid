@@ -1,0 +1,14 @@
+{
+ "files": [
+  {
+   "path": "manifold-3d/manifold.js",
+   "sha256": "51c501bc7751d1104efba71b73c9b69dfa86a0609d75b1473bd02dfffc471ecc",
+   "entry": "manifold-3d"
+  },
+  {
+   "path": "willeme/brep-worker/bridge.js",
+   "sha256": "8e609bb71c20b858c77f0e9f90bb1319db8477b13f9f965f1a1e18524bf50881",
+   "entry": "willeme"
+  }
+ ]
+}

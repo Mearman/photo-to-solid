@@ -8,7 +8,7 @@
     verify_task.py --approvals                           only judge the change's edits to the project's checks
     verify_task.py --self-test                           prove that each rejected case is rejected
 
-A report is `reports/verify/<task>-<environment>.json`, or `<task>-<environment>-<suite>.json` for one suite. `--publish` signs it with the key at PHOTO_TO_SOLID_REPORT_KEY and pushes it to the branch `verify-reports`, which is how a private host reports. The exit status is 0 only when nothing is wrong.
+A report is `reports/verify/<task>-<environment>.json`, or `<task>-<environment>-<suite>.json` for one suite. `--publish` signs it with the key at WILLEME_REPORT_KEY and pushes it to the branch `verify-reports`, which is how a private host reports. The exit status is 0 only when nothing is wrong.
 """
 
 from __future__ import annotations
@@ -38,7 +38,7 @@ WORKFLOW = ".github/workflows/verify.yml"
 REPORTS_BRANCH = "verify-reports"
 SIGNERS = "configs/signers"
 PATCHES = "tests/faults/patches"
-KEY_VARIABLE = "PHOTO_TO_SOLID_REPORT_KEY"
+KEY_VARIABLE = "WILLEME_REPORT_KEY"
 
 Json = Any
 Report = dict[str, Json]
@@ -309,7 +309,7 @@ def run_steps(root: Path, steps: list[str], environment: str, hosts: list[str], 
             if only is not None and command.startswith("cargo test "):
                 command += f" -- {only.split('::')[-1]}"
             # A suite with a runner of its own chooses the test itself, and may have to know which hosts it must reach.
-            named = variables | {"PHOTO_TO_SOLID_ENVIRONMENT": environment} | ({} if only is None else {"PHOTO_TO_SOLID_ONLY": only})
+            named = variables | {"WILLEME_ENVIRONMENT": environment} | ({} if only is None else {"WILLEME_ONLY": only})
             try:
                 result = subprocess.run([bash, "-c", command], cwd=root, env=named, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=STEP_LIMIT_SECONDS)
                 output, ended = result.stdout, str(result.returncode)

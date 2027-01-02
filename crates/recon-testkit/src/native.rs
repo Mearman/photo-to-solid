@@ -8,11 +8,14 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
 use compute_backend::cpu::CpuBackend;
+use compute_backend::gpu::Program;
+use compute_backend::gpu::native::{Machine, NativeBackend};
 use compute_backend::gpu::portable::{PortableBackend, Settings, WGPU};
+use compute_backend::kernel::Operator;
 use compute_backend::measure::Workbench;
 use compute_backend::meter::Meter;
 use core_contracts::LocalFuture;
-use core_contracts::component::{BackendError, BackendRank, ComputeBackend};
+use core_contracts::component::{BackendError, BackendRank, ComputeBackend, DeviceReport};
 use core_contracts::limits::Limits;
 use orchestrator::compute::{Clock, OUTPUT_TAIL, TileBounds};
 use orchestrator::dispatch::{Dispatcher, Permission};
@@ -30,11 +33,11 @@ use crate::{Checked, Counter, ensure, kernels};
 pub struct Repository(pub PathBuf);
 
 impl Repository {
-    /// The folder that `PHOTO_TO_SOLID_FILES` names, or the workspace.
+    /// The folder that `WILLEME_FILES` names, or the workspace.
     #[must_use]
     pub fn found() -> Self {
         let workspace = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
-        let named = std::env::var_os("PHOTO_TO_SOLID_FILES");
+        let named = std::env::var_os("WILLEME_FILES");
         Self(PathBuf::from(named.unwrap_or_else(|| workspace.into())))
     }
 
@@ -120,7 +123,7 @@ pub fn gpu() -> MutexGuard<'static, ()> {
 
 /// The environment of the plan in which the checks run, if any.
 fn environment() -> Option<String> {
-    std::env::var("PHOTO_TO_SOLID_ENVIRONMENT").ok()
+    std::env::var("WILLEME_ENVIRONMENT").ok()
 }
 
 /// Whether the plan names this environment for the checks on a GPU. Outside the plan's environments a device is used where there is one.
@@ -166,6 +169,73 @@ pub fn open(
             "this build has no backend {name}"
         ))),
     }
+}
+
+/// The native backends that `A-128` requires on this platform.
+fn required() -> &'static [&'static str] {
+    if cfg!(target_vendor = "apple") {
+        &["metal"]
+    } else if cfg!(target_os = "android") {
+        &["vulkan"]
+    } else {
+        &["cuda", "vulkan"]
+    }
+}
+
+/// Whether a reason for an unavailable backend is the system's own: the library of the driver that did not load, or the call of the driver that gave no device. That a build lacks the backend is no such reason.
+fn of_driver(reason: &str) -> bool {
+    #[cfg(any(target_os = "linux", windows))]
+    let libraries = [
+        compute_backend::gpu::cuda::driver_library(),
+        compute_backend::gpu::vulkan::driver_library(),
+    ];
+    #[cfg(not(any(target_os = "linux", windows)))]
+    let libraries: [&str; 0] = [];
+    libraries.iter().any(|library| reason.contains(library))
+        || ["returned", "found no device"]
+            .iter()
+            .any(|result| reason.contains(result))
+}
+
+/// A device that computes nothing. It shows what a native backend registers on a host without a GPU, since every native backend is the same code on another machine.
+struct NoMachine;
+
+impl Machine for NoMachine {
+    fn report(&self) -> DeviceReport {
+        DeviceReport {
+            rank: BackendRank::NativeGpu,
+            device: "none".to_owned(),
+            software: true,
+            version: None,
+        }
+    }
+
+    fn largest_buffer(&self) -> u64 {
+        u64::MAX
+    }
+
+    fn execute(
+        &self,
+        _: &Program<'_>,
+        _: Operator,
+        _: &Meter,
+        _: &mut Vec<String>,
+    ) -> Result<Vec<u8>, BackendError> {
+        Err(BackendError::Unavailable("there is no machine".to_owned()))
+    }
+}
+
+/// Fails unless a native backend registers both kernels, whether or not this host has a device for one.
+fn registered() -> Checked {
+    let backend = NativeBackend::new("none", || Ok(NoMachine), 1, Meter::new());
+    let backend = backend.map_err(|error| error.to_string())?;
+    let kernels = backend.kernels();
+    for kernel in [NEAREST, PLANE_COST] {
+        ensure(kernels.iter().any(|own| own == kernel), || {
+            format!("the native backends do not register {kernel}")
+        })?;
+    }
+    Ok(())
 }
 
 /// The native backends that the plan names for this environment. Outside of its environments, those that open.
@@ -409,20 +479,18 @@ fn admitted(
 pub fn matching_on_native(repository: &Repository) -> Checked {
     let _gpu = gpu();
     let least = repository.tile_min()?;
-    let workload =
-        kernels::workload(&repository.text("tests/fixtures/compute/dispatch_workload.json")?)?;
-    let tolerance = kernels::tolerance(&repository.text("configs/parity_tolerances.json")?)?;
     let names = natives(least);
     if environment().is_none() && names.is_empty() {
         println!("no native backend opens here");
     }
+    registered()?;
     let by_cpu = on(repository, &on_cpu(), TILE_BYTES)?;
     for name in names {
         let backend = match open(name, least, Meter::new()) {
             Ok(backend) => backend,
             // A simulator may have no device, and says so with the system's own result.
             Err(BackendError::Unavailable(reason))
-                if cfg!(target_os = "ios") && !reason.is_empty() =>
+                if cfg!(target_os = "ios") && of_driver(&reason) =>
             {
                 println!("{name} is unavailable: {reason}");
                 continue;
@@ -430,19 +498,7 @@ pub fn matching_on_native(repository: &Repository) -> Checked {
             Err(error) => return Err(format!("{name}: {error}")),
         };
         println!("{name}: {:?}", backend.device());
-        let of_cpu = |kernel: &str| {
-            let case = workload.cases.iter().find(|case| case.kernel == kernel);
-            block_on(kernels::output(
-                &CpuBackend::new(),
-                case.ok_or("no such case")?,
-            ))
-        };
-        block_on(kernels::compare(
-            backend.as_ref(),
-            &workload,
-            tolerance,
-            &of_cpu,
-        ))?;
+        agrees_with_cpu(repository, backend.as_ref())?;
         let found = on(repository, &forced(Rc::clone(&backend)), TILE_BYTES)?;
         ran_on(&found.ran, &backend.info().id)?;
         alike(&by_cpu, &found, repository.tolerances()?.surface)?;
@@ -452,6 +508,45 @@ pub fn matching_on_native(repository: &Repository) -> Checked {
         gate_compares(repository, WGPU, &(backend as Rc<dyn ComputeBackend>))?;
     }
     Ok(())
+}
+
+/// Each native backend that the platform requires registers both kernels, and gives what the CPU gives for them, or reports itself unavailable with the driver's own result. The gate's log shows the comparison of each one that opens.
+///
+/// # Errors
+/// Returns the first thing that is not so.
+pub fn matching_by_platform(repository: &Repository) -> Checked {
+    let _gpu = gpu();
+    let least = repository.tile_min()?;
+    registered()?;
+    for name in required() {
+        match open(name, least, Meter::new()) {
+            Ok(backend) => {
+                println!("{name}: {:?}", backend.device());
+                agrees_with_cpu(repository, backend.as_ref())?;
+                gate_compares(repository, name, &backend)?;
+            }
+            Err(BackendError::Unavailable(reason)) if of_driver(&reason) => {
+                println!("{name} is unavailable: {reason}");
+            }
+            Err(error) => return Err(format!("{name}: {error}")),
+        }
+    }
+    Ok(())
+}
+
+/// Fails unless a backend gives for both kernels what the CPU gives, within tolerance.
+fn agrees_with_cpu(repository: &Repository, backend: &dyn ComputeBackend) -> Checked {
+    let workload =
+        kernels::workload(&repository.text("tests/fixtures/compute/dispatch_workload.json")?)?;
+    let tolerance = kernels::tolerance(&repository.text("configs/parity_tolerances.json")?)?;
+    let of_cpu = |kernel: &str| {
+        let case = workload.cases.iter().find(|case| case.kernel == kernel);
+        block_on(kernels::output(
+            &CpuBackend::new(),
+            case.ok_or("no such case")?,
+        ))
+    };
+    block_on(kernels::compare(backend, &workload, tolerance, &of_cpu))
 }
 
 /// Fails unless the gate's log has a comparison of both kernels that holds.

@@ -7,7 +7,8 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 
 use crate::LocalFuture;
-use crate::artefact::{ArtefactRef, ContentAddress};
+use crate::artefact::ArtefactRef;
+use crate::choices::UserChoices;
 use crate::model_slot::ModelLease;
 use crate::names::{ComponentKind, ExportFormat, Route};
 pub use crate::schema::PrinterThresholds;
@@ -108,6 +109,10 @@ pub struct ReconstructionViews {
     pub poses: Option<ArtefactRef<CameraPoses>>,
     /// The depth and pose priors of native sensors.
     pub priors: Vec<ArtefactRef<DepthPrior>>,
+    /// What the user has said about the shape: the relief that they chose among those offered, and a part's depth, axes, and rectangle.
+    pub choices: Option<ArtefactRef<UserChoices>>,
+    /// The scale, by which a part's depth in millimetres becomes one in the units of the frame.
+    pub calibration: Option<ArtefactRef<CalibrationResult>>,
 }
 
 /// Turns views into a shape.
@@ -148,11 +153,11 @@ pub trait LoadedModel {
 
 /// Executes neural graphs.
 pub trait InferenceRuntime: Component {
-    /// Loads the weight at `weight`. The lease is consumed, so a model cannot be loaded without the runner's slot or outlive it.
+    /// Loads the cached weight with the identifier `weight`. The lease is consumed, so a model cannot be loaded without the runner's slot or outlive it.
     fn load<'a>(
         &'a self,
         context: &'a dyn StageContext,
-        weight: ContentAddress,
+        weight: &'a str,
         lease: ModelLease,
     ) -> ComponentFuture<'a, Box<dyn LoadedModel + 'a>>;
 }

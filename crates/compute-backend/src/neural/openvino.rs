@@ -198,6 +198,17 @@ fn write(graph: &Graph) -> (String, Vec<u8>) {
                 let data = format!("axis=\"{}\"", shape.len() - 1);
                 writer.layer("SoftMax", &data, &[source(*of)], output)
             }
+            Node::Convolution(slide) => {
+                let pair = |[down, across]: [u64; 2]| format!("{down},{across}");
+                let data = format!(
+                    "strides=\"{}\" dilations=\"{}\" pads_begin=\"{}\" pads_end=\"{}\" auto_pad=\"explicit\"",
+                    pair(slide.strides),
+                    pair(slide.dilations),
+                    pair(slide.before),
+                    pair(slide.after)
+                );
+                writer.layer("Convolution", &data, &[source(1), source(0)], output)
+            }
         };
         placed.push(id);
     }

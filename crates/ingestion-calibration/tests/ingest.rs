@@ -196,7 +196,11 @@ impl Bench {
                 clicks,
                 signals,
                 priors: Vec::new(),
+                object_signals: Vec::new(),
                 route: Some(Route::SingleImage),
+                mode: None,
+                handed_over: None,
+                choices: None,
                 format: given.format.unwrap_or(ExportFormat::ThreeMf),
                 configuration: Configuration {
                     memory_tier: MemoryTier::Balanced,
@@ -977,7 +981,7 @@ fn swap_components() {
         Err(ComponentError::Version(_))
     ));
 
-    // No crate that a replacement leaves alone names the crate of the default.
+    // No crate that a replacement leaves alone builds on the crate of the default. A test may, as those of the whole pipeline do.
     for neighbour in [
         "core-contracts",
         "artefact-store",
@@ -987,7 +991,8 @@ fn swap_components() {
         "store-web",
     ] {
         let own = text(&format!("crates/{neighbour}/Cargo.toml"));
-        assert!(!own.contains("ingestion-calibration"), "{neighbour}");
+        let built = own.split("[dev-dependencies]").next().unwrap();
+        assert!(!built.contains("ingestion-calibration"), "{neighbour}");
     }
 }
 

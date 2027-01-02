@@ -268,9 +268,11 @@ pub struct Run<'a> {
     committed: RefCell<BTreeMap<TileKey, ContentAddress>>,
     submissions: Submissions,
     networks: Cell<u32>,
+    /// Whether the output of each tile goes to the store, from which a run goes on after a loss.
+    stores: bool,
 }
 
-fn buffer(held: &mut dyn Allocation) -> Result<&mut [u8], StageError> {
+pub(crate) fn buffer(held: &mut dyn Allocation) -> Result<&mut [u8], StageError> {
     held.bytes()
         .ok_or(StageError::AllocationFailed { requested: 0 })
 }
@@ -286,7 +288,26 @@ impl<'a> Run<'a> {
             committed: RefCell::default(),
             submissions: Submissions::default(),
             networks: Cell::new(0),
+            stores: true,
         }
+    }
+
+    /// The same run without a stored copy of each tile's output, for a caller that keeps every output in its own memory. A lost device then costs it only the tile that was running.
+    #[must_use]
+    pub fn in_memory(self) -> Self {
+        Self {
+            stores: false,
+            ..self
+        }
+    }
+
+    /// The largest buffer in bytes that a tile of `kernel` should fill: the governor's tile, or less where the backend that runs the kernel grants less.
+    #[must_use]
+    pub fn buffer_bytes(&self, kernel: &str) -> u64 {
+        let tile = (self.around.tile_bytes)(self.configuration.borrow().memory_tier);
+        let backend = self.around.dispatcher.route(kernel);
+        let granted = backend.and_then(|backend| backend.largest_buffer());
+        granted.map_or(tile, |granted| granted.min(tile))
     }
 
     /// The tiers and the backend with which the run went on last.
@@ -316,6 +337,23 @@ impl<'a> Run<'a> {
                 Err(Stop::Stage(error)) => return Err(error),
                 Err(Stop::Cpu(reason)) => self.go_on_cpu(reason).await?,
             }
+        }
+    }
+
+    /// Takes the run to the CPU where an enabled device is among `barred`, the backends whose output of the model that it is about to compute leaves the parity tolerance (`A-066`).
+    ///
+    /// # Errors
+    /// Returns the refusal of the attempt marker.
+    pub async fn bar(&self, barred: &BTreeSet<String>) -> Result<(), StageError> {
+        if self.configuration.borrow().backend == recovery::CPU {
+            return Ok(());
+        }
+        match self.around.dispatcher.device_among(barred) {
+            Some(id) => {
+                self.go_on_cpu(format!("{id} is barred from this model"))
+                    .await
+            }
+            None => Ok(()),
         }
     }
 
@@ -471,12 +509,14 @@ impl<'a> Run<'a> {
             drop(reserved);
             match ended {
                 Ok(output) if self.submissions.accept(number, &output) => {
-                    let mut writer = self.context.create().await?;
-                    writer.append(&output.bytes).await?;
-                    let address = writer.finish().await?;
-                    self.committed.borrow_mut().insert(key, address);
+                    if self.stores {
+                        let mut writer = self.context.create_transient().await?;
+                        writer.append(&output.bytes).await?;
+                        let address = writer.finish().await?;
+                        self.committed.borrow_mut().insert(key, address);
+                        (self.around.note)(Note::Stored(address));
+                    }
                     self.context.work_unit_done();
-                    (self.around.note)(Note::Stored(address));
                     (self.around.note)(Note::Computed(index, tile.start, backend.info().id));
                     return Ok(output.bytes);
                 }

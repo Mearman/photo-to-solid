@@ -1,0 +1,13 @@
+The click model takes the mask that its network trusts least.
+
+--- a/crates/orchestrator/src/adapters.rs
++++ b/crates/orchestrator/src/adapters.rs
+@@ -435,7 +435,7 @@
+             let masks = output(&mut found, "pred_masks")?.values;
+             // The network gives several masks and says how good it takes each to be. The first of equally good ones is taken.
+             let better = |best: usize, own: usize| {
+-                if scores[own] > scores[best] {
++                if scores[own] < scores[best] {
+                     own
+                 } else {
+                     best

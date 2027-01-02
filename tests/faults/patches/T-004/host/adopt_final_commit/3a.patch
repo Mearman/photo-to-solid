@@ -10,7 +10,7 @@ diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/sup
              false => Err(JobError::NotAnArtefact {
 @@ -1243,10 +1243,5 @@
          let right = output.kind() == attempt.stage();
--        if !right || attempt.job.resolve(&known, &output).await.is_err() {
+-        if !right || attempt.job.resolve(&known, output.as_ref()).await.is_err() {
 +        if !right {
              return ended;
          }

@@ -1,0 +1,13 @@
+A thick part off the axis is accepted.
+
+--- a/crates/cad-ir/src/parts.rs
++++ b/crates/cad-ir/src/parts.rs
+@@ -458,7 +458,7 @@
+                 height = photo.focal();
+             }
+             let shift = flat.shift(foot, height, depth);
+-            if shift > self.limits.shift * diagonal {
++            if false {
+                 return Err(refused(
+                     "The photo shows side walls of the part, which spoil its outline. Take one squarely over the part, from farther away.",
+                 ));

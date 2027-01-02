@@ -82,7 +82,7 @@ pub async fn serve(
             let output = workshop.stages.run(&context, input).await;
             output.map(|output| Message::Finished {
                 payloads: context.published(),
-                output,
+                output: Box::new(output),
             })
         }
         Work::Decode(image) => {
@@ -187,6 +187,19 @@ impl<'a> AttemptContext<'a> {
         self.published.borrow_mut().push(stored);
     }
 
+    #[allow(clippy::type_complexity)]
+    fn writer<'b>(
+        &'b self,
+        transient: bool,
+    ) -> LocalFuture<'b, Result<Box<dyn ArtefactWriter + 'b>, StageError>> {
+        let writer: Box<dyn ArtefactWriter + 'b> = Box::new(AttemptWriter {
+            context: self,
+            payload: self.store.writer(),
+            transient,
+        });
+        Box::pin(std::future::ready(Ok(writer)))
+    }
+
     async fn ask(&self, message: Message) -> Result<Answer, StageError> {
         match self.link.ask(message).await {
             Answer::Stop => Err(StageError::Cancelled),
@@ -270,6 +283,11 @@ impl StageContext for AttemptContext<'_> {
         })
     }
 
+    fn weights(&self) -> Vec<String> {
+        let weights = self.assignment.weights.iter();
+        weights.map(|weight| weight.identifier.clone()).collect()
+    }
+
     fn component(&self) -> Option<&str> {
         self.assignment.component.as_deref()
     }
@@ -344,14 +362,19 @@ impl StageContext for AttemptContext<'_> {
         })
     }
 
-    fn allocate(&self, kind: MemoryKind, bytes: u64) -> Result<Box<dyn Allocation>, StageError> {
-        let refused = StageError::AllocationFailed { requested: bytes };
+    fn admit(&self, bytes: u64) -> Result<(), StageError> {
         let total = self.allocated.get().checked_add(bytes);
-        let Some(total) = total.filter(|total| *total <= self.assignment.budget) else {
-            return Err(refused);
-        };
+        match total.filter(|total| *total <= self.assignment.budget) {
+            Some(_) => Ok(()),
+            None => Err(StageError::AllocationFailed { requested: bytes }),
+        }
+    }
+
+    fn allocate(&self, kind: MemoryKind, bytes: u64) -> Result<Box<dyn Allocation>, StageError> {
+        self.admit(bytes)?;
+        let refused = StageError::AllocationFailed { requested: bytes };
         let inner = self.memory.allocate(kind, bytes).ok_or(refused)?;
-        self.allocated.set(total);
+        self.allocated.set(self.allocated.get() + bytes);
         Ok(Box::new(Budgeted {
             inner,
             bytes,
@@ -360,11 +383,13 @@ impl StageContext for AttemptContext<'_> {
     }
 
     fn create<'a>(&'a self) -> LocalFuture<'a, Result<Box<dyn ArtefactWriter + 'a>, StageError>> {
-        let writer: Box<dyn ArtefactWriter + 'a> = Box::new(AttemptWriter {
-            context: self,
-            payload: self.store.writer(),
-        });
-        Box::pin(std::future::ready(Ok(writer)))
+        self.writer(false)
+    }
+
+    fn create_transient<'a>(
+        &'a self,
+    ) -> LocalFuture<'a, Result<Box<dyn ArtefactWriter + 'a>, StageError>> {
+        self.writer(true)
     }
 
     fn work_unit_done(&self) {
@@ -384,6 +409,8 @@ impl StageContext for AttemptContext<'_> {
 struct AttemptWriter<'a> {
     context: &'a AttemptContext<'a>,
     payload: PayloadWriter<'a>,
+    /// Whether only the attempt itself learns of the payload.
+    transient: bool,
 }
 
 impl ArtefactWriter for AttemptWriter<'_> {
@@ -402,7 +429,12 @@ impl ArtefactWriter for AttemptWriter<'_> {
             let stored = self.payload.finish().await;
             let stored = stored.map_err(|error| self.context.refused_write(error))?;
             let address = stored.address;
-            self.context.adopt(stored);
+            if self.transient {
+                let mut known = self.context.known.borrow_mut();
+                known.insert(address, stored.record);
+            } else {
+                self.context.adopt(stored);
+            }
             Ok(address)
         })
     }

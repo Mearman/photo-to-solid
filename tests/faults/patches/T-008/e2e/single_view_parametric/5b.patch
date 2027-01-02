@@ -1,0 +1,13 @@
+A photo that states no focal length is judged as if it did.
+
+--- a/crates/cad-ir/src/parts.rs
++++ b/crates/cad-ir/src/parts.rs
+@@ -445,7 +445,7 @@
+         } else {
+             plane
+         };
+-        if photo.stated_focal().is_some() && scaled {
++        if scaled {
+             let [low, high] = flat.bounds();
+             let diagonal = norm(&[high[0] - low[0], high[1] - low[1], depth]);
+             let from = subtract(&camera.position(), &plane.origin);

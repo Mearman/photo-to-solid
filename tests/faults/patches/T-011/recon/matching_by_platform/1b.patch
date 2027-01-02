@@ -1,0 +1,17 @@
+Native backends do not register the depth kernel.
+
+diff --git a/crates/compute-backend/src/gpu/native.rs b/crates/compute-backend/src/gpu/native.rs
+--- a/crates/compute-backend/src/gpu/native.rs
++++ b/crates/compute-backend/src/gpu/native.rs
+@@ -139,7 +139,10 @@
+ 
+ impl<M: Machine> ComputeBackend for NativeBackend<M> {
+     fn kernels(&self) -> Vec<String> {
+-        Kernel::every().map(Kernel::name).collect()
++        Kernel::every()
++            .map(Kernel::name)
++            .filter(|name| name != "plane-cost-fp32")
++            .collect()
+     }
+ 
+     fn device(&self) -> DeviceReport {

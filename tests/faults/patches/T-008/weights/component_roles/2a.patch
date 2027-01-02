@@ -1,0 +1,13 @@
+Only the default of a slot is ever taken.
+
+--- a/crates/orchestrator/src/slots.rs
++++ b/crates/orchestrator/src/slots.rs
+@@ -147,7 +147,7 @@
+                     .cmp(&rank(two))
+                     .then(two.score.total_cmp(&one.score))
+             });
+-            for entry in &order {
++            for entry in order.iter().filter(|entry| entry.role == Role::Default) {
+                 if let Some(filled) = taken(entry, notice.clone()) {
+                     return filled;
+                 }

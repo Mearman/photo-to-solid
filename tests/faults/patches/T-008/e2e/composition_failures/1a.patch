@@ -1,0 +1,13 @@
+A composition of several bodies is accepted.
+
+--- a/crates/cad-ir/src/compose.rs
++++ b/crates/cad-ir/src/compose.rs
+@@ -322,7 +322,7 @@
+                 .filter(|volume| **volume > 0.0)
+                 .count()
+         };
+-        if bodies != 1 {
++        if false {
+             return Err(failed(format!(
+                 "the result is {bodies} separate bodies and not one."
+             )));

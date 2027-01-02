@@ -11,7 +11,7 @@ use std::ffi::{CStr, c_char, c_void};
 use std::path::{Path, PathBuf};
 
 /// Where the suite's script puts the files of the repository.
-const FILES: &str = "/data/local/tmp/photo-to-solid";
+const FILES: &str = "/data/local/tmp/willeme";
 
 /// The beginning of `ANativeActivityCallbacks`.
 #[repr(C)]

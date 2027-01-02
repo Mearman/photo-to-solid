@@ -1,0 +1,125 @@
+{
+ "slots": {
+  "automatic-masking": {
+   "metric": "one less the overlap of the masks",
+   "unit": "ratio",
+   "components": {
+    "graph-cut-segmenter": {
+     "score": -0.033784,
+     "errors": [
+      0.010121,
+      0.011383,
+      0.012121,
+      0.013686,
+      0.008238,
+      0.008487,
+      0.008614,
+      0.011732,
+      0.110627,
+      0.034371,
+      0.052059,
+      0.123965
+     ],
+     "peak": 38799527,
+     "estimate": 155222016,
+     "download": 0
+    }
+   }
+  },
+  "click-guided-masking": {
+   "metric": "one less the overlap of the masks",
+   "unit": "ratio",
+   "components": {
+    "graph-cut-segmenter": {
+     "score": -0.153779,
+     "errors": [
+      0.008238,
+      0.008487,
+      0.008614,
+      0.011732,
+      0.110627,
+      0.034371,
+      0.052059,
+      0.996104
+     ],
+     "peak": 38799599,
+     "estimate": 155222016,
+     "download": 0
+    }
+   }
+  },
+  "single-image": {
+   "metric": "surface error (A-031)",
+   "unit": "D",
+   "components": {
+    "silhouette-inflation": {
+     "score": -0.0314,
+     "errors": [
+      0.026805,
+      0.044186,
+      0.013526,
+      0.028626,
+      0.038718,
+      0.038557,
+      0.021807,
+      0.038976
+     ],
+     "peak": 47178047,
+     "estimate": 155222016,
+     "download": 0
+    },
+    "triposr": {
+     "score": -0.025458,
+     "errors": [
+      0.015145,
+      0.033356,
+      0.015184,
+      0.021691,
+      0.033692,
+      0.033046,
+      0.032778,
+      0.018777
+     ],
+     "peak": 1945629239,
+     "estimate": 2163248144,
+     "download": 534612312
+    }
+   }
+  },
+  "relief": {
+   "metric": "mean angular error of the normals",
+   "unit": "degrees",
+   "components": {
+    "photometric-stereo": {
+     "score": -62.021954,
+     "errors": [
+      3.10566,
+      2.960203,
+      180.0
+     ],
+     "peak": 4963916,
+     "estimate": 236322816,
+     "download": 0
+    }
+   }
+  },
+  "dense": {
+   "metric": "surface error (A-031)",
+   "unit": "D",
+   "components": {
+    "websfm": {
+     "score": -0.765792,
+     "errors": [
+      0.063169,
+      1.0,
+      1.0,
+      1.0
+     ],
+     "peak": 262671038,
+     "estimate": 939196416,
+     "download": 0
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,13 @@
+The report of an uncalibrated job calls its checks incomplete.
+
+--- a/crates/solid-engine/src/analysis.rs
++++ b/crates/solid-engine/src/analysis.rs
+@@ -59,7 +59,7 @@
+         value: Some(value),
+     };
+     let blocked = || Metric {
+-        verdict: Verdict::BlockedUncalibrated,
++        verdict: Verdict::Incomplete,
+         value: None,
+     };
+     let share = zones.iter().map(|zone| zone.share).sum::<f64>();

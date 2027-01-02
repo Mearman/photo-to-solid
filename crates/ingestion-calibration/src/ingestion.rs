@@ -101,12 +101,18 @@ impl Ingestion {
                 return Err(StageError::Cancelled);
             }
             let raw = read_artefact(context, *image).await?;
+            let encoded = context.size(raw.image).await?;
+            context.admit(planned(encoded, 0))?;
             let decoded = match self.screen(context, &raw).await? {
                 Screened::Refused(reason) => Err(reason),
-                Screened::Sound(header, lens) => context
-                    .decode(raw.image)
-                    .await?
-                    .map(|pixels| (header, lens, pixels)),
+                Screened::Sound(header, lens) => {
+                    let decoded = context.decode(raw.image).await?;
+                    // An image that its decoder refuses is left out, and only one that it took needs the copies for the segmenter.
+                    if decoded.is_ok() {
+                        context.admit(planned(encoded, header.pixels()))?;
+                    }
+                    decoded.map(|pixels| (header, lens, pixels))
+                }
             };
             context.work_unit_done();
             let (header, lens, pixels) = match decoded {
@@ -168,6 +174,15 @@ impl Ingestion {
     }
 }
 
+/// The bytes of an image as the segmenter sees it.
+const COPY: u64 = (WORKING_SIDE as u64).pow(2) * CHANNELS as u64;
+
+/// What the stage holds at most for an encoded file of this size with so many pixels: the file, what the store reads of it at once, and four images for the segmenter, which sees no more than its working size.
+fn planned(encoded: u64, pixels: u64) -> u64 {
+    let copy = pixels.saturating_mul(CHANNELS as u64).min(COPY);
+    encoded + READING.min(encoded) + 4 * copy
+}
+
 impl IngestionStage for Ingestion {
     fn contract(&self) -> ContractVersion {
         STAGE_CONTRACT
@@ -175,17 +190,16 @@ impl IngestionStage for Ingestion {
 
     fn declare(&self, input: &IngestionInput, _: &Configuration) -> StageDeclaration {
         // The input names its images by address, so their number is all that is known before they are read. Each image is decoded in a boundary with an estimate of its own.
-        let copy = u64::from(WORKING_SIDE).pow(2) * CHANNELS as u64;
         let images = (input.images.len() as u64).max(1);
         StageDeclaration {
             peak: PeakEstimate {
-                bytes: self.settings.image_bytes_max + READING + 4 * copy,
+                bytes: planned(self.settings.image_bytes_max, u64::MAX),
                 derivation: format!(
-                    "an encoded file of {} bytes, whose metadata may stand at its end, {READING} bytes of the store, and four images of {copy} bytes for the segmenter",
+                    "an encoded file of {} bytes, whose metadata may stand at its end, {READING} bytes of the store, and four images of {COPY} bytes for the segmenter",
                     self.settings.image_bytes_max
                 ),
             },
-            work: images * copy,
+            work: images * COPY,
             progress: Progress::WorkUnits {
                 expected: 2 * images,
             },

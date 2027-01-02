@@ -1,12 +1,11 @@
 A job takes its status from the metadata of its images.
 
-diff --git a/crates/ingestion-calibration/src/calibration.rs b/crates/ingestion-calibration/src/calibration.rs
 --- a/crates/ingestion-calibration/src/calibration.rs
 +++ b/crates/ingestion-calibration/src/calibration.rs
-@@ -134,6 +134,15 @@
-             .solver
-             .solve(context, &input.signals, &evidence)
-             .await?;
+@@ -164,6 +164,15 @@
+             let result = read_artefact(context, calibration).await?;
+             write_artefact(context, &result.with(refused)).await?
+         };
 +        let marked = images
 +            .iter()
 +            .all(|raw| raw.mark() == core_contracts::names::CalibrationStatus::Uncalibrated);

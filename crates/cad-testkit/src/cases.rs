@@ -29,6 +29,8 @@ const SHORT: u64 = 20_000;
 const LONG: u64 = 600_000;
 /// A wait in milliseconds that outlasts [`SHORT`] on every host. The watchdog counts no more than one tick for each time it wakes up, and a host with a coarse timer wakes it up late, so its count runs behind the clock: a quarter or more on Windows, whose timer has steps of about 16 ms, with the tick of 50 ms that these tests have.
 const SLOW: u64 = 2 * SHORT;
+/// The memory that one stage may use. The stages here are the real ones, which need more than the mock stages that the host plans for.
+const BUDGET: u64 = 4 << 30;
 /// What the user is told of an export that hit its limit.
 const LATE: &str = "it did not finish in time";
 
@@ -91,6 +93,7 @@ pub fn own(
 fn given(mut scenario: Scenario, own: &Own) -> Checked<Scenario> {
     let text = serde_json::to_string(own).map_err(|error| error.to_string())?;
     scenario.own = Some(text);
+    scenario.budget = BUDGET;
     Ok(scenario)
 }
 

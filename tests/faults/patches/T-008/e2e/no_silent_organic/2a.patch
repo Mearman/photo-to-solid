@@ -1,0 +1,15 @@
+A part that fails to compile is replaced by the organic mesh.
+
+--- a/crates/solid-engine/src/stage.rs
++++ b/crates/solid-engine/src/stage.rs
+@@ -636,7 +636,9 @@
+                     "the tags describe another part".to_owned(),
+                 ));
+             }
+-            let built = self.compiled(context, input, part, &tags).await?;
++            let Ok(built) = self.compiled(context, input, part, &tags).await else {
++                return self.solidify_mesh(context, input, mesh).await;
++            };
+             let composer = self.composer.as_ref();
+             let composer =
+                 composer.ok_or_else(|| diagnosed("this build joins no hybrids".to_owned()))?;

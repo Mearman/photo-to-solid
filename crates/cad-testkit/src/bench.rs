@@ -109,6 +109,8 @@ impl Plan {
                     limits,
                     analyser: Rc::clone(&analyser) as _,
                     compiler: Some(compiler),
+                    solver: None,
+                    composer: None,
                 },
                 organic: Rc::clone(&workshop.stages.solidification),
             });
@@ -162,6 +164,7 @@ impl ReconstructionStage for Routes {
                 calibration,
                 priors,
                 route,
+                ..
             } = input;
             let read = format!("{images:?} {masks:?} {poses:?} {calibration:?} {priors:?}");
             if let Some(route) = route {
@@ -183,10 +186,10 @@ impl ReconstructionStage for Routes {
                     })
                     .collect(),
             };
-            Ok(ReconstructionOutput {
-                shape: ReconstructedShape::Parametric(part),
-                provenance: write_artefact(context, &tags).await?,
-            })
+            Ok(ReconstructionOutput::of(
+                ReconstructedShape::Parametric(part),
+                write_artefact(context, &tags).await?,
+            ))
         })
     }
 }

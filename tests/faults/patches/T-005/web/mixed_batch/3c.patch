@@ -1,17 +1,17 @@
 An image beyond the budget is decoded.
 
-diff --git a/crates/ingestion-calibration/src/decode.rs b/crates/ingestion-calibration/src/decode.rs
 --- a/crates/ingestion-calibration/src/decode.rs
 +++ b/crates/ingestion-calibration/src/decode.rs
-@@ -190,7 +190,6 @@
+@@ -194,8 +194,6 @@
              let header = match early {
                  Probe::Header(header) => {
                      // Asked for in one piece, so that a refusal names all that the image needs and nothing is held while the host decides.
--                    drop(context.allocate(MemoryKind::Heap, estimate(&header, size))?);
+-                    let needed = estimate(&header, size, context.chunk_size());
+-                    drop(context.allocate(MemoryKind::Heap, needed)?);
                      whole = read_all(context, image).await?;
                      header
                  }
-@@ -212,13 +211,8 @@
+@@ -218,13 +216,8 @@
                      }
                  }
              };

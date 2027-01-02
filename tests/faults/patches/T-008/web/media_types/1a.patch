@@ -1,0 +1,13 @@
+Only one media type is accepted.
+
+--- a/crates/orchestrator/src/registry.rs
++++ b/crates/orchestrator/src/registry.rs
+@@ -12,7 +12,7 @@
+ use crate::supervisor::{Opened, Orchestrator, OwnedJob};
+ 
+ /// The media types under which a weight may be served. Parameters are ignored.
+-pub const MEDIA_TYPES: [&str; 2] = ["application/octet-stream", "application/wasm"];
++pub const MEDIA_TYPES: [&str; 1] = ["application/octet-stream"];
+ 
+ /// The job under whose name the queue is stored, so that it has the store's atomic writes, digests, and lock.
+ const QUEUE: &str = "weight-downloads";

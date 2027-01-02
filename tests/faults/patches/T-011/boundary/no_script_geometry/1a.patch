@@ -4,7 +4,7 @@ diff --git a/crates/manifold-adapter/package.json b/crates/manifold-adapter/pack
 --- a/crates/manifold-adapter/package.json
 +++ b/crates/manifold-adapter/package.json
 @@ -2,6 +2,7 @@
-   "name": "photo-to-solid-manifold-module",
+   "name": "willeme-manifold-module",
    "private": true,
    "dependencies": {
 +    "websfm": "1.2.0",

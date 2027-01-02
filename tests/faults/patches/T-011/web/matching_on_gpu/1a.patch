@@ -1,15 +1,14 @@
 The portable backend does not register the depth kernel.
 Environments: linux-ci/chromium, mac-local/chromium, mac-local/webkit
 
-diff --git a/crates/compute-backend/src/gpu/portable.rs b/crates/compute-backend/src/gpu/portable.rs
 --- a/crates/compute-backend/src/gpu/portable.rs
 +++ b/crates/compute-backend/src/gpu/portable.rs
 @@ -544,7 +544,10 @@
  
  impl ComputeBackend for PortableBackend {
      fn kernels(&self) -> Vec<String> {
--        Kernel::all().map(Kernel::name).collect()
-+        Kernel::all()
+-        Kernel::every().map(Kernel::name).collect()
++        Kernel::every()
 +            .map(Kernel::name)
 +            .filter(|name| name != "plane-cost-fp32")
 +            .collect()

@@ -150,7 +150,7 @@ impl Open {
         required_limits.max_buffer_size = granted.buffer;
         required_limits.max_storage_buffer_binding_size = granted.binding;
         let descriptor = wgpu::DeviceDescriptor {
-            label: Some("photo-to-solid"),
+            label: Some("willeme"),
             required_features,
             required_limits,
             ..Default::default()
@@ -544,7 +544,7 @@ impl Component for PortableBackend {
 
 impl ComputeBackend for PortableBackend {
     fn kernels(&self) -> Vec<String> {
-        Kernel::all().map(Kernel::name).collect()
+        Kernel::every().map(Kernel::name).collect()
     }
 
     fn device(&self) -> DeviceReport {

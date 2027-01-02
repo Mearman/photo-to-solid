@@ -1067,6 +1067,27 @@
     "ios-simulator@macos-ci"
    ],
    "by": "the installed browser application starts offline"
+  },
+  "weight-download-failed": {
+   "when": "The download of two weights fails, one of them for its digest, and the application is then opened again.",
+   "targets": [
+    "chromium@linux-ci",
+    "firefox@linux-ci",
+    "webkit@linux-ci",
+    "android-chrome@linux-ci",
+    "tauri@linux-ci",
+    "android-emulator@linux-ci",
+    "chromium@mac-local",
+    "firefox@mac-local",
+    "webkit@mac-local",
+    "tauri@mac-local",
+    "chromium@windows-ci",
+    "firefox@windows-ci",
+    "tauri@windows-ci",
+    "mobile-safari@macos-ci",
+    "tauri@macos-ci",
+    "ios-simulator@macos-ci"
+   ]
   }
  },
  "sentences": [
@@ -1176,6 +1197,11 @@
    "trigger": "override-inputs-missing"
   },
   {
+   "claim": "A-041",
+   "quote": "A route that `A-150` withholds from the build is not offered, and a job that names it all the same is refused with that reason.",
+   "excused": "It concerns only a build from which a route is withheld, which `T-008` tests."
+  },
+  {
    "claim": "A-094",
    "quote": "Every job reports, per accepted view digest, whether the view was `conditioned`, `checked`, or `unused`.",
    "trigger": "job-finished"
@@ -1192,7 +1218,7 @@
   },
   {
    "claim": "A-095",
-   "quote": "Estimating depth from one image (uncalibrated monocular depth is ruled out by `A-011`); a silent default thickness (the part has a wrong size and nobody is told).",
+   "quote": "Estimating depth from one image (uncalibrated monocular depth is ruled out by `A-011`); a silent default thickness (the part has a wrong size and nobody is told); measuring a decoder's part along the view (in an oblique photograph that is not the dimension that the user measured, so a right part would fail).",
    "excused": "It states a rejected alternative."
   },
   {
@@ -1636,8 +1662,23 @@
    "trigger": "parametric-compile-failed"
   },
   {
+   "claim": "A-118",
+   "quote": "Failed means every end of a download that `A-024` rejects, a digest mismatch included.",
+   "excused": "It fixes the meaning of a term and promises the user nothing."
+  },
+  {
+   "claim": "A-118",
+   "quote": "The application offers the retry of each queued download by its weight's identifier, and neither the core nor a shell starts one by itself.",
+   "trigger": "weight-download-failed"
+  },
+  {
+   "claim": "A-118",
+   "quote": "If hosts report reliably that a connection is unmetered.",
+   "excused": "It states when to reopen the decision."
+  },
+  {
    "claim": "A-119",
-   "quote": "A job that no locally available route can serve because weights are missing ends in a resumable `missing-weights` state.",
+   "quote": "A job whose own route lacks a weight ends in a resumable `missing-weights` state.",
    "trigger": "weights-missing"
   },
   {

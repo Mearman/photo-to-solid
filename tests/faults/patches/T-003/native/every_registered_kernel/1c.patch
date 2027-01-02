@@ -1,13 +1,14 @@
 A backend leaves the largest side of a matrix out.
 Environments: mac-local, macos-ci, slurm-gpu, linux-ci
 
-diff --git a/crates/compute-backend/src/gpu/mod.rs b/crates/compute-backend/src/gpu/mod.rs
 --- a/crates/compute-backend/src/gpu/mod.rs
 +++ b/crates/compute-backend/src/gpu/mod.rs
-@@ -362,5 +362,5 @@
+@@ -472,7 +472,7 @@
+             );
              self.pass(
                  Step::Multiply,
--                &[rows, common, count, positions, start, 0, 0],
-+                &[rows, common - 1, count, positions, start, 0, 0],
+-                &[rows, common, count, columns, start, 0, 0],
++                &[rows, common - 1, count, columns, start, 0, 0],
                  [weights, gathered],
                  target,
+                 [count.div_ceil(8), rows.div_ceil(8)],

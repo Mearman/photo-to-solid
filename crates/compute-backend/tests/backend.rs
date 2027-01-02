@@ -120,7 +120,7 @@ fn devices() -> &'static [&'static str] {
     static DEVICES: OnceLock<&[&str]> = OnceLock::new();
     DEVICES.get_or_init(|| {
         let required = ["linux-ci", "mac-local", "slurm-gpu"];
-        let has = match std::env::var("PHOTO_TO_SOLID_ENVIRONMENT") {
+        let has = match std::env::var("WILLEME_ENVIRONMENT") {
             Ok(environment) => required.contains(&environment.as_str()),
             Err(_) => {
                 let opened = PortableBackend::new(Settings::new(TILE_MIN), Meter::new());
@@ -357,6 +357,20 @@ fn no_commit_after_loss() {
 }
 
 #[test]
+fn tiles_unnamed() {
+    let world = world();
+    let order = Order::new().told(StageKind::Reconstruction, "compute:cpu");
+    let (host, state, manifest) = job(&world, &order);
+    assert_eq!(state, JobState::Completed, "{:?}", host.log());
+    let tiles = host.lines("stored ");
+    assert!(!tiles.is_empty());
+    for tile in tiles {
+        let address: ContentAddress = tile.trim_start_matches("stored ").parse().unwrap();
+        assert!(!manifest.artefacts.contains_key(&address), "{address}");
+    }
+}
+
+#[test]
 fn device_out_of_memory() {
     let _gpu = gpu();
     for device in devices() {
@@ -433,7 +447,7 @@ fn cpu_deterministic() {
 
 #[test]
 fn cpu_cross_isa() {
-    if std::env::var_os("PHOTO_TO_SOLID_WRITE_REFERENCES").is_some() {
+    if std::env::var_os("WILLEME_WRITE_REFERENCES").is_some() {
         let folder = root().join("tests/fixtures/compute/cpu_reference");
         std::fs::create_dir_all(&folder).unwrap();
         let scalar = CpuBackend::new().on(VectorPath::Scalar).unwrap();
@@ -524,7 +538,7 @@ impl Clock for Elapsed {
 
 /// Whether this is a host whose speed the plan judges: `mac-local` or `slurm-gpu`.
 fn judges_speed() -> bool {
-    let environment = std::env::var("PHOTO_TO_SOLID_ENVIRONMENT");
+    let environment = std::env::var("WILLEME_ENVIRONMENT");
     environment.is_ok_and(|name| ["mac-local", "slurm-gpu"].contains(&name.as_str()))
 }
 
@@ -932,7 +946,7 @@ fn external_reference() {
             case.kernel
         );
     }
-    if std::env::var("PHOTO_TO_SOLID_ENVIRONMENT").as_deref() == Ok("linux-ci") {
+    if std::env::var("WILLEME_ENVIRONMENT").as_deref() == Ok("linux-ci") {
         let mut python = std::process::Command::new("python3");
         let ended = python
             .arg("scripts/compute_references.py")
@@ -1271,5 +1285,38 @@ fn swap_compute_backend() {
             !manifest.contains("compute-backend"),
             "{neighbour} names the default's crate"
         );
+    }
+}
+
+/// The kernels that the weights of the component table add, on every vector path and with stealing workers (`A-071`, `A-072`).
+#[test]
+fn added_kernels_on_cpu() {
+    let workload: Workload =
+        serde_json::from_str(&text("tests/fixtures/compute/operators.json")).unwrap();
+    let named: BTreeSet<_> = workload
+        .cases
+        .iter()
+        .map(|case| case.kernel.clone())
+        .collect();
+    let added: BTreeSet<_> = Kernel::added().map(Kernel::name).collect();
+    assert_eq!(named, added);
+    assert!(added.is_disjoint(&Kernel::all().map(Kernel::name).collect()));
+    let paths = VectorPath::ALL.iter().filter(|path| path.is_available());
+    for case in &workload.cases {
+        let scalar = CpuBackend::new().on(VectorPath::best()).unwrap();
+        let expected = run(&scalar, case);
+        assert!(expected.iter().any(|byte| *byte != 0), "{}", case.kernel);
+        for path in paths.clone() {
+            let output = run(&CpuBackend::new().on(*path).unwrap(), case);
+            let far = case.deviation(&output, &expected);
+            assert!(
+                far <= tolerance(WeightPrecision::Fp32),
+                "{path:?} {case:?}: {far}"
+            );
+        }
+        for (workers, order) in [(2, StealOrder::Even), (4, StealOrder::Forced(1))] {
+            let several = CpuBackend::new().with_workers(workers, order);
+            assert_eq!(run(&several, case), expected, "{workers} {case:?}");
+        }
     }
 }

@@ -48,6 +48,7 @@
   "recovery::marker_cleared",
   "recovery::artefact_evicted",
   "recovery::reclaim",
+  "recovery::manifest_within_chunk",
   "recovery::resume_earliest_stage",
   "recovery::cpu_retry_once",
   "recovery::clean_halt",
@@ -152,6 +153,7 @@
   "e2e::offline_routes",
   "e2e::missing_weights",
   "e2e::weight_identifiers",
+  "e2e::stage_gate",
   "e2e::tiled_operators",
   "e2e::operators_within_limits",
   "e2e::single_view_parametric",
@@ -162,8 +164,12 @@
   "e2e::hybrid_one_solid",
   "e2e::hybrid_composition",
   "e2e::no_silent_organic",
+  "e2e::queue_writes",
   "e2e::uncleared_slot",
   "e2e::dense_route_withheld",
+  "e2e::dense_failure_on_one_target",
+  "e2e::generated_in_camera",
+  "e2e::parity_bar",
   "e2e::multi_view_parametric"
  ],
  "left_out": [
@@ -271,6 +277,11 @@
    "test": "recon::matching_on_native",
    "reason": "names other environments",
    "quote": "on Metal on `mac-local`"
+  },
+  {
+   "test": "recon::matching_by_platform",
+   "reason": "names other environments",
+   "quote": "on `windows-ci` only"
   },
   {
    "test": "weights::budgets_drive_stages",

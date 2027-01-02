@@ -86,6 +86,8 @@ impl Plan {
                 edge,
                 stage: SolidStage {
                     compiler: None,
+                    solver: None,
+                    composer: None,
                     limits,
                     analyser: analyser.unwrap_or_else(|| Rc::new(RayCastAnalyser { limits })),
                 },
@@ -197,6 +199,10 @@ impl StageContext for Watched<'_> {
         self.inner.read_weight(weight, index)
     }
 
+    fn weights(&self) -> Vec<String> {
+        self.inner.weights()
+    }
+
     fn component(&self) -> Option<&str> {
         self.inner.component()
     }
@@ -256,12 +262,22 @@ impl StageContext for Watched<'_> {
         self.inner.read_scratch(name)
     }
 
+    fn admit(&self, bytes: u64) -> Result<(), StageError> {
+        self.inner.admit(bytes)
+    }
+
     fn allocate(&self, kind: MemoryKind, bytes: u64) -> Result<Box<dyn Allocation>, StageError> {
         self.inner.allocate(kind, bytes)
     }
 
     fn create<'a>(&'a self) -> LocalFuture<'a, Result<Box<dyn ArtefactWriter + 'a>, StageError>> {
         self.inner.create()
+    }
+
+    fn create_transient<'a>(
+        &'a self,
+    ) -> LocalFuture<'a, Result<Box<dyn ArtefactWriter + 'a>, StageError>> {
+        self.inner.create_transient()
     }
 
     fn work_unit_done(&self) {

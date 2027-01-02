@@ -1,0 +1,34 @@
+No backend beside the CPU registers the two-dimensional convolution.
+
+--- a/crates/compute-backend/src/gpu/native.rs
++++ b/crates/compute-backend/src/gpu/native.rs
+@@ -139,7 +139,7 @@
+ 
+ impl<M: Machine> ComputeBackend for NativeBackend<M> {
+     fn kernels(&self) -> Vec<String> {
+-        Kernel::every().map(Kernel::name).collect()
++        Kernel::every().filter(|kernel| kernel.operator != Operator::Convolution).map(Kernel::name).collect()
+     }
+ 
+     fn device(&self) -> DeviceReport {
+--- a/crates/compute-backend/src/gpu/portable.rs
++++ b/crates/compute-backend/src/gpu/portable.rs
+@@ -544,7 +544,7 @@
+ 
+ impl ComputeBackend for PortableBackend {
+     fn kernels(&self) -> Vec<String> {
+-        Kernel::every().map(Kernel::name).collect()
++        Kernel::every().filter(|kernel| kernel.operator != crate::kernel::Operator::Convolution).map(Kernel::name).collect()
+     }
+ 
+     fn device(&self) -> DeviceReport {
+--- a/crates/compute-backend/src/neural/mod.rs
++++ b/crates/compute-backend/src/neural/mod.rs
+@@ -326,7 +326,6 @@
+             let operators = [
+                 Operator::Attention,
+                 Operator::MatrixProduct,
+-                Operator::Convolution,
+             ];
+             operators.contains(&kernel.operator)
+         });

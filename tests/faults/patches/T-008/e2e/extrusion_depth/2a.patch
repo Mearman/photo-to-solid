@@ -1,0 +1,13 @@
+Side walls in the outline are not noticed.
+
+--- a/crates/cad-ir/src/outline.rs
++++ b/crates/cad-ir/src/outline.rs
+@@ -289,7 +289,7 @@
+                 let out = [(b[1] - a[1]) * turn, (a[0] - b[0]) * turn];
+                 for end in [a, b] {
+                     let to = [foot[0] - end[0], foot[1] - end[1]];
+-                    if out[0] * to[0] + out[1] * to[1] > 0.0 {
++                    if true {
+                         largest = largest.max(depth * to[0].hypot(to[1]) / height);
+                     }
+                 }
