@@ -13,6 +13,8 @@ const SCREEN_LIMIT = 90_000;
 const KEYBOARD_LIMIT = 5_000;
 // A swipe this short throws the page far, which is enough on the way back to its top.
 const FLING = 80;
+// How long a control may be scrolled for: a page of the most photographs that a job takes is followed to its end in less.
+const SCROLL_LIMIT = 10 * SCREEN_LIMIT;
 // What takes the space of the device, and what is left where a finished file has no room: enough for its name, and less than an organic solid.
 const FILLER = '/data/local/tmp/filler';
 const SCRAP = 2 ** 18;
@@ -63,10 +65,15 @@ async function seen(what, fits, limit = SCREEN_LIMIT) {
 
 /** Scrolls the application from its top until something fits that lies wholly between the bars of the system. */
 async function reached(what, fits) {
+  const deadline = Date.now() + SCROLL_LIMIT;
+  const onTime = () => {
+    if (Date.now() > deadline) throw new Error(`the page did not come to rest in looking for ${what}. The screen shows: ${screen().map(({ text }) => text).filter(Boolean).join(' | ')}`);
+    return true;
+  };
   // To the top, and then down to the end, however long the photographs have made the page.
-  for (let before, now = JSON.stringify(screen()); now !== before; before = now, now = JSON.stringify(screen())) drag(0.3, 0.9, FLING);
+  for (let before, now = JSON.stringify(screen()); now !== before && onTime(); before = now, now = JSON.stringify(screen())) drag(0.3, 0.9, FLING);
   let before;
-  for (let turn = 0, end = false; !end; turn += 1) {
+  for (let turn = 0, end = false; !end && onTime(); turn += 1) {
     const items = screen();
     // At either end of the page nothing more can come out from under the bar of the system on that side. The bounds of what lies partly under one are cut off, so a place worked out from them would be wrong.
     const now = JSON.stringify(items);
