@@ -110,7 +110,8 @@ async function listed(name) {
     if (found) return found;
     drag(0.7, 0.5);
   }
-  throw new Error(`the picker does not list ${name}`);
+  const shown = screen().map(({ text, top, bottom }) => text && `${text} (${top}-${bottom})`).filter(Boolean);
+  throw new Error(`the picker does not list ${name}. The screen, ${height} high, shows: ${shown.join(' | ')}`);
 }
 
 /** Opens the application on a store that lacks the files or the records of the finished job, and gives what it shows of it. */
