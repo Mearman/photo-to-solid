@@ -72,7 +72,8 @@ async function reached(what, fits) {
     drag(0.7, 0.45);
   }
   const crash = shell('logcat -d -b crash').split('\n').slice(-25).join('\n');
-  throw new Error(`${what} is not in the application. The screen shows: ${screen().map(({ text }) => text).filter(Boolean).join(' | ')}. The last crash: ${crash}`);
+  const events = shell('logcat -d -s ActivityTaskManager ActivityManager').split('\n').filter((line) => line.includes(PACKAGE)).slice(-15).join('\n');
+  throw new Error(`${what} is not in the application. The screen shows: ${screen().map(({ text }) => text).filter(Boolean).join(' | ')}. The last crash: ${crash}. What the system did with the application: ${events}`);
 }
 
 async function fill(label, value) {
@@ -106,7 +107,8 @@ async function pick(files) {
 async function listed(name) {
   await seen('the first photograph', ({ text }) => text.endsWith('.png'));
   for (let turn = 0; turn < 20; turn += 1) {
-    const found = screen().find((item) => item.text === name && item.bottom < height * 0.9);
+    // A row of the list view reads its name, then its size and time.
+    const found = screen().find((item) => (item.text === name || item.text.startsWith(`${name}, `)) && item.bottom < height * 0.9);
     if (found) return found;
     drag(0.7, 0.5);
   }
