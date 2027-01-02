@@ -3,9 +3,9 @@ Nothing replaces a weight that does not fit.
 diff --git a/crates/orchestrator/src/recovery.rs b/crates/orchestrator/src/recovery.rs
 --- a/crates/orchestrator/src/recovery.rs
 +++ b/crates/orchestrator/src/recovery.rs
-@@ -133,4 +133,4 @@
+@@ -141,4 +141,4 @@
          });
 -    } else if replaceable && !spent.without_weight {
 +    } else if replaceable && spent.without_weight {
+         manifest.gave_way = choice.map(|choice| choice.id.clone());
          manifest.spent = Some(SpentRetries {
-             without_weight: true,

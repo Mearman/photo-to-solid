@@ -190,7 +190,7 @@ class Publishing(unittest.TestCase):
             recorder.chmod(0o755)
             for dry in ([], ["--dry-run"]):
                 command = [sys.executable, str(ROOT / "scripts/publish.py"), "web", "--dist", str(dist), *dry]
-                result = subprocess.run(command, env={**os.environ, "PHOTO_TO_SOLID_STORE": str(recorder)}, capture_output=True, text=True)
+                result = subprocess.run(command, env={**os.environ, "WILLEME_STORE": str(recorder)}, capture_output=True, text=True)
                 self.assertEqual(result.returncode, 1, result.stderr)
                 self.assertFalse(received.exists())
 

@@ -1,10 +1,11 @@
 diff --git a/apps/pwa/worker.js b/apps/pwa/worker.js
+index 7a2388b..95ddf6c 100644
 --- a/apps/pwa/worker.js
 +++ b/apps/pwa/worker.js
-@@ -12,7 +12,10 @@ const loaded = (async () => {
-   manifold.setup();
-   return manifold;
- })();
+@@ -19,7 +19,10 @@ const table = async (address) => {
+   if (!found.ok) throw new Error(`the table of weights ${address} is not there: ${found.status}`);
+   return found.text();
+ };
 -const exact = async () => (await bridge()).open(await (await fetch('pins.json')).json());
 +const exact = async () => {
 +  if (!self.crossOriginIsolated) throw new Error('the exact kernel needs an isolated page');

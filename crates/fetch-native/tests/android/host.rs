@@ -38,7 +38,7 @@ fn tests(folder: &Path) {
         // SAFETY: both numbers are open files, and the copy stays open after the file is closed.
         assert!(unsafe { dup2(output.as_raw_fd(), stream) } >= 0);
     }
-    let only = std::env::var("PHOTO_TO_SOLID_ONLY").ok();
+    let only = std::env::var("WILLEME_ONLY").ok();
     let exact = only.map(|name| ["--exact".to_owned(), name]);
     fetch::passes(exact.as_ref().map_or(&[], |arguments| &arguments[..]));
     File::create(folder.join("application.done")).unwrap();

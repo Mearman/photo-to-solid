@@ -42,7 +42,7 @@ done
 address() { node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))[process.argv[2]].replace("//localhost", "//127.0.0.1"))' "$work/addresses" "$1"; }
 
 # Windows keeps the certificates that it trusts to itself, so the one that was made goes into the store of a hosted runner for as long as the suite runs. A developer's machine is left alone, and the suite fails there.
-if [ "${PHOTO_TO_SOLID_ENVIRONMENT:-}" = windows-ci ]; then
+if [ "${WILLEME_ENVIRONMENT:-}" = windows-ci ]; then
   certutil -addstore -f Root "$(cygpath -w "$work/own.pem")" >/dev/null
   trusted=$(openssl x509 -in "$work/own.pem" -noout -fingerprint -sha1 | sed 's/.*=//; s/://g')
 fi

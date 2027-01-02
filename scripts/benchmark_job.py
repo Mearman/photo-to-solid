@@ -88,7 +88,7 @@ def unproved(limits: dict[str, object]) -> dict[str, list[str]]:
 def main(arguments: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("configuration", type=Path)
-    parser.add_argument("--environment", default=os.environ.get("PHOTO_TO_SOLID_ENVIRONMENT", "mac-local"))
+    parser.add_argument("--environment", default=os.environ.get("WILLEME_ENVIRONMENT", "mac-local"))
     parser.add_argument("--photographs", type=Path)
     chosen = parser.parse_args(arguments)
     stated = json.loads(chosen.configuration.read_text(encoding="utf-8"))["benchmark_multi_view"]

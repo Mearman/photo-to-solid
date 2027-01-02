@@ -3,8 +3,8 @@ Memory that was not released still counts as free.
 diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
 --- a/crates/orchestrator/src/supervisor.rs
 +++ b/crates/orchestrator/src/supervisor.rs
-@@ -846,3 +846,3 @@
+@@ -1208,3 +1208,3 @@
          };
--        let budget = self.budget.saturating_sub(self.host.unreclaimed());
-+        let budget = self.budget;
+-        let budget = self.budget.get().saturating_sub(self.host.unreclaimed());
++        let budget = self.budget.get();
          if heavy && declaration.peak.bytes > budget {

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Publishes a built bundle to a distribution, or refuses to (`A-016`, `A-120`, `A-153`).
 
-`publish.py DISTRIBUTION [--dry-run] [--dist FOLDER] [--manifest FILE]` refuses a research build, a bundle of another build than this one, a bundle that the licence gate refuses, and a store-signed distribution that carries a weak-copyleft module without an approved legal-review record for this build. `--dry-run` only reports. A real run hands the folder to the program that `PHOTO_TO_SOLID_STORE` names, which stands for the store.
+`publish.py DISTRIBUTION [--dry-run] [--dist FOLDER] [--manifest FILE]` refuses a research build, a bundle of another build than this one, a bundle that the licence gate refuses, and a store-signed distribution that carries a weak-copyleft module without an approved legal-review record for this build. `--dry-run` only reports. A real run hands the folder to the program that `WILLEME_STORE` names, which stands for the store.
 """
 
 from __future__ import annotations
@@ -72,9 +72,9 @@ def main(arguments: list[str] | None = None) -> int:
     if chosen.dry_run:
         print(f"publish.py: {chosen.distribution} would be published")
         return 0
-    store = os.environ.get("PHOTO_TO_SOLID_STORE")
+    store = os.environ.get("WILLEME_STORE")
     if not store:
-        print("publish.py: PHOTO_TO_SOLID_STORE names no program that publishes")
+        print("publish.py: WILLEME_STORE names no program that publishes")
         return 1
     return subprocess.run([store, chosen.distribution, str(dist)]).returncode
 

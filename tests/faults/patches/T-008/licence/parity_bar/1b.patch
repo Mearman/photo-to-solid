@@ -1,14 +1,15 @@
 Only the target on which parity failed gets the bar.
 
 diff --git a/scripts/build_dist.py b/scripts/build_dist.py
+index d3990f0..999f406 100755
 --- a/scripts/build_dist.py
 +++ b/scripts/build_dist.py
-@@ -636,7 +636,7 @@
+@@ -871,7 +871,7 @@ def build(target: str, manifest: Path, profile: str, store_signed: bool, baselin
          if target in APPLICATION_MANIFESTS and "module" in entry and entry["status"] == "shipped" and target in entry["targets"] and not store_signed:
-             objects |= build_application(target, entry, output)
+             objects |= build_application(target, entry, entries, output)
      if any(entry["name"] == "willeme" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
 -        write_slots(entries, report, output)
 +        write_slots(entries if target == "macos" else [{**entry, "barred": []} for entry in entries], report, output)
-     keep_linked_notices(entries, objects, output)
-     keep_pinned_notices(entries, target, output)
-     files = [{"path": path, "sha256": digest, "entry": path.split("/")[1 if path.startswith("licences/") else 0], **evidence_of(path, output)} for path, digest in digests(output).items() if not path.startswith(f"{EVIDENCE}/")]
+     if target in DESKTOPS and any(entry["name"] == "willeme" and entry["status"] == "shipped" and target in entry["targets"] for entry in entries):
+         objects |= build_crate(ROOT / DESKTOP, TRIPLES[target], output, "willeme/desktop", [], program=DESKTOP_PROGRAM)[0]
+     keep_linked_notices(entries, target, objects, output)

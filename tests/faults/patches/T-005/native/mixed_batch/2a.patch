@@ -1,12 +1,13 @@
 An image that finds no memory after a fault is rejected.
 
 diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+index 276008a..0da2812 100644
 --- a/crates/orchestrator/src/supervisor.rs
 +++ b/crates/orchestrator/src/supervisor.rs
-@@ -1462,7 +1462,7 @@
+@@ -1841,7 +1841,7 @@ impl Orchestrator {
+         let decoded = match (decoded, &ended) {
              (Err(fault), None) => {
-                 let held =
-                     matches!(fault, DecodeFault::Memory(requested) if requested <= self.budget);
+                 let held = matches!(fault, DecodeFault::Memory(requested) if requested <= self.budget.get());
 -                let kept = held && self.decoder_faulted.get();
 +                let kept = held && !self.decoder_faulted.get();
                  if !matches!(fault, DecodeFault::Diagnosed(_)) {
