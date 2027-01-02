@@ -62,7 +62,7 @@ impl HostSigns {
             let known = ["Windows", "Linux", "macOS", "Chrome OS", "Chromium OS"];
             return !known.contains(&platform.as_str());
         }
-        // A Mac has no touch screen, and an iPad calls itself a Mac.
+        // A Mac has no touch screen, and an iPad can call itself a Mac.
         if self.platform.starts_with("Mac") {
             return self.touch_points > 1;
         }

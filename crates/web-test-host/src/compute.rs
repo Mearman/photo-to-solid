@@ -506,6 +506,15 @@ impl WebCompute {
             self.mobile(),
             "the host does not count as mobile: {signs:?}"
         );
+        // An iPad's page calls its host a Mac, and its worker may do so too. Only the touch screen tells the two apart then.
+        for (touch_points, mobile) in [(5, true), (0, false)] {
+            let mac = HostSigns {
+                platform: "MacIntel".to_owned(),
+                touch_points,
+                ..HostSigns::default()
+            };
+            ensure!(mac.is_mobile() == mobile, "{mac:?} is misjudged");
+        }
         let chunk = bounds()?.mobile_chunk;
         for half in [true, false] {
             let meter = Meter::new();

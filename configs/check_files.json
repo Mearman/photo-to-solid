@@ -325,6 +325,7 @@
   "tests/faults/patches/T-003/web/wgsl_workload/1b.patch",
   "tests/faults/patches/T-003/webmobile/chunk_bound/1a.patch",
   "tests/faults/patches/T-003/webmobile/chunk_bound/1b.patch",
+  "tests/faults/patches/T-003/webmobile/chunk_bound/1c.patch",
   "tests/faults/patches/T-003/webmobile/inflight_cap/1a.patch",
   "tests/faults/patches/T-004/host/adopt_final_commit/1a.patch",
   "tests/faults/patches/T-004/host/adopt_final_commit/1b.patch",
