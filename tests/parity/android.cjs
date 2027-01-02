@@ -63,26 +63,27 @@ async function seen(what, fits, limit = SCREEN_LIMIT) {
   throw new Error(`${what} did not appear. The screen shows: ${last.map(({ text }) => text).filter(Boolean).join(' | ')}`);
 }
 
-/** Scrolls the application from its top until something fits that lies wholly between the bars of the system. */
+/** Scrolls the application until something fits that lies wholly between the bars of the system: onward from where it is, and then once more from its top. A page with many photographs is long, and what is looked for mostly lies below what was used last. */
 async function reached(what, fits) {
   const deadline = Date.now() + SCROLL_LIMIT;
   const onTime = () => {
     if (Date.now() > deadline) throw new Error(`the page did not come to rest in looking for ${what}. The screen shows: ${screen().map(({ text }) => text).filter(Boolean).join(' | ')}`);
     return true;
   };
-  // To the top, and then down to the end, however long the photographs have made the page.
-  for (let before, now = JSON.stringify(screen()); now !== before && onTime(); before = now, now = JSON.stringify(screen())) drag(0.3, 0.9, FLING);
-  let before;
-  for (let turn = 0, end = false; !end && onTime(); turn += 1) {
-    const items = screen();
-    // At either end of the page nothing more can come out from under the bar of the system on that side. The bounds of what lies partly under one are cut off, so a place worked out from them would be wrong.
-    const now = JSON.stringify(items);
-    end = now === before;
-    const found = items.find((item) => fits(item) && (turn === 0 || end || item.top > height * 0.05) && (end || item.bottom < height * 0.93));
-    if (found) return found;
-    before = now;
-    // Less than the room between the bars of the system, so nothing passes by unseen.
-    drag(0.8, 0.3);
+  for (const fromTop of [false, true]) {
+    if (fromTop) for (let before, now = JSON.stringify(screen()); now !== before && onTime(); before = now, now = JSON.stringify(screen())) drag(0.3, 0.9, FLING);
+    let before;
+    for (let turn = 0, end = false; !end && onTime(); turn += 1) {
+      const items = screen();
+      // At either end of the page nothing more can come out from under the bar of the system on that side. The bounds of what lies partly under one are cut off, so a place worked out from them would be wrong.
+      const now = JSON.stringify(items);
+      end = now === before;
+      const found = items.find((item) => fits(item) && ((fromTop && turn === 0) || end || item.top > height * 0.05) && (end || item.bottom < height * 0.93));
+      if (found) return found;
+      before = now;
+      // Less than the room between the bars of the system, so nothing passes by unseen.
+      drag(0.8, 0.3);
+    }
   }
   const crash = shell('logcat -d -b crash').split('\n').slice(-25).join('\n');
   const events = shell('logcat -d -s ActivityTaskManager ActivityManager').split('\n').filter((line) => line.includes(PACKAGE)).slice(-15).join('\n');
