@@ -16,7 +16,11 @@ StorageManager.prototype.persist = async () => {
   return granted;
 };
 
+// The harness begins the application. A page that it gave up, and that the browser shows late, would otherwise run the same one a second time.
+const begun = new Promise((done) => { window.begin = done; });
+
 window.ended = (async () => {
+  await begun;
   await init();
   const event = await prepare_page();
   if (event) log(`event ${event}`);

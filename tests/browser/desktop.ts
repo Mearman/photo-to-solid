@@ -55,7 +55,7 @@ class Desktop implements Browser {
     };
   }
 
-  /** Opens a page, and a fresh one in its place where the browser shows nothing of it in time. WebKit sometimes never does, although the server has sent the page (https://github.com/Mearman/photo-to-solid/issues/56). No script of a page runs before the browser shows it, so the page that is given up has done nothing. */
+  /** Opens a page, and a fresh one in its place where the browser shows nothing of it in time. WebKit sometimes never does, although the server has sent the page (https://github.com/Mearman/photo-to-solid/issues/56). A page that is given up can still come late, and does nothing then, since nobody begins its application. */
   private async arrive(address: string, over: AbortSignal): Promise<Page> {
     for (let tries = 1; ; tries += 1) {
       const page = await this.context.newPage();

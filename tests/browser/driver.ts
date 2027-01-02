@@ -138,6 +138,7 @@ export class Driver {
     this.next += 1;
     this.site.scenarios.set(number, scenario);
     const app = { tab: await this.page(`app.html?app=${number}`, 'window.ended !== undefined'), ended: false };
+    await within(app.tab.evaluate('window.begin()'), `beginning application ${number}`);
     this.apps.set(number, app);
     // It settles when the page is closed, too, and nobody then waits for it.
     app.tab.evaluate('window.ended').then(() => { app.ended = true; }, () => { app.ended = true; });
