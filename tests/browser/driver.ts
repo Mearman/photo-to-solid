@@ -9,6 +9,8 @@ import { Site } from './server';
 export interface Tab {
   evaluate<T>(code: string): Promise<T>;
   close(): Promise<void>;
+  /** Ends the worker of the application on this page as abruptly as closing the page does. It is there only for an engine that never frees a page whose worker still runs when it closes: Firefox, which then reaches the 2,044 MB of compiled code that it allows a process (https://github.com/Mearman/willeme/issues/38). */
+  endWorker?: () => Promise<void>;
 }
 
 /** What Playwright and WebdriverIO do differently. */
@@ -185,6 +187,10 @@ export class Driver {
     const app = this.apps.get(number);
     if (!app) return;
     this.apps.delete(number);
+    if (app.tab.endWorker) {
+      await within(app.tab.endWorker(), `ending the worker of application ${number}`);
+      await this.harness('gone', number);
+    }
     await within(app.tab.close(), `closing application ${number}`);
     await this.harness('gone', number);
   }

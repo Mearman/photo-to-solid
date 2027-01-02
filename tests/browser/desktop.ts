@@ -52,8 +52,15 @@ class Desktop implements Browser {
     const page = await this.arrive(address, over);
     return {
       evaluate: <T>(code: string) => page.evaluate<T>(code),
-      close: () => page.close({ runBeforeUnload: false }),
+      close: () => this.close(page),
+      endWorker: this.engine === 'firefox' ? () => page.evaluate('window.worker?.terminate()') : undefined,
     };
+  }
+
+  /** Closes a page. What a closed page held only goes once Firefox collects it, and a test that starts many applications is over before it does so by itself. */
+  private async close(page: Page): Promise<void> {
+    await page.close({ runBeforeUnload: false });
+    if (this.engine === 'firefox') await this.context.pages()[0]?.requestGC();
   }
 
   /** Opens a page, and a fresh one in its place where the browser shows nothing of it in time. WebKit sometimes never does, although the server has sent the page (https://github.com/Mearman/willeme/issues/56). A page that is given up can still come late, and does nothing then, since nobody begins its application. */
