@@ -9,6 +9,8 @@ const PACKAGE = 'org.willeme.app';
 const SHARED = '/sdcard/Download';
 const DUMP = '/data/local/tmp/screen.xml';
 const SCREEN_LIMIT = 90_000;
+// How long a keyboard has to come up after a field is filled, before it counts as not coming.
+const KEYBOARD_LIMIT = 5_000;
 // What takes the space of the device, and what is left where a finished file has no room: enough for its name, and less than an organic solid.
 const FILLER = '/data/local/tmp/filler';
 const SCRAP = 2 ** 18;
@@ -79,6 +81,15 @@ async function reached(what, fits) {
 async function fill(label, value) {
   press(await reached(label, named(label)));
   shell(`input text ${value}`);
+  await dismissKeyboard();
+}
+
+/** Closes the keyboard that a field brings up, which would take the drags that scroll the application. Back closes it and leaves the application, but only while it shows. */
+async function dismissKeyboard() {
+  const shows = () => shell('dumpsys input_method').includes('mInputShown=true');
+  for (const end = Date.now() + KEYBOARD_LIMIT; !shows(); await pause(250)) if (Date.now() >= end) return;
+  shell('input keyevent BACK');
+  for (const end = Date.now() + SCREEN_LIMIT; shows(); await pause(250)) if (Date.now() >= end) throw new Error('the keyboard does not close');
 }
 
 async function choose(shown, wanted) {
@@ -289,8 +300,6 @@ async function downloaded(within) {
   return { downloaded: told, retries, requests: [first, requests()] };
 }
 
-// Text is typed as if from a keyboard, so none has to cover the screen.
-for (const keyboard of shell('ime list -s').split('\n').filter(Boolean)) shell(`ime disable ${keyboard}`);
 for (const kind of ['window_animation_scale', 'transition_animation_scale', 'animator_duration_scale']) shell(`settings put global ${kind} 0`);
 report(process.argv.slice(2), bounded('mobile', made), 'process', () => ({ android: [shell('getprop ro.build.version.sdk')] }), {
   'notice-licence-list-opened': async () => {
