@@ -1,0 +1,14 @@
+A target in a single photograph is taken for a larger one.
+
+diff --git a/crates/ingestion-calibration/src/signals.rs b/crates/ingestion-calibration/src/signals.rs
+--- a/crates/ingestion-calibration/src/signals.rs
++++ b/crates/ingestion-calibration/src/signals.rs
+@@ -483,7 +483,7 @@
+             continue;
+         };
+         let centre = size.map(|side| side / 2.0);
+-        let Some((camera, off)) = target_pose(&view.corners, side, *focal, centre) else {
++        let Some((camera, off)) = target_pose(&view.corners, side * 1.02, *focal, centre) else {
+             continue;
+         };
+         if off > rules.settings.corner_error_max {

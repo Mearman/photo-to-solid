@@ -19,11 +19,12 @@ use core_contracts::names::{
 };
 use core_contracts::schema::{
     self, ArrayRef, BooleanOperation, CalibrationResult, CalibrationSignal, CameraPose,
-    CameraPoses, CompileAttempt, CompileReport, DepthPrior, Diagnostic, Export, Feature,
-    FeatureOperation, GateDefect, GatePredicate, GateVerdict, Grid, ImagePoint, Mask,
-    MeasurementEndpoints, Mesh, Metric, NormalMap, OccupancyField, ParametricRepresentation,
-    PrintabilityReport, ProvenanceRegion, ProvenanceTags, RawInput, RejectedInput, SignalReading,
-    SignedDistanceField, Sketch, SketchCurve, SketchLoop,
+    CameraPoses, Click, ClickPrompts, CompileAttempt, CompileReport, DepthPrior, Diagnostic,
+    Export, Feature, FeatureOperation, GateDefect, GatePredicate, GateVerdict, Grid, ImagePoint,
+    Mask, MeasurementEndpoints, Mesh, Metric, NormalMap, OccupancyField, ParametricRepresentation,
+    PickView, PrintabilityReport, ProvenanceRegion, ProvenanceTags, RawInput, RejectedInput,
+    SignalDecision, SignalReading, SignalVerdict, SignedDistanceField, Sketch, SketchCurve,
+    SketchLoop,
 };
 use core_contracts::stage::{
     CalibrationInput, CalibrationOutput, CalibrationStage, ExportInput, ExportOutput, ExportStage,
@@ -152,6 +153,12 @@ fn examples() -> Vec<(String, Vec<u8>)> {
             display_name: "back.heic".to_owned(),
             reason: "convert the file to JPEG, PNG, or WebP".to_owned(),
         }),
+        survives(&ClickPrompts {
+            clicks: vec![Click {
+                point: point(1.5),
+                foreground: true,
+            }],
+        }),
         survives(&Mask {
             image: address(1),
             coverage: array(ElementType::U8, &[3024, 4032]),
@@ -168,7 +175,14 @@ fn examples() -> Vec<(String, Vec<u8>)> {
         survives(&CalibrationSignal {
             reading: SignalReading::Measurement {
                 millimetres: 42.5,
-                endpoints: MeasurementEndpoints::Object([[0.0; 3], [1.0, 0.0, 0.0]]),
+                endpoints: MeasurementEndpoints::Object {
+                    points: [[0.0; 3], [1.0, 0.0, 0.0]],
+                    view: PickView {
+                        rotation: [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]],
+                        translation: [0.0, 0.0, 2.0],
+                        focal_length_px: 2000.0,
+                    },
+                },
             },
         }),
         survives(&CalibrationSignal {
@@ -177,6 +191,8 @@ fn examples() -> Vec<(String, Vec<u8>)> {
                 identifier: 7,
                 side_millimetres: 40.0,
                 corners: [point(0.5), point(1.5), point(2.5), point(3.5)],
+                contrast: 0.75,
+                bow_px: 0.125,
             },
         }),
         survives(&CalibrationSignal {
@@ -187,6 +203,29 @@ fn examples() -> Vec<(String, Vec<u8>)> {
         survives(&CalibrationResult::Calibrated {
             millimetres_per_unit: 103.25,
             signals: vec![ArtefactRef::new(address(5))],
+            verdicts: vec![SignalVerdict {
+                signal: ArtefactRef::new(address(5)),
+                decision: SignalDecision::Accepted {
+                    millimetres_per_unit: 103.25,
+                },
+            }],
+        }),
+        survives(&CalibrationResult::Conflicting {
+            verdicts: vec![SignalVerdict {
+                signal: ArtefactRef::new(address(5)),
+                decision: SignalDecision::Provisional {
+                    millimetres_per_unit: Some(103.25),
+                },
+            }],
+            pairs: vec![[0, 1]],
+        }),
+        survives(&CalibrationResult::Unsettled {
+            verdicts: vec![SignalVerdict {
+                signal: ArtefactRef::new(address(5)),
+                decision: SignalDecision::Refused {
+                    reason: "the marker has no declared size".to_owned(),
+                },
+            }],
         }),
         survives(&CalibrationResult::Uncalibrated),
         survives(&CameraPoses {
@@ -352,6 +391,7 @@ fn version_compat() {
             &bytes,
             RawInput,
             RejectedInput,
+            ClickPrompts,
             Mask,
             CalibrationSignal,
             CalibrationResult,
@@ -697,7 +737,10 @@ fn stage_declarations() {
     let ask = |stage: &Declares, kind: StageKind| match kind {
         StageKind::Ingestion => IngestionStage::declare(
             stage,
-            &IngestionInput { images: Vec::new() },
+            &IngestionInput {
+                images: Vec::new(),
+                clicks: None,
+            },
             &configuration,
         ),
         StageKind::Calibration => {
@@ -907,7 +950,7 @@ fn check_suites(id: &str, task: &plan::PlanTask, landed: &Value) {
                 ("linux-ci", "android-chrome"),
                 ("macos-ci", "mobile-safari"),
             ],
-            "targets" => &[
+            "licence" | "targets" => &[
                 ("linux-ci", "native"),
                 ("windows-ci", "native"),
                 ("macos-ci", "native"),

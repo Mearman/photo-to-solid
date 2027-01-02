@@ -1,0 +1,14 @@
+No two signals are compared.
+
+diff --git a/crates/ingestion-calibration/src/solver.rs b/crates/ingestion-calibration/src/solver.rs
+--- a/crates/ingestion-calibration/src/solver.rs
++++ b/crates/ingestion-calibration/src/solver.rs
+@@ -201,7 +201,7 @@
+             }
+         }
+     }
+-    if !pairs.is_empty() {
++    if pairs.len() > factors.len() {
+         return CalibrationResult::Conflicting { verdicts, pairs };
+     }
+     let accepted = |verdict: &SignalVerdict| match verdict.decision {

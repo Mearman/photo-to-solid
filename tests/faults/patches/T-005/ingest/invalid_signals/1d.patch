@@ -1,0 +1,14 @@
+No span is too short.
+
+diff --git a/crates/ingestion-calibration/src/signals.rs b/crates/ingestion-calibration/src/signals.rs
+--- a/crates/ingestion-calibration/src/signals.rs
++++ b/crates/ingestion-calibration/src/signals.rs
+@@ -224,7 +224,7 @@
+             .extent(along)
+             .ok_or("the object has no surface to measure")?;
+         let span = units / extent;
+-        if span.is_nan() || span < rules.settings.measurement_span_min {
++        if span.is_nan() {
+             return Err(format!(
+                 "the measurement spans {:.0}% of the object in its direction, and at least {:.0}% are needed: measure the object from end to end",
+                 100.0 * span,

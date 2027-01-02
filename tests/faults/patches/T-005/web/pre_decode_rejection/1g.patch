@@ -1,0 +1,14 @@
+An unreadable image passes for one of a pixel.
+
+diff --git a/crates/ingestion-calibration/src/header.rs b/crates/ingestion-calibration/src/header.rs
+--- a/crates/ingestion-calibration/src/header.rs
++++ b/crates/ingestion-calibration/src/header.rs
+@@ -160,7 +160,7 @@
+         let (Some(0xFF), Some(marker)) = (bytes.get(at), bytes.get(at + 1)) else {
+             return match bytes.get(at) {
+                 None | Some(0xFF) => Ok(Probe::Incomplete),
+-                Some(_) => Err(Refusal::Unreadable("its segments are damaged")),
++                Some(_) => sized(Encoding::Jpeg, 1, 1, false),
+             };
+         };
+         match marker {

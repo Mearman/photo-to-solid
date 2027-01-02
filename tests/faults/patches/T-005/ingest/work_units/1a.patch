@@ -1,0 +1,13 @@
+Decoding reports nothing.
+
+diff --git a/crates/ingestion-calibration/src/ingestion.rs b/crates/ingestion-calibration/src/ingestion.rs
+--- a/crates/ingestion-calibration/src/ingestion.rs
++++ b/crates/ingestion-calibration/src/ingestion.rs
+@@ -108,7 +108,6 @@
+                     .await?
+                     .map(|pixels| (header, lens, pixels)),
+             };
+-            context.work_unit_done();
+             let (header, lens, pixels) = match decoded {
+                 Ok(decoded) => decoded,
+                 Err(reason) => {

@@ -2,6 +2,7 @@
 
 use std::cell::{Cell, RefCell};
 use std::collections::BTreeSet;
+use std::fmt;
 use std::rc::Rc;
 
 use artefact_store::delivery::{Delivered, DeliveryError, Destination, Parcel};
@@ -15,7 +16,7 @@ use artefact_store::store::{ArtefactStore, StoreError, StoredPayload, WeightAnch
 use core_contracts::artefact::{ArtefactRef, ContentAddress, decode, encode};
 use core_contracts::ladder::{Configuration, MemoryTier};
 use core_contracts::names::{CalibrationStatus, ExportFormat, JobState, StageKind, StepKind};
-use core_contracts::schema::{Diagnostic, Export, GateVerdict};
+use core_contracts::schema::{CalibrationResult, Diagnostic, Export, GateVerdict};
 use core_contracts::stage::{
     Exchange, JobRequest, PeakEstimate, Progress, StageError, StageInput, StageOutput,
 };
@@ -40,6 +41,8 @@ pub struct Orchestrator {
     budget: u64,
     chunk_max: usize,
     intakes: Cell<u64>,
+    /// Whether an image decoder of this instance has faulted, after which memory may still be held (`A-114`).
+    decoder_faulted: Cell<bool>,
 }
 
 /// A job as this instance may use it.
@@ -99,6 +102,8 @@ pub enum Offer {
     },
     /// Export the job bundle for a host with more memory (`A-108`).
     Bundle,
+    /// Restart the application, which releases the memory that a faulted decoder may still hold, and let the job go on (`A-114`).
+    Restart,
 }
 
 /// What follows an attempt.
@@ -124,6 +129,28 @@ enum Ended {
     DeviceHung,
     Cancelled,
     Died,
+}
+
+/// Why one image was not decoded.
+enum DecodeFault {
+    /// The decoder found the image unusable, which leaves the decoder sound.
+    Diagnosed(String),
+    /// The host refused this many bytes.
+    Memory(u64),
+    /// The decoder trapped, died, hung, or could not start.
+    Other(String),
+}
+
+impl fmt::Display for DecodeFault {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Diagnosed(reason) | Self::Other(reason) => f.write_str(reason),
+            Self::Memory(requested) => StageError::AllocationFailed {
+                requested: *requested,
+            }
+            .fmt(f),
+        }
+    }
 }
 
 /// One attempt while it runs.
@@ -158,6 +185,7 @@ impl Orchestrator {
             budget,
             chunk_max,
             intakes: Cell::new(0),
+            decoder_faulted: Cell::new(false),
         };
         orchestrator.collect().await?;
         Ok(orchestrator)
@@ -282,7 +310,7 @@ impl Orchestrator {
 
     // ---- What the user does
 
-    /// Stores what the user asked for. The weights of its components that are stored now are named in the manifest (`A-119`).
+    /// Stores what the user asked for. An image that an earlier run rejected or kept for a fault of its decoder is decoded again, since the user submits it again (`A-114`). The weights of its components that are stored now are named in the manifest (`A-119`).
     ///
     /// # Errors
     /// Returns the store's refusal, which also sets the job's state.
@@ -300,6 +328,10 @@ impl Orchestrator {
         let changed = owned
             .job
             .commit(|manifest| {
+                if !manifest.images.is_empty() {
+                    manifest.images.clear();
+                    manifest.stages.remove(&StageKind::Ingestion);
+                }
                 manifest.request = Some(request);
                 manifest.weights.extend(stored);
                 manifest.state = JobState::Running;
@@ -505,13 +537,14 @@ impl Orchestrator {
                 let supplied = supplied.filter(|item| !matches!(item, Item::Artefact(_)));
                 offers.push(Offer::Supply(supplied.cloned().collect()));
             }
+            JobState::AwaitingChoice if keeps_images(&manifest) => offers.push(Offer::Restart),
             JobState::AwaitingChoice => offers.extend([Offer::Faceted, Offer::Rerun]),
             JobState::Running | JobState::Completed | JobState::TimedOut => {}
         }
         if let Some(limit) = manifest.exceeded {
             offers.push(Offer::LongerLimit(limit));
         }
-        if self.passed(&manifest).await? {
+        if self.passed(&manifest).await? && self.scaled(&manifest).await? {
             offers.push(Offer::PrintableExport);
         }
         Ok(offers)
@@ -525,6 +558,19 @@ impl Orchestrator {
         };
         let result = self.read(manifest, output.calibration).await?;
         Ok(result.status() == CalibrationStatus::Uncalibrated)
+    }
+
+    /// Whether the job has a scale on which its signals agree, which every printable and exact export needs (`A-036`, `A-050`, `A-091`).
+    async fn scaled(&self, manifest: &JobManifest) -> Result<bool, JobError> {
+        let record = manifest.stages.get(&StageKind::Calibration);
+        let Some(StageOutput::Calibration(output)) = record.map(|record| &record.output) else {
+            return Ok(false);
+        };
+        match self.read(manifest, output.calibration).await {
+            // A lost result proves nothing until the stage has run again.
+            Err(JobError::Store(StoreError::Missing(_) | StoreError::Corrupt(_))) => Ok(false),
+            result => Ok(CalibrationResult::is_settled(&result?)),
+        }
     }
 
     /// Whether the fourth stage committed a solid that passed its gate.
@@ -823,6 +869,12 @@ impl Orchestrator {
             owned.ended.replace(Some(failure));
             return Ok(Next::Stop);
         }
+        if stage == StageKind::Export && !self.scaled(&manifest).await? {
+            let reason = "the job has no settled scale, so nothing can be exported in millimetres";
+            let failure = diagnostic(stage, reason.to_owned(), None);
+            owned.ended.replace(Some(failure));
+            return Ok(Next::Stop);
+        }
         let heavy = stage.is_heavy();
         if heavy && self.host.isolation() == Isolation::Thread {
             // Memory that earlier stages retained cannot be had back, so the stage plans for less (`A-006`).
@@ -955,6 +1007,17 @@ impl Orchestrator {
         ended: Ended,
     ) -> Result<Next, JobError> {
         let stage = input.kind();
+        // A batch with a kept image is not finished, and what the stage made of the others is made again after the restart.
+        let over = matches!(
+            ended,
+            Ended::Finished {
+                cancelled: false,
+                ..
+            } | Ended::Failed(StageError::Diagnosed(_))
+        );
+        if stage == StageKind::Ingestion && over && keeps_images(&owned.manifest()) {
+            return self.await_restart(owned).await;
+        }
         let step = owned.manifest().marker.map(|marker| marker.step_kind);
         let step = step.unwrap_or(StepKind::Stage);
         let row = |end| recovery::row(end, stage, step);
@@ -1031,6 +1094,29 @@ impl Orchestrator {
                 }
             },
         }
+    }
+
+    /// Leaves the job waiting for a restart of the application, with the images that wait for it named (`A-114`).
+    async fn await_restart(&self, owned: &OwnedJob) -> Result<Next, JobError> {
+        let manifest = owned.manifest();
+        let kept = manifest.images.iter();
+        let kept = kept.filter(|(_, fault)| **fault == ImageFault::Kept);
+        let names: Vec<_> = kept.map(|(image, _)| image.to_string()).collect();
+        let reason = "the host has no memory left for an image that fits the budget, since another image's decoder failed before it: restart the application, and the image is decoded";
+        let failure = diagnostic(
+            StageKind::Ingestion,
+            reason.to_owned(),
+            Some(names.join(" ")),
+        );
+        owned.ended.replace(Some(failure.clone()));
+        let change = |manifest: &mut JobManifest| {
+            manifest.active = None;
+            manifest.marker = None;
+            manifest.state = JobState::AwaitingChoice;
+            manifest.diagnostic = Some(failure.clone());
+        };
+        owned.job.note(change).await?;
+        Ok(Next::Stop)
     }
 
     /// A diagnostic that names the last attempted step of the marker.
@@ -1378,7 +1464,9 @@ impl Orchestrator {
         let mut assignment = attempt.assignment.clone();
         assignment.work = Work::Decode(image);
         assignment.isolation = self.host.decoder_isolation();
-        if fault.is_some() {
+        // A decoder that was retired since the stage began still holds its memory.
+        assignment.budget = self.budget.saturating_sub(self.host.unreclaimed());
+        if fault == Some(&ImageFault::RetryAtMinimum) {
             assignment.configuration.memory_tier = MemoryTier::Minimum;
         }
         let name = image.to_string();
@@ -1386,7 +1474,7 @@ impl Orchestrator {
             return storage_end(error);
         }
         let (decoded, ended) = match self.host.launch(&assignment).await {
-            Err(reason) => (Err(reason), None),
+            Err(reason) => (Err(DecodeFault::Other(reason)), None),
             Ok(decoder) => {
                 let watched = self.watch_decoder(stage, decoder).await;
                 let _: Ending = self.host.end(decoder).await;
@@ -1394,8 +1482,19 @@ impl Orchestrator {
             }
         };
         let decoded = match (decoded, &ended) {
-            (Err(reason), None) => {
-                let fault = ImageFault::Rejected(reason.clone());
+            (Err(fault), None) => {
+                let held =
+                    matches!(fault, DecodeFault::Memory(requested) if requested <= self.budget);
+                let kept = held && self.decoder_faulted.get();
+                if !matches!(fault, DecodeFault::Diagnosed(_)) {
+                    self.decoder_faulted.set(true);
+                }
+                let reason = fault.to_string();
+                let fault = if kept {
+                    ImageFault::Kept
+                } else {
+                    ImageFault::Rejected(reason.clone())
+                };
                 let change = |manifest: &mut JobManifest| {
                     manifest.images.insert(image, fault);
                     if let Some(marker) = &mut manifest.marker {
@@ -1409,10 +1508,19 @@ impl Orchestrator {
                 Err(reason)
             }
             (decoded, _) => {
-                if let Err(error) = attempt.job.mark(StepKind::Stage, None).await {
+                let change = |manifest: &mut JobManifest| {
+                    if decoded.is_ok() && manifest.images.get(&image) == Some(&ImageFault::Kept) {
+                        manifest.images.remove(&image);
+                    }
+                    if let Some(marker) = &mut manifest.marker {
+                        marker.step_kind = StepKind::Stage;
+                        marker.last_step = None;
+                    }
+                };
+                if let Err(error) = attempt.job.commit(change).await {
                     return storage_end(error);
                 }
-                decoded
+                decoded.map_err(|fault| fault.to_string())
             }
         };
         if ended.is_none() {
@@ -1427,12 +1535,12 @@ impl Orchestrator {
         stage: BoundaryId,
         decoder: BoundaryId,
     ) -> (
-        Result<(ContentAddress, Vec<StoredPayload>), String>,
+        Result<(ContentAddress, Vec<StoredPayload>), DecodeFault>,
         Option<Ended>,
     ) {
         let limits = self.limits.get();
         let mut watchdog = Watchdog::new(&limits, TimeLimit::Heartbeat);
-        let refused = |reason: &str| Err(reason.to_owned());
+        let refused = |reason: &str| Err(DecodeFault::Other(reason.to_owned()));
         loop {
             match self.host.event().await {
                 Event::Tick(elapsed) if watchdog.tick(elapsed) => {
@@ -1450,7 +1558,14 @@ impl Orchestrator {
                     Message::Failed { error, faults } => {
                         let storage = matches!(error, StageError::Store(_)) && !faults.is_empty();
                         let ended = storage.then_some(Ended::Storage(faults));
-                        return (Err(error.to_string()), ended);
+                        let fault = match error {
+                            StageError::AllocationFailed { requested } => {
+                                DecodeFault::Memory(requested)
+                            }
+                            StageError::Diagnosed(found) => DecodeFault::Diagnosed(found.reason),
+                            error => DecodeFault::Other(error.to_string()),
+                        };
+                        return (Err(fault), ended);
                     }
                     Message::Progress(units) => watchdog.progress(units),
                     _ => {}
@@ -1673,6 +1788,12 @@ fn owner_of(manifest: &JobManifest, chunk: ContentAddress) -> Item {
     owner.map_or(Item::Artefact(chunk), |(address, _)| {
         recovery::item(manifest, *address)
     })
+}
+
+/// Whether an image of the job waits for a restart of the application.
+fn keeps_images(manifest: &JobManifest) -> bool {
+    let mut faults = manifest.images.values();
+    faults.any(|fault| *fault == ImageFault::Kept)
 }
 
 fn is_exact(input: &StageInput) -> bool {

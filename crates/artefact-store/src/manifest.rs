@@ -241,6 +241,8 @@ pub enum ImageFault {
     RetryAtMinimum,
     /// The image is rejected for this reason.
     Rejected(String),
+    /// The host refused memory that the budget allows, right after another image's decoder had faulted, so the image waits for a restart of the application (`A-114`).
+    Kept,
 }
 
 impl JobManifest {
@@ -270,5 +272,5 @@ impl JobManifest {
 
 impl Schema for JobManifest {
     const NAME: &'static str = "job-manifest";
-    const VERSION: ContractVersion = ContractVersion::new(1, 1);
+    const VERSION: ContractVersion = ContractVersion::new(1, 2);
 }

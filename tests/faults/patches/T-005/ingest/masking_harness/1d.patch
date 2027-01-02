@@ -1,0 +1,21 @@
+A segmenter without clicks gets one in the middle.
+
+diff --git a/crates/ingestion-calibration/src/masking.rs b/crates/ingestion-calibration/src/masking.rs
+--- a/crates/ingestion-calibration/src/masking.rs
++++ b/crates/ingestion-calibration/src/masking.rs
+@@ -187,6 +187,15 @@
+         click.point.position = [x * scale[0], y * scale[1]];
+         own.push(click);
+     }
++    if own.is_empty() {
++        own.push(Click {
++            point: core_contracts::schema::ImagePoint {
++                image: raw.image,
++                position: [f64::from(width) / 2.0, f64::from(height) / 2.0],
++            },
++            foreground: true,
++        });
++    }
+     let image = SegmenterImage {
+         image,
+         pixels: copy,

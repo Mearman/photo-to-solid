@@ -1,0 +1,18 @@
+[package]
+name = "fiducial"
+description = "Clean-room detector of printed scale targets"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+calibration-testkit.workspace = true
+core-contracts.workspace = true
+ingestion-calibration.workspace = true
+serde.workspace = true
+serde_json.workspace = true

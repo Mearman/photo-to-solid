@@ -1,0 +1,14 @@
+An invalid pose is ingested.
+
+diff --git a/crates/ingestion-calibration/src/priors.rs b/crates/ingestion-calibration/src/priors.rs
+--- a/crates/ingestion-calibration/src/priors.rs
++++ b/crates/ingestion-calibration/src/priors.rs
+@@ -260,7 +260,7 @@
+             .prior
+             .pose
+             .as_ref()
+-            .is_some_and(|pose| pose.image != *image || !sound_pose(pose))
++            .is_some_and(|pose| pose.image != *image)
+         {
+             capture.prior.pose = None;
+             ingested

@@ -3,10 +3,8 @@ Any later version may take the place of the pinned one.
 diff --git a/Cargo.toml b/Cargo.toml
 --- a/Cargo.toml
 +++ b/Cargo.toml
-@@ -43,5 +43,5 @@
- web-sys = "=0.3.107"
+@@ -50,3 +50,3 @@
  # `A-026` pins this version.
 -wgpu = { version = "=31.0.1", default-features = false, features = ["std", "wgsl"] }
 +wgpu = { version = "31.0.1", default-features = false, features = ["std", "wgsl"] }
  windows-sys = "0.101.0"
- 

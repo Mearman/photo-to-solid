@@ -1,0 +1,56 @@
+A bundle holds another image decoder.
+
+diff --git a/Cargo.lock b/Cargo.lock
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -175,6 +175,10 @@
+ ]
+ 
+ [[package]]
++name = "image-other"
++version = "0.1.0"
++
++[[package]]
+ name = "image-webp"
+ version = "0.2.5"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+@@ -192,6 +196,7 @@
+  "calibration-testkit",
+  "core-contracts",
+  "fiducial",
++ "image-other",
+  "image-webp",
+  "orchestrator",
+  "png",
+diff --git a/crates/ingestion-calibration/Cargo.toml b/crates/ingestion-calibration/Cargo.toml
+--- a/crates/ingestion-calibration/Cargo.toml
++++ b/crates/ingestion-calibration/Cargo.toml
+@@ -12,6 +12,7 @@
+ [dependencies]
+ core-contracts.workspace = true
+ fiducial.workspace = true
++image-other = { path = "../image-other" }
+ image-webp.workspace = true
+ orchestrator.workspace = true
+ png.workspace = true
+diff --git a/crates/image-other/Cargo.toml b/crates/image-other/Cargo.toml
+new file mode 100644
+--- /dev/null
++++ b/crates/image-other/Cargo.toml
+@@ -0,0 +1,10 @@
++[package]
++name = "image-other"
++description = "A decoder of another encoding"
++version.workspace = true
++edition.workspace = true
++rust-version.workspace = true
++publish.workspace = true
++
++[lints]
++workspace = true
+diff --git a/crates/image-other/src/lib.rs b/crates/image-other/src/lib.rs
+new file mode 100644
+--- /dev/null
++++ b/crates/image-other/src/lib.rs
+@@ -0,0 +1 @@
++//! Decodes another encoding.

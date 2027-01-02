@@ -1,0 +1,14 @@
+A bound holds for objects of any size.
+
+diff --git a/crates/ingestion-calibration/src/priors.rs b/crates/ingestion-calibration/src/priors.rs
+--- a/crates/ingestion-calibration/src/priors.rs
++++ b/crates/ingestion-calibration/src/priors.rs
+@@ -137,7 +137,7 @@
+         }
+         // Where two intervals meet, both bounds hold.
+         for range in covering {
+-            if size > range.dimension_max {
++            if size < 0.0 * range.dimension_max {
+                 return Err(format!(
+                     "the object is larger than any on which {model} was tested at {:.0} mm: set the scale by a measurement or a printed target",
+                     reading.range

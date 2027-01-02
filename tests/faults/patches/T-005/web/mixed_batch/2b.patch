@@ -1,0 +1,14 @@
+A kept image does not hold the job.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -1008,7 +1008,7 @@
+                 ..
+             } | Ended::Failed(StageError::Diagnosed(_))
+         );
+-        if stage == StageKind::Ingestion && over && keeps_images(&owned.manifest()) {
++        if stage == StageKind::Export && over && keeps_images(&owned.manifest()) {
+             return self.await_restart(owned).await;
+         }
+         let step = owned.manifest().marker.map(|marker| marker.step_kind);

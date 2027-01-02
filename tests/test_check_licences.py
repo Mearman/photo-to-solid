@@ -170,6 +170,8 @@ class Case:
             kept = bundle / "evidence" / "archives" / str(case.get("archive_name", digest))
             kept.parent.mkdir(parents=True)
             kept.write_bytes(packed)
+            if "archive_copy" in case:  # the same content under a digest that it does not have
+                kept.with_name(str(case["archive_copy"])).write_bytes(packed)
         waiting: dict[pathlib.Path, str] = {}
 
         def put(path: pathlib.Path, content: Json) -> None:
@@ -413,40 +415,93 @@ class CheckLicences(unittest.TestCase):
         stated = set(re.findall(r"`([@\w./-]+)`(?:\]\([^)]*\))? \(?`?v?(\d+\.\d+(?:\.\d+)?(?:\+[\w.]+)?)", architecture)) - {tuple(str(item).split(" ")) for item in obj(required["versions"])}
         self.assertEqual({(name, version) for name, version in stated if (name.lower().rpartition("/")[2], version) not in {(known.rpartition("/")[2], at) for known, at in versions}}, set())
 
-    def test_built_bundle(self) -> None:
-        # A package of the workspace gets its entry from the first task whose licence suite meets it (PLAN.md, T-002). Every other violation is a fault of the bundle.
+    def judge_built(self, bundle: pathlib.Path) -> set[str]:
+        """What the checker reports for a built bundle, but for a package of the workspace without an entry. It gets that from the first task whose licence suite meets it (PLAN.md, T-002), and every other violation is a fault of the bundle."""
         without_entry = re.compile(r"undeclared: (evidence/Cargo\.lock: pkg:cargo/\S+ has no entry|pkg:cargo/\S+: is (linked|used by the build) without an entry.*)")
+        code, out, err = run(["--manifest", str(ROOT / "manifests" / "deps.json"), "--bundle", str(bundle)])
+        self.assertEqual(code, 1 if out else 0, out + err)
+        return {line for line in out.splitlines() if not without_entry.fullmatch(line)}
+
+    def judge_faults(self, built: pathlib.Path, faults: dict[str, tuple[Callable[[pathlib.Path], object], str]]) -> None:
+        """Require that a built bundle passes and that a copy with any one fault breaks that fault's rule alone."""
+        self.assertEqual(self.judge_built(built), set())
+        for name, (change, rule) in faults.items():
+            with self.subTest(name), tempfile.TemporaryDirectory(prefix="licence-fault-") as directory:
+                copied = pathlib.Path(directory, "bundle")
+                shutil.copytree(built, copied)
+                change(copied)
+                self.assertEqual({line.partition(": ")[0] for line in self.judge_built(copied)}, {rule})
+
+    def build(self, tree: pathlib.Path, *arguments: str) -> None:
+        """Build a bundle in `tree`. What the build prints must not come between a test's name and its outcome, which the verifier reads from one line, so only a failure shows it."""
+        built = subprocess.run(["bash", "scripts/build_dist.sh", *arguments], cwd=tree, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        self.assertEqual(built.returncode, 0, built.stdout)
+
+    def test_built_bundle(self) -> None:
         with tempfile.TemporaryDirectory(prefix="licence-built-") as directory:
             tree = pathlib.Path(directory, "tree")
             # Even a quiet clone of a commit that no branch holds prints advice, unless this setting stops it.
             subprocess.run(["git", "-c", "advice.detachedHead=false", "clone", "--quiet", "--shared", str(ROOT), str(tree)], check=True)
-            # What the build prints must not come between the test's name and its outcome, which the verifier reads from one line.
-            build = subprocess.run(["bash", "scripts/build_dist.sh", "linux"], cwd=tree, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-            self.assertEqual(build.returncode, 0, build.stdout)
+            self.build(tree, "linux")
             built = tree / "dist" / "linux"
             library = next(str(obj(file)["path"]) for file in as_list(read(built / "bundle.json")["files"]) if str(obj(file)["path"]).endswith(".rlib"))
-            compiled = built / "evidence" / "compiled" / library
-            source = next(path for path in sorted((compiled / "sources").rglob("*.rs"))).relative_to(built).as_posix()
+            compiled = pathlib.Path("evidence", "compiled", library)
+            source = next(path for path in sorted((built / compiled / "sources").rglob("*.rs"))).relative_to(built).as_posix()
+            self.judge_faults(
+                built,
+                {
+                    "no file list of a compiler": (lambda bundle: shutil.rmtree(bundle / compiled), "undeclared"),
+                    "a source file is not kept": (lambda bundle: (bundle / source).unlink(), "evidence"),
+                    "no dependency graph": (lambda bundle: (bundle / "evidence" / "cargo-metadata.json").unlink(), "evidence"),
+                    "a changed library": (lambda bundle: (bundle / library).write_bytes((bundle / library).read_bytes() + b"\n"), "integrity"),
+                    "an unlisted file": (lambda bundle: (bundle / "unlisted.txt").write_text("x", encoding="utf-8"), "undeclared"),
+                },
+            )
 
-            def judge(bundle: pathlib.Path) -> set[str]:
-                code, out, err = run(["--manifest", str(ROOT / "manifests" / "deps.json"), "--bundle", str(bundle)])
-                self.assertEqual(code, 1 if out else 0, out + err)
-                return {line for line in out.splitlines() if not without_entry.fullmatch(line)}
+    def test_linked_module(self) -> None:
+        manifest = read(ROOT / "manifests" / "deps.json")
+        manifest["entries"] = [entry for entry in as_list(manifest["entries"]) if not any(package.startswith("pkg:npm/") for package in strings(obj(entry).get("packages", [])))]
+        with tempfile.TemporaryDirectory(prefix="licence-linked-") as directory:
+            tree, listed = pathlib.Path(directory, "tree"), pathlib.Path(directory, "deps.json")
+            listed.write_text(json.dumps(manifest), encoding="utf-8")
+            subprocess.run(["git", "-c", "advice.detachedHead=false", "clone", "--quiet", "--shared", str(ROOT), str(tree)], check=True)
+            self.build(tree, "pwa", "--manifest", str(listed))
+            built = pathlib.Path(directory, "built")
+            shutil.copytree(tree / "dist" / "pwa", built)
+            # Terms of another version than the toolchain holds must stop the build, or the bundle would carry the wrong texts.
+            for name in ("dlmalloc", "rust-standard-library"):
+                with self.subTest(f"another version of {name}"):
+                    changed = [{**obj(entry), "version": "0.0.1"} if obj(entry)["name"] == name else entry for entry in as_list(manifest["entries"])]
+                    listed.write_text(json.dumps({**manifest, "entries": changed}), encoding="utf-8")
+                    refused = subprocess.run(["bash", "scripts/build_dist.sh", "pwa", "--manifest", str(listed)], cwd=tree, capture_output=True, text=True, check=False)
+                    self.assertNotEqual(refused.returncode, 0)
+                    self.assertIn("0.0.1, but Rust's standard library holds", refused.stderr)
+            module = next(path for path in sorted((built / "photo-to-solid").rglob("*.wasm"))).relative_to(built).as_posix()
+            linked = pathlib.Path("evidence", "linked", f"{module}.map")
+            objects = checker.linked_objects((built / linked).read_text(encoding="utf-8"))
+            # The map holds a crate of the workspace, one of a registry, and the standard library, or the faults below would prove less.
+            for part in ("crates/", "/registry/src/", "/rustlib/"):
+                self.assertTrue(any(part in f"/{name}" for name in objects), objects)
+            row = "       -        1        1         /w/vendor/other/libother.a(other.o):(other)\n"
 
-            self.assertEqual(judge(built), set())
-            faults: dict[str, tuple[Callable[[pathlib.Path], object], str]] = {
-                "no file list of a compiler": (lambda bundle: shutil.rmtree(bundle / compiled.relative_to(built)), "undeclared"),
-                "a source file is not kept": (lambda bundle: (bundle / source).unlink(), "evidence"),
-                "no dependency graph": (lambda bundle: (bundle / "evidence" / "cargo-metadata.json").unlink(), "evidence"),
-                "a changed library": (lambda bundle: (bundle / library).write_bytes((bundle / library).read_bytes() + b"\n"), "integrity"),
-                "an unlisted file": (lambda bundle: (bundle / "unlisted.txt").write_text("x", encoding="utf-8"), "undeclared"),
-            }
-            for number, (name, (change, rule)) in enumerate(faults.items()):
-                with self.subTest(name):
-                    copied = pathlib.Path(directory, str(number))
-                    shutil.copytree(built, copied)
-                    change(copied)
-                    self.assertEqual({line.partition(": ")[0] for line in judge(copied)}, {rule})
+            def drop_texts(name: str) -> Callable[[pathlib.Path], object]:
+                def drop(bundle: pathlib.Path) -> None:
+                    shutil.rmtree(bundle / "licences" / name)
+                    index = read(bundle / "bundle.json")
+                    index["files"] = [file for file in as_list(index["files"]) if not str(obj(file)["path"]).startswith(f"licences/{name}/")]
+                    (bundle / "bundle.json").write_text(json.dumps(index), encoding="utf-8")
+
+                return drop
+
+            self.judge_faults(
+                built,
+                {
+                    "no linker map": (lambda bundle: (bundle / linked).unlink(), "evidence"),
+                    "a linked object without an entry": (lambda bundle: (bundle / linked).write_text((bundle / linked).read_text(encoding="utf-8") + row, encoding="utf-8"), "undeclared"),
+                    "no texts of a linked crate": (drop_texts("js-sys"), "A-044"),
+                    "no texts of the standard library": (drop_texts("rust-standard-library"), "A-044"),
+                },
+            )
 
     def test_effective_manifest(self) -> None:
         with tempfile.TemporaryDirectory(prefix="licence-effective-") as directory:

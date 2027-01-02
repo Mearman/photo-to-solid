@@ -1,0 +1,15 @@
+A refused signal calibrates its job.
+
+diff --git a/crates/core-contracts/src/schema.rs b/crates/core-contracts/src/schema.rs
+--- a/crates/core-contracts/src/schema.rs
++++ b/crates/core-contracts/src/schema.rs
+@@ -278,7 +278,8 @@
+             Self::Conflicting { verdicts, .. } if any_accepted(verdicts) => {
+                 CalibrationStatus::Calibrated
+             }
+-            Self::Conflicting { .. } | Self::Unsettled { .. } | Self::Uncalibrated => {
++            Self::Unsettled { .. } => CalibrationStatus::Calibrated,
++            Self::Conflicting { .. } | Self::Uncalibrated => {
+                 CalibrationStatus::Uncalibrated
+             }
+         }

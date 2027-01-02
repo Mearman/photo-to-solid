@@ -1,0 +1,13 @@
+A rejected image stays rejected when it is submitted again.
+
+diff --git a/crates/orchestrator/src/supervisor.rs b/crates/orchestrator/src/supervisor.rs
+--- a/crates/orchestrator/src/supervisor.rs
++++ b/crates/orchestrator/src/supervisor.rs
+@@ -329,7 +329,6 @@
+             .job
+             .commit(|manifest| {
+                 if !manifest.images.is_empty() {
+-                    manifest.images.clear();
+                     manifest.stages.remove(&StageKind::Ingestion);
+                 }
+                 manifest.request = Some(request);

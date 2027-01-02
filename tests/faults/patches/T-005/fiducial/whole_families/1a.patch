@@ -1,0 +1,14 @@
+One marker has the code of none.
+
+diff --git a/crates/fiducial/src/family.rs b/crates/fiducial/src/family.rs
+--- a/crates/fiducial/src/family.rs
++++ b/crates/fiducial/src/family.rs
+@@ -115,7 +115,7 @@
+ /// The codes of `DICT_6X6_250`.
+ #[rustfmt::skip]
+ const ARUCO_6X6_250: &[u64] = &[
+-    0x1_e3dd_82a6, 0x0_efba_3891, 0x1_5907_eacd, 0xc_91b3_069e, 0xd_607d_6e15, 0xd_8e8e_0e68,
++    0x1_e3dd_ffff, 0x0_efba_3891, 0x1_5907_eacd, 0xc_91b3_069e, 0xd_607d_6e15, 0xd_8e8e_0e68,
+     0x4_268b_41f5, 0x8_8a50_f29a, 0x3_07d5_24fd, 0x3_c2f3_4b3c, 0x4_5dfc_74e3, 0x4_8d85_b257,
+     0x7_1055_8fc6, 0x8_6dcf_ad07, 0x8_d72a_93f6, 0xa_2b89_dcde, 0x0_9fd1_e9c4, 0x1_54db_d18f,
+     0x3_00a3_10e2, 0x4_807e_fafd, 0x5_6df1_1db6, 0x6_6883_274c, 0x7_6e8c_b781, 0x9_a53d_9cf3,

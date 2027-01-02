@@ -1,0 +1,13 @@
+A death during decoding is taken for exhausted memory.
+
+diff --git a/crates/orchestrator/src/recovery.rs b/crates/orchestrator/src/recovery.rs
+--- a/crates/orchestrator/src/recovery.rs
++++ b/crates/orchestrator/src/recovery.rs
+@@ -87,7 +87,6 @@
+         End::AllocationFailed => Row::Exhausted,
+         End::WorkerDied if matches!(step, StepKind::ParametricCompile) => Row::CompileEnds,
+         End::ProcessDied if matches!(step, StepKind::ParametricCompile) => Row::DiedInCompile,
+-        End::ProcessDied if matches!(step, StepKind::ImageDecode) => Row::DiedInDecode,
+         End::WorkerDied | End::ProcessDied => Row::Exhausted,
+     }
+ }

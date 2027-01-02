@@ -1,0 +1,16 @@
+The size of an image is stored turned.
+
+diff --git a/crates/ingestion-calibration/src/ingestion.rs b/crates/ingestion-calibration/src/ingestion.rs
+--- a/crates/ingestion-calibration/src/ingestion.rs
++++ b/crates/ingestion-calibration/src/ingestion.rs
+@@ -131,8 +131,8 @@
+             }
+             // What the caller stated about the file is replaced by what the file states.
+             let accepted = RawInput {
+-                width: header.width,
+-                height: header.height,
++                width: header.height,
++                height: header.width,
+                 focal_length_px: lens.focal_length_px,
+                 subject_distance_m: lens.subject_distance_m,
+                 ..raw

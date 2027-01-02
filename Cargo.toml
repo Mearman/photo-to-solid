@@ -13,10 +13,14 @@ license = "MIT OR Apache-2.0"
 ash = { version = "=0.38.0", default-features = false, features = ["loaded", "std"] }
 artefact-store = { path = "crates/artefact-store" }
 block2 = "0.6.2"
+calibration-testkit = { path = "crates/calibration-testkit" }
 compute-backend = { path = "crates/compute-backend" }
 core-contracts = { path = "crates/core-contracts" }
-jni = "0.21.1"
+fiducial = { path = "crates/fiducial" }
 flatbuffers = "25.12.19"
+image-webp = "=0.2.5"
+ingestion-calibration = { path = "crates/ingestion-calibration" }
+jni = "0.21.1"
 js-sys = "=0.3.107"
 libc = "0.2.191"
 libloading = "0.8.9"
@@ -29,6 +33,7 @@ objc2-foundation = "0.3.2"
 objc2-metal = "0.3.2"
 objc2-metal-performance-shaders = "0.3.2"
 orchestrator = { path = "crates/orchestrator" }
+png = "=0.18.1"
 pollster = "1.0.3"
 probe-native = { path = "crates/probe-native" }
 probe-web = { path = "crates/probe-web" }
@@ -46,6 +51,8 @@ web-sys = "=0.3.107"
 # `A-026` pins this version.
 wgpu = { version = "=31.0.1", default-features = false, features = ["std", "wgsl"] }
 windows-sys = "0.101.0"
+# Without its features for single processors it runs the same scalar code on every target, and so decodes to the same pixels.
+zune-jpeg = { version = "=0.5.18", default-features = false, features = ["std"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
@@ -66,6 +73,26 @@ opt-level = 3
 
 # The kernels are loops over numbers, which an unoptimised build makes many times slower.
 [profile.dev.package.compute-backend]
+opt-level = 3
+
+# The detector, the solvers, and the renderer of their test images visit every pixel of many large images.
+[profile.dev.package.fiducial]
+opt-level = 3
+
+[profile.dev.package.calibration-testkit]
+opt-level = 3
+
+[profile.dev.package.ingestion-calibration]
+opt-level = 3
+
+# So do the image decoders.
+[profile.dev.package.zune-jpeg]
+opt-level = 3
+
+[profile.dev.package.image-webp]
+opt-level = 3
+
+[profile.dev.package.png]
 opt-level = 3
 
 # The browser suites build their module for each fault, so it is built incrementally, and small enough to start in every worker.

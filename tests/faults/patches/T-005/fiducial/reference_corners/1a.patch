@@ -1,0 +1,14 @@
+A stored corner lies elsewhere.
+
+diff --git a/tests/fixtures/calibration/reference_corners.json b/tests/fixtures/calibration/reference_corners.json
+--- a/tests/fixtures/calibration/reference_corners.json
++++ b/tests/fixtures/calibration/reference_corners.json
+@@ -5,7 +5,7 @@
+    "identifier": 133,
+    "corners": [
+     [
+-     100.441,
++     103.441,
+      282.297
+     ],
+     [

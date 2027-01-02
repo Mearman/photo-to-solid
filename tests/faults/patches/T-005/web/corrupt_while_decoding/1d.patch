@@ -1,0 +1,18 @@
+The buffer of a corrupt image is never released.
+
+diff --git a/crates/ingestion-calibration/src/decode.rs b/crates/ingestion-calibration/src/decode.rs
+--- a/crates/ingestion-calibration/src/decode.rs
++++ b/crates/ingestion-calibration/src/decode.rs
+@@ -219,8 +219,10 @@
+                     requested: CHANNELS as u64 * header.pixels(),
+                 });
+             };
+-            decode_into(&whole, &header, out)
+-                .map_err(|error| diagnosed(image, error.to_string()))?;
++            if let Err(error) = decode_into(&whole, &header, out) {
++                std::mem::forget(pixels);
++                return Err(diagnosed(image, error.to_string()));
++            }
+             drop(whole);
+             let mut writer = context.create().await?;
+             for piece in out.chunks(PIECE) {

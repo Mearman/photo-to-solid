@@ -1,0 +1,14 @@
+The corners of OpenCV are not converted.
+
+diff --git a/tests/fixtures/calibration/reference.py b/tests/fixtures/calibration/reference.py
+--- a/tests/fixtures/calibration/reference.py
++++ b/tests/fixtures/calibration/reference.py
+@@ -27,7 +27,7 @@
+ 
+ def aruco(image: np.ndarray) -> list[Marker]:
+     parameters = cv2.aruco.DetectorParameters()
+-    parameters.cornerRefinementMethod = cv2.aruco.CORNER_REFINE_APRILTAG
++    parameters.cornerRefinementMethod = cv2.aruco.CORNER_REFINE_SUBPIX
+     dictionary = cv2.aruco.getPredefinedDictionary(cv2.aruco.DICT_6X6_250)
+     corners, identifiers, _ = cv2.aruco.ArucoDetector(dictionary, parameters).detectMarkers(image)
+     if identifiers is None:

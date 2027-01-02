@@ -1091,8 +1091,8 @@
   },
   {
    "claim": "A-038",
-   "quote": "When a sensor is absent or fails, or its prior is refused or discarded, the job uses user calibration, image-derived camera poses, and reconstruction without depth.",
-   "excused": "It says which inputs the job goes on with; the discarded prior is reported under the definition."
+   "quote": "A depth prior that only `A-090` refuses sets no scale, and still guides reconstruction once scaled to the camera poses.",
+   "excused": "It says which inputs the job goes on with; `A-090` states the refusal."
   },
   {
    "claim": "A-033",
@@ -1181,18 +1181,13 @@
   },
   {
    "claim": "A-089",
-   "quote": "On rendered fixtures without blur or shadow that meet `capture_span_floor` and `capture_angle_floor`, with views no more than a right angle apart, a signal other than a depth prior is never refused for its condition, so the bar cannot be met by refusing.",
+   "quote": "On rendered fixtures without blur or shadow that meet `capture_span_floor`, `capture_angle_floor`, and `capture_contrast_floor`, with views no more than a right angle apart, a signal other than a depth prior is never refused for its condition, so the bar cannot be met by refusing.",
    "excused": "It limits what the application may refuse, which `ingest::signal_accuracy` tests."
   },
   {
    "claim": "A-089",
    "quote": "If printed parts show that a different bar decides whether they fit.",
    "excused": "It states what would reopen the decision."
-  },
-  {
-   "claim": "A-089",
-   "quote": "The marker and manual-scaling results cited under `A-011` show that the bar is demanding.",
-   "excused": "It states evidence."
   },
   {
    "claim": "A-089",
@@ -1206,6 +1201,11 @@
   },
   {
    "claim": "A-091",
+   "quote": "Invalid means a non-finite or non-positive measurement or marker size, degenerate endpoints or marker corners, a measurement that spans less than `measurement_span_min`, a missing marker size, a depth prior that names no sensor model or gives no finite, positive focal length for its depth image, or a depth prior without one finite, positive reading that counts under `A-090`; single readings that are neither count as unmeasured.",
+   "excused": "It defines a term; the refusal itself is shown under the claim."
+  },
+  {
+   "claim": "A-091",
    "quote": "Until the object is reconstructed, the measurement is provisional and export stays blocked.",
    "trigger": "measurement-provisional"
   },
@@ -1216,7 +1216,7 @@
   },
   {
    "claim": "A-036",
-   "quote": "Export stays blocked while two accepted calibration signals disagree by more than `scale_conflict_max`, until the user resolves the conflict.",
+   "quote": "Every printable-solid and exact boundary-representation export stays blocked while two accepted calibration signals disagree by more than `scale_conflict_max`, until the user resolves the conflict.",
    "trigger": "signals-conflict"
   },
   {
@@ -1511,8 +1511,18 @@
   },
   {
    "claim": "A-022",
-   "quote": "Corruption that shows only during decoding also marks the image `rejected` and releases its buffer.",
+   "quote": "Over-bound means above `image_bytes_max` or `image_pixels_max`, and the pixels are the width times the height that the header states.",
+   "excused": "It defines a term."
+  },
+  {
+   "claim": "A-022",
+   "quote": "An image whose header states a width or height of zero, as one encoding allows whose height may follow the pixel data, or whose container and frame state different sizes, counts as unreadable.",
    "excused": "It gives the state of the image, whose reason `batch-without-valid-image` shows."
+  },
+  {
+   "claim": "A-022",
+   "quote": "`A-175` covers corruption that shows only during decoding.",
+   "excused": "It points to another claim."
   },
   {
    "claim": "A-022",
@@ -1521,7 +1531,17 @@
   },
   {
    "claim": "A-022",
-   "quote": "User photo sets mix corrupt files, unsupported encodings, and oversized images, and headers state dimensions before decoding.",
+   "quote": "Each encoding states its dimensions ahead of its pixel data: the frame header of [JPEG](https://www.w3.org/Graphics/JPEG/itu-t81.pdf) (20261208170125, B.2.2, where a height of 0 defers it to a later marker), the `IHDR` chunk of [PNG](https://www.w3.org/TR/png-3/) (20261221075017, 11.2.1), and the frame header and, in an extended file, the canvas of [WebP](https://www.rfc-editor.org/rfc/rfc9649.html) (20261223151931, 2.5 to 2.7).",
+   "excused": "It states evidence."
+  },
+  {
+   "claim": "A-022",
+   "quote": "An encoding whose header can leave them out is refused where it does.",
+   "excused": "It gives the state of the image, whose reason `batch-without-valid-image` shows."
+  },
+  {
+   "claim": "A-175",
+   "quote": "Compressed data can be damaged behind a sound header, which nothing before decoding shows.",
    "excused": "It states evidence."
   },
   {
@@ -1726,7 +1746,7 @@
   },
   {
    "claim": "A-065",
-   "quote": "Then, or where neither lens metadata nor `A-158` gives the focal length that the shift needs, no photo is refused for it, and the user is told that the shape is right only if the view is square-on and shows no side wall.",
+   "quote": "Then, or where neither lens metadata nor `A-176` gives the focal length that the shift needs, no photo is refused for it, and the user is told that the shape is right only if the view is square-on and shows no side wall.",
    "trigger": "photo-not-rectified"
   },
   {
@@ -1736,11 +1756,21 @@
   },
   {
    "claim": "A-158",
-   "quote": "If the detector misses the `A-089` bar or reports a false positive on the negative fixtures while the reference detectors do not.",
+   "quote": "If users often hold targets of another family, or if the detector misses the `A-089` bar or reports a false positive on the negative fixtures while the reference detectors do not.",
    "excused": "It states what would reopen the decision."
   },
   {
-   "claim": "A-158",
+   "claim": "A-176",
+   "quote": "A view is unfit, and gives no focal length, if moving the corners by `corner_error_max` could change the result by more than `focal_error_max`, or if an edge of the target, which is straight, bows by more than `corner_error_max`, which shows distortion.",
+   "excused": "It defines a term."
+  },
+  {
+   "claim": "A-176",
+   "quote": "Assuming a default lens (gives false scale, as under `A-046`); solving for distortion too (four corners leave nothing to solve it from); asking for several views of a calibration board (the user has one target).",
+   "excused": "It states a rejected alternative."
+  },
+  {
+   "claim": "A-176",
    "quote": "A view unfit to give the focal length is reported, and, except for an `A-065` job, the user is asked for an oblique one in which the target is larger.",
    "trigger": "focal-length-unfit"
   },

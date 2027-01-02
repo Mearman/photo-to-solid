@@ -12,9 +12,10 @@ use crate::ladder::Configuration;
 use crate::model_slot::{ModelLease, SlotOccupied};
 use crate::names::{ExportFormat, MemoryKind, Route, StageKind, StepKind};
 use crate::schema::{
-    CalibrationResult, CalibrationSignal, CameraPoses, CompileReport, DepthPrior, Diagnostic,
-    Export, GateVerdict, Mask, Mesh, NormalMap, OccupancyField, ParametricRepresentation,
-    PrintabilityReport, ProvenanceTags, RawInput, RejectedInput, SignedDistanceField,
+    CalibrationResult, CalibrationSignal, CameraPoses, ClickPrompts, CompileReport, DepthPrior,
+    Diagnostic, Export, GateVerdict, Mask, Mesh, NormalMap, OccupancyField,
+    ParametricRepresentation, PrintabilityReport, ProvenanceTags, RawInput, RejectedInput,
+    SignedDistanceField,
 };
 use crate::version::ContractVersion;
 
@@ -416,6 +417,8 @@ exchange! {
     IngestionInput {
         /// The submitted images.
         images: Vec<ArtefactRef<RawInput>>,
+        /// The clicks that guide the masks, where the user has made any.
+        clicks: Option<ArtefactRef<ClickPrompts>>,
     }
 }
 
@@ -663,6 +666,9 @@ pub struct ComponentChoice {
 pub struct JobRequest {
     /// The submitted images.
     pub images: Vec<ArtefactRef<RawInput>>,
+    /// The clicks that guide the masks, where the user has made any.
+    #[serde(default)]
+    pub clicks: Option<ArtefactRef<ClickPrompts>>,
     /// The scale signals.
     pub signals: Vec<ArtefactRef<CalibrationSignal>>,
     /// The depth and pose priors of native sensors.
@@ -697,6 +703,7 @@ impl JobRequest {
         Some(match stage {
             StageKind::Ingestion => StageInput::Ingestion(IngestionInput {
                 images: self.images.clone(),
+                clicks: self.clicks,
             }),
             StageKind::Calibration => {
                 let ingested = ingested()?;

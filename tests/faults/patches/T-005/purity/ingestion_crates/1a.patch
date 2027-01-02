@@ -1,0 +1,18 @@
+A crate asks for the environment.
+
+diff --git a/crates/ingestion-calibration/src/settings.rs b/crates/ingestion-calibration/src/settings.rs
+--- a/crates/ingestion-calibration/src/settings.rs
++++ b/crates/ingestion-calibration/src/settings.rs
+@@ -23,6 +23,12 @@
+     pub focal_error_max: f64,
+ }
+ 
++/// Whether the user wants a log.
++#[must_use]
++pub fn verbose() -> bool {
++    std::env::var_os("VERBOSE").is_some()
++}
++
+ impl Settings {
+     /// Reads the thresholds.
+     ///

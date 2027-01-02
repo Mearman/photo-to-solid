@@ -1,0 +1,14 @@
+Only neighbouring signals are compared.
+
+diff --git a/crates/ingestion-calibration/src/solver.rs b/crates/ingestion-calibration/src/solver.rs
+--- a/crates/ingestion-calibration/src/solver.rs
++++ b/crates/ingestion-calibration/src/solver.rs
+@@ -193,7 +193,7 @@
+         .collect();
+     let mut pairs = Vec::new();
+     for (index, a) in factors.iter().enumerate() {
+-        for (other, b) in factors.iter().enumerate().skip(index + 1) {
++        for (other, b) in factors.iter().enumerate().skip(index + 1).take(1) {
+             if let (Some(a), Some(b)) = (a, b)
+                 && disagree(*a, *b, conflict_max)
+             {

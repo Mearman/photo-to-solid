@@ -1,0 +1,29 @@
+An image beyond the budget is decoded.
+
+diff --git a/crates/ingestion-calibration/src/decode.rs b/crates/ingestion-calibration/src/decode.rs
+--- a/crates/ingestion-calibration/src/decode.rs
++++ b/crates/ingestion-calibration/src/decode.rs
+@@ -190,7 +190,6 @@
+             let header = match early {
+                 Probe::Header(header) => {
+                     // Asked for in one piece, so that a refusal names all that the image needs and nothing is held while the host decides.
+-                    drop(context.allocate(MemoryKind::Heap, estimate(&header, size))?);
+                     whole = read_all(context, image).await?;
+                     header
+                 }
+@@ -212,13 +211,8 @@
+                     }
+                 }
+             };
+-            let mut pixels =
+-                context.allocate(MemoryKind::Heap, CHANNELS as u64 * header.pixels())?;
+-            let Some(out) = pixels.bytes() else {
+-                return Err(StageError::AllocationFailed {
+-                    requested: CHANNELS as u64 * header.pixels(),
+-                });
+-            };
++            let mut pixels = vec![0; CHANNELS * header.pixels() as usize];
++            let out = pixels.as_mut_slice();
+             decode_into(&whole, &header, out)
+                 .map_err(|error| diagnosed(image, error.to_string()))?;
+             drop(whole);

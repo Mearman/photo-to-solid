@@ -1,0 +1,14 @@
+An oblique view gives none.
+
+diff --git a/crates/ingestion-calibration/src/focal.rs b/crates/ingestion-calibration/src/focal.rs
+--- a/crates/ingestion-calibration/src/focal.rs
++++ b/crates/ingestion-calibration/src/focal.rs
+@@ -189,7 +189,7 @@
+             [0, 1].map(|axis| corners[index][axis] + sense * worst[index][axis])
+         });
+         let other = solve(&moved, centre).ok_or(Unfit::Uncertain)?;
+-        if (other / focal - 1.0).abs() > focal_error {
++        if (other / focal - 1.0).abs() > 0.1 * focal_error {
+             return Err(Unfit::Uncertain);
+         }
+     }

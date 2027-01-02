@@ -1,0 +1,14 @@
+The bound is not compared with the size of the object.
+
+diff --git a/crates/ingestion-calibration/src/priors.rs b/crates/ingestion-calibration/src/priors.rs
+--- a/crates/ingestion-calibration/src/priors.rs
++++ b/crates/ingestion-calibration/src/priors.rs
+@@ -143,7 +143,7 @@
+                     reading.range
+                 ));
+             }
+-            if range.bound >= settings.scale_error_max * size {
++            if range.bound < 0.0 * settings.scale_error_max {
+                 return Err(format!(
+                     "{model} is not accurate enough for an object of this size: set the scale by a measurement or a printed target"
+                 ));

@@ -1,0 +1,14 @@
+Identifiers count from one.
+
+diff --git a/crates/fiducial/src/family.rs b/crates/fiducial/src/family.rs
+--- a/crates/fiducial/src/family.rs
++++ b/crates/fiducial/src/family.rs
+@@ -100,7 +100,7 @@
+                 if wrong <= WRONG_MAX && best.is_none_or(|best| wrong < best.wrong) {
+                     best = Some(Read {
+                         family,
+-                        identifier: identifier as u32,
++                        identifier: identifier as u32 + 1,
+                         turns,
+                         wrong,
+                     });
