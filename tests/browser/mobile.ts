@@ -163,8 +163,8 @@ class Mobile implements Browser {
     return true;
   }
 
-  open(address: string): Promise<Tab> {
-    return this.frames.open(address);
+  open(address: string, over: AbortSignal): Promise<Tab> {
+    return this.frames.open(address, over);
   }
 
   async downloaded(count: number, over: AbortSignal): Promise<[string, Uint8Array][]> {

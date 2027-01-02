@@ -13,7 +13,8 @@ export interface Tab {
 
 /** What Playwright and WebdriverIO do differently. */
 export interface Browser {
-  open(address: string): Promise<Tab>;
+  /** Opens a page. Once `over` is aborted, nobody waits for it any more, and it asks nothing of the browser, which another test may have by then. */
+  open(address: string, over: AbortSignal): Promise<Tab>;
   /** Waits for downloads that a page has started, and returns each file's name and bytes. It ends soon after `over` is aborted. */
   downloaded(count: number, over: AbortSignal): Promise<[string, Uint8Array][]>;
   /** Gives up downloads that nobody waited for, as those of a page that was closed. */
@@ -31,7 +32,7 @@ export interface Browser {
 const PATIENCE = 180_000;
 // The time for one step of the harness itself, which waits for no stage.
 export const STEP = 60_000;
-/** How often a page is opened at most, and the time in which the browser has to show it. All tries together wait less than the step that opens the page may take. */
+/** The time in which a browser has to show a page before it is asked again, and how often a desktop browser is asked. All its tries together wait less than the step that opens the page may take. */
 export const TRIES = 3;
 export const ARRIVAL = STEP / (TRIES + 1);
 // The time that a browser may take to release the locks of a worker that was terminated.
@@ -39,10 +40,10 @@ const TERMINATION = 10_000;
 const sleep = (milliseconds: number) => new Promise((done) => setTimeout(done, milliseconds));
 
 /** Waits for `work`, but no longer than a step may take, so that a test that hangs names the step. */
-export async function within<T>(work: Promise<T>, step: string): Promise<T> {
+export async function within<T>(work: Promise<T>, step: string, limit = STEP): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<never>((_, failed) => {
-    timer = setTimeout(() => failed(new Error(`the browser does not finish: ${step}`)), STEP);
+    timer = setTimeout(() => failed(new Error(`the browser does not finish: ${step}`)), limit);
   });
   try {
     return await Promise.race([work, late]);
@@ -78,7 +79,11 @@ export class Driver {
   }
 
   private async page(name: string, ready: string): Promise<Tab> {
-    const tab = await within(this.browser.open(`${this.address}/${name}`), `opening ${name}`);
+    const over = new AbortController();
+    // WebDriver carries out one command at a time, and one that it holds back delays every try after it.
+    const limit = this.browser.isMobile() ? PATIENCE : STEP;
+    const opened = this.browser.open(`${this.address}/${name}`, over.signal);
+    const tab = await within(opened, `opening ${name}`, limit).finally(() => over.abort());
     const started = Date.now();
     while (!(await within(tab.evaluate<boolean>(ready), `starting ${name}`))) {
       if (Date.now() - started > PATIENCE) throw new Error(`${name} does not load`);

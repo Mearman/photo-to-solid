@@ -1,5 +1,5 @@
 // Pages of the harness as frames of one page. A mobile browser suspends every tab but the one in front, and WebDriver runs one command at a time, so neither tabs nor scripts that wait can be used there.
-import { ARRIVAL, type Tab, TRIES } from './driver';
+import { ARRIVAL, type Tab } from './driver';
 
 /** Runs the body of a function in the page that a browser shows, and returns its value. It must not wait. */
 export type Run = <T>(body: string) => Promise<T>;
@@ -15,8 +15,9 @@ export class Frames {
 
   constructor(private readonly run: Run, private readonly navigate: (address: string) => Promise<void>) {}
 
-  async open(address: string): Promise<Tab> {
-    if (this.next === 0) await this.arrive(new URL('frames.html', address).href);
+  async open(address: string, over: AbortSignal): Promise<Tab> {
+    if (this.next === 0) await this.arrive(new URL('frames.html', address).href, over);
+    if (over.aborted) throw new Error(`nobody waits for ${address} any more`);
     const frame = `frame-${this.next}`;
     this.next += 1;
     await this.run(`
@@ -32,16 +33,17 @@ export class Frames {
     };
   }
 
-  /** Opens the page of the frames. WebDriver's own command can return while Safari still shows the page before, and frames added to that one would go with it. It can also lose the command, so Safari is sent there again. */
-  private async arrive(address: string): Promise<void> {
-    for (let tries = 1; tries <= TRIES; tries += 1) {
-      if (tries > 1) console.warn(`the browser did not show ${address} within ${ARRIVAL} ms, so it is sent there again`);
+  /** Opens the page of the frames. WebDriver's own command can return while Safari still shows the page before, and frames added to that one would go with it. It can also lose the command, so Safari is sent there again until `over` is aborted. */
+  private async arrive(address: string, over: AbortSignal): Promise<void> {
+    while (!over.aborted) {
+      const asked = Date.now();
       await this.navigate(address);
       const started = Date.now();
-      while (Date.now() - started < ARRIVAL) {
+      while (!over.aborted && Date.now() - started < ARRIVAL) {
         if (await this.run<boolean>(`return location.href === ${JSON.stringify(address)} && document.readyState === 'complete';`)) return;
         await new Promise((done) => setTimeout(done, LONGEST_PAUSE));
       }
+      console.warn(`the browser did not show ${address} within ${ARRIVAL} ms of a command that took ${started - asked} ms`);
     }
     throw new Error(`the browser does not arrive at ${address}`);
   }
