@@ -1,0 +1,23 @@
+A run depends on how many went before it.
+
+diff --git a/crates/measured-recon/src/hull.rs b/crates/measured-recon/src/hull.rs
+--- a/crates/measured-recon/src/hull.rs
++++ b/crates/measured-recon/src/hull.rs
+@@ -337,6 +337,9 @@
+     pub steps: usize,
+ }
+ 
++/// How often this ran.
++static RUNS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
++
+ /// Carves the solid. The field is the distance to it to first order, negative inside, and positive at every border of the grid. Each layer of the grid is one work unit.
+ ///
+ /// # Errors
+@@ -386,6 +389,7 @@
+             "Nothing is left after carving.".to_owned(),
+         ));
+     }
++    values[0] += RUNS.fetch_add(1, std::sync::atomic::Ordering::Relaxed) as f32;
+     field.values = values;
+     Ok(field)
+ }

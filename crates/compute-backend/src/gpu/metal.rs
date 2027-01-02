@@ -222,6 +222,10 @@ impl MetalMachine {
                     encoder.setThreadgroupMemoryLength_atIndex(64 * 4, index);
                 }
             }
+            if pass.step == Step::Nearest {
+                // Three words for each of 64 threads, which Metal pads to four.
+                encoder.setThreadgroupMemoryLength_atIndex(64 * 16, 0);
+            }
         }
         let [across, down] = groups.map(|groups| groups as usize);
         encoder.dispatchThreadgroups_threadsPerThreadgroup(size(across, down), size(threads, 1));

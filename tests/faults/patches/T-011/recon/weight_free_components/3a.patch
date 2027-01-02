@@ -1,0 +1,14 @@
+The notice is empty.
+
+diff --git a/crates/measured-recon/src/photometric.rs b/crates/measured-recon/src/photometric.rs
+--- a/crates/measured-recon/src/photometric.rs
++++ b/crates/measured-recon/src/photometric.rs
+@@ -465,7 +465,7 @@
+     finish_unit(work)?;
+     Ok(Offer {
+         shapes,
+-        notice: NOTICE,
++        notice: "",
+     })
+ }
+ 

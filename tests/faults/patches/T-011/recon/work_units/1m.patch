@@ -1,0 +1,14 @@
+The factors of a relief do not stop where they are told to.
+
+diff --git a/crates/measured-recon/src/photometric.rs b/crates/measured-recon/src/photometric.rs
+--- a/crates/measured-recon/src/photometric.rs
++++ b/crates/measured-recon/src/photometric.rs
+@@ -98,7 +98,7 @@
+             products[one][two] = sum;
+             products[two][one] = sum;
+         }
+-        finish_unit(work)?;
++        work.unit();
+     }
+     let found = eigen_of(products);
+     let largest = [1, 2, 3].map(|place| &found[count - place]);

@@ -1,0 +1,14 @@
+Depth is used up to twice its bound.
+
+diff --git a/crates/measured-recon/src/priors.rs b/crates/measured-recon/src/priors.rs
+--- a/crates/measured-recon/src/priors.rs
++++ b/crates/measured-recon/src/priors.rs
+@@ -168,7 +168,7 @@
+         .map(|pairs| {
+             if pairs.is_empty() {
+                 Some(DepthVerdict::Unchecked)
+-            } else if pairs.iter().any(|own| own.off(scale) > bound) {
++            } else if pairs.iter().any(|own| own.off(scale) > 2.0 * bound) {
+                 Some(DepthVerdict::Disagrees)
+             } else {
+                 None

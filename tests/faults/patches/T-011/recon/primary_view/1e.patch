@@ -1,0 +1,14 @@
+The right and the lower border are not looked at.
+
+diff --git a/crates/measured-recon/src/silhouette.rs b/crates/measured-recon/src/silhouette.rs
+--- a/crates/measured-recon/src/silhouette.rs
++++ b/crates/measured-recon/src/silhouette.rs
+@@ -28,7 +28,7 @@
+         let (width, height) = (self.width, self.height);
+         let border = |index: usize| {
+             let (x, y) = (index % width, index / width);
+-            x == 0 || y == 0 || x + 1 == width || y + 1 == height
++            x == 0 || y == 0 || x == width || y == height
+         };
+         let mut own = self
+             .inside

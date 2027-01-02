@@ -201,6 +201,11 @@ pub fn unpack_row(precision: WeightPrecision, row: &[u8], target: &mut [f32]) {
                 *value = half::widen(u16::from_le_bytes(*bits));
             }
         }
+        WeightPrecision::Fp32 => {
+            for (value, word) in target.iter_mut().zip(row.as_chunks::<4>().0) {
+                *value = f32::from_le_bytes(*word);
+            }
+        }
         WeightPrecision::Int8 => {
             unpack_blocks::<{ (BLOCK_HEAD + BLOCK) as usize }>(row, target, |codes, index| {
                 codes[index]

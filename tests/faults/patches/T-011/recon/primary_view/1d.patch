@@ -1,0 +1,14 @@
+A tie goes to the photo with the larger digest.
+
+diff --git a/crates/measured-recon/src/silhouette.rs b/crates/measured-recon/src/silhouette.rs
+--- a/crates/measured-recon/src/silhouette.rs
++++ b/crates/measured-recon/src/silhouette.rs
+@@ -79,7 +79,7 @@
+             .closed
+             .cmp(&one.closed)
+             .then(two.share.total_cmp(&one.share));
+-        larger.then(one.image.cmp(&two.image))
++        larger.then(two.image.cmp(&one.image))
+     });
+     order.first().copied()
+ }

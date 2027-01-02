@@ -1,0 +1,14 @@
+Tiles are planned without the limits of the device.
+
+diff --git a/crates/orchestrator/src/compute.rs b/crates/orchestrator/src/compute.rs
+--- a/crates/orchestrator/src/compute.rs
++++ b/crates/orchestrator/src/compute.rs
+@@ -77,7 +77,7 @@
+     /// # Errors
+     /// Returns [`BackendError::LimitTooLow`] if the activations, or the smallest possible tile, do not fit a buffer of the backend.
+     pub fn tiles(&self, bounds: TileBounds) -> Result<Vec<Range<u32>>, BackendError> {
+-        let buffer = bounds.largest_buffer.unwrap_or(u64::MAX);
++        let buffer = bounds.largest_buffer.map_or(u64::MAX, |_| u64::MAX);
+         let inputs = u64::from(self.columns) * u64::from(self.positions) * 4;
+         let needed = inputs.max(self.extra.len() as u64);
+         if needed > buffer {

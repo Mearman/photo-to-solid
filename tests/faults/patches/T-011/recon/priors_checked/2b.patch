@@ -1,0 +1,14 @@
+Depth that no feature checks is used.
+
+diff --git a/crates/measured-recon/src/priors.rs b/crates/measured-recon/src/priors.rs
+--- a/crates/measured-recon/src/priors.rs
++++ b/crates/measured-recon/src/priors.rs
+@@ -167,7 +167,7 @@
+         .iter()
+         .map(|pairs| {
+             if pairs.is_empty() {
+-                Some(DepthVerdict::Unchecked)
++                None
+             } else if pairs.iter().any(|own| own.off(scale) > bound) {
+                 Some(DepthVerdict::Disagrees)
+             } else {

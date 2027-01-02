@@ -10,6 +10,7 @@ pub mod host;
 pub mod job;
 pub mod pipeline;
 pub mod recovery;
+pub mod stereo;
 pub mod supervisor;
 pub mod watchdog;
 pub mod worker;

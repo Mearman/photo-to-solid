@@ -1,0 +1,23 @@
+[package]
+name = "measured-recon"
+description = "Measured reconstruction from photographs, silhouette carving, and the weight-free segmenter, inflation, and photometric stereo"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+# The code ported from WebSfM is under the MIT licence alone.
+license = "(MIT OR Apache-2.0) AND MIT"
+
+[lints]
+workspace = true
+
+[dependencies]
+core-contracts.workspace = true
+orchestrator.workspace = true
+
+[dev-dependencies]
+compute-backend.workspace = true
+pollster.workspace = true
+recon-testkit.workspace = true
+runtime-testkit.workspace = true
+serde_json.workspace = true

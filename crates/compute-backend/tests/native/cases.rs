@@ -14,7 +14,7 @@ use compute_backend::meter::Meter;
 use compute_backend::neural::providers::{Catalogue, Provider, Readiness, Registered, register};
 use compute_backend::testing::{Faulty, Script, tile_bytes};
 use compute_backend::weights::{Header, VERSION, WeightError};
-use compute_backend::workload::{Case, Workload, deviation, weight_file};
+use compute_backend::workload::{Case, Workload, weight_file};
 use core_contracts::LocalFuture;
 use core_contracts::component::{
     BackendError, BackendRank, Component, ComponentInfo, ComputeBackend, DeviceReport, KernelCall,
@@ -386,7 +386,7 @@ fn shares(
         .iter()
         .filter(|case| registered.contains(&case.kernel))
     {
-        let far = deviation(&run(backend, case), &reference(case));
+        let far = case.deviation(&run(backend, case), &reference(case));
         let bound = tolerance(case.kernel().unwrap().precision);
         shares.insert(case.kernel.clone(), far / bound);
     }
@@ -534,7 +534,7 @@ fn every_registered_kernel() {
             let backend = dispatcher.route(&case.kernel).unwrap();
             assert_eq!(backend.info().id, id);
             let output = run(backend.as_ref(), &case);
-            let far = deviation(&output, &reference("cpu_reference", &case.kernel));
+            let far = case.deviation(&output, &reference("cpu_reference", &case.kernel));
             assert!(
                 far <= tolerance(case.kernel().unwrap().precision),
                 "{name} {}: {far}",
@@ -1065,6 +1065,7 @@ fn drivers() {
 mod metal {
     pub use compute_backend::gpu::metal::has_neural_accelerators;
     use compute_backend::gpu::metal::{MatrixPath, backend, supports_tensors};
+    use compute_backend::kernel::Kernel;
     use compute_backend::meter::Meter;
 
     use super::shares;
@@ -1090,7 +1091,7 @@ mod metal {
             let forced = backend(Some(path), TILE_MIN, Meter::new());
             let forced = forced.unwrap_or_else(|error| panic!("{path:?}: {error}"));
             let far = shares(&forced, |case| reference("cpu_reference", &case.kernel));
-            assert_eq!(far.len(), 12);
+            assert_eq!(far.len(), Kernel::all().count());
             assert!(far.values().all(|share| *share <= 1.0), "{path:?}: {far:?}");
             let expected = format!("multiply-{}", path.name());
             let ran = forced.take_dispatched();
@@ -1162,7 +1163,8 @@ fn neural_path_used() {
                 shape: [size, 0, 0],
             };
             let output = run(native.backend.as_ref(), &case);
-            let far = deviation(&output, &run(&CpuBackend::new(), &case));
+            let far =
+                compute_backend::workload::deviation(&output, &run(&CpuBackend::new(), &case));
             println!("{kernel}: {far:.1e}");
             assert!(far <= tolerance(WeightPrecision::Fp16), "{kernel}: {far}");
         }

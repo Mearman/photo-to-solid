@@ -1,0 +1,14 @@
+A view is discarded only where most of its features disagree.
+
+diff --git a/crates/measured-recon/src/priors.rs b/crates/measured-recon/src/priors.rs
+--- a/crates/measured-recon/src/priors.rs
++++ b/crates/measured-recon/src/priors.rs
+@@ -168,7 +168,7 @@
+         .map(|pairs| {
+             if pairs.is_empty() {
+                 Some(DepthVerdict::Unchecked)
+-            } else if pairs.iter().any(|own| own.off(scale) > bound) {
++            } else if 2 * pairs.iter().filter(|own| own.off(scale) > bound).count() > pairs.len() {
+                 Some(DepthVerdict::Disagrees)
+             } else {
+                 None

@@ -240,3 +240,143 @@ fn main(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_index
         }
     }
 }
+
+//:nearest
+// Finds for each descriptor the two nearest of others. Parameters: rows, the descriptors to choose from, and the groups along the first axis. A descriptor is 32 words of four bytes.
+@group(0) @binding(1) var<storage, read> queries: array<u32>;
+@group(0) @binding(2) var<storage, read> others: array<u32>;
+@group(0) @binding(3) var<storage, read_write> result: array<f32>;
+
+const none = 0xffffffffu;
+// The index of the nearest, and the squared distances to it and to the second nearest.
+var<workgroup> found: array<vec3<u32>, 64>;
+
+fn better(one: vec3<u32>, two: vec3<u32>) -> vec3<u32> {
+    if two.y < one.y || (two.y == one.y && two.x < one.x) {
+        return vec3<u32>(two.xy, min(two.z, one.y));
+    }
+    return vec3<u32>(one.xy, min(one.z, two.y));
+}
+
+@compute @workgroup_size(64)
+fn main(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_index) lane: u32) {
+    let row = group.y * parameter(2u) + group.x;
+    // The compiler of Windows' software adapter crashes on a return before a barrier, so a group beyond the last row goes through the barrier with nothing to choose from.
+    let exists = row < parameter(0u);
+    let count = select(0u, parameter(1u), exists);
+    var best = vec3<u32>(none);
+    for (var index = lane; index < count; index += 64u) {
+        var sum = 0u;
+        for (var word = 0u; word < 32u; word++) {
+            let one = queries[row * 32u + word];
+            let two = others[index * 32u + word];
+            let shifts = vec4<u32>(0u, 8u, 16u, 24u);
+            let step = vec4<i32>((vec4<u32>(one) >> shifts) & vec4<u32>(255u))
+                - vec4<i32>((vec4<u32>(two) >> shifts) & vec4<u32>(255u));
+            let squares = vec4<u32>(step * step);
+            sum += squares.x + squares.y + squares.z + squares.w;
+        }
+        best = better(best, vec3<u32>(index, sum, none));
+    }
+    found[lane] = best;
+    workgroupBarrier();
+    if lane == 0u && exists {
+        for (var other = 1u; other < 64u; other++) {
+            best = better(best, found[other]);
+        }
+        result[row * 3u] = f32(best.x);
+        result[row * 3u + 1u] = f32(best.y);
+        result[row * 3u + 2u] = select(f32(best.z), 16777216.0, best.z == none);
+    }
+}
+
+//:plane-cost
+// Scores planes at the pixels of one view by another view. The computation is `window_cost` of `crates/reconstruction/src/mvs.rs` in WebSfM 1.2.0, copyright (c) 2026 Felix Dahle, MIT licence. Parameters: rows, places in a row, the width and height of the first view, and the parity of its pixels. The layout of the pair is in `crates/orchestrator/src/stereo.rs`.
+@group(0) @binding(1) var<storage, read> planes: array<f32>;
+@group(0) @binding(2) var<storage, read> pair: array<u32>;
+@group(0) @binding(3) var<storage, read_write> result: array<f32>;
+
+const unseen = 3.0;
+const flat_patch = 1e-6;
+
+fn number(index: u32) -> f32 {
+    return bitcast<f32>(pair[index]);
+}
+
+fn grey(first: u32, index: u32) -> f32 {
+    return f32(extractBits(pair[first + index / 4u], index % 4u * 8u, 8u));
+}
+
+fn cost(pixel: vec2<i32>, depth: f32, normal: vec3<f32>) -> f32 {
+    let size = vec2<i32>(i32(pair[0]), i32(pair[1]));
+    let other = vec2<u32>(pair[2], pair[3]);
+    let second = 32u + (pair[0] * pair[1] + 3u) / 4u;
+    let focal = vec2<f32>(number(8u), number(9u));
+    let centre = vec2<f32>(number(10u), number(11u));
+    let offset = depth * dot(normal, vec3<f32>((vec2<f32>(pixel) - centre) / focal, 1.0));
+    if depth <= 0.0 || abs(offset) < 1e-9 { return 2.0; }
+    let turn_x = vec3<f32>(number(16u), number(17u), number(18u));
+    let turn_y = vec3<f32>(number(19u), number(20u), number(21u));
+    let turn_z = vec3<f32>(number(22u), number(23u), number(24u));
+    let shift = vec3<f32>(number(25u), number(26u), number(27u));
+    let middle = grey(32u, u32(pixel.y * size.x + pixel.x));
+    let step = i32(pair[5]);
+    let half = i32(pair[4]) / step * step;
+    var count = 0;
+    var start = 0.0;
+    var total = 0.0;
+    // The weighted sums of both greys, then those of their squares and of their product.
+    var sums = vec2<f32>(0.0);
+    var squares = vec3<f32>(0.0);
+    for (var y = -half; y <= half; y += step) {
+        for (var x = -half; x <= half; x += step) {
+            let place = pixel + vec2<i32>(x, y);
+            if any(place < vec2<i32>(0)) || any(place >= size) { continue; }
+            let ray = vec3<f32>((vec2<f32>(place) - centre) / focal, 1.0);
+            let towards = dot(normal, ray) / offset;
+            let seen = vec3<f32>(dot(turn_x, ray), dot(turn_y, ray), dot(turn_z, ray)) + shift * towards;
+            if seen.z * towards <= 0.0 { return unseen; }
+            var at = vec2<f32>(number(12u), number(13u)) * (seen.xy / seen.z)
+                + vec2<f32>(number(14u), number(15u));
+            if !(at.x >= 0.0 && at.y >= 0.0 && at.x < f32(other.x) && at.y < f32(other.y)) { return unseen; }
+            at = min(at, vec2<f32>(other - vec2<u32>(1u)));
+            let low = vec2<u32>(at);
+            let high = min(low + vec2<u32>(1u), other - vec2<u32>(1u));
+            let part = at - vec2<f32>(low);
+            let upper = mix(grey(second, low.y * other.x + low.x), grey(second, low.y * other.x + high.x), part.x);
+            let lower = mix(grey(second, high.y * other.x + low.x), grey(second, high.y * other.x + high.x), part.x);
+            let theirs = mix(upper, lower, part.y);
+            if count == 0 { start = theirs; }
+            // Both are taken as differences, so that the sums stay small and lose no digits.
+            let greys = vec2<f32>(grey(32u, u32(place.y * size.x + place.x)) - middle, theirs - start);
+            let weight = exp(-f32(x * x + y * y) * number(6u) - greys.x * greys.x * number(7u));
+            total += weight;
+            sums += weight * greys;
+            squares += weight * greys.xyx * greys.xyy;
+            count++;
+        }
+    }
+    if count < 4 { return unseen; }
+    let means = sums / total;
+    let spread = squares / total - means.xyx * means.xyy;
+    if spread.x < flat_patch { return unseen; }
+    if spread.y < flat_patch { return 2.0; }
+    return 1.0 - clamp(spread.z / sqrt(spread.x * spread.y), -1.0, 1.0);
+}
+
+@compute @workgroup_size(64)
+fn main(@builtin(workgroup_id) group: vec3<u32>, @builtin(local_invocation_index) lane: u32) {
+    let places = parameter(1u);
+    let place = group.x * 64u + lane;
+    if place >= places { return; }
+    let index = group.y * places + place;
+    let across = (parameter(2u) + 1u) / 2u;
+    let line = place / across;
+    let column = 2u * (place % across) + ((line + parameter(4u)) & 1u);
+    var value = unseen;
+    if column < parameter(2u) {
+        let plane = vec4<f32>(planes[index * 4u], planes[index * 4u + 1u], planes[index * 4u + 2u], planes[index * 4u + 3u]);
+        value = cost(vec2<i32>(i32(column), i32(line)), plane.x, plane.yzw);
+    }
+    result[index] = value;
+}

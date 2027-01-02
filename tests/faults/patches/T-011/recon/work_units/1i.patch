@@ -1,0 +1,14 @@
+A layer of the support test is no work unit.
+
+diff --git a/crates/measured-recon/src/support.rs b/crates/measured-recon/src/support.rs
+--- a/crates/measured-recon/src/support.rs
++++ b/crates/measured-recon/src/support.rs
+@@ -159,7 +159,7 @@
+                     *tag = self.supports(&place, &normal, field);
+                 }
+             }
+-            finish_unit(work)?;
++            let _ = work;
+         }
+         Ok(tags)
+     }

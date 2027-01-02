@@ -89,6 +89,8 @@ pub struct Memory {
     pub stop_after: Cell<u64>,
     /// The steps that the stage has named.
     pub steps: RefCell<Vec<String>>,
+    /// The pixels of each image that the host can decode.
+    pub pixels: RefCell<BTreeMap<ContentAddress, ContentAddress>>,
     /// Where large payloads go.
     pub sink: RefCell<Sink>,
 }
@@ -122,8 +124,16 @@ impl Memory {
             units: Cell::new(0),
             stop_after: Cell::new(u64::MAX),
             steps: RefCell::default(),
+            pixels: RefCell::default(),
             sink: RefCell::new(Sink::Store),
         }
+    }
+
+    /// The same surroundings with another backend in their configuration.
+    #[must_use]
+    pub fn on(mut self, backend: &str) -> Self {
+        backend.clone_into(&mut self.configuration.backend);
+        self
     }
 
     /// The most bytes that the host has held for the stage at once since the last call: chunks that were read, and those on their way to the store with what their digests need.
@@ -286,11 +296,11 @@ impl StageContext for Memory {
 
     fn decode<'a>(
         &'a self,
-        _: ContentAddress,
+        image: ContentAddress,
     ) -> LocalFuture<'a, Result<Result<ContentAddress, String>, StageError>> {
-        Box::pin(std::future::ready(Ok(
-            Err("there is no decoder".to_owned()),
-        )))
+        let pixels = self.pixels.borrow().get(&image).copied();
+        let pixels = pixels.ok_or_else(|| "there is no decoder".to_owned());
+        Box::pin(std::future::ready(Ok(pixels)))
     }
 
     fn write_scratch<'a>(

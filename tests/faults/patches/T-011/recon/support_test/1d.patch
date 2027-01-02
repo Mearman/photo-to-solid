@@ -1,0 +1,14 @@
+A face that looks away from the camera counts as seen.
+
+diff --git a/crates/measured-recon/src/support.rs b/crates/measured-recon/src/support.rs
+--- a/crates/measured-recon/src/support.rs
++++ b/crates/measured-recon/src/support.rs
+@@ -42,7 +42,7 @@
+ 
+ /// Whether a face that turns to `normal` can be seen from the camera, as far as the face itself decides.
+ fn faces(camera: &Camera, place: &Vector, normal: &Vector) -> bool {
+-    dot(normal, &subtract(&camera.position(), place)) > 0.0 && camera.place(place)[2] > 0.0
++    norm(normal) > 0.0 && camera.place(place)[2] > 0.0
+ }
+ 
+ impl Visible for Field {

@@ -7,6 +7,7 @@ import { type BrowserContext, type Download, type Page, chromium, errors, firefo
 import { BUILT } from './build';
 import { requiresAdapter } from './conventions';
 import { ARRIVAL, type Browser, Driver, TRIES, type Tab, within } from './driver';
+import { launch } from './engines';
 
 const ENGINES = { chromium, firefox, webkit };
 const NAMES = 'nodejs/web_test_host.js';
@@ -115,18 +116,6 @@ class Desktop implements Browser {
     await new Promise((done) => setTimeout(done, milliseconds));
     await tab.evaluate(report('visible'));
   }
-}
-
-// WebGPU of a hosted Linux runner has only a software adapter, which Chromium uses under these flags alone.
-const SOFTWARE = ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'];
-
-/** How each engine starts so that it offers what it has of WebGPU. */
-function launch(engine: string): Parameters<typeof chromium.launchPersistentContext>[1] {
-  if (engine === 'chromium') {
-    // The small headless program has no GPU process of its own, so the whole browser runs without a window.
-    return { channel: 'chromium', args: process.platform === 'linux' ? SOFTWARE : ['--enable-unsafe-webgpu'] };
-  }
-  return engine === 'firefox' ? { firefoxUserPrefs: { 'dom.webgpu.enabled': true, 'dom.webgpu.workers.enabled': true } } : {};
 }
 
 /** What the module gives in Node. It is read when the runner collects the tests, after the build. */

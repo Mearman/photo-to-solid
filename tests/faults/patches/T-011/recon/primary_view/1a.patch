@@ -1,0 +1,17 @@
+A silhouette that touches the border is not ranked behind a whole one.
+
+diff --git a/crates/measured-recon/src/silhouette.rs b/crates/measured-recon/src/silhouette.rs
+--- a/crates/measured-recon/src/silhouette.rs
++++ b/crates/measured-recon/src/silhouette.rs
+@@ -75,10 +75,7 @@
+         .collect();
+     order.sort_by(|one, two| {
+         let (one, two) = (&photos[*one], &photos[*two]);
+-        let larger = two
+-            .closed
+-            .cmp(&one.closed)
+-            .then(two.share.total_cmp(&one.share));
++        let larger = two.share.total_cmp(&one.share);
+         larger.then(one.image.cmp(&two.image))
+     });
+     order.first().copied()

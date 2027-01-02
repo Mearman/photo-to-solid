@@ -1,0 +1,12 @@
+The stored fingerprints lack one of upstream's.
+
+diff --git a/tests/fixtures/measured/upstream_stages.json b/tests/fixtures/measured/upstream_stages.json
+--- a/tests/fixtures/measured/upstream_stages.json
++++ b/tests/fixtures/measured/upstream_stages.json
+@@ -1,6 +1,5 @@
+ {
+ "src/core/sfm/baAcceptance.js": [
+-"00970420",
+ "01473070",
+ "01b7b240",
+ "0653afa0",

@@ -1,0 +1,17 @@
+Without depth, the middle of the bounds is taken to be hollow.
+
+diff --git a/crates/measured-recon/src/hull.rs b/crates/measured-recon/src/hull.rs
+--- a/crates/measured-recon/src/hull.rs
++++ b/crates/measured-recon/src/hull.rs
+@@ -365,6 +365,11 @@
+             for sight in carving.sights {
+                 most = most.max(sight.distance(&point));
+             }
++            if carving.depths.is_empty() {
++                let middle = scale(&add(&low, &high), 0.5);
++                let reach = 0.2 * diagonal(&carving.bounds);
++                most = most.max(reach - norm(&subtract(&point, &middle)));
++            }
+             for map in carving.depths {
+                 let depth = map.camera.place(&point)[2];
+                 let seen = map

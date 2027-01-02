@@ -1,0 +1,14 @@
+Carving does not get the depth that was accepted.
+
+diff --git a/crates/measured-recon/src/small_set.rs b/crates/measured-recon/src/small_set.rs
+--- a/crates/measured-recon/src/small_set.rs
++++ b/crates/measured-recon/src/small_set.rs
+@@ -186,7 +186,7 @@
+         }
+         let carving = Carving {
+             sights: &sights,
+-            depths: &checked.maps,
++            depths: &[],
+             bounds,
+             steps: self.steps,
+         };

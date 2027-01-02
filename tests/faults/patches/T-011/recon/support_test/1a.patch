@@ -1,0 +1,14 @@
+A single view is enough.
+
+diff --git a/crates/measured-recon/src/support.rs b/crates/measured-recon/src/support.rs
+--- a/crates/measured-recon/src/support.rs
++++ b/crates/measured-recon/src/support.rs
+@@ -128,7 +128,7 @@
+     }
+ 
+     fn add(&mut self, point: Vector, views: Vec<usize>, least: usize) {
+-        if views.len() >= least {
++        if views.len() >= least.min(1) {
+             let place = cell(&point, self.limits.depth_max);
+             self.cells
+                 .0

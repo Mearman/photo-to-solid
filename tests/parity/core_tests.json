@@ -114,6 +114,7 @@
   "recon::support_test",
   "recon::registration_only",
   "recon::carving",
+  "recon::primary_view",
   "recon::cpu_cross_isa",
   "recon::weight_free_components",
   "recon::weight_free_repeatable",

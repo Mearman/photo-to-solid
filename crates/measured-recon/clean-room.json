@@ -1,0 +1,27 @@
+{
+  "component": "crates/measured-recon/src/segment",
+  "entry_point": "mod.rs",
+  "files": [
+    "colours.rs",
+    "flow.rs",
+    "mod.rs"
+  ],
+  "sources": [
+    {
+      "title": "Goldberg and Tarjan, A New Approach to the Maximum-Flow Problem, Journal of the ACM 35(4), 1988",
+      "url": "https://doi.org/10.1145/48014.61051",
+      "licence": "None needed: a published method, from which no text or code was taken"
+    },
+    {
+      "title": "Boykov and Jolly, Interactive Graph Cuts for Optimal Boundary and Region Segmentation of Objects in N-D Images, ICCV 2001",
+      "url": "https://doi.org/10.1109/ICCV.2001.937505",
+      "licence": "None needed: a published method, from which no text or code was taken"
+    },
+    {
+      "title": "Rother, Kolmogorov, and Blake, GrabCut: Interactive Foreground Extraction Using Iterated Graph Cuts, ACM Transactions on Graphics 23(3), 2004",
+      "url": "https://doi.org/10.1145/1015706.1015720",
+      "licence": "None needed: a published method, from which no text or code was taken"
+    }
+  ],
+  "no_copyleft_source": true
+}

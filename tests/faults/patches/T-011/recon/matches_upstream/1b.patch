@@ -1,0 +1,17 @@
+One camera of the result is turned by half a degree.
+
+diff --git a/crates/measured-recon/src/registration.rs b/crates/measured-recon/src/registration.rs
+--- a/crates/measured-recon/src/registration.rs
++++ b/crates/measured-recon/src/registration.rs
+@@ -233,6 +233,11 @@
+         builder.settle(bound);
+     }
+     builder.adjust(30)?;
++    if let Some(camera) = &mut builder.cameras[0] {
++        let turn = crate::linear::rotation(&[0.5f64.to_radians(), 0.0, 0.0]);
++        camera.rotation = crate::linear::multiply(&turn, &camera.rotation);
++        camera.translation = crate::linear::apply(&turn, &camera.translation);
++    }
+     let Builder {
+         cameras,
+         tracks,

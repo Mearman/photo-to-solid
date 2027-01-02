@@ -1,0 +1,18 @@
+Registration of a dense set gets no matches where there is a pose prior.
+
+diff --git a/crates/measured-recon/src/components.rs b/crates/measured-recon/src/components.rs
+--- a/crates/measured-recon/src/components.rs
++++ b/crates/measured-recon/src/components.rs
+@@ -550,7 +550,11 @@
+         let greys: Vec<Vec<u8>> = own.shots.iter().map(Shot::grey).collect();
+         let set = DenseSet {
+             views: &own.views,
+-            matches: &own.matches,
++            matches: if own.poses.is_some() {
++                &[]
++            } else {
++                &own.matches
++            },
+             focal_error: own.focal_error,
+             greys: &greys,
+             masks: &own.masks(),

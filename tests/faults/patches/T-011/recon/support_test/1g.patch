@@ -1,0 +1,14 @@
+The readings of a calibrated depth prior support nothing.
+
+diff --git a/crates/measured-recon/src/support.rs b/crates/measured-recon/src/support.rs
+--- a/crates/measured-recon/src/support.rs
++++ b/crates/measured-recon/src/support.rs
+@@ -102,7 +102,7 @@
+             let views: Vec<usize> = agreeing.map(|(view, _)| *view).collect();
+             evidence.add(track.point, views, limits.views_min);
+         }
+-        for (view, map) in readings {
++        for (view, map) in readings.iter().take(0) {
+             for (at, depth) in map
+                 .depths
+                 .iter()

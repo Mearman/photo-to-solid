@@ -1,0 +1,33 @@
+[package]
+name = "recon-test-host"
+description = "The WebAssembly module of the tests of measured reconstruction in browsers. No distribution contains it"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[package.metadata.dist]
+targets = []
+
+[lib]
+crate-type = ["cdylib"]
+
+# The code that `wasm-bindgen` writes for an exported function is an unsafe interface.
+[lints.rust]
+unsafe_code = "deny"
+missing_docs = "deny"
+
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+compute-backend.workspace = true
+core-contracts.workspace = true
+orchestrator.workspace = true
+recon-testkit.workspace = true
+wasm-bindgen.workspace = true
+wasm-bindgen-futures.workspace = true

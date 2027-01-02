@@ -1,0 +1,14 @@
+The GPU gives other costs of a plane.
+
+diff --git a/crates/compute-backend/src/gpu/steps.wgsl b/crates/compute-backend/src/gpu/steps.wgsl
+--- a/crates/compute-backend/src/gpu/steps.wgsl
++++ b/crates/compute-backend/src/gpu/steps.wgsl
+@@ -358,7 +358,7 @@
+     let spread = squares / total - means.xyx * means.xyy;
+     if spread.x < flat_patch { return unseen; }
+     if spread.y < flat_patch { return 2.0; }
+-    return 1.0 - clamp(spread.z / sqrt(spread.x * spread.y), -1.0, 1.0);
++    return 1.0 - clamp(spread.z / spread.y, -1.0, 1.0);
+ }
+ 
+ @compute @workgroup_size(64)

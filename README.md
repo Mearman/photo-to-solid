@@ -2,7 +2,7 @@
 
 Named after [François Willème](https://en.wikipedia.org/wiki/Fran%C3%A7ois_Will%C3%A8me) ([archived](http://web.archive.org/web/20240219184316/https://en.wikipedia.org/wiki/Fran%C3%A7ois_Will%C3%A8me)), the French sculptor and photographer who in 1859 invented photosculpture: making a three-dimensional likeness from photographs taken by a ring of cameras.
 
-Turns one or more photographs of an object into a solid, 3D-printable model, in browsers and in installed applications. The application itself is not built yet: the repository holds its design, the core contracts, the artefact store, the stage runner, image ingestion with scale calibration, the solid engine, the licence gate, and the scripts that verify each task.
+Turns one or more photographs of an object into a solid, 3D-printable model, in browsers and in installed applications. The application itself is not built yet: the repository holds its design, the core contracts, the artefact store, the stage runner, image ingestion with scale calibration, measured reconstruction, the solid engine, the licence gate, and the scripts that verify each task.
 
 ## Where to start
 
@@ -10,6 +10,7 @@ Turns one or more photographs of an object into a solid, 3D-printable model, in 
 - [`PLAN.md`](PLAN.md) divides the work into tasks (`T-NNN`) and names the tests that prove each claim. Its "Verification Conventions" bind every change.
 - `crates/core-contracts` holds the stage, component, and artefact contracts, `crates/artefact-store` the content-addressed store, and `crates/orchestrator` the stage runner.
 - `crates/ingestion-calibration` decodes and masks photographs and judges scale signals, and `crates/fiducial` finds printed scale targets. `cargo run -p calibration-testkit --bin generate` writes their rendered fixtures and the accepted capture conditions again.
+- `crates/measured-recon` finds the cameras of a set of photographs and measures or carves the shape that they show, and holds the components that need no neural weights. [`PROVENANCE.md`](crates/measured-recon/PROVENANCE.md) beside it says which code is ported from WebSfM. `scripts/measured_references.sh` runs upstream again and compares its results with the stored references (`--check`), or replaces them (`--write`).
 - `crates/solid-engine` turns fields and relief normals into printable solids. `crates/manifold-adapter` and `crates/clipper-adapter` bind the geometry kernels, whose C++ sources are in `vendor/`, and [`configs/kernel_adapters.json`](configs/kernel_adapters.json) says which crate may bind which.
 - [`manifests/deps.json`](manifests/deps.json) records the licence and origin of every third-party component, and `scripts/check_licences.py` judges it and the bundles that `scripts/build_dist.sh` writes to `dist/`.
 

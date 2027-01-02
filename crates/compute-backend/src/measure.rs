@@ -9,7 +9,7 @@ use orchestrator::gate::{Comparison, Measured, Verdict};
 use crate::cpu::CpuBackend;
 use crate::cpu::steal::StealOrder;
 use crate::kernel::{Kernel, WeightPrecision};
-use crate::workload::{Case, Workload, deviation};
+use crate::workload::{Case, Workload};
 
 /// The workers of multi-core scheduling, which its bar is stated for.
 pub const WORKERS: u32 = 4;
@@ -106,7 +106,7 @@ impl Workbench<'_> {
             }
             let bound = (self.tolerance)(case.kernel()?.precision);
             let output = self.run(backend, case).await?;
-            let share = |reference: Vec<u8>| deviation(&output, &reference) / bound;
+            let share = |reference: Vec<u8>| case.deviation(&output, &reference) / bound;
             let by_cpu = share(self.run(&cpu, case).await?);
             let by_portable = match portable {
                 Some(portable) => Some(share(self.run(portable, case).await?)),

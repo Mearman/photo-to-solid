@@ -1,0 +1,14 @@
+The colour models say nothing.
+
+diff --git a/crates/measured-recon/src/segment/mod.rs b/crates/measured-recon/src/segment/mod.rs
+--- a/crates/measured-recon/src/segment/mod.rs
++++ b/crates/measured-recon/src/segment/mod.rs
+@@ -16,7 +16,7 @@
+ /// The steps in which one unit of cost is counted.
+ const UNIT: f64 = 256.0;
+ /// The most by which one pixel's colour may speak for a side, so that a few odd pixels do not outweigh the outline.
+-const COLOUR_MAX: f64 = 60.0;
++const COLOUR_MAX: f64 = 0.0;
+ /// The rounds in which the models are learned again from the last cut.
+ const ROUNDS: usize = 6;
+ /// The radius of the seed that a click sets, as a share of the longer side.

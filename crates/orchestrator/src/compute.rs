@@ -37,6 +37,8 @@ pub struct Layer {
     pub columns: u32,
     /// The number of positions.
     pub positions: u32,
+    /// The numbers of one output row: the positions, unless the kernel says otherwise.
+    pub outputs: u32,
     /// The kernel's own parameters.
     pub shape: [u32; 3],
     /// The multiply-accumulate operations of one output row.
@@ -63,7 +65,7 @@ impl Layer {
     /// The size of `rows` output rows in bytes.
     #[must_use]
     pub const fn output_bytes(&self, rows: u32) -> u64 {
-        rows as u64 * self.positions as u64 * 4
+        rows as u64 * self.outputs as u64 * 4
     }
 
     const fn weight_bytes(&self, rows: u32) -> u64 {
@@ -180,6 +182,8 @@ pub enum Note {
 /// Names a committed tile by all that must be equal for it to be used again.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct TileKey {
+    /// The network, counted by the calls of [`Run::compute`]. Networks of one run can have layers alike.
+    network: u32,
     layer: usize,
     rows: (u32, u32),
     /// The kernel names the precision.
@@ -256,13 +260,14 @@ impl From<StageError> for Stop {
     }
 }
 
-/// One run of a network inside a stage.
+/// What a stage computes on the enabled backends.
 pub struct Run<'a> {
     context: &'a dyn StageContext,
     around: Surroundings<'a>,
     configuration: RefCell<Configuration>,
     committed: RefCell<BTreeMap<TileKey, ContentAddress>>,
     submissions: Submissions,
+    networks: Cell<u32>,
 }
 
 fn buffer(held: &mut dyn Allocation) -> Result<&mut [u8], StageError> {
@@ -280,6 +285,7 @@ impl<'a> Run<'a> {
             around,
             committed: RefCell::default(),
             submissions: Submissions::default(),
+            networks: Cell::new(0),
         }
     }
 
@@ -289,11 +295,12 @@ impl<'a> Run<'a> {
         self.configuration.borrow().clone()
     }
 
-    /// Computes the output of the last layer.
+    /// Computes the output of the last layer. A run can compute several networks, one after another.
     ///
     /// # Errors
     /// Returns [`StageError::AllocationFailed`] if a budget, the host, or the device refuses memory (row 9), [`StageError::Device`] if the device fails in a way that is no context loss, and the store's refusals.
     pub async fn compute(&self, network: &dyn Network) -> Result<Vec<u8>, StageError> {
+        self.networks.set(self.networks.get() + 1);
         if self.configuration.borrow().backend == recovery::CPU {
             self.around.dispatcher.keep_cpu();
         } else if !self.around.dispatcher.has_device() {
@@ -413,6 +420,7 @@ impl<'a> Run<'a> {
         let layer = &network.layers()[index];
         let configuration = self.configuration.borrow().clone();
         let key = TileKey {
+            network: self.networks.get(),
             layer: index,
             rows: (tile.start, tile.end),
             kernel: layer.kernel.clone(),
