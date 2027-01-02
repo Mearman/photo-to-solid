@@ -106,7 +106,8 @@ async function pick(files) {
 /** A file in the picker, which is scrolled down until it shows. */
 async function listed(name) {
   await seen('the first photograph', ({ text }) => text.endsWith('.png'));
-  for (let turn = 0; turn < 20; turn += 1) {
+  // The list is followed to its end, which is where a drag changes nothing.
+  for (let before, now = ''; now !== before; before = now, now = JSON.stringify(screen())) {
     // A row of the list view reads its name, then its size and time.
     const found = screen().find((item) => (item.text === name || item.text.startsWith(`${name}, `)) && item.bottom < height * 0.9);
     if (found) return found;
