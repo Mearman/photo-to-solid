@@ -1,0 +1,74 @@
+# Runs the format, the lints, and the suites of T-009 as verify.yml does, with those of two lower tasks that its changes reach, and without the jobs that need a macOS runner.
+name: Check T-009 without macOS
+
+on:
+  push:
+    branches: [diag/custom-runtime]
+
+permissions:
+  contents: read
+
+jobs:
+  jobs:
+    name: List the jobs
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      matrix: ${{ steps.list.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: c1870369bc47720729b6bf222bac09faf429d560
+      - id: list
+        name: List every suite of each landed task in each of its environments
+        run: |
+          matrix=$(python3 scripts/verify_task.py --jobs | python3 -c 'import json, sys; print(json.dumps([own for own in json.load(sys.stdin) if own["environment"] != "macos-ci" and (own["task"] == "T-009" or own["environment"] == "linux-ci" and (own["task"], own["suite"]) in {("T-001", "contracts"), ("T-011", "recon")})]))')
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  lint:
+    name: Format and lint
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: c1870369bc47720729b6bf222bac09faf429d560
+      - name: Install the environment
+        run: scripts/setup_env.sh linux-ci
+      - run: cargo fmt --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+  environment:
+    name: ${{ matrix.task }} ${{ matrix.suite }} in ${{ matrix.environment }}${{ matrix.shard && format(', faults {0}', matrix.shard) || '' }}
+    needs: jobs
+    runs-on: ${{ matrix.image }}
+    # The most that a hosted runner allows. A suite runs once clean and once for each fault, in every browser of the environment, so each suite has a job of its own, and a suite with many faults has several, each running a share of them.
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.jobs.outputs.matrix) }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: c1870369bc47720729b6bf222bac09faf429d560
+          fetch-depth: 0
+      - name: Install the environment
+        run: scripts/setup_env.sh ${{ matrix.environment }}
+      - name: Run the suite and its faults
+        run: $(command -v python3 || command -v python) scripts/verify_task.py ${{ matrix.task }} --env ${{ matrix.environment }} --suite ${{ matrix.suite }} ${{ matrix.shard && format('--shard {0}', matrix.shard) || '' }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: reports-${{ matrix.environment }}-${{ matrix.task }}-${{ matrix.suite }}${{ matrix.part }}
+          path: reports/verify/*.json
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: bundles-${{ matrix.environment }}-${{ matrix.task }}-${{ matrix.suite }}${{ matrix.part }}
+          path: dist/
+          if-no-files-found: ignore
